@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
 import { getGallery } from "@/modules/shared/queries";
@@ -99,7 +99,14 @@ async function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap text-xs uppercase tracking-widest text-t-fg rtl:text-sm rtl:tracking-normal" />
           </div>
           {h.badges?.length ? (
-            <p className="mt-6 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg">{h.badges.map((b) => b.text).join(" · ")}</p>
+            <p className="mt-6 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg rtl:text-xs rtl:tracking-normal">
+              {h.badges.map((b, i) => (
+                <span key={i}>
+                  {i ? " · " : null}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
+                </span>
+              ))}
+            </p>
           ) : null}
         </div>
       </div>

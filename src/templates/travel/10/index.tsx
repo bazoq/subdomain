@@ -14,7 +14,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import { asLocalizedList } from "@/modules/shared/content-types";
@@ -133,10 +133,10 @@ function Hero({ ctx }: TemplatePageProps) {
       </Container>
       {h.badges?.length ? (
         <div className="border-t border-t-border bg-t-muted">
-          <Container className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-t-muted-fg">
+          <Container className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">
             {h.badges.map((b, i) => (
               <span key={i} className="flex items-center gap-2">
-                <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                <Icon name={b.icon} className="size-4 text-t-primary" /> <bdi>{badgeLabel(b.text, lang)}</bdi>
               </span>
             ))}
           </Container>
@@ -243,9 +243,9 @@ function Umrah({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     // The border sits on an inner panel, not on the Container: on the Container it ran 32px wider than every other
-    // section on desktop and touched the screen edges on phones. No id here: UmrahHighlights renders its own
-    // `id="umrah"`, which gave the page a duplicate id.
-    <section aria-labelledby="umrah-band-title" className="bg-t-muted py-16 sm:py-20">
+    // section on desktop and touched the screen edges on phones. The band owns id="umrah"; the nested UmrahHighlights
+    // gets id={null} so the page has no duplicate id.
+    <section id="umrah" aria-labelledby="umrah-band-title" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <div className="grid items-center gap-10 border border-t-border bg-t-card p-6 sm:p-10 lg:grid-cols-2">
           <div>
@@ -267,9 +267,9 @@ function Umrah({ ctx }: TemplatePageProps) {
           <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
         </div>
       </Container>
-      {/* the highlights' own heading ("Umrah with peace of mind", with a hard-coded English "Umrah" eyebrow) repeated
-          the band's title right above it, so only its cards are shown */}
-      <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-10 sm:pb-0 sm:pt-12 [&>div>:first-child:not(ul)]:hidden" />
+      {/* the highlights' own heading ("Umrah with peace of mind") repeated the band's title right above it, so only its
+          cards are shown */}
+      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pb-0 pt-10 sm:pb-0 sm:pt-12" />
     </section>
   );
 }

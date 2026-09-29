@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { brandsSection, featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
@@ -27,7 +27,7 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 }
 
 /** Weight / size chips from the spec table (dumbbells, plates and racks are sold by these). */
-function specChips(p: ProductDTO): { key: string; value: string }[] {
+function specChips(p: ProductDTO): { key: string; value: string; valueUr?: string }[] {
   return [...p.specs, ...p.attributes].filter((x) => x.value && /weight|kg|size|length|load|resistance|material/i.test(x.key)).slice(0, 2);
 }
 
@@ -40,22 +40,10 @@ const ANTON = "[&_.font-heading]:font-normal [&_.font-heading]:tracking-normal";
 /** `.t-btn` is an unlayered rule (border-radius: var(--t-radius)), so square buttons need `!`. */
 const SQUARE_BTN = "[&_.t-btn]:rounded-none!";
 
-/** Hero trust badges are plain text in the section data; translate the stock ones for Urdu. */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free delivery": "مفت ڈیلیوری",
-  "genuine products": "اصل مصنوعات",
-  "easy returns": "آسان واپسی",
-  "official warranty": "آفیشل وارنٹی",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
-
 const SPEC_UR: Record<string, string> = { size: "سائز", weight: "وزن", length: "لمبائی", load: "لوڈ", resistance: "مزاحمت", material: "میٹیریل" };
 /** A bare number ("5") says nothing on its own: prefix it with its spec name ("Size 5"). */
-function chipLabel(c: { key: string; value: string }, lang: Lang) {
+function chipLabel(c: { key: string; value: string; valueUr?: string }, lang: Lang) {
+  if (lang === "ur" && c.valueUr?.trim()) return c.valueUr;
   if (!/^\d+(?:\.\d+)?$/.test(c.value.trim())) return c.value;
   const key = lang === "ur" ? (SPEC_UR[c.key.trim().toLowerCase()] ?? c.key) : c.key;
   return `${key} ${c.value}`;
@@ -89,6 +77,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Label first, then drop emptied badges ({ en: "" } is truthy and would render a lone plate chip).
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-dark">
       <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-45" fallback={<Dumbbell className="size-24 text-t-primary/30" />} />
@@ -97,8 +87,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-24 lg:py-32">
         <div className="max-w-3xl">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">
-              <Flame className="size-4" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg rtl:leading-loose rtl:tracking-normal">
+              <Flame className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 break-words text-5xl uppercase leading-[0.9] text-t-secondary sm:text-6xl lg:text-8xl rtl:text-4xl rtl:sm:text-5xl rtl:lg:text-6xl">{t(h.title, lang)}</h1>
@@ -110,16 +100,16 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
         </div>
       </Container>
-      {h.badges?.length ? (
+      {badges.length ? (
         <div className="relative border-t border-t-border bg-t-dark/80">
           <Container>
             <ul className="flex flex-wrap items-center gap-x-10 gap-y-3 py-4">
-              {h.badges.map((b, i) => (
-                <li key={i} className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-t-secondary">
+              {badges.map((b, i) => (
+                <li key={i} className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-t-secondary rtl:text-sm rtl:tracking-normal">
                   <span className="flex size-8 items-center justify-center rounded-full border-2 border-t-accent text-t-accent [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -146,7 +136,7 @@ function Collections({ ctx }: TemplatePageProps) {
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group relative flex h-full flex-col overflow-hidden border border-t-border bg-t-card transition hover:border-t-primary">
                   <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-80 transition group-hover:opacity-100" fallback={<Dumbbell className="size-12 text-t-primary/40" />} />
-                  {sub ? <span className="absolute start-0 top-4 bg-t-primary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-t-primary-fg">{sub}</span> : null}
+                  {sub ? <span className="absolute start-0 top-4 bg-t-primary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-t-primary-fg rtl:text-xs rtl:leading-loose rtl:tracking-normal">{sub}</span> : null}
                   <div className="p-5">
                     <h3 className="font-heading text-xl uppercase leading-none text-t-secondary group-hover:text-t-primary">{t(it.title, lang)}</h3>
                   </div>
@@ -175,7 +165,7 @@ function IronCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Weight className="size-12 text-t-primary/40" />} />
         {!inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-t-bg/70">
-            <span className="bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg">{t(ui.outOfStock, lang)}</span>
+            <span className="bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:tracking-normal">{t(ui.outOfStock, lang)}</span>
           </span>
         ) : null}
       </Link>
@@ -188,8 +178,8 @@ function IronCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         {chips.length ? (
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {chips.map((c) => (
-              <li key={c.key} className="inline-flex items-center gap-1 border border-t-border bg-t-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
-                <Weight className="size-3 text-t-accent" /> {chipLabel(c, lang)}
+              <li key={c.key} className="inline-flex items-center gap-1 border border-t-border bg-t-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg rtl:tracking-normal">
+                <Weight className="size-3 text-t-accent" aria-hidden="true" /> <bdi>{chipLabel(c, lang)}</bdi>
               </li>
             ))}
           </ul>
@@ -257,7 +247,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch border border-t-border lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="bg-t-primary p-8 text-t-primary-fg sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] opacity-80">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] opacity-80 rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-3 text-3xl uppercase leading-none sm:text-5xl">{title}</h2>
             <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
             <div className="mt-8">
@@ -307,7 +297,7 @@ function BrandBoxes({ ctx }: TemplatePageProps) {
   return (
     <section id="brands" className="py-14">
       <Container>
-        {title ? <p className="mb-6 text-center text-xs font-bold uppercase tracking-[0.25em] text-t-muted-fg">{title}</p> : null}
+        {title ? <p className="mb-6 text-center text-xs font-bold uppercase tracking-[0.25em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{title}</p> : null}
         <ul className="grid grid-cols-2 gap-px bg-t-border sm:grid-cols-3 lg:grid-cols-6">
           {d.logos.map((l, i) => (
             <li key={i} className="flex h-20 items-center justify-center bg-t-card px-4">

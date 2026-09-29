@@ -3,6 +3,7 @@ import { businessId, tenantUrl, type JsonLdObject } from "@/server/site-seo";
 import { t, type Lang } from "@/lib/i18n";
 import { safeExternalUrl } from "@/lib/utils";
 import type { ProductDTO } from "./types";
+import { effectivePrice } from "./pricing";
 
 /** Drop undefined / null / empty-array values so the emitted JSON-LD only contains real data. */
 function compact(obj: Record<string, unknown>): JsonLdObject {
@@ -24,7 +25,7 @@ const OUT_OF_STOCK = "https://schema.org/OutOfStock";
 export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host: string = tc.host): JsonLdObject {
   const url = tenantUrl(tc, `/shop/${p.slug}`, host);
   const variants = p.variants.filter((v) => v.isActive);
-  const prices = variants.length ? variants.map((v) => v.price ?? p.price) : [p.price];
+  const prices = variants.length ? variants.map((v) => effectivePrice(p, v)) : [p.price];
   const low = Math.min(...prices);
   const high = Math.max(...prices);
   const inStock = !p.trackStock || (variants.length ? variants.some((v) => v.stock > 0) : p.stock > 0);

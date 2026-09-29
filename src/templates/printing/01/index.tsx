@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { ctaSection, heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -112,7 +112,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary">
+            <span className="inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary rtl:text-sm rtl:tracking-normal">
               <Printer className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -122,21 +122,22 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={primary} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
           </div>
-          {h.badges?.length ? (
+          {h.badges?.some((b) => badgeLabel(b.text, lang).trim()) ? (
             <ul className="mt-9 flex flex-wrap gap-2.5">
-              {h.badges.map((b, i) => (
+              {h.badges.filter((b) => badgeLabel(b.text, lang).trim()).map((b, i) => (
                 <li
                   key={i}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-[var(--t-radius)] border-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wide",
+                    // wide tracking is Latin-only: letter-spaced Urdu breaks its joined script
+                    "inline-flex items-center gap-2 rounded-[var(--t-radius)] border-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wide rtl:text-sm rtl:tracking-normal",
                     i % 2 ? "border-t-accent text-t-accent" : "border-t-primary text-t-primary",
                   )}
                 >
                   <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {/* badge text is plain (often English) text: isolate it so "24-hr" keeps its order in RTL */}
-                  <bdi>{t(b.text, lang)}</bdi>
+                  {/* isolated so a Latin run such as "24-hr" keeps its order in RTL */}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>

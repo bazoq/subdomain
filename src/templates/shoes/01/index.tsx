@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getGallery } from "@/modules/shared/queries";
@@ -21,7 +21,7 @@ import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, Gallery
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
-import { isInStock, salePercent } from "@/modules/ecommerce/pricing";
+import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -40,12 +40,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   return [...featured, ...rest].slice(0, take);
 }
 
-/** lowest real price: a variant saved with a 0 price must not turn the card into "Rs 0" */
-function cardPrice(product: ProductDTO): number {
-  const prices = product.variants.filter((v) => v.isActive && v.price != null && v.price > 0).map((v) => v.price as number);
-  return prices.length ? Math.min(product.price, ...prices) : product.price;
-}
-
 /** black section header bar with an orange eyebrow */
 function BlackHeading({ eyebrow, title, lang, action }: { eyebrow?: LocalizedString | string; title?: LocalizedString; lang: "en" | "ur"; action?: React.ReactNode }) {
   const ttl = t(title, lang);
@@ -55,7 +49,7 @@ function BlackHeading({ eyebrow, title, lang, action }: { eyebrow?: LocalizedStr
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4 bg-t-secondary px-5 py-4 sm:px-7">
       <div>
         {eb ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{eb}</span> : null}
-        {ttl ? <h2 className="font-heading text-2xl font-medium uppercase tracking-wide text-t-secondary-fg sm:text-3xl">{ttl}</h2> : null}
+        {ttl ? <h2 className="font-heading text-2xl font-medium uppercase tracking-wide text-t-secondary-fg sm:text-3xl rtl:tracking-normal">{ttl}</h2> : null}
       </div>
       {action}
     </div>
@@ -85,7 +79,7 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: Si
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-12 text-t-primary/40" />} />
         {pct ? <span dir="ltr" className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[11px] font-bold uppercase text-t-primary-fg">-{pct}%</span> : null}
         {!isInStock(product) ? (
-          <span className="absolute inset-x-0 bottom-0 bg-t-secondary/90 py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-t-secondary-fg">{t(ui.outOfStock, ctx.lang)}</span>
+          <span className="absolute inset-x-0 bottom-0 bg-t-secondary/90 py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-t-secondary-fg rtl:text-xs rtl:tracking-normal">{t(ui.outOfStock, ctx.lang)}</span>
         ) : sizes.length ? (
           <span className="absolute inset-x-0 bottom-0 flex translate-y-full flex-wrap gap-1 bg-t-secondary/95 p-2 transition duration-300 group-hover:translate-y-0">
             {sizes.map((s) => (
@@ -102,7 +96,8 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: Si
             {name}
           </Link>
         </h3>
-        <PriceTag price={cardPrice(product)} comparePrice={hasVariants ? null : product.comparePrice} className="mt-1.5" />
+        {/* minPrice skips variants saved with a 0 price, so a sized shoe never reads "Rs 0" */}
+        <PriceTag price={minPrice(product)} comparePrice={hasVariants ? null : product.comparePrice} className="mt-1.5" />
       </div>
     </article>
   );
@@ -141,22 +136,24 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // a badge emptied in the editor ({ en: "" }) is still truthy: drop it instead of rendering a lone icon
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="relative grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 break-words text-5xl font-medium uppercase leading-[0.92] tracking-tight text-t-secondary sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 break-words text-5xl font-medium uppercase leading-[0.92] tracking-tight text-t-secondary sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-md text-base leading-7 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 font-semibold uppercase tracking-wide text-t-secondary-fg hover:opacity-90" />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 font-semibold uppercase tracking-wide text-t-secondary-fg hover:opacity-90 rtl:tracking-normal" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-x-7 gap-y-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-t-muted-fg rtl:text-sm rtl:tracking-normal">
-                  <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> {b.text}
+                  <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -197,7 +194,7 @@ function Collections({ ctx }: TemplatePageProps) {
                 </span>
                 <span className="flex items-center justify-between gap-3 bg-t-secondary px-4 py-3">
                   <span>
-                    <span className="font-heading block text-lg font-medium uppercase tracking-wide text-t-secondary-fg">{t(c.title, ctx.lang)}</span>
+                    <span className="font-heading block text-lg font-medium uppercase tracking-wide text-t-secondary-fg rtl:tracking-normal">{t(c.title, ctx.lang)}</span>
                     {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] uppercase tracking-widest text-t-primary rtl:text-xs rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
                   </span>
                   <ArrowRight className="size-5 shrink-0 text-t-primary transition group-hover:translate-x-1 rtl:rotate-180" aria-hidden="true" />
@@ -218,7 +215,7 @@ async function Products({ ctx }: TemplatePageProps) {
   if (!d) return null;
   const products = await loadProducts(ctx, d);
   if (!products.length) return null;
-  const more = <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-5 py-2 text-sm font-semibold uppercase tracking-wide" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />;
+  const more = <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-5 py-2 text-sm font-semibold uppercase tracking-wide rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />;
   return (
     <section id="featured" className="bg-t-muted py-14 sm:py-20">
       <Container>
@@ -246,10 +243,10 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-stretch border-2 border-t-secondary lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
             {t(d.eyebrow, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-medium uppercase leading-tight tracking-wide sm:text-4xl">{title}</h2>
+            <h2 className="font-heading mt-4 text-3xl font-medium uppercase leading-tight tracking-wide sm:text-4xl rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-md text-sm leading-7 text-t-secondary-fg/75 sm:text-base">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Footprints className="size-14 text-t-primary/40" />} />
@@ -264,7 +261,7 @@ async function Lookbook({ ctx }: TemplatePageProps) {
   const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
   // the pack points the section at album "lookbook" while the photos may live in another album: fall back to all
   const own = await getGallery(ctx.tenant.id, album, 12);
-  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="strip" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-wide" />;
+  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="strip" columns={4} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide" />;
 }
 
 /* ---------- Home ---------- */
@@ -273,17 +270,17 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="bg-t-secondary text-t-secondary-fg [&_p]:uppercase [&_p]:tracking-wide" />,
+        promo: () => <PromoStrip ctx={ctx} className="bg-t-secondary text-t-secondary-fg [&_p]:uppercase ltr:[&_p]:tracking-wide" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h3]:uppercase [&_li]:rounded-none! [&_li]:border-2! [&_li]:border-t-secondary! [&_li]:shadow-none!" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_h3]:uppercase [&_li]:rounded-none! [&_li]:border-2! [&_li]:border-t-secondary! [&_li]:shadow-none!" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 [&_dd]:text-t-primary [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:first-child)]:border-s lg:[&_dl>div:not(:first-child)]:border-white/15" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase [&_h2]:tracking-wide" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_h2]:tracking-wide" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
       })}
     </>
   );

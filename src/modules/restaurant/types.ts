@@ -137,7 +137,8 @@ export interface MenuCategoryDto {
 
 export interface DeliveryZoneDto {
   id: string;
-  name: string;
+  /** area name ("DHA", "ڈی ایچ اے"); render with t(name, lang) */
+  name: LocalizedString;
   fee: number;
   minOrder: number;
   etaMins: number | null;

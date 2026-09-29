@@ -255,7 +255,8 @@ async function seedFoodOrders(db: Db, tenantId: string, dineIn: boolean) {
         customerName: p.name,
         customerPhone: p.phone,
         address: o.type === "DELIVERY" ? `${p.address}, ${p.city}` : null,
-        area: o.type === "DELIVERY" ? (zone?.name ?? null) : null,
+        // orders keep the English area name (DeliveryZone.name is a LocalizedString)
+        area: o.type === "DELIVERY" ? ((zone?.name as { en?: string } | null)?.en ?? null) : null,
         tableNumber: o.type === "DINE_IN" ? (o.table ?? null) : null,
         notes: i === 4 ? "Extra spicy, no onions." : null,
         subtotal,

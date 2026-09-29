@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { ctaSection, heroSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import {
   AboutBlock,
@@ -29,6 +29,7 @@ import {
 } from "@/modules/shared/ui";
 import { jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
+import { jobTypeLabel } from "@/modules/recruiting/helpers";
 
 /* Letter-spacing is for Latin caps only: on Urdu Nastaliq it tore words apart ("آجروں کے  لیے"). */
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
@@ -37,16 +38,6 @@ const Eyebrow = ({ children }: { children: React.ReactNode }) => (
   </p>
 );
 
-/** Job types are stored as English keys; show them in Urdu too. */
-const JOB_TYPE_UR: Record<string, string> = {
-  "Full-time": "کل وقتی",
-  "Part-time": "جز وقتی",
-  Contract: "کنٹریکٹ",
-  Remote: "ریموٹ",
-  Overseas: "بیرونِ ملک",
-};
-const jobType = (type: string, lang: TemplatePageProps["ctx"]["lang"]) => (lang === "ur" ? (JOB_TYPE_UR[type] ?? type) : type);
-
 const HEADER_CTA: LocalizedString = { en: "Request staff", ur: "عملہ طلب کریں" };
 const HERO_CTA: LocalizedString = { en: "Confidential enquiry", ur: "خفیہ رابطہ" };
 const FOR_EMPLOYERS: LocalizedString = { en: "For employers", ur: "آجروں کے لیے" };
@@ -54,7 +45,7 @@ const FOR_EMPLOYERS: LocalizedString = { en: "For employers", ur: "آجروں ک
 /* Header: the desktop CTA leaked onto phones (the unlayered .t-btn beats `hidden md:inline-flex`);
    the drawer keeps its own full-width CTA. */
 const HEADER_CLS =
-  "border-b border-t-border [&_.font-heading]:text-t-primary [&_nav_a]:tracking-wide [&_nav_a]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap";
+  "border-b border-t-border [&_.font-heading]:text-t-primary [&_nav_a]:tracking-wide rtl:[&_nav_a]:tracking-normal [&_nav_a]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap";
 /* A Latin brand name keeps the Playfair heading font in Urdu mode: the RTL rule switches .font-heading
    to Nastaliq, which has no Latin glyphs, so "Skyline Careers" fell back to a generic serif. */
 const LATIN_BRAND_CLS = "rtl:[&>div>a_.font-heading]:[font-family:var(--t-font-heading)]!";
@@ -63,6 +54,11 @@ const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t
 
 /* Shared section blocks set bold h2/h3s; this template's own headings (job rows, industries) are medium-weight Playfair. */
 const HEADINGS_CLS = "[&_h2]:font-medium [&_h3]:font-medium";
+
+/* Inner pages (/jobs, job detail, /employers, /services …) are shared module pages. The recruiting module
+   headings read `--t-heading-weight`; the /employers and /services headings (and the shared PageHero h1)
+   hard-code font-bold, so page headings inside <main> are set to medium here as well. */
+const PAGE_WEIGHT_CLS = "[--t-heading-weight:500] [&_main_:is(h1,h2,h3).font-heading]:font-medium";
 
 /* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
    RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
@@ -83,7 +79,7 @@ const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:ha
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
+    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS}`}>
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
@@ -102,6 +98,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const ctaHref = h.primaryCta?.href || "/contact";
   /* The lock suits the confidential enquiry; a jobs link ("Browse jobs") gets an arrow instead. */
   const CtaIcon = ctaHref.startsWith("/jobs") ? ArrowUpRight : Lock;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative bg-t-bg">
       <Container className="py-24 lg:py-40">
@@ -114,13 +112,13 @@ function Hero({ ctx }: TemplatePageProps) {
             <SmartLink href={ctaHref} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap border-t-primary px-8! py-4! text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
               <CtaIcon className={CtaIcon === Lock ? "size-4" : "size-4 rtl:-scale-x-100"} aria-hidden="true" /> {t(h.primaryCta?.label, lang) || t(HERO_CTA, lang)}
             </SmartLink>
-            {h.badges?.length ? (
+            {badges.length ? (
               <ul className="flex flex-wrap gap-6 text-sm text-t-muted-fg">
-                {h.badges.map((b, i) => (
+                {badges.map((b, i) => (
                   <li key={i} className="flex items-center gap-2 [&_svg]:size-4 [&_svg]:text-t-primary">
                     <Icon name={b.icon} aria-hidden="true" />
                     {/* <bdi>: Urdu showed "placed +10,000" */}
-                    <bdi>{t(b.text as LocalizedString | string, lang)}</bdi>
+                    <bdi>{badgeLabel(b.text, lang)}</bdi>
                   </li>
                 ))}
               </ul>
@@ -148,7 +146,7 @@ async function JobRows({ ctx }: TemplatePageProps) {
             {t(d.eyebrow, lang) ? <Eyebrow>{t(d.eyebrow, lang)}</Eyebrow> : null}
             <h2 className="font-heading mt-4 text-4xl font-medium tracking-tight sm:text-5xl">{t(d.title, lang)}</h2>
           </div>
-          <CtaButton value={d.cta} ctx={ctx} className="text-sm font-semibold uppercase tracking-[0.2em] text-t-primary hover:underline" />
+          <CtaButton value={d.cta} ctx={ctx} className="text-sm font-semibold uppercase tracking-[0.2em] text-t-primary hover:underline rtl:tracking-normal" />
         </div>
         <ul className="border-t border-t-primary/40">
           {jobs.map((job) => (
@@ -163,11 +161,11 @@ async function JobRows({ ctx }: TemplatePageProps) {
                         <bdi>{job.company}</bdi> ·{" "}
                       </>
                     ) : null}
-                    <bdi>{jobPlace(job)}</bdi> · {jobType(job.type, lang)}
+                    <bdi>{jobPlace(job)}</bdi> · {jobTypeLabel(job.type, lang)}
                   </p>
                 </div>
                 <span className="text-sm text-t-muted-fg sm:text-end">
-                  <bdi>{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</bdi>
+                  <bdi>{jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang)}</bdi>
                 </span>
                 {/* hidden on phones: in the 1-column grid it only added an empty row */}
                 <ArrowUpRight className="hidden size-5 text-t-primary opacity-0 sm:block transition group-hover:opacity-100 rtl:-scale-x-100" aria-hidden="true" />

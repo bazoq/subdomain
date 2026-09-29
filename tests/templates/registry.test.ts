@@ -85,6 +85,24 @@ describe("template sections: defaults satisfy their own schema", () => {
       expect(new Set(keys).size, `${t.id}/${s.key} duplicate field keys`).toBe(keys.length);
     }
   });
+
+  it.each(TEMPLATES.map((t) => [t.id, t] as const))("%s: legacy plain-string badges still parse (hero + deals)", (_id, t) => {
+    // Rows saved while hero `badges[].text` / deals `badge` were f.text hold plain strings; they must
+    // coerce to `{ en }` instead of failing the section (which would discard the tenant's other edits).
+    for (const s of t.sections) {
+      const d = s.defaults as { badges?: { text: { en: string } }[]; items?: Record<string, unknown>[] };
+      const legacy: Record<string, unknown> = { ...(s.defaults as object) };
+      if (d.badges) legacy.badges = d.badges.map((b) => ({ ...b, text: b.text.en }));
+      if (d.items?.some((it) => "badge" in it)) legacy.items = d.items.map((it) => ({ ...it, badge: (it.badge as { en: string }).en }));
+      if (legacy.badges === undefined && legacy.items === d.items) continue;
+      const r = fieldsSchema(s.fields).safeParse(legacy);
+      expect(r.success, `${t.id}/${s.key}: ${r.success ? "" : JSON.stringify(r.error.issues.slice(0, 3))}`).toBe(true);
+      if (!r.success) continue;
+      const data = r.data as { badges?: { text: unknown }[]; items?: { badge?: unknown }[] };
+      if (d.badges) expect(data.badges?.map((b) => b.text), `${t.id}/${s.key} badges`).toEqual(d.badges.map((b) => ({ en: b.text.en })));
+      if (legacy.items !== d.items) expect(data.items?.map((it) => it.badge), `${t.id}/${s.key} deal badges`).toEqual(d.items!.map((it) => ({ en: (it.badge as { en: string }).en })));
+    }
+  });
 });
 
 describe("scripts/gen-registry.mjs", () => {

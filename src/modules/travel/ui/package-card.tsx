@@ -5,7 +5,8 @@ import type { SiteContext } from "@/templates/types";
 import { Img } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
-import { durationText, kindLabel, parseDepartures } from "../helpers";
+import { localizedText } from "@/modules/shared/content-types";
+import { durationText, kindLabel, packageDestination, parseDepartures } from "../helpers";
 import { ts } from "../strings";
 
 /** Format an ISO departure date ("2026-10-28") in the site language; UTC so the day never shifts. */
@@ -24,6 +25,7 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
   const title = t(pkg.title as LocalizedString, lang);
   const href = `/packages/${pkg.slug}`;
   const next = parseDepartures(pkg.departures, true)[0];
+  const priceNote = localizedText(pkg.priceNote, lang);
   return (
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-lg", className)}>
       <div className="relative aspect-[4/3] overflow-hidden">
@@ -40,7 +42,7 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="inline-flex items-center gap-1 text-xs text-t-muted-fg">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          <bdi>{pkg.destination}</bdi>
+          <bdi>{packageDestination(pkg, lang)}</bdi>
         </p>
         <h3 className="font-heading text-lg font-bold leading-snug">
           <Link href={href} className="after:absolute after:inset-0 hover:text-t-primary">
@@ -61,9 +63,9 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
               <bdi>{formatPKR(pkg.price)}</bdi>
               {lang === "ur" ? <span className="ms-1.5 font-sans text-xs font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
             </p>
-            {pkg.priceNote ? (
+            {priceNote ? (
               <p className="text-[11px] text-t-muted-fg">
-                <bdi>{pkg.priceNote}</bdi>
+                <bdi>{priceNote}</bdi>
               </p>
             ) : null}
           </div>

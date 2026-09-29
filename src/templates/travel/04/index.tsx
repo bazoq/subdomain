@@ -14,7 +14,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getServices } from "@/modules/shared/queries";
@@ -91,7 +91,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const dests = (await getDestinations(ctx.tenant.id)).map((d) => d.destination);
+  const dests = await getDestinations(ctx.tenant.id);
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-t-primary via-t-primary to-t-secondary text-t-primary-fg">
       <div className="pointer-events-none absolute -end-24 -top-24 size-96 rounded-full bg-t-accent/30 blur-3xl" aria-hidden="true" />
@@ -132,10 +132,10 @@ async function Hero({ ctx }: TemplatePageProps) {
       {/* badge / airline strip */}
       {h.badges?.length ? (
         <div className="relative border-t border-t-primary-fg/15 bg-t-secondary/40 backdrop-blur">
-          <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 py-3 text-sm font-semibold uppercase tracking-widest text-t-primary-fg/85">
+          <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 py-3 text-sm font-semibold uppercase tracking-widest text-t-primary-fg/85 rtl:tracking-normal">
             {h.badges.map((b, i) => (
               <span key={i} className="flex items-center gap-2">
-                <Icon name={b.icon} className="size-4 text-t-accent" /> {b.text}
+                <Icon name={b.icon} className="size-4 text-t-accent" /> <bdi>{badgeLabel(b.text, lang)}</bdi>
               </span>
             ))}
           </Container>
@@ -292,7 +292,8 @@ function Umrah({ ctx }: TemplatePageProps) {
           <Img src={u.image} alt="" className="h-full min-h-64 w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
         </div>
       </Container>
-      <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-14 sm:pb-0" />
+      {/* id={null}: nested inside this section's own #umrah, a second id="umrah" would duplicate it */}
+      <UmrahHighlights ctx={ctx} id={null} showPackages={false} className="pb-0 pt-14 sm:pb-0" />
     </section>
   );
 }

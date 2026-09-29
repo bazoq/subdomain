@@ -27,3 +27,4 @@ export { PageTitle } from "./page-title";
 export { sui, fmt, STATUS_LABEL } from "./strings";
 export * from "../types";
 export * from "../pricing";
+export { attributeValue } from "../mappers";

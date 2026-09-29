@@ -1,6 +1,7 @@
 import type { TravelPackage } from "@/generated/prisma/client";
 import { type Lang, type LocalizedString, t } from "@/lib/i18n";
-import { PACKAGE_KIND_LABELS, PACKAGE_KINDS, type PackageKind } from "./constants";
+import { asLocalized } from "@/modules/shared/content-types";
+import { DESTINATION_URDU, PACKAGE_KIND_LABELS, PACKAGE_KINDS, type PackageKind } from "./constants";
 import type { ItineraryItem } from "./schema";
 
 function isLocalized(v: unknown): v is LocalizedString {
@@ -13,6 +14,27 @@ export function isPackageKind(v: string): v is PackageKind {
 
 export function kindLabel(kind: string, lang: Lang): string {
   return isPackageKind(kind) ? t(PACKAGE_KIND_LABELS[kind], lang) : kind;
+}
+
+/** Urdu for a destination key from the built-in list: whole name first, then each comma-separated part. */
+export function knownDestinationUrdu(destination: string): string | null {
+  const key = destination.trim().toLowerCase();
+  if (!key) return null;
+  if (DESTINATION_URDU[key]) return DESTINATION_URDU[key];
+  const parts = key.split(/\s*,\s*/).filter(Boolean);
+  if (parts.length < 2) return null;
+  const ur = parts.map((p) => DESTINATION_URDU[p]);
+  return ur.every(Boolean) ? ur.join("، ") : null;
+}
+
+/**
+ * Display name of a package's destination. `destination` is the English key (filters, URLs); Urdu pages show
+ * the package's own Urdu label, else a known translation, else the key as typed.
+ */
+export function packageDestination(pkg: Pick<TravelPackage, "destination"> & { destinationLabel?: unknown }, lang: Lang): string {
+  if (lang !== "ur") return pkg.destination;
+  const ur = asLocalized(pkg.destinationLabel).ur?.trim();
+  return ur || knownDestinationUrdu(pkg.destination) || pkg.destination;
 }
 
 /** Safely read the itinerary JSON column. */

@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection, processSection, statsSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getServices, getTestimonials } from "@/modules/shared/queries";
@@ -36,17 +36,6 @@ const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
   en: ["Corporate", "Tax", "Compliance", "Contracts", "Employment", "Other"],
   ur: ["کارپوریٹ", "ٹیکس", "کمپلائنس", "معاہدات", "ملازمت", "دیگر"],
 };
-
-/** Hero badge texts are plain strings (law pack / catalog); give the known ones an Urdu rendering. */
-const BADGE_UR: Record<string, string> = {
-  "high court advocates": "ہائی کورٹ کے وکلاء",
-  confidential: "خفیہ",
-  "secp & fbr specialists": "ایس ای سی پی اور ایف بی آر کے ماہر",
-  "confidential advice": "رازدارانہ مشاورت",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
 
 /*
  * The table-like grids draw their hairlines with `gap-px` over a border-coloured background, so an incomplete last row
@@ -115,6 +104,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const stats = sectionData<StatsData>(ctx, statsSection);
   const statItems = stats?.items?.slice(0, 4) ?? [];
+  // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="border-b border-t-border bg-t-bg">
       <Container className="grid items-stretch gap-0 lg:grid-cols-2">
@@ -151,14 +142,14 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative min-h-72 lg:min-h-0">
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="h-full w-full object-cover lg:absolute lg:inset-0" fallback={<Building2 className="size-16 opacity-30" aria-hidden="true" />} />
           <div className="absolute inset-0 bg-gradient-to-tr from-t-secondary/70 via-t-secondary/10 to-transparent" aria-hidden="true" />
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="absolute bottom-6 start-6 end-6 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 bg-t-bg/95 px-3 py-2 text-xs font-semibold text-t-fg backdrop-blur">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>

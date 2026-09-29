@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/admin/action-button";
 import { TeamFormButton } from "@/components/admin/shared/team-form";
 import { deleteTeamMember, toggleTeamMember, type TeamMemberInput } from "@/modules/shared/team-actions";
-import { asLocalized, asSocials } from "@/modules/shared/content-types";
+import { asLocalized, asLocalizedList, asSocials } from "@/modules/shared/content-types";
 
 function labels(key: string) {
   if (key === "law") return { plural: "Attorneys", singular: "attorney", suggestions: ["Civil", "Criminal", "Family", "Property", "Corporate", "Tax", "Immigration", "Labour", "Banking"] };
@@ -50,7 +50,7 @@ export default async function TeamAdminPage() {
                 phone: r.phone ?? "",
                 email: r.email ?? "",
                 socials: asSocials(r.socials),
-                specialties: r.specialties,
+                specialties: asLocalizedList(r.specialties),
                 isActive: r.isActive,
                 sortOrder: r.sortOrder,
               };
@@ -74,10 +74,10 @@ export default async function TeamAdminPage() {
                   </TD>
                   <TD className="max-w-xs">
                     <div className="flex flex-wrap gap-1">
-                      {r.specialties.slice(0, 3).map((s) => (
-                        <Badge key={s}>{s}</Badge>
+                      {initial.specialties.slice(0, 3).map((s, i) => (
+                        <Badge key={i}>{s.en || s.ur}</Badge>
                       ))}
-                      {r.specialties.length > 3 ? <span className="text-xs text-slate-400">+{r.specialties.length - 3}</span> : null}
+                      {initial.specialties.length > 3 ? <span className="text-xs text-slate-400">+{initial.specialties.length - 3}</span> : null}
                     </div>
                   </TD>
                   <TD className="text-xs text-slate-600">

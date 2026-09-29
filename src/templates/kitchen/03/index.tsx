@@ -13,8 +13,8 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
@@ -49,20 +49,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   }
   const unit = list.length >= 6 ? 6 : 3;
   return list.length >= unit ? list.slice(0, list.length - (list.length % unit)) : list;
-}
-
-/**
- * Hero trust badges are plain text in the section schema (not localized), so Urdu pages showed English.
- * Translate the stock phrases; anything the owner typed is shown as written.
- */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free delivery": "مفت ڈیلیوری",
-  "genuine products": "اصل مصنوعات",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
 /** Small tracked label. Wide letter-spacing breaks Nastaliq joins, so it is dropped in Urdu. */
@@ -124,7 +110,7 @@ function Hero({ ctx }: TemplatePageProps) {
           {h.badges?.length ? (
             <p className="mt-6 border-t border-t-border pt-4 text-[11px] uppercase tracking-[0.18em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">
               {h.badges
-                .map((b) => (b.text ? badgeText(b.text, lang) : ""))
+                .map((b) => badgeLabel(b.text, lang))
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -168,11 +154,13 @@ function MasonryCard({ product, ctx, ratio }: { product: ProductDTO; ctx: SiteCo
   const name = t(product.name, ctx.lang);
   const hasVariants = product.variants.length > 0;
   const pct = salePercent(product.price, product.comparePrice);
+  const swap = product.images[1] && product.images[1] !== product.images[0] ? product.images[1] : null;
   return (
     <article className="group break-inside-avoid">
       <Link href={`/shop/${product.slug}`} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
-        <Img src={product.images[0]} alt={name} className={cn("w-full object-cover transition duration-500 group-hover:opacity-0", ratio)} />
-        <Img src={product.images[1] || product.images[0]} alt="" className={cn("absolute inset-0 w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100", ratio)} aria-hidden="true" />
+        {/* hover swap only with a real second photo: fading to the same image read as a flicker */}
+        <Img src={product.images[0]} alt={name} className={cn("w-full object-cover transition duration-500", swap && "group-hover:opacity-0", ratio)} />
+        {swap ? <Img src={swap} alt="" className={cn("absolute inset-0 w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100", ratio)} aria-hidden="true" /> : null}
         {/* bdi keeps "-18%" in that order in Urdu (it rendered "18%-") */}
         {pct ? (
           <span className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-t-primary-fg">

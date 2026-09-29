@@ -7,13 +7,31 @@ import { usePathname } from "next/navigation";
 import { Languages, Menu, MessageCircle, Phone, Search, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, whatsappLink } from "@/lib/utils";
+import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
 import { Img } from "@/templates/ui";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 import { sui } from "@/modules/ecommerce/ui/strings";
 
 /** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
 const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), lang: ls("Switch language", "زبان بدلیں") };
+
+/** Urdu names of the common cities, for the utility bar (settings.contact.city is a plain English string). */
+const CITY_UR: Record<string, string> = {
+  karachi: "کراچی",
+  lahore: "لاہور",
+  islamabad: "اسلام آباد",
+  rawalpindi: "راولپنڈی",
+  faisalabad: "فیصل آباد",
+  multan: "ملتان",
+  peshawar: "پشاور",
+  quetta: "کوئٹہ",
+  hyderabad: "حیدرآباد",
+  sialkot: "سیالکوٹ",
+  gujranwala: "گوجرانوالہ",
+  bahawalpur: "بہاولپور",
+  sargodha: "سرگودھا",
+  abbottabad: "ایبٹ آباد",
+};
 
 export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories: { label: string; href: string }[] }) {
   const pathname = usePathname() ?? "/";
@@ -34,6 +52,10 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
   const phone = ctx.settings.contact.phone;
   const wa = ctx.settings.contact.whatsapp || phone;
+  // display form "0300 1234567" (the raw "+923001234567" stays in the tel: link)
+  const phoneText = phone ? formatPkPhone(phone) : "";
+  const city = ctx.settings.contact.city?.trim() ?? "";
+  const place = (lang === "ur" && CITY_UR[city.toLowerCase()]) || city || ctx.tenant.name;
 
   const searchForm = (id: string, cls?: string) => (
     <form action="/shop" method="get" role="search" className={cn("relative flex items-center", cls)}>
@@ -53,11 +75,11 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
       {/* tier 1 — utility bar */}
       <div className="bg-t-dark text-t-dark-fg">
         <div className="t-container flex h-9 items-center justify-between gap-4 text-xs">
-          <p className="truncate font-medium">{ctx.settings.contact.city || ctx.tenant.name}</p>
+          <p className="truncate font-medium">{place}</p>
           <div className="flex items-center gap-4">
             {phone ? (
               <a href={`tel:${phone}`} className="inline-flex items-center gap-1.5 font-semibold hover:text-t-accent">
-                <Phone className="size-3.5" /> <span dir="ltr">{phone}</span>
+                <Phone className="size-3.5" /> <span dir="ltr">{phoneText}</span>
               </a>
             ) : null}
             {wa ? (
@@ -151,7 +173,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
           {phone ? (
             <div className="border-t-2 border-t-border p-4">
               <a href={`tel:${phone}`} className="t-btn t-btn-primary w-full font-bold uppercase">
-                <Phone className="size-4" /> <span dir="ltr">{phone}</span>
+                <Phone className="size-4" /> <span dir="ltr">{phoneText}</span>
               </a>
             </div>
           ) : null}

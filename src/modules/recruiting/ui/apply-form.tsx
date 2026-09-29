@@ -9,6 +9,7 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { applyToJob } from "../actions";
 import { CV_ACCEPT, CV_FOLDER, EXPERIENCE_LEVELS } from "../constants";
+import { experienceLabel } from "../helpers";
 import type { ApplyInput } from "../schema";
 import { rs } from "../strings";
 
@@ -111,7 +112,7 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
             <option value="">{t(rs.selectExperience, lang)}</option>
             {EXPERIENCE_LEVELS.map((x) => (
               <option key={x} value={x}>
-                {x}
+                {experienceLabel(x, lang)}
               </option>
             ))}
           </select>

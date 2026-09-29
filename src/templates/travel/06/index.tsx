@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection, processSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import {
@@ -99,7 +99,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-8 flex flex-wrap gap-3">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-full border-2 border-dashed border-t-primary/40 bg-t-card px-4 py-2 text-sm font-semibold text-t-primary">
-                  <Icon name={b.icon} className="size-4 shrink-0" /> {b.text}
+                  <Icon name={b.icon} className="size-4 shrink-0" /> <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -179,9 +179,9 @@ function Umrah({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     <>
-      {/* UmrahHighlights renders its own <section id="umrah">, so the band is a sibling (the band used to wrap it,
-          giving two nested id="umrah" sections) */}
-      <section className="pt-16 sm:pt-20">
+      {/* The band and the highlight cards are sibling sections. The band carries id="umrah" (so #umrah lands on the
+          heading, not on the cards below it) and the cards get id={null} to avoid a duplicate id. */}
+      <section id="umrah" className="pt-16 sm:pt-20">
         <Container>
           <div className="grid items-center gap-10 rounded-[calc(var(--t-radius)*2)] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2">
             <div>
@@ -207,9 +207,9 @@ function Umrah({ ctx }: TemplatePageProps) {
           </div>
         </Container>
       </section>
-      {/* the highlights' own heading ("Umrah with peace of mind", with a hard-coded English "Umrah" eyebrow) repeated
-          the band's title right above it, so only its cards are shown */}
-      <UmrahHighlights ctx={ctx} showPackages={false} className="pt-10 sm:pt-12 [&>div>:first-child:not(ul)]:hidden [&_li]:rounded-[calc(var(--t-radius)*1.5)]" />
+      {/* the highlights' own heading ("Umrah with peace of mind") repeated the band's title right above it, so only its
+          cards are shown */}
+      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pt-10 sm:pt-12 [&_li]:rounded-[calc(var(--t-radius)*1.5)]" />
     </>
   );
 }

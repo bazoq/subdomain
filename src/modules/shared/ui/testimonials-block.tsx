@@ -3,6 +3,7 @@ import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTestimonials } from "@/modules/shared/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { TestimonialCard, TestimonialsCarousel, type TestimonialItem } from "@/modules/shared/ui/testimonials-carousel";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
@@ -36,7 +37,7 @@ export async function TestimonialsBlock({
   const rows = await getTestimonials(ctx.tenant.id, take);
   if (!rows.length) return null;
   const h = heading ?? ((ctx.sections.testimonials?.data as HeadingData | undefined) ?? {});
-  const items: TestimonialItem[] = rows.map((r) => ({ id: r.id, name: r.name, role: r.role, text: t(r.text as LocalizedString, ctx.lang), rating: r.rating, imageUrl: r.imageUrl }));
+  const items: TestimonialItem[] = rows.map((r) => ({ id: r.id, name: r.name, role: localizedText(r.role, ctx.lang) || null, text: t(r.text as LocalizedString, ctx.lang), rating: r.rating, imageUrl: r.imageUrl }));
   const cols = columns === 2 ? "sm:grid-cols-2" : columns === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3";
 
   let body: React.ReactNode;

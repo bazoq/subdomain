@@ -523,7 +523,7 @@ export const restaurantBlueprints: Blueprint[] = [
         // mithai-shop copy instead of the generic "pick up your daily bread"
         subtitle: { en: "Fresh mithai, cakes and bakes made every morning in pure desi ghee. Order online, or book boxes for Eid, weddings and events.", ur: "ہر صبح خالص دیسی گھی میں تازہ مٹھائی، کیک اور بیکری آئٹمز۔ آن لائن آرڈر کریں یا عید، شادی اور تقریبات کے لیے ڈبے بک کروائیں۔" },
         // the brief's "Eid & wedding orders" badge
-        badges: [{ text: "Eid & wedding orders", icon: "Gift" }, { text: "Halal certified", icon: "BadgeCheck" }],
+        badges: [{ text: { en: "Eid & wedding orders", ur: "عید اور شادی کے آرڈرز" }, icon: "Gift" }, { text: { en: "Halal certified", ur: "حلال سرٹیفائیڈ" }, icon: "BadgeCheck" }],
       },
       customCake: { title: { en: "Bulk orders for Eid, weddings & events", ur: "عید، شادیوں اور تقریبات کے لیے بلک آرڈرز" }, text: { en: "Mithai boxes, cake towers and dessert tables for 50 to 5,000 guests. Order 3 days in advance.", ur: "50 سے 5,000 مہمانوں کے لیے مٹھائی کے ڈبے، کیک ٹاورز اور ڈیزرٹ ٹیبلز۔ 3 دن پہلے آرڈر کریں۔" }, cta: { label: { en: "Request bulk order", ur: "بلک آرڈر کی درخواست" }, href: "/custom-cake" } },
       // the pack's first step talks about pizza "sizes and toppings"
@@ -587,7 +587,7 @@ export const restaurantBlueprints: Blueprint[] = [
       hero: {
         subtitle: { en: "Fresh bakes every morning and coffee made to order. Order ahead online and pick up without the wait.", ur: "ہر صبح تازہ بیکری اور آرڈر پر بنی کافی۔ پہلے سے آن لائن آرڈر کریں اور بغیر انتظار کے لے جائیں۔" },
         primaryCta: { label: { en: "Order ahead, skip the queue", ur: "پہلے سے آرڈر کریں، قطار سے بچیں" }, href: "/menu" },
-        badges: [{ text: "Freshly brewed coffee", icon: "Coffee" }, { text: "Halal certified", icon: "BadgeCheck" }],
+        badges: [{ text: { en: "Freshly brewed coffee", ur: "تازہ بنی کافی" }, icon: "Coffee" }, { text: { en: "Halal certified", ur: "حلال سرٹیفائیڈ" }, icon: "BadgeCheck" }],
       },
       // the pack's first step talks about pizza "sizes and toppings"; this cafe is pickup-first
       process: {

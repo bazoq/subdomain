@@ -8,7 +8,7 @@ import { audit } from "@/server/audit";
 import { localizedString } from "@/lib/i18n";
 import { slugify } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
-import { sanitizeLocalized, zImageUrlOrEmpty } from "@/modules/shared/validation";
+import { cleanLocalizedLabel, sanitizeLocalized, zImageUrlOrEmpty, zLocalizedLabel } from "@/modules/shared/validation";
 
 const serviceSchema = z.object({
   name: localizedString.refine((v) => v.en.trim().length > 0, "Name is required"),
@@ -16,7 +16,7 @@ const serviceSchema = z.object({
   summary: localizedString.default({ en: "" }),
   description: localizedString.default({ en: "" }),
   priceFrom: z.union([z.coerce.number().int().min(0).max(1_000_000_000), z.literal(""), z.null()]).optional(),
-  priceNote: z.string().trim().max(120).optional().or(z.literal("")),
+  priceNote: zLocalizedLabel(120).default({ en: "" }),
   imageUrl: zImageUrlOrEmpty,
   icon: z.string().trim().max(60).regex(/^[A-Za-z0-9_-]*$/, "Icon name only").optional().or(z.literal("")),
   features: z.array(localizedString).max(30).default([]),
@@ -51,7 +51,7 @@ export async function upsertService(id: string | null, input: unknown): Promise<
       summary: json(sanitizeLocalized(d.summary)),
       description: json(sanitizeLocalized(d.description)),
       priceFrom,
-      priceNote: d.priceNote || null,
+      priceNote: json(cleanLocalizedLabel(d.priceNote)),
       imageUrl: d.imageUrl?.trim() || null,
       icon: d.icon || null,
       features: json(d.features.filter((f) => f.en.trim()).map(sanitizeLocalized)),

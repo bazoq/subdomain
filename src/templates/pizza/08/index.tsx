@@ -12,10 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -63,11 +64,6 @@ const THIRD = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 const TESTIMONIAL_ROWS =
   "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:h-auto [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
-/** "Main Boulevard, Rawalpindi" + city "Rawalpindi" must not become "Main Boulevard, Rawalpindi, Rawalpindi". */
-function addressLine(address: string, city?: string) {
-  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
-}
-
 /* ---------- signature: truck-art pattern border ---------- */
 function TruckArt({ className, thick }: { className?: string; thick?: boolean }) {
   return (
@@ -114,7 +110,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               {c.phone ? (
                 // only from xl: at md the row (brand, WhatsApp, cart, CTA, menu button) overflowed 768px by ~90px, at lg the nav needs the room
                 <a href={`tel:${c.phone}`} dir="ltr" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-bold xl:inline-flex">
-                  <Phone className="size-4" aria-hidden="true" /> {c.phone}
+                  <Phone className="size-4" aria-hidden="true" /> {formatPhone(c.phone)}
                 </a>
               ) : null}
               <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-[var(--t-radius)] bg-t-accent px-3 py-1.5 text-sm font-bold text-t-accent-fg" />
@@ -138,6 +134,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // an emptied badge ({ en: "" }) is truthy: map to labels first and drop the empty ones
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <div aria-hidden="true" className="pointer-events-none absolute -end-16 -top-16 size-72 rounded-full bg-t-accent/40 blur-3xl" />
@@ -154,17 +152,17 @@ function Hero({ ctx }: TemplatePageProps) {
             {t(h.title, lang)}
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          {h.badges?.length ? (
+          {badges.length ? (
             <div className="mt-7">
               <span className={cn("text-xs font-bold uppercase tracking-[0.2em] text-t-secondary rtl:text-sm", RTL_TRACK)}>{t(L.spiceLevel, lang)}</span>
               <ul className="mt-3 flex flex-wrap gap-2">
-                {h.badges.map((b, i) => (
+                {badges.map((b, i) => (
                   <li key={i} className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border-2 border-t-accent bg-t-bg px-3 py-1.5 text-sm font-bold">
                     <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                       <Icon name={b.icon} />
                     </span>
-                    {/* isolated: "30-min delivery" otherwise renders as "min delivery-30" in RTL */}
-                    <bdi>{b.text}</bdi>
+                    {/* isolated: an English "30-min delivery" otherwise renders as "min delivery-30" in RTL */}
+                    <bdi>{b.label}</bdi>
                     <span className="flex gap-0.5 text-t-primary" aria-hidden="true">
                       {Array.from({ length: Math.min(i + 1, 3) }).map((_, k) => (
                         <Flame key={k} className="size-3" />
@@ -208,9 +206,9 @@ function Deals({ ctx }: TemplatePageProps) {
               <TruckArt />
               <div className="relative">
                 {it.image ? <Img src={it.image} alt={t(it.title, lang)} className="aspect-[16/9] w-full object-cover" /> : null}
-                {it.badge ? (
+                {badgeLabel(it.badge, lang) ? (
                   <span className={cn("absolute -start-1 top-4 rounded-e-full bg-t-secondary px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-t-secondary-fg shadow", RTL_TRACK)}>
-                    <bdi>{it.badge}</bdi>
+                    <bdi>{badgeLabel(it.badge, lang)}</bdi>
                   </span>
                 ) : null}
               </div>
@@ -289,7 +287,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <TruckArt />
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm">
                   <MapPin className="size-4 text-t-primary" aria-hidden="true" />
-                  <span className="font-bold uppercase">{z.name}</span>
+                  <span className="font-bold uppercase">{t(z.name, ctx.lang)}</span>
                   <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-secondary text-t-secondary-fg" : "bg-t-accent text-t-accent-fg")}>
                     {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
                   </span>
@@ -334,13 +332,13 @@ function Hours({ ctx }: TemplatePageProps) {
               <OpenBadge ctx={ctx} className="mt-4" />
               {c.phone ? (
                 <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-5 inline-flex items-center gap-2 text-2xl text-t-secondary">
-                  <Phone className="size-5" aria-hidden="true" /> {c.phone}
+                  <Phone className="size-5" aria-hidden="true" /> {formatPhone(c.phone)}
                 </a>
               ) : null}
               {c.address ? (
                 <p className="mt-3 flex items-start gap-2 text-sm text-t-muted-fg">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-                  <span>{addressLine(c.address, c.city)}</span>
+                  <bdi>{formatAddress(c.address, c.city)}</bdi>
                 </p>
               ) : null}
             </div>

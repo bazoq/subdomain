@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
 import { ls, t } from "@/lib/i18n";
 import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
 import { getClasses, getPlans } from "@/modules/gym/queries";
@@ -59,6 +59,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Skip badges whose text is empty in this language (an emptied {en:""} object is truthy).
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   const shots = [h.image, ...(h.slides ?? [])].filter(Boolean).slice(0, 3);
   while (shots.length < 3) shots.push("");
   return (
@@ -77,14 +79,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 py-3" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn rounded-full bg-t-accent px-7 py-3 text-t-accent-fg hover:brightness-95" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-8 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full border border-t-border bg-t-card px-4 py-2 text-sm font-semibold">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>

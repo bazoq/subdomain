@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { brandsSection, featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
@@ -120,7 +120,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>

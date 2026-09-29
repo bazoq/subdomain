@@ -10,7 +10,7 @@ const optionalText = (max: number) => z.string().trim().max(max).optional().or(z
 const money = z.coerce.number().int().min(0).max(100_000_000);
 const optionalMoney = z.union([money, z.null(), z.literal(""), z.undefined()]).transform((v) => (v === "" || v === undefined || v === null ? null : v));
 
-const keyValue = z.object({ key: z.string().trim().max(60), value: z.string().trim().max(500) });
+const keyValue = z.object({ key: z.string().trim().max(60), value: z.string().trim().max(500), valueUr: z.string().trim().max(500).optional() });
 
 export const variantInputSchema = z.object({
   id: z.string().max(60).optional(),

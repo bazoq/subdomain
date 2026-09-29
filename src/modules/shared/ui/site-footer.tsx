@@ -112,7 +112,7 @@ export function SiteFooter({
           <p>
             {/* isolated so a Latin brand in Urdu keeps "© 2026 Brand" order; no double full stop for "Co." */}
             <bdi dir="auto">
-              © {year} {ctx.tenant.name.replace(/[.۔s]+$/u, "")}
+              © {year} {ctx.tenant.name.replace(/[.۔\s]+$/u, "")}
             </bdi>
             {ur ? "۔" : "."} {t(ui.allRightsReserved, ctx.lang)}
             {d.bottomNote ? ` ${d.bottomNote}` : ""}

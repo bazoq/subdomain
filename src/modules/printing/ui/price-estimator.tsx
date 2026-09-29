@@ -1,7 +1,7 @@
 import type { SiteContext } from "@/templates/types";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
-import { asPriceTiers } from "@/modules/shared/content-types";
+import { asPriceTiers, localizedText } from "@/modules/shared/content-types";
 import { PriceEstimatorClient, type EstimatorService } from "@/modules/printing/ui/price-estimator-client";
 
 /**
@@ -10,7 +10,7 @@ import { PriceEstimatorClient, type EstimatorService } from "@/modules/printing/
  */
 export async function PriceEstimator({ ctx, className, light, quoteHref }: { ctx: SiteContext; className?: string; light?: boolean; quoteHref?: string }) {
   const rows = await getServices(ctx.tenant.id, { take: 100 });
-  const services: EstimatorService[] = rows.map((s) => ({ id: s.id, label: t(s.name as LocalizedString, ctx.lang), tiers: asPriceTiers(s.features), priceFrom: s.priceFrom, priceNote: s.priceNote }));
+  const services: EstimatorService[] = rows.map((s) => ({ id: s.id, label: t(s.name as LocalizedString, ctx.lang), tiers: asPriceTiers(s.features), priceFrom: s.priceFrom, priceNote: localizedText(s.priceNote, ctx.lang) || null }));
   if (!services.some((s) => s.tiers.length || s.priceFrom != null)) return null;
   return <PriceEstimatorClient lang={ctx.lang} services={services} className={className} light={light} quoteHref={quoteHref} />;
 }

@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { aboutSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -98,6 +98,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // a badge emptied in the editor ({ en: "" }) is still truthy: drop it instead of rendering an empty stitched pill
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="bg-t-bg py-10 sm:py-16">
       <Container>
@@ -116,11 +118,11 @@ function Hero({ ctx }: TemplatePageProps) {
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline px-6 text-t-primary" />
             </div>
-            {h.badges?.length ? (
+            {badges.length ? (
               <ul className="mt-9 flex flex-wrap gap-3">
-                {h.badges.map((b, i) => (
-                  <li key={i} className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3.5 py-2 text-xs font-bold text-t-secondary", STITCH)}>
-                    <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> {b.text}
+                {badges.map((b, i) => (
+                  <li key={i} className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3.5 py-2 text-xs font-bold text-t-secondary rtl:text-sm", STITCH)}>
+                    <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> <bdi>{b.label}</bdi>
                   </li>
                 ))}
               </ul>

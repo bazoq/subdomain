@@ -12,12 +12,13 @@ import { section } from "@/templates/types";
 import { ctaSection, heroSection, processSection, statsSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, ContactBlock, FaqBlock, ServicesBlock, SiteFooter, TeamBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { JobSearchBar, isNewJob, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { JobSearchBar, isNewJob, jobExperience, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
+import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { TerminalHeader } from "./header";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
@@ -43,16 +44,6 @@ const TT_CSS = `
 .tt-root .t-eyebrow::before{content:"// "}
 .tt-root .t-input:is(.pl-9,.ps-9){padding-inline:2.25rem .75rem}
 `;
-
-/** Job types are stored as English keys (JOB_TYPES); show them in Urdu too. */
-const JOB_TYPE_UR: Record<string, string> = {
-  "Full-time": "کل وقتی",
-  "Part-time": "جز وقتی",
-  Contract: "کنٹریکٹ",
-  Remote: "ریموٹ",
-  Overseas: "بیرونِ ملک",
-};
-const jobType = (type: string, lang: "en" | "ur") => (lang === "ur" ? (JOB_TYPE_UR[type] ?? type) : type);
 
 /** "Packages Ltd." -> "packages-ltd", "Overseas & Local" -> "overseas-local" (code-style slugs). */
 const slug = (s: string) =>
@@ -99,6 +90,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-bg">
       <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--t-primary)_1px,transparent_1px),linear-gradient(90deg,var(--t-primary)_1px,transparent_1px)] [background-size:40px_40px]" aria-hidden="true" />
@@ -131,14 +124,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-accent" />
-              {h.badges?.length ? (
+              {badges.length ? (
                 <ul className="flex flex-wrap gap-2 sm:ms-auto">
-                  {h.badges.map((b, i) => (
+                  {badges.map((b, i) => (
                     <li key={i} className="flex items-center gap-1.5 font-mono text-xs text-t-muted-fg [&_svg]:size-3.5 [&_svg]:text-t-primary">
                       <span aria-hidden="true">
                         <Icon name={b.icon} />
                       </span>
-                      <bdi>{b.text}</bdi>
+                      <bdi>{badgeLabel(b.text, lang)}</bdi>
                     </li>
                   ))}
                 </ul>
@@ -170,13 +163,13 @@ function JobCardMono({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] 
       </h3>
       <ul className="flex flex-wrap gap-1.5">
         {job.department ? <li><Chip>{job.department}</Chip></li> : null}
-        <li><Chip>{jobType(job.type, lang)}</Chip></li>
-        {job.experience ? <li><Chip>{job.experience}</Chip></li> : null}
+        <li><Chip>{jobTypeLabel(job.type, lang)}</Chip></li>
+        {jobExperience(job, lang) ? <li><Chip>{jobExperience(job, lang)}</Chip></li> : null}
         <li><Chip>{jobPlace(job)}</Chip></li>
       </ul>
       {/* salary and "apply now" wrap as whole units instead of breaking into two ragged columns */}
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-1 pt-2 font-mono text-sm">
-        <bdi className="text-t-primary">{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</bdi>
+        <bdi className="text-t-primary">{jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang)}</bdi>
         <span className="ms-auto whitespace-nowrap text-t-muted-fg transition group-hover:text-t-fg">
           {t(rs.applyNow, lang).toLowerCase()} <span aria-hidden="true">{lang === "ur" ? "←" : "→"}</span>
         </span>

@@ -9,7 +9,7 @@ import { Field, Input, Switch } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ImageField } from "@/components/admin/uploader";
 import { LocalizedInput } from "@/components/admin/shared/localized-input";
-import { ChipsInput } from "@/components/admin/shared/list-editor";
+import { LocalizedListEditor } from "@/components/admin/shared/list-editor";
 import { upsertTeamMember, type TeamMemberInput } from "@/modules/shared/team-actions";
 import { slugify } from "@/lib/utils";
 
@@ -99,7 +99,26 @@ export function TeamFormButton({
           </div>
         </div>
         <div className="mt-5 space-y-4">
-          <ChipsInput label="Specialties" value={value.specialties} onChange={(v) => set({ specialties: v })} placeholder="e.g. Family law, Property – press Enter" suggestions={specialtySuggestions} help="Shown as tags on the profile." />
+          <div>
+            <LocalizedListEditor label="Specialties" value={value.specialties} onChange={(v) => set({ specialties: v })} urduEnabled={urduEnabled} max={20} placeholder="e.g. Family law" help="Shown as tags on the profile." addLabel="Add specialty" />
+            {specialtySuggestions?.length ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {specialtySuggestions
+                  .filter((s) => !value.specialties.some((x) => x.en.trim().toLowerCase() === s.toLowerCase()))
+                  .map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={value.specialties.length >= 20}
+                      onClick={() => set({ specialties: [...value.specialties, { en: s }] })}
+                      className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      + {s}
+                    </button>
+                  ))}
+              </div>
+            ) : null}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Phone" error={errors.phone}>
               <Input value={value.phone ?? ""} onChange={(e) => set({ phone: e.target.value })} placeholder="03XX-XXXXXXX" inputMode="tel" />

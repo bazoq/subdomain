@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { localizedString } from "@/lib/i18n";
-import { zEmailOptional, zPhone } from "@/modules/shared/validation";
+import { zEmailOptional, zLocalizedLabel, zPhone } from "@/modules/shared/validation";
 import { APPLICATION_STATUSES } from "./constants";
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -18,8 +18,8 @@ export const jobSchema = z.object({
   type: z.string().trim().min(2, "Job type is required").max(40).default("Full-time"),
   salaryMin: z.number().int().min(0).max(1_000_000_000).nullable().default(null),
   salaryMax: z.number().int().min(0).max(1_000_000_000).nullable().default(null),
-  salaryText: z.string().trim().max(120).default(""),
-  experience: z.string().trim().max(60).default(""),
+  salaryText: zLocalizedLabel(120).default({ en: "" }),
+  experience: zLocalizedLabel(120).default({ en: "" }),
   description: localizedString.default({ en: "" }),
   requirements: localizedString.default({ en: "" }),
   vacancies: z.number().int().min(1).max(9999).default(1),
@@ -39,8 +39,8 @@ export const emptyJob: JobFormValue = {
   type: "Full-time",
   salaryMin: null,
   salaryMax: null,
-  salaryText: "",
-  experience: "",
+  salaryText: { en: "" },
+  experience: { en: "" },
   description: { en: "" },
   requirements: { en: "" },
   vacancies: 1,

@@ -5,7 +5,7 @@ import type { SiteContext } from "@/templates/types";
 import { RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
-import { isJobExpired, jobCountryLabel, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
+import { isJobExpired, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
 import { rs } from "../strings";
 import { ApplyForm } from "./apply-form";
 
@@ -78,7 +78,7 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
         <div className="t-card p-5">
           <dl className="space-y-3 text-sm">
             <Fact icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} />
-            <Fact icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={job.experience || "—"} />
+            <Fact icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={jobExperience(job, lang) || "—"} />
             <Fact icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} />
             <Fact icon={<Globe className="size-4" />} label={t(rs.country, lang)} value={jobCountryLabel(job.country, lang)} />
             {job.department ? <Fact icon={<Building2 className="size-4" />} label={t(rs.department, lang)} value={job.department} /> : null}

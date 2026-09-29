@@ -741,7 +741,7 @@ model FoodOrderItem {
 model DeliveryZone {
   id        String  @id @default(cuid())
   tenantId  String
-  name      String // "DHA Phase 5", "Gulberg"
+  name      Json // LocalizedString: "DHA Phase 5", "Gulberg"
   fee       Int
   minOrder  Int     @default(0)
   etaMins   Int?
@@ -795,8 +795,8 @@ model Job {
   type         String    @default("Full-time") // Full-time | Part-time | Contract | Remote | Overseas
   salaryMin    Int?
   salaryMax    Int?
-  salaryText   String?
-  experience   String?
+  salaryText   Json      @default("{}") // LocalizedString; empty = generated from salaryMin/Max
+  experience   Json      @default("{}") // LocalizedString: "BSN + 2 years ICU"; {} = not specified
   description  Json      @default("{}")
   requirements Json      @default("{}")
   vacancies    Int       @default(1)
@@ -844,27 +844,30 @@ model Application {
 // ───────────────────────────── Travel ─────────────────────────────
 
 model TravelPackage {
-  id          String   @id @default(cuid())
-  tenantId    String
-  slug        String
-  title       Json
-  destination String
-  kind        String   @default("TOUR") // TOUR | UMRAH | HAJJ | HONEYMOON | CORPORATE | VISA
-  days        Int
-  nights      Int
-  price       Int
-  priceNote   String? // "per person, double sharing"
-  images      String[] @default([])
-  summary     Json     @default("{}")
-  itinerary   Json     @default("[]") // [{day, title, description}]
-  inclusions  Json     @default("[]")
-  exclusions  Json     @default("[]")
-  departures  Json     @default("[]") // ["2026-10-05", …]
-  isFeatured  Boolean  @default(false)
-  isActive    Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String   @id @default(cuid())
+  tenantId         String
+  slug             String
+  title            Json
+  /// English destination key: used by the /packages?destination= filter and the destinations facet.
+  destination      String
+  /// LocalizedString display label for `destination` ({} = show the key; see packageDestination()).
+  destinationLabel Json     @default("{}")
+  kind             String   @default("TOUR") // TOUR | UMRAH | HAJJ | HONEYMOON | CORPORATE | VISA
+  days             Int
+  nights           Int
+  price            Int
+  priceNote        Json     @default("{}") // LocalizedString: "per person, double sharing"
+  images           String[] @default([])
+  summary          Json     @default("{}")
+  itinerary        Json     @default("[]") // [{day, title, description}]
+  inclusions       Json     @default("[]")
+  exclusions       Json     @default("[]")
+  departures       Json     @default("[]") // ["2026-10-05", …]
+  isFeatured       Boolean  @default(false)
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   bookings Booking[]
@@ -976,19 +979,19 @@ model ClassSchedule {
 
 /// Attorneys, trainers, agents, chefs, staff.
 model TeamMember {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   tenantId    String
   slug        String
   name        String
   role        Json
-  bio         Json     @default("{}")
+  bio         Json    @default("{}")
   imageUrl    String?
   phone       String?
   email       String?
-  socials     Json     @default("{}")
-  specialties String[] @default([])
-  isActive    Boolean  @default(true)
-  sortOrder   Int      @default(0)
+  socials     Json    @default("{}")
+  specialties Json    @default("[]") // LocalizedString[]
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
 
   tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   properties Property[]      @relation("PropertyAgent")
@@ -1007,7 +1010,7 @@ model Service {
   summary     Json    @default("{}")
   description Json    @default("{}")
   priceFrom   Int?
-  priceNote   String?
+  priceNote   Json    @default("{}") // LocalizedString: "per 100 cards"
   imageUrl    String?
   icon        String?
   features    Json    @default("[]")
@@ -1025,7 +1028,7 @@ model Testimonial {
   id        String  @id @default(cuid())
   tenantId  String
   name      String
-  role      String?
+  role      Json    @default("{}") // LocalizedString: role and/or city ("Lahore")
   text      Json
   rating    Int     @default(5)
   imageUrl  String?

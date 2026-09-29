@@ -16,6 +16,8 @@ import { formatPKR, slugify } from "@/lib/utils";
 import { deletePackage, upsertPackage } from "@/modules/travel/actions";
 import { PACKAGE_IMAGES_FOLDER, PACKAGE_KINDS, PACKAGE_KIND_LABELS, POPULAR_DESTINATIONS, type PackageKind } from "@/modules/travel/constants";
 import { emptyPackage, type ItineraryItem, type PackageFormValue } from "@/modules/travel/schema";
+import { LocalizedInput } from "@/components/admin/shared/localized-input";
+import { knownDestinationUrdu } from "@/modules/travel/helpers";
 import { LocalizedListEditor } from "./localized-list-editor";
 import { DateListEditor } from "./date-list-editor";
 
@@ -102,6 +104,15 @@ export function PackageForm({ id, initial, urduEnabled }: { id?: string; initial
                     ))}
                   </datalist>
                 </Field>
+                {urduEnabled ? (
+                  <Field
+                    label="Destination (اردو)"
+                    error={errors.destinationUr}
+                    help={value.destinationUr ? "Shown on Urdu pages." : knownDestinationUrdu(value.destination) ? `Leave blank to show "${knownDestinationUrdu(value.destination)}".` : "Shown on Urdu pages; blank shows the English name."}
+                  >
+                    <Input dir="rtl" className="font-urdu" value={value.destinationUr} onChange={(e) => set("destinationUr", e.target.value)} placeholder={knownDestinationUrdu(value.destination) ?? ""} />
+                  </Field>
+                ) : null}
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="Days" error={errors.days} required>
                     <Input type="number" min={1} max={365} value={value.days} onChange={(e) => set("days", int(e.target.value, 1))} />
@@ -113,9 +124,15 @@ export function PackageForm({ id, initial, urduEnabled }: { id?: string; initial
                 <Field label="Price (PKR)" error={errors.price} required help={value.price ? formatPKR(value.price) : "Starting price shown on the card."}>
                   <Input type="number" min={0} step={500} value={value.price} onChange={(e) => set("price", int(e.target.value, 0))} />
                 </Field>
-                <Field label="Price note" error={errors.priceNote} help="e.g. per person, double sharing">
-                  <Input value={value.priceNote} onChange={(e) => set("priceNote", e.target.value)} />
-                </Field>
+                <LocalizedInput
+                  label="Price note"
+                  value={value.priceNote}
+                  onChange={(v) => set("priceNote", v)}
+                  urduEnabled={urduEnabled}
+                  error={errors.priceNote ?? errors["priceNote.en"]}
+                  help="e.g. per person, double sharing"
+                  className="sm:col-span-2"
+                />
               </div>
             </CardContent>
           </Card>

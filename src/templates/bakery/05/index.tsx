@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, isOpenNow } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel, isOpenNow } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -41,8 +41,6 @@ function pairingLabel(drink: LocalizedString, lang: Lang) {
 const HEADER_CTA: LocalizedString = { en: "Order for pickup", ur: "پک اپ آرڈر کریں" };
 const FREE: LocalizedString = { en: "Free", ur: "مفت" };
 const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری" };
-/** The shared rs.from is a bare "شروع" placed before the price; Urdu reads "Rs 1,800 سے شروع" (price first). */
-const FROM_UR = "سے شروع";
 const STRIP_LINE: LocalizedString = { en: "Fresh coffee and bakes every morning", ur: "ہر صبح تازہ کافی اور بیکری" };
 
 /*
@@ -75,7 +73,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={{ label: HEADER_CTA, href: "/menu" }}
-          rightSlot={<CartCountLink host={ctx.host} className="shrink-0 px-2 py-2 text-sm font-medium text-t-primary" />}
+          /* icon-only; the localized label becomes the link's accessible name (the default was English "Your order") */
+          rightSlot={<CartCountLink host={ctx.host} label={t(rs.yourOrder, ctx.lang)} className="shrink-0 px-2 py-2 text-sm font-medium text-t-primary [&>span:not(.absolute)]:sr-only" />}
           className={HEADER_CLS}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -121,7 +120,7 @@ function Hero({ ctx }: TemplatePageProps) {
                 <span className="text-t-primary [&_svg]:size-4">
                   <Icon name={b.icon} />
                 </span>
-                {b.text}
+                {badgeLabel(b.text, lang)}
               </li>
             ))}
           </ul>
@@ -179,9 +178,10 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
                   {/* mt-auto keeps the price row on the card bottom when descriptions differ in length */}
                   <div className="mt-auto flex items-center justify-between gap-3 border-t border-t-border pt-4">
                     <span className="font-semibold text-t-primary">
-                      {multi && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.from, lang)}</span> : null}
-                      {formatPKR(itemStartingPrice(item))}
-                      {multi && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{FROM_UR}</span> : null}
+                      {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
+                      {multi && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
+                      <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                      {multi && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                     </span>
                     <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 shrink-0 whitespace-nowrap px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
                       <Plus className="size-4" aria-hidden="true" /> {t(rs.add, lang)}
@@ -248,7 +248,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           <ul className="divide-y divide-t-border border-y border-t-border">
             {zones.map((z) => (
               <li key={z.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4">
-                <span className="font-heading text-lg font-normal">{z.name}</span>
+                <span className="font-heading text-lg font-normal">{t(z.name, ctx.lang)}</span>
                 <span className="ms-auto text-sm text-t-muted-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</span>
                 {z.etaMins ? (
                   <span className="inline-flex items-center gap-1 text-sm text-t-muted-fg">

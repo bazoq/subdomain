@@ -6,20 +6,28 @@ import { Container, Icon, Img, SectionHeading } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { getServices } from "@/modules/shared/queries";
-import { asLocalizedList } from "@/modules/shared/content-types";
+import { asLocalizedList, localizedText } from "@/modules/shared/content-types";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
 
 /**
  * Plain-text "From Rs 2,500 · per 100" label. Urdu reads "2,500 روپے سے" (amount formatted in Urdu so no
- * Latin "Rs" is stranded in the RTL run). The free-text priceNote is usually English; in JSX prefer
- * <ServicePrice>, which bidi-isolates the amount and the note.
+ * Latin "Rs" is stranded in the RTL run). The priceNote is a LocalizedString (or a legacy plain string) shown
+ * in the page language; in JSX prefer <ServicePrice>, which bidi-isolates the amount and the note.
  */
-export function servicePriceLabel(s: Pick<Service, "priceFrom" | "priceNote">, lang: "en" | "ur"): string {
-  if (s.priceFrom == null) return s.priceNote ?? "";
+type PricedService = Pick<Service, "priceFrom"> & { priceNote?: unknown };
+
+export function servicePriceLabel(s: PricedService, lang: "en" | "ur"): string {
+  const note = localizedText(s.priceNote, lang);
+  if (s.priceFrom == null) return note;
   const amount = formatPKR(s.priceFrom, { lang });
   const from = lang === "ur" ? `${amount} سے` : `From ${amount}`;
-  return s.priceNote ? `${from} · ${s.priceNote}` : from;
+  return note ? `${from} · ${note}` : from;
+}
+
+/** True when the service shows any price (a starting amount or a note). */
+export function hasServicePrice(s: PricedService): boolean {
+  return s.priceFrom != null || localizedText(s.priceNote) !== "";
 }
 
 /** Same text as servicePriceLabel, with the amount and the (often English) note each in a <bdi>. */
@@ -29,27 +37,28 @@ export function ServicePrice({
   className,
   stacked = false,
 }: {
-  service: Pick<Service, "priceFrom" | "priceNote">;
+  service: PricedService;
   lang: "en" | "ur";
   className?: string;
   /** Put the note on its own smaller line under the amount (large price displays). */
   stacked?: boolean;
 }) {
-  if (s.priceFrom == null && !s.priceNote) return null;
+  const note = localizedText(s.priceNote, lang);
+  if (s.priceFrom == null && !note) return null;
   const amount = s.priceFrom != null ? <bdi>{formatPKR(s.priceFrom, { lang })}</bdi> : null;
   return (
     <span className={className}>
       {amount ? lang === "ur" ? <>{amount} سے</> : <>From {amount}</> : null}
       {stacked ? (
-        s.priceNote ? (
+        note ? (
           <span className={cn("block", amount && "mt-1 text-sm font-medium opacity-75")}>
-            <bdi>{s.priceNote}</bdi>
+            <bdi>{note}</bdi>
           </span>
         ) : null
       ) : (
         <>
-          {amount && s.priceNote ? " · " : null}
-          {s.priceNote ? <bdi>{s.priceNote}</bdi> : null}
+          {amount && note ? " · " : null}
+          {note ? <bdi>{note}</bdi> : null}
         </>
       )}
     </span>
@@ -81,7 +90,7 @@ export function ServiceCard({
   const href = `/services/${service.slug}`;
   const name = t(service.name as LocalizedString, ctx.lang);
   const summary = t(service.summary as LocalizedString, ctx.lang);
-  const price = showPrice && (service.priceFrom != null || service.priceNote) ? <ServicePrice service={service} lang={ctx.lang} /> : null;
+  const price = showPrice && hasServicePrice(service) ? <ServicePrice service={service} lang={ctx.lang} /> : null;
   const features = showFeatures ? asLocalizedList(service.features).slice(0, 4) : [];
 
   if (variant === "list") {

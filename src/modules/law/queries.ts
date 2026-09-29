@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/server/db";
 import { getServices, getTeam } from "@/modules/shared/queries";
+import { asLocalizedList } from "@/modules/shared/content-types";
 
 /**
  * Law firms reuse the shared tables: practice areas = Service, attorneys = TeamMember,
@@ -11,11 +12,11 @@ export const getPracticeAreas = cache(async (tenantId: string, take = 50) => get
 
 export const getAttorneys = cache(async (tenantId: string, take = 20) => getTeam(tenantId, take));
 
-/** Attorneys filtered by a specialty tag (case-insensitive contains). */
+/** Attorneys filtered by a specialty tag (case-insensitive contains, English or Urdu name). */
 export const getAttorneysBySpecialty = cache(async (tenantId: string, specialty: string) => {
   const all = await getTeam(tenantId, 100);
   const q = specialty.trim().toLowerCase();
-  return q ? all.filter((m) => m.specialties.some((s) => s.toLowerCase().includes(q))) : all;
+  return q ? all.filter((m) => asLocalizedList(m.specialties).some((s) => s.en.toLowerCase().includes(q) || (s.ur ?? "").includes(q))) : all;
 });
 
 /** Admin: recent consultation requests (also visible under /admin/leads?formKey=consultation). */

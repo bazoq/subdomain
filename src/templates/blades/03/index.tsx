@@ -12,11 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, craftSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 /* topographic contour lines from theme tokens */
@@ -39,9 +39,9 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return [...featured, ...extra].slice(0, take);
 }
 
-function spec(p: ProductDTO, re: RegExp): string | null {
+function spec(p: ProductDTO, re: RegExp, lang: Lang): string | null {
   const kv = [...p.specs, ...p.attributes].find((x) => re.test(x.key) && x.value);
-  return kv ? kv.value : null;
+  return kv ? attributeValue(kv, lang) : null;
 }
 
 /* ---------- Layout ---------- */
@@ -84,7 +84,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-24 lg:py-36">
         <div className="max-w-2xl">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 border-s-4 border-t-accent ps-3 text-sm font-bold uppercase tracking-[0.25em] text-t-accent">
+            <span className="inline-flex items-center gap-2 border-s-4 border-t-accent ps-3 text-sm font-bold uppercase tracking-[0.25em] rtl:tracking-normal text-t-accent">
               <Compass className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -97,11 +97,11 @@ function Hero({ ctx }: TemplatePageProps) {
           {h.badges?.length ? (
             <ul className="mt-10 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
-                <li key={i} className="inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark/60 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-t-dark-fg">
+                <li key={i} className="inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark/60 px-3 py-1.5 text-xs font-bold uppercase tracking-widest rtl:tracking-normal text-t-dark-fg">
                   <span className="text-t-accent [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -159,9 +159,9 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
   const micro = [
-    { Icon: Ruler, v: spec(product, /length|blade/i) },
-    { Icon: Layers, v: spec(product, /steel|material/i) },
-    { Icon: Weight, v: spec(product, /weight/i) },
+    { Icon: Ruler, v: spec(product, /length|blade/i, lang) },
+    { Icon: Layers, v: spec(product, /steel|material/i, lang) },
+    { Icon: Weight, v: spec(product, /weight/i, lang) },
   ].filter((m): m is { Icon: typeof Ruler; v: string } => Boolean(m.v));
   return (
     <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary hover:shadow-md">
@@ -174,7 +174,7 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         ) : null}
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        {product.category ? <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-t-primary">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-t-primary">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading line-clamp-2 text-lg font-bold uppercase leading-tight tracking-wide">
           <Link href={href} className="hover:text-t-primary">
             {name}
@@ -281,7 +281,7 @@ function Banner({ ctx }: TemplatePageProps) {
           <div className="relative p-8 sm:p-12">
             <div className="absolute inset-0 opacity-40 mix-blend-screen" style={TOPO} aria-hidden="true" />
             <div className="relative">
-              {t(d.eyebrow, lang) ? <span className="border-s-4 border-t-accent ps-3 text-xs font-bold uppercase tracking-[0.25em] text-t-accent">{t(d.eyebrow, lang)}</span> : null}
+              {t(d.eyebrow, lang) ? <span className="border-s-4 border-t-accent ps-3 text-xs font-bold uppercase tracking-[0.25em] rtl:tracking-normal text-t-accent">{t(d.eyebrow, lang)}</span> : null}
               <h2 className="font-heading mt-4 text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl rtl:leading-[1.5] rtl:tracking-normal">{title}</h2>
               <p className="mt-4 max-w-lg text-t-dark-fg/80">{t(d.text, lang)}</p>
               <div className="mt-8">

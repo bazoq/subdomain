@@ -10,6 +10,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { CategoryKey } from "@/lib/categories";
 import type { OpeningHours, TenantSettings } from "@/lib/tenant-settings";
 import { ls, type LocalizedString } from "@/lib/i18n";
+import { seedAttributes, seedLabel } from "./urdu-labels";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const J = <T,>(v: T) => v as unknown as Prisma.InputJsonValue;
@@ -24,7 +25,7 @@ const slugify = (s: string) =>
  * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
  * (catalogue, team, reviews, FAQ, gallery, posts, seeded section photos) and seeds it again.
  */
-export const DEMO_DATA_VERSION = 2;
+export const DEMO_DATA_VERSION = 4; // 3–4: Urdu for zone names, price notes, experience, specialties, reviewer cities, spec values, itineraries
 
 /* ------------------------------------------------------------------ */
 /* cities (addresses, delivery zones)                                   */
@@ -483,7 +484,7 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
           stock: p.variants ? 0 : 25,
           trackStock: !p.variants,
           images: imgsOf(p).map((id) => u(id)),
-          attributes: J(p.attributes ?? {}),
+          attributes: J(seedAttributes(p.attributes ?? {})),
           tags: p.tags ?? [],
           isFeatured: p.featured ?? false,
           sortOrder: i,
@@ -663,7 +664,7 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery",
   // delivery zones in the demo's own city
   const zones = cityInfo(city).zones;
   await db.deliveryZone.createMany({
-    data: zones.map(([name], i) => ({ tenantId, name, fee: i < 2 ? 100 : 150, minOrder: i < 2 ? 500 : 800, etaMins: i < 2 ? 35 + i * 5 : 45, sortOrder: i })),
+    data: zones.map(([name, ur], i) => ({ tenantId, name: J(ls(name, ur)), fee: i < 2 ? 100 : 150, minOrder: i < 2 ? 500 : 800, etaMins: i < 2 ? 35 + i * 5 : 45, sortOrder: i })),
   });
 }
 
@@ -683,7 +684,7 @@ async function seedServices(db: Db, tenantId: string, list: ServiceSeed[]) {
         summary: J(ls(s.summary, s.summaryUr)),
         description: J(ls(`${s.summary} Contact us on WhatsApp for a quick quote and turnaround time.`, s.summaryUr ? `${s.summaryUr} فوری کوٹ اور وقت جاننے کے لیے واٹس ایپ پر رابطہ کریں۔` : undefined)),
         priceFrom: s.priceFrom ?? null,
-        priceNote: s.priceNote ?? null,
+        ...(s.priceNote ? { priceNote: J(seedLabel(s.priceNote)) } : {}),
         icon: s.icon ?? null,
         imageUrl: s.img ? u(s.img) : null,
         features: J(s.features ?? []),
@@ -709,7 +710,7 @@ async function seedTeam(db: Db, tenantId: string, list: TeamSeed[]) {
           bio: J(ls(m.bio, m.bioUr)),
           imageUrl: u(m.img, 600),
           phone: m.phone ?? null,
-          specialties: m.specialties ?? [],
+          specialties: J((m.specialties ?? []).map(seedLabel)),
           sortOrder: i,
         },
       }),
@@ -798,9 +799,8 @@ async function seedRecruiting(db: Db, tenantId: string, city: string, profile: P
           type: j.type,
           salaryMin: j.min,
           salaryMax: j.max,
-          // no free-text salary: the app formats min–max itself, in both languages
-          salaryText: null,
-          experience: j.exp,
+          // no free-text salary (salaryText stays {}): the app formats min–max itself, in both languages
+          experience: J(seedLabel(j.exp)),
           description: J(desc),
           requirements: J(req),
           vacancies: j.vac,
@@ -828,7 +828,7 @@ async function seedRecruiting(db: Db, tenantId: string, city: string, profile: P
 
 async function seedTravel(db: Db, tenantId: string) {
   if ((await db.travelPackage.count({ where: { tenantId } })) === 0) {
-    const it = (days: string[]) => days.map((t, i) => ({ day: i + 1, title: t.split(":")[0], description: t.split(":").slice(1).join(":").trim() }));
+    const it = (days: string[]) => days.map((t, i) => ({ day: i + 1, title: seedLabel(t.split(":")[0]), description: seedLabel(t.split(":").slice(1).join(":").trim()) }));
     const pk = [
       { title: "Umrah Economy – 14 Days", ur: "عمرہ اکانومی – 14 دن", dest: "Makkah & Madinah", destUr: "مکہ اور مدینہ", kind: "UMRAH", days: 14, nights: 13, price: 245000, note: "per person, quad sharing", img: [T.umrah[0], T.umrah[1]], feat: true, it: it(["Departure: Fly Lahore → Jeddah, transfer to Makkah hotel (800m from Haram).", "Makkah: Perform Umrah with our guide.", "Makkah: Ziyarat of Jabal-e-Noor, Jabal-e-Thawr, Mina, Arafat.", "Madinah: Bus transfer, hotel 300m from Masjid-e-Nabwi.", "Madinah: Ziyarat of Quba, Uhud, Qiblatain.", "Return: Fly Madinah → Lahore."]), inc: ["Return airfare", "Visa", "Hotels", "Transport", "Ziyarat"], exc: ["Meals", "Personal expenses"] },
       { title: "Umrah Premium – 10 Days (5★)", ur: "عمرہ پریمیم – 10 دن (5 اسٹار)", dest: "Makkah & Madinah", destUr: "مکہ اور مدینہ", kind: "UMRAH", days: 10, nights: 9, price: 465000, note: "per person, double sharing", img: [T.umrah[2], T.umrah[3]], feat: true, it: it(["Departure: Direct flight, VIP transfer to Swissotel Makkah.", "Makkah: Umrah and Haram visits.", "Madinah: Anwar Al Madinah Mövenpick, 5 nights.", "Return: Direct flight home."]), inc: ["Return airfare", "Visa", "5-star hotels with breakfast", "Private transport"], exc: ["Lunch & dinner"] },
@@ -848,16 +848,17 @@ async function seedTravel(db: Db, tenantId: string) {
           slug: slugify(p.title),
           title: J(ls(p.title, p.ur)),
           destination: p.dest,
+          destinationLabel: J(ls(p.dest, p.destUr)),
           kind: p.kind,
           days: p.days,
           nights: p.nights,
           price: p.price,
-          priceNote: p.note,
+          priceNote: J(seedLabel(p.note)),
           images: p.img.map((k) => u(k)),
           summary: J(ls(`${p.days} days / ${p.nights} nights in ${p.dest}. Hassle-free, fully guided, with 24/7 WhatsApp support.`, `${p.destUr} میں ${p.days} دن اور ${p.nights} راتیں۔ بے فکر، مکمل رہنمائی کے ساتھ، اور 24/7 واٹس ایپ سپورٹ۔`)),
           itinerary: J(p.it),
-          inclusions: J(p.inc),
-          exclusions: J(p.exc),
+          inclusions: J(p.inc.map(seedLabel)),
+          exclusions: J(p.exc.map(seedLabel)),
           departures: J([1, 2, 3].map((m) => new Date(Date.now() + m * 30 * 86_400_000).toISOString().slice(0, 10))),
           isFeatured: p.feat ?? false,
           sortOrder: i,
@@ -1477,7 +1478,8 @@ async function seedShared(db: Db, tenantId: string, key: CategoryKey, city: stri
     await db.testimonial.createMany({
       data: (profile.reviews ?? REVIEWS[key]).map(([en, ur, g], i) => {
         const k = used[g]++;
-        return { tenantId, name: REVIEWERS[g].names[k % 5], role: cities[i % cities.length], text: J(ls(en, ur)), rating: i === 3 ? 4 : 5, imageUrl: u(REVIEWERS[g].photos[k % 5], 300), sortOrder: i };
+        const reviewerCity = cities[i % cities.length];
+        return { tenantId, name: REVIEWERS[g].names[k % 5], role: J(ls(reviewerCity, cityInfo(reviewerCity).ur)), text: J(ls(en, ur)), rating: i === 3 ? 4 : 5, imageUrl: u(REVIEWERS[g].photos[k % 5], 300), sortOrder: i };
       }),
     });
   }

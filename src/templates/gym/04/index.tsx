@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
 import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
@@ -30,6 +30,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
@@ -107,6 +108,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Skip badges whose text is empty in this language (an emptied {en:""} object is truthy).
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <Concrete />
@@ -124,14 +127,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-widest rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-secondary px-7 py-3.5 text-base font-bold uppercase tracking-widest text-t-fg hover:bg-t-secondary hover:text-t-secondary-fg rtl:tracking-normal" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 border-2 border-t-secondary bg-t-card px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
                   <span className="text-t-fg [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -162,7 +165,7 @@ function Hours({ ctx, bg }: TemplatePageProps & { bg: string }) {
             <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-2xl [&_h3]:uppercase ltr:[&_h3]:tracking-[0.08em]" />
             {phone ? (
               <a href={`tel:${phone}`} className="mt-6 inline-flex items-center gap-2 bg-t-secondary px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary! hover:brightness-125">
-                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
               </a>
             ) : null}
           </div>

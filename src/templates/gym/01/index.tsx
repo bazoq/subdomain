@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import {
   AboutBlock,
@@ -26,6 +26,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
@@ -57,6 +58,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Skip badges whose text is empty in this language (an emptied {en:""} object is truthy).
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" fallback={<span />} />
@@ -75,14 +78,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-dark-fg/40 px-7 py-3.5 text-base font-bold uppercase tracking-wider text-t-dark-fg hover:border-t-primary hover:text-t-primary" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-10 flex flex-wrap gap-3">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 border border-t-dark-fg/25 px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -129,7 +132,7 @@ function Hours({ ctx }: TemplatePageProps) {
           <p className="font-heading text-4xl uppercase leading-none tracking-tight sm:text-5xl rtl:leading-tight">{t(trainAnytime, lang)}</p>
           {ctx.settings.contact.phone ? (
             <a href={`tel:${ctx.settings.contact.phone}`} className="inline-flex items-center gap-2 font-heading text-2xl uppercase tracking-wide hover:text-t-primary">
-              <Phone className="size-5 text-t-primary" aria-hidden="true" /> <span dir="ltr">{ctx.settings.contact.phone}</span>
+              <Phone className="size-5 text-t-primary" aria-hidden="true" /> <span dir="ltr">{formatPhone(ctx.settings.contact.phone)}</span>
             </a>
           ) : null}
           <SmartLink href="/join" ctx={ctx} className="t-btn t-btn-primary w-fit px-6 py-3 text-sm font-bold uppercase tracking-wider">

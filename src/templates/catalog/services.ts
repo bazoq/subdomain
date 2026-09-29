@@ -69,6 +69,14 @@ export const serviceBlueprints: Blueprint[] = [
           { value: "98%", label: { en: "Client satisfaction", ur: "کلائنٹ اطمینان" } },
         ],
       },
+      // the demo city is Karachi: the pack's Lahore areas listed nothing local and showed no counts
+      areas: {
+        items: [
+          { name: "DHA Karachi", image: "", href: "/properties?city=Karachi&q=DHA", note: { en: "Apartments & houses", ur: "اپارٹمنٹ اور گھر" } },
+          { name: "Clifton", image: "", href: "/properties?q=Clifton", note: { en: "Sea-side bungalows", ur: "سمندر کے قریب بنگلے" } },
+          { name: "Bahria Town Karachi", image: "", href: "/properties?q=Bahria%20Town%20Karachi", note: { en: "Plots & ready homes", ur: "پلاٹ اور تیار گھر" } },
+        ],
+      },
     },
     demo: { name: "Urban Nest Realty", city: "Karachi" },
   },
@@ -102,6 +110,15 @@ export const serviceBlueprints: Blueprint[] = [
           { value: "15+", label: { en: "Years in business", ur: "سال سے کاروبار میں" } },
           { value: "40+", label: { en: "Societies covered", ur: "سوسائٹیز" } },
           { value: "98%", label: { en: "Client satisfaction", ur: "کلائنٹ اطمینان" } },
+        ],
+      },
+      // the demo city is Islamabad (the pack's areas are Lahore societies); notes follow the brief's "from Rs" style
+      areas: {
+        items: [
+          { name: "DHA Islamabad", image: "", href: "/properties?city=Islamabad&q=DHA", note: { en: "Houses from Rs 5.2 crore", ur: "گھر 5.2 کروڑ روپے سے" } },
+          { name: "Bahria Enclave", image: "", href: "/properties?q=Bahria%20Enclave", note: { en: "Plots from Rs 2.1 crore", ur: "پلاٹ 2.1 کروڑ روپے سے" } },
+          { name: "Gulberg Greens", image: "", href: "/properties?q=Gulberg%20Greens", note: { en: "Rentals from Rs 95,000/month", ur: "کرایہ 95,000 روپے ماہانہ سے" } },
+          { name: "Blue Area", image: "", href: "/properties?q=Blue%20Area", note: { en: "Offices & commercial", ur: "دفاتر اور کمرشل" } },
         ],
       },
       // the brief asks for a transfer process rather than the generic viewing steps
@@ -186,7 +203,7 @@ export const serviceBlueprints: Blueprint[] = [
         eyebrow: { en: "Yoga · Pilates · Meditation", ur: "یوگا · پیلاٹیز · مراقبہ" },
         title: { en: "Move gently. Breathe deeply.", ur: "نرمی سے حرکت کریں۔ گہری سانس لیں۔" },
         subtitle: { en: "Small, calm classes with certified instructors, separate ladies batches and flexible plans. Your first class is free.", ur: "سرٹیفائیڈ انسٹرکٹرز کے ساتھ چھوٹی، پُرسکون کلاسیں، خواتین کے علیحدہ بیچ اور لچکدار پلانز۔ پہلی کلاس مفت۔" },
-        badges: [{ text: "Certified instructors", icon: "BadgeCheck" }, { text: "Ladies batches", icon: "Clock" }],
+        badges: [{ text: { en: "Certified instructors", ur: "سرٹیفائیڈ انسٹرکٹرز" }, icon: "BadgeCheck" }, { text: { en: "Ladies batches", ur: "خواتین کے بیچ" }, icon: "Clock" }],
       },
       stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "8", label: { en: "Certified instructors", ur: "سرٹیفائیڈ انسٹرکٹرز" } }, { value: "30+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Studios", ur: "اسٹوڈیوز" } }] },
       features: {
@@ -299,8 +316,8 @@ export const serviceBlueprints: Blueprint[] = [
         title: { en: "Your space. Your strength.", ur: "آپ کی جگہ۔ آپ کی طاقت۔" },
         subtitle: { en: "A private, women-only floor with modern equipment, certified trainers, Zumba, yoga and aerobics, and flexible plans. Your first session is free.", ur: "صرف خواتین کے لیے نجی فلور، جدید مشینیں، سرٹیفائیڈ ٹرینرز، زومبا، یوگا اور ایروبکس، اور لچکدار پلانز۔ پہلا سیشن مفت۔" },
         badges: [
-          { text: "Certified trainers", icon: "BadgeCheck" },
-          { text: "Private women-only floor", icon: "Lock" },
+          { text: { en: "Certified trainers", ur: "سرٹیفائیڈ ٹرینرز" }, icon: "BadgeCheck" },
+          { text: { en: "Private women-only floor", ur: "خواتین کے لیے علیحدہ فلور" }, icon: "Lock" },
         ],
       },
       features: {
@@ -436,11 +453,11 @@ export const serviceBlueprints: Blueprint[] = [
       hero: {
         eyebrow: { en: "Family · Inheritance · Property", ur: "خاندانی · وراثت · جائیداد" },
         title: { en: "Legal help, explained in plain language", ur: "قانونی مدد، آسان زبان میں" },
-        // the brief's "Confidential first consultation" badge (law-03 renders the Urdu for these texts)
+        // the brief's "Confidential first consultation" badge (law-03 shows the first badge as a pill above the headline)
         badges: [
-          { text: "Confidential first consultation", icon: "Lock" },
-          { text: "High Court advocates", icon: "Scale" },
-          { text: "Family law specialists", icon: "Heart" },
+          { text: { en: "Confidential first consultation", ur: "پہلی مشاورت مکمل رازداری میں" }, icon: "Lock" },
+          { text: { en: "High Court advocates", ur: "ہائی کورٹ کے وکلاء" }, icon: "Scale" },
+          { text: { en: "Family law specialists", ur: "خاندانی قانون کے ماہر" }, icon: "Heart" },
         ],
       },
       // real family-practice copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
@@ -485,10 +502,10 @@ export const serviceBlueprints: Blueprint[] = [
           en: "Company formation, SECP filings, FBR tax matters, contracts and employment advice for businesses, founders and overseas investors.",
           ur: "کمپنی رجسٹریشن، ایس ای سی پی فائلنگ، ایف بی آر ٹیکس معاملات، معاہدات اور ملازمت کے قوانین پر کاروباروں، بانیوں اور بیرونِ ملک سرمایہ کاروں کے لیے مشاورت۔",
         },
-        // law-04 renders the Urdu for these texts (badge text is a plain string)
+        // corporate-advisory trust badges instead of the generic litigation ones
         badges: [
-          { text: "SECP & FBR specialists", icon: "BadgeCheck" },
-          { text: "Confidential advice", icon: "Lock" },
+          { text: { en: "SECP & FBR specialists", ur: "ایس ای سی پی اور ایف بی آر کے ماہر" }, icon: "BadgeCheck" },
+          { text: { en: "Confidential advice", ur: "رازدارانہ مشاورت" }, icon: "Lock" },
         ],
       },
       // real corporate-practice copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
@@ -601,10 +618,10 @@ export const serviceBlueprints: Blueprint[] = [
           en: "Civil, criminal, family, property and corporate matters in the High Court and district courts, handled personally from the first meeting to the final order.",
           ur: "ہائی کورٹ اور ضلعی عدالتوں میں دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات، پہلی ملاقات سے آخری فیصلے تک خود دیکھے جاتے ہیں۔",
         },
-        // law-06 renders the Urdu for these texts (badge text is a plain string)
+        // solo-advocate trust badges instead of the generic firm ones
         badges: [
-          { text: "Personally handles every case", icon: "UserCheck" },
-          { text: "Confidential advice", icon: "Lock" },
+          { text: { en: "Personally handles every case", ur: "ہر مقدمہ خود دیکھتے ہیں" }, icon: "UserCheck" },
+          { text: { en: "Confidential advice", ur: "رازدارانہ مشاورت" }, icon: "Lock" },
         ],
       },
       // solo-advocate copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults;
@@ -784,10 +801,10 @@ export const serviceBlueprints: Blueprint[] = [
         },
         // plain text (the schema field is a text input); the template translates these stock phrases
         badges: [
-          { text: "Flex banners", icon: "Flag" },
-          { text: "Signboards", icon: "Signpost" },
-          { text: "Vehicle wraps", icon: "Truck" },
-          { text: "Free installation", icon: "Wrench" },
+          { text: { en: "Flex banners", ur: "فلیکس بینرز" }, icon: "Flag" },
+          { text: { en: "Signboards", ur: "سائن بورڈز" }, icon: "Signpost" },
+          { text: { en: "Vehicle wraps", ur: "وہیکل ریپس" }, icon: "Truck" },
+          { text: { en: "Free installation", ur: "مفت انسٹالیشن" }, icon: "Wrench" },
         ],
       },
       // the pack's about body is the placeholder "Tell your story: …" instruction

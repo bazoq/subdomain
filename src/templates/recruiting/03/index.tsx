@@ -26,22 +26,13 @@ import {
   TeamBlock,
   TestimonialsBlock,
 } from "@/modules/shared/ui";
-import { JobSearchBar, isNewJob, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { JobSearchBar, isNewJob, jobExperience, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
+import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import { GlassHeader } from "./header";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
-
-/** Job types are stored as English keys (JOB_TYPES); show them in Urdu too. */
-const JOB_TYPE_UR: Record<string, string> = {
-  "Full-time": "کل وقتی",
-  "Part-time": "جز وقتی",
-  Contract: "کنٹریکٹ",
-  Remote: "ریموٹ",
-  Overseas: "بیرونِ ملک",
-};
-const jobType = (type: string, lang: TemplatePageProps["ctx"]["lang"]) => (lang === "ur" ? (JOB_TYPE_UR[type] ?? type) : type);
 
 const CV_CTA: LocalizedString = { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" };
 
@@ -116,7 +107,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
-                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobType(job.type, lang)}</span>
+                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobTypeLabel(job.type, lang)}</span>
                   <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobPlace(job)}</bdi>
                 </div>
               </Link>
@@ -154,18 +145,18 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
         <li className="inline-flex items-center gap-1 rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
           <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{jobPlace(job)}</bdi>
         </li>
-        <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">{jobType(job.type, lang)}</li>
+        <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">{jobTypeLabel(job.type, lang)}</li>
         {/* <bdi>: "3+ years" rendered as "years +3" in Urdu */}
-        {job.experience ? (
+        {jobExperience(job, lang) ? (
           <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
-            <bdi>{job.experience}</bdi>
+            <bdi>{jobExperience(job, lang)}</bdi>
           </li>
         ) : null}
       </ul>
       {/* "Apply Now" wrapped onto 2 lines next to the long salary; the pill no longer shrinks */}
       <div className="mt-auto flex items-center justify-between gap-3 pt-2">
         <span className="inline-flex min-w-0 items-start gap-1.5 text-sm font-semibold text-t-primary">
-          <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</bdi>
+          <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang)}</bdi>
         </span>
         <span className="shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
       </div>
@@ -207,7 +198,7 @@ function GradientStats({ ctx }: TemplatePageProps) {
             <div key={i} className={cn("rounded-3xl p-6 text-t-primary-fg shadow-lg sm:p-8", i % 2 ? "bg-gradient-to-br from-t-secondary to-t-primary" : "bg-gradient-to-br from-t-primary to-t-accent")}>
               {/* <bdi>: Urdu showed "yrs 15" and "+250" */}
               <dd className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
-                <bdi>{it.value}</bdi>
+                <bdi dir="ltr">{it.value}</bdi>
               </dd>
               <dt className="mt-1 text-sm opacity-85">{t(it.label, ctx.lang)}</dt>
             </div>

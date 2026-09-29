@@ -14,7 +14,7 @@ import { section } from "@/templates/types";
 import { heroSection, processSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getServices, getTestimonials } from "@/modules/shared/queries";
@@ -186,8 +186,8 @@ async function Hero({ ctx }: TemplatePageProps) {
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-fg">
                   <Icon name={b.icon} className="size-4 shrink-0 text-t-accent" />
-                  {/* the badge text is a plain (English) string; dir="auto" keeps "24/7 support" in order in Urdu */}
-                  <span dir="auto">{b.text}</span>
+                  {/* bdi keeps a Latin label such as "24/7 support" in order inside the RTL page */}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -362,8 +362,8 @@ function Umrah({ ctx }: TemplatePageProps) {
         </div>
       </Container>
       {/* The highlights' own heading ("Umrah" / "Umrah with peace of mind" / subtitle) repeated the intro right
-          above it, and its hard-coded "Umrah" eyebrow stayed English in Urdu: show only the highlight cards. */}
-      <UmrahHighlights ctx={ctx} showPackages={false} title="" subtitle="" className="pb-0 pt-14 sm:pb-0 sm:pt-14 [&_.t-eyebrow]:hidden!" />
+          above it: show only the highlight cards. id={null}: already inside this section's own #umrah. */}
+      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pb-0 pt-14 sm:pb-0 sm:pt-14" />
     </section>
   );
 }

@@ -212,6 +212,9 @@ export function ProductForm({
             <div key={i} className="flex gap-2">
               <Input aria-label={`${label} name`} placeholder={keyPlaceholder} value={r.key} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, key: e.target.value } : x)))} className="w-2/5" />
               <Input aria-label={`${label} value`} placeholder={valuePlaceholder} value={r.value} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, value: e.target.value } : x)))} />
+              {urduEnabled ? (
+                <Input aria-label={`${label} value (Urdu)`} dir="rtl" className="font-urdu" placeholder="اردو" value={r.valueUr ?? ""} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, valueUr: e.target.value } : x)))} />
+              ) : null}
               <button type="button" onClick={() => setRows(rows.filter((_, k) => k !== i))} className="shrink-0 rounded p-2 text-red-500 hover:bg-red-50" aria-label="Remove row">
                 <Trash2 className="size-4" />
               </button>

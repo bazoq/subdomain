@@ -12,10 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -51,7 +52,7 @@ const CARD_COL = "w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/
 const TESTIMONIAL_ROWS =
   "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:h-auto [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
-/** Plain-string seed values (badges) have no Urdu; isolate them so the RTL page does not flip "30-min delivery" into "min delivery-30". */
+/** Latin runs without Urdu (an English badge, a seed description) are isolated so the RTL page does not flip "30-min delivery" into "min delivery-30". */
 function Iso({ children }: { children: React.ReactNode }) {
   return <bdi>{children}</bdi>;
 }
@@ -62,11 +63,6 @@ const L = {
   quickOrder: ls("Start your order", "آرڈر شروع کریں"),
   avgTime: ls("Average delivery", "اوسط ڈیلیوری"),
 };
-
-/** "Main Boulevard, Karachi" + city "Karachi" must not become "Main Boulevard, Karachi, Karachi". */
-function addressLine(address: string, city?: string) {
-  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
-}
 
 /* ---------- Layout: orange app chrome + always-visible order bar ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -131,6 +127,8 @@ function Hero({ ctx }: TemplatePageProps) {
   if (r.delivery) types.push({ label: t(ui.delivery, lang), icon: <Bike className="size-4" aria-hidden="true" /> });
   if (r.pickup) types.push({ label: t(ui.pickup, lang), icon: <ShoppingBag className="size-4" aria-hidden="true" /> });
   if (r.dineIn) types.push({ label: t(ui.dineIn, lang), icon: <Utensils className="size-4" aria-hidden="true" /> });
+  // an emptied badge ({ en: "" }) is truthy: map to labels first and drop the empty ones
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-primary text-t-primary-fg">
       <div aria-hidden="true" className="pointer-events-none absolute -end-20 -top-20 size-80 rounded-full bg-t-primary-fg/15 blur-2xl" />
@@ -140,14 +138,14 @@ function Hero({ ctx }: TemplatePageProps) {
           {t(h.eyebrow, lang) ? <span className="inline-flex rounded-full bg-t-primary-fg/20 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-4 text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-4 max-w-xl text-lg leading-8 opacity-90">{t(h.subtitle, lang)}</p>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-6 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-1.5 rounded-full bg-t-primary-fg/15 px-3 py-1.5 text-sm font-semibold">
                   <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  <Iso>{b.text}</Iso>
+                  <Iso>{b.label}</Iso>
                 </li>
               ))}
             </ul>
@@ -215,9 +213,9 @@ function Deals({ ctx }: TemplatePageProps) {
             <li key={i} className={cn(CARD_COL, "flex flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card shadow-sm transition hover:-translate-y-1 hover:shadow-lg")}>
               <div className="relative">
                 <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover" fallback={<Pizza className="size-10 opacity-30" aria-hidden="true" />} />
-                {it.badge ? (
+                {badgeLabel(it.badge, lang) ? (
                   <span className="absolute start-3 top-3 rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg shadow">
-                    <Iso>{it.badge}</Iso>
+                    <Iso>{badgeLabel(it.badge, lang)}</Iso>
                   </span>
                 ) : null}
               </div>
@@ -289,7 +287,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
                   <MapPin className="size-4" aria-hidden="true" />
                 </span>
-                <span className="font-bold">{z.name}</span>
+                <span className="font-bold">{t(z.name, ctx.lang)}</span>
                 <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", z.fee === 0 ? "bg-t-accent text-t-accent-fg" : "bg-t-muted text-t-muted-fg")}>
                   {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}
                 </span>
@@ -339,17 +337,18 @@ function Hours({ ctx }: TemplatePageProps) {
           <HoursTable ctx={ctx} title={t(hs.title, lang)} />
         </div>
         <div className="flex flex-col gap-4 rounded-[var(--t-radius)] bg-t-primary p-6 text-t-primary-fg">
-          {/* the shared closed notice is text-t-muted-fg (grey on orange, unreadable); the table already lists the times */}
-          <OpenBadge ctx={ctx} showHours={false} className="[&>span.text-t-muted-fg]:text-t-primary-fg/90" />
+          {/* the shared closed notice is text-t-muted-fg (grey on orange, unreadable); the table already lists the times.
+              compact: the short "Schedule for later" notice fits this narrow card (`light` would tint it t-dark-fg, not primary-fg) */}
+          <OpenBadge ctx={ctx} showHours={false} compact className="[&>span.text-t-muted-fg]:text-t-primary-fg/90" />
           {c.phone ? (
             <a href={`tel:${c.phone}`} dir="ltr" className="flex items-center gap-2 self-start text-2xl font-extrabold">
-              <Phone className="size-5 shrink-0" aria-hidden="true" /> {c.phone}
+              <Phone className="size-5 shrink-0" aria-hidden="true" /> {formatPhone(c.phone)}
             </a>
           ) : null}
           {c.address ? (
             <p className="flex items-start gap-2 text-sm opacity-90">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>{addressLine(c.address, c.city)}</span>
+              <bdi>{formatAddress(c.address, c.city)}</bdi>
             </p>
           ) : null}
           <Link href="/menu" className="t-btn mt-auto whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary">

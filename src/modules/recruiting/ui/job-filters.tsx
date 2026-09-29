@@ -6,6 +6,7 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { jobCountryLabel, jobTypeLabel } from "../helpers";
 import type { JobFacets } from "../queries";
 import { rs } from "../strings";
 
@@ -37,8 +38,8 @@ export function JobFilters({ ctx, facets, current, className }: { ctx: SiteConte
           <input name="q" defaultValue={current.q ?? ""} placeholder={t(rs.keyword, lang)} className="t-input pl-9 rtl:pl-3 rtl:pr-9" />
         </label>
         <FacetSelect name="location" label={t(rs.location, lang)} any={t(rs.anyLocation, lang)} value={current.location} options={facets.locations} onChange={submit} />
-        <FacetSelect name="type" label={t(rs.jobType, lang)} any={t(rs.anyType, lang)} value={current.type} options={facets.types} onChange={submit} />
-        <FacetSelect name="country" label={t(rs.country, lang)} any={t(rs.anyCountry, lang)} value={current.country} options={facets.countries} onChange={submit} />
+        <FacetSelect name="type" label={t(rs.jobType, lang)} any={t(rs.anyType, lang)} value={current.type} options={facets.types} labelOf={(v) => jobTypeLabel(v, lang)} onChange={submit} />
+        <FacetSelect name="country" label={t(rs.country, lang)} any={t(rs.anyCountry, lang)} value={current.country} options={facets.countries} labelOf={(v) => jobCountryLabel(v, lang)} onChange={submit} />
         <button type="submit" className="t-btn t-btn-primary whitespace-nowrap">
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           {t(rs.findJobs, lang)}
@@ -67,6 +68,7 @@ function FacetSelect({
   any,
   value,
   options,
+  labelOf,
   onChange,
 }: {
   name: string;
@@ -74,6 +76,8 @@ function FacetSelect({
   any: string;
   value?: string;
   options: { value: string; count: number }[];
+  /** display label for a stored value (the option value stays the English key the filter matches) */
+  labelOf?: (value: string) => string;
   onChange: () => void;
 }) {
   // keep the current value selectable even if it is not in the facet list (e.g. a stale link)
@@ -85,7 +89,7 @@ function FacetSelect({
         <option value="">{any}</option>
         {opts.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.value}
+            {labelOf ? labelOf(o.value) : o.value}
             {o.count ? ` (${o.count})` : ""}
           </option>
         ))}

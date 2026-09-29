@@ -11,7 +11,7 @@ import { t, type LocalizedString } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { publicFailure, publicFormGuard, publicMessages } from "@/modules/shared/public-form";
 import { deleteTenantPrivateMedia, findPrivateUpload } from "@/modules/shared/media";
-import { normalizeContactPhone, sanitizeLocalized } from "@/modules/shared/validation";
+import { cleanLocalizedLabel, normalizeContactPhone, sanitizeLocalized } from "@/modules/shared/validation";
 import { applySchema, applicationStatusSchema, jobSchema } from "./schema";
 import { rs } from "./strings";
 import { isJobExpired } from "./helpers";
@@ -135,8 +135,8 @@ export async function upsertJob(id: string | null, input: unknown): Promise<Acti
       type: v.type,
       salaryMin: v.salaryMin,
       salaryMax: v.salaryMax,
-      salaryText: v.salaryText || null,
-      experience: v.experience || null,
+      salaryText: json(cleanLocalizedLabel(v.salaryText)),
+      experience: json(cleanLocalizedLabel(v.experience)),
       description: json(sanitizeLocalized(v.description)),
       requirements: json(sanitizeLocalized(v.requirements)),
       vacancies: v.vacancies,

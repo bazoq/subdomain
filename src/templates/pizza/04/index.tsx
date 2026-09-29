@@ -12,10 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -30,8 +31,6 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   laCarta: ls("La carta", "مینیو"),
   fresh: ls("Fresh ingredients, daily", "روزانہ تازہ اجزاء"),
-  // the shared rs.from is a bare "شروع" placed before the price ("شروع Rs 850"); Urdu reads "Rs 850 سے شروع"
-  from: ls("From", "سے شروع"),
   prepTime: ls("Prep time", "تیاری کا وقت"),
 };
 
@@ -52,11 +51,6 @@ const HEADER_CLS = cn(
 /* With the default section order the gallery and delivery bands are both bg-t-muted and ran into one block;
  * a hairline separates any two adjacent muted bands (the order is tenant-editable, so it is not hard-coded). */
 const MAIN_CLS = "flex-1 [&>section.bg-t-muted+section.bg-t-muted]:border-t [&>section.bg-t-muted+section.bg-t-muted]:border-t-border";
-
-/** "Main Boulevard, Lahore" + city "Lahore" must not become "Main Boulevard, Lahore, Lahore". */
-function addressLine(address: string, city?: string) {
-  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
-}
 
 /* ---------- signature: tricolour hairline ---------- */
 function Tricolore({ className }: { className?: string }) {
@@ -95,7 +89,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               {c.phone ? (
                 // md while the nav is hidden, then again from xl: at lg the nav + reserve link need the room
                 <a href={`tel:${c.phone}`} dir="ltr" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold md:inline-flex lg:hidden xl:inline-flex">
-                  <Phone className="size-4 text-t-accent" aria-hidden="true" /> {c.phone}
+                  <Phone className="size-4 text-t-accent" aria-hidden="true" /> {formatPhone(c.phone)}
                 </a>
               ) : null}
               {/* icon-only on phones: the "Your order" label wrapped onto 2 lines and cut the brand */}
@@ -123,6 +117,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // an emptied badge ({ en: "" }) is truthy: map to labels first and drop the empty ones
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="bg-t-bg">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
@@ -138,7 +134,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <Tricolore className="mt-6 w-24" />
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             {ctx.settings.restaurant.reservations ? (
               <Link href="/reserve" className="t-btn t-btn-outline px-7 text-t-fg">
                 <CalendarCheck className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
@@ -147,15 +143,15 @@ function Hero({ ctx }: TemplatePageProps) {
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline px-7 text-t-fg" />
             )}
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-3 border-s-2 border-t-primary/40 ps-3 text-sm font-medium">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {/* plain-string seed text: isolate it so RTL does not flip "30-min delivery" into "min delivery-30" */}
-                  <bdi>{b.text}</bdi>
+                  {/* isolated: an English label in RTL would flip "30-min delivery" into "min delivery-30" */}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -180,8 +176,8 @@ function Deals({ ctx }: TemplatePageProps) {
             <li key={i} className="border border-t-primary/30 bg-t-bg p-1.5">
               <div className="flex h-full flex-col border border-t-primary/20 p-5 text-center">
                 {it.image ? <Img src={it.image} alt="" className="mb-4 aspect-[3/2] w-full rounded-[var(--t-radius)] object-cover" /> : null}
-                {it.badge ? (
-                  <bdi className="mx-auto mb-2 inline-block bg-t-accent px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg">{it.badge}</bdi>
+                {badgeLabel(it.badge, lang) ? (
+                  <bdi className="mx-auto mb-2 inline-block bg-t-accent px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg rtl:text-xs rtl:tracking-normal">{badgeLabel(it.badge, lang)}</bdi>
                 ) : null}
                 <h3 className="font-heading text-2xl">{t(it.title, lang)}</h3>
                 {/* no slanted (synthesized) italic on Nastaliq; relaxed leading so Urdu descenders clear the divider */}
@@ -229,9 +225,9 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                       {/* dotted leader: border-t-border was near-invisible on white */}
                       <span aria-hidden="true" className="min-w-8 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
                       <span className="font-heading shrink-0 text-xl text-t-accent">
-                        {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 align-middle text-[11px] font-normal uppercase tracking-wider text-t-muted-fg">{t(L.from, lang)}</span> : null}
+                        {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 align-middle text-[11px] font-normal uppercase tracking-wider text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                         <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
-                        {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 align-middle text-xs font-normal text-t-muted-fg">{t(L.from, lang)}</span> : null}
+                        {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 align-middle text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                       </span>
                     </span>
                     {/* dir=auto: English seed descriptions on the Urdu page otherwise put the full stop first (".Fajita…") */}
@@ -247,7 +243,7 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
             })}
           </ul>
           <div className="mt-10 text-center">
-            <CtaButton value={fm.cta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={fm.cta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           </div>
         </div>
       </Container>
@@ -276,7 +272,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <li key={z.id} className="text-sm">
                   <div className="flex items-baseline gap-2">
                     <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                      <MapPin className="size-3.5 shrink-0 text-t-primary" aria-hidden="true" /> {z.name}
+                      <MapPin className="size-3.5 shrink-0 text-t-primary" aria-hidden="true" /> {t(z.name, ctx.lang)}
                     </span>
                     <span aria-hidden="true" className="min-w-6 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
                     <span className="shrink-0 font-semibold text-t-accent">{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</span>
@@ -327,15 +323,15 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-              <span>{addressLine(c.address, c.city)}</span>
+              <bdi>{formatAddress(c.address, c.city)}</bdi>
             </p>
           ) : null}
           {c.phone ? (
             // self-start + <bdi dir=ltr> on the number only: dir=ltr on the stretched link pushed it to the far side
             // of the card in Urdu; the number is set in the body face, as the serif's old-style digits
-            // ("+923041234567" with dropping 3/4/5/7) made it hard to read
+            // ("+923041234567" with dropping 3/4/5/7) made it hard to read; shown as "0304 1234567", the link keeps the raw number
             <a href={`tel:${c.phone}`} className="inline-flex items-center gap-2 self-start text-xl font-semibold text-t-primary">
-              <Phone className="size-5" aria-hidden="true" /> <bdi dir="ltr" className="font-body">{c.phone}</bdi>
+              <Phone className="size-5" aria-hidden="true" /> <bdi dir="ltr" className="font-body">{formatPhone(c.phone)}</bdi>
             </a>
           ) : null}
           {/* a bare "35 min" did not say what it measured */}

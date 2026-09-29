@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, craftSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, RichText, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Img, badgeLabel, RichText, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
@@ -36,7 +36,7 @@ function PlaqueHeading({ eyebrow, title, lang, align = "center", className }: { 
   return (
     <div className={cn("mb-10 max-w-2xl", align === "center" && "mx-auto text-center", className)}>
       {eb ? (
-        <span className={cn("flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary", align === "center" && "justify-center")}>
+        <span className={cn("flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary", align === "center" && "justify-center")}>
           <span className="h-px w-8 bg-t-border" aria-hidden="true" />
           {eb}
           <span className="h-px w-8 bg-t-border" aria-hidden="true" />
@@ -96,7 +96,7 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="bg-t-bg py-16 sm:py-24">
       <Container className="text-center">
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary sm:gap-3 sm:text-xs sm:tracking-[0.35em]">
+          <span className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary sm:gap-3 sm:text-xs sm:ltr:tracking-[0.35em] rtl:tracking-normal">
             <span className="h-px w-5 shrink-0 bg-t-border sm:w-10" aria-hidden="true" />
             {t(h.eyebrow, lang)}
             <span className="h-px w-5 shrink-0 bg-t-border sm:w-10" aria-hidden="true" />
@@ -116,9 +116,9 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         {h.badges?.length ? (
           <div className="mx-auto mt-8 inline-block border border-t-border bg-t-muted p-1.5">
-            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border border-t-accent/60 px-6 py-2 text-xs uppercase tracking-[0.25em] text-t-muted-fg">
+            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border border-t-accent/60 px-6 py-2 text-xs uppercase tracking-[0.25em] rtl:tracking-normal text-t-muted-fg">
               {h.badges.map((b, i) => (
-                <li key={i}>{t(b.text, lang)}</li>
+                <li key={i}>{badgeLabel(b.text, lang)}</li>
               ))}
             </ul>
           </div>
@@ -179,7 +179,7 @@ function ExhibitCard({ product, ctx, index }: { product: ProductDTO; ctx: SiteCo
         {!inStock ? <span className="absolute end-3 top-3 bg-t-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span> : null}
       </Link>
       <div className="flex flex-1 flex-col border-t border-t-border p-3 sm:p-4">
-        {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] text-t-accent">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] rtl:tracking-normal text-t-accent">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mb-3 mt-1 line-clamp-2 text-lg font-medium leading-snug">
           <Link href={href} className="hover:text-t-primary">
             {name}
@@ -289,7 +289,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-8 border-y border-t-border py-8 lg:grid-cols-2 lg:gap-12", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="px-2 sm:px-6">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.3em] text-t-primary">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-3 text-3xl font-medium sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
@@ -314,7 +314,7 @@ function featureColumns(ctx: SiteContext): 2 | 3 | 4 {
   return 3;
 }
 
-const SERIF = "[&_h2]:font-medium [&_.t-eyebrow]:tracking-[0.3em]";
+const SERIF = "[&_h2]:font-medium ltr:[&_.t-eyebrow]:tracking-[0.3em]";
 
 function Home({ ctx }: TemplatePageProps) {
   return (

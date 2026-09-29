@@ -34,7 +34,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Sea
         <span className="t-eyebrow">{ctx.tenant.name}</span>
         <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(ts.ourPackages, ctx.lang)}</h1>
       </header>
-      <PackageSearch ctx={ctx} destinations={destinations.map((d) => d.destination)} className="mb-6 max-w-none" />
+      <PackageSearch ctx={ctx} destinations={destinations} className="mb-6 max-w-none" />
       <PackageTabs ctx={ctx} current={filters.kind} counts={result.kinds} params={{ destination: filters.destination, q: filters.q }} className="mb-8" />
       <PackageGrid result={result} ctx={ctx} params={filters} />
     </Container>

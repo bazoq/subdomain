@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -150,7 +150,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           <ul className="mt-10 flex flex-wrap justify-center gap-6 text-sm text-t-dark-fg/80">
             {h.badges.map((b, i) => (
               <li key={i} className="flex items-center gap-2">
-                <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> <span dir="auto">{b.text}</span>
+                <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> <bdi>{badgeLabel(b.text, lang)}</bdi>
               </li>
             ))}
           </ul>
@@ -212,8 +212,8 @@ function Umrah({ ctx }: TemplatePageProps) {
         </div>
       </Container>
       {/* The highlight cards continue the intro box above, so their own heading ("Umrah" + "Umrah with peace of mind")
-          only repeated it, and its hard-coded "Umrah" eyebrow stayed English in Urdu: drop title/subtitle, hide the eyebrow. */}
-      <UmrahHighlights ctx={ctx} showPackages={false} title="" subtitle="" className="pb-0 pt-0 sm:pb-0 sm:pt-0 [&_.t-eyebrow]:hidden!" />
+          only repeated it: hide it. id={null}: this already sits inside the template's own #umrah section. */}
+      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pb-0 pt-0 sm:pb-0 sm:pt-0" />
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, whatsappLink } from "@/lib/utils";
 import {
@@ -86,7 +86,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           <ul className="flex min-w-0 items-center gap-4">
             {hero?.badges?.slice(0, 2).map((b, i) => (
               <li key={i} className="hidden items-center gap-1.5 font-semibold sm:flex">
-                <Icon name={b.icon} className="size-3.5" /> <span dir="auto">{b.text}</span>
+                <Icon name={b.icon} className="size-3.5" /> <bdi>{badgeLabel(b.text, ctx.lang)}</bdi>
               </li>
             ))}
           </ul>
@@ -143,7 +143,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   // Nastaliq is much taller: Urdu gets one step smaller type (at text-6xl the headline broke onto 3 lines
   // with "جگہ" alone) and no uppercase/letter-spacing on the eyebrow.
   const ur = lang === "ur";
-  const dests = (await getDestinations(ctx.tenant.id)).map((d) => d.destination);
+  const dests = await getDestinations(ctx.tenant.id);
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Plane className="size-20 opacity-20" />} />
@@ -169,8 +169,8 @@ async function Hero({ ctx }: TemplatePageProps) {
                 <span className="flex size-7 items-center justify-center rounded-full bg-t-dark-fg/15 [&_svg]:size-3.5" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
-                {/* dir=auto: an English badge such as "24/7 support" read "support 24/7" inside the RTL page */}
-                <span dir="auto">{b.text}</span>
+                {/* bdi: an English badge such as "24/7 support" read "support 24/7" inside the RTL page */}
+                <bdi>{badgeLabel(b.text, lang)}</bdi>
               </li>
             ))}
           </ul>

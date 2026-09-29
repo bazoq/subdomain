@@ -13,8 +13,8 @@ import { section } from "@/templates/types";
 import { footerSection, heroSection, testimonialsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
@@ -44,20 +44,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   }
   // keep full rows of the 4-column desktop grid (2 columns below lg)
   return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
-}
-
-/**
- * Hero trust badges are plain text in the section schema (not localized), so Urdu pages showed English.
- * Translate the stock phrases; anything the owner typed is shown as written.
- */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free exchanges": "مفت تبدیلی",
-  "7-day easy exchange": "7 دن میں آسان تبدیلی",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
 /** blush floral divider */
@@ -112,6 +98,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const pics = [h.image, ...(h.slides ?? [])].filter((s): s is string => Boolean(s)).slice(0, 3);
   const frames = pics.length ? pics : ["", "", ""];
+  // an emptied badge ({ en: "" }) is still an object: drop it instead of rendering an empty pill
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-bg">
       <span className="pointer-events-none absolute -end-24 -top-24 size-72 rounded-full bg-t-accent/40 blur-2xl" aria-hidden="true" />
@@ -128,11 +116,11 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full px-7 text-t-primary" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-3">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full bg-t-muted px-4 py-2 text-xs font-semibold text-t-secondary">
-                  <Icon name={b.icon} className="size-4 text-t-primary" /> {badgeText(b.text, lang)}
+                  <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>

@@ -1,94 +1,14 @@
 import { f } from "@/templates/fields";
 import { defineSection } from "@/templates/types";
-import { ls, type Lang, type LocalizedString } from "@/lib/i18n";
+import { ls } from "@/lib/i18n";
 
 /** Wrap a Latin run (e.g. "10%", "24/7") in LRI…PDI so it keeps its order inside Urdu (RTL) text. */
 export function ltr(s: string): string {
   return `⁦${s}⁩`;
 }
 
-/**
- * Urdu for the short trust / deal badges the packs and catalog ship as plain strings
- * (hero `badges[].text`, deals `badge`). Keys are lower-case English.
- */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "same-day delivery": "اسی دن ڈیلیوری",
-  "same-day pickup": "اسی دن پک اپ",
-  "free delivery": "مفت ڈیلیوری",
-  "halal certified": "حلال سرٹیفائیڈ",
-  "freshly brewed coffee": "تازہ بنی کافی",
-  "eid & wedding orders": "عید اور شادی کے آرڈرز",
-  "bridal orders welcome": "برائیڈل آرڈرز دستیاب",
-  "certified trainers": "سرٹیفائیڈ ٹرینرز",
-  "certified instructors": "سرٹیفائیڈ انسٹرکٹرز",
-  "ladies timings": "خواتین کے اوقات",
-  "ladies batches": "خواتین کے بیچ",
-  "private women-only floor": "خواتین کے لیے علیحدہ فلور",
-  "high court advocates": "ہائی کورٹ کے وکلاء",
-  "trial & appellate advocates": "ٹرائل اور اپیل کے وکلاء",
-  confidential: "خفیہ",
-  "confidential advice": "رازدارانہ مشاورت",
-  "confidential consultation": "رازدارانہ مشاورت",
-  "confidential first consultation": "پہلی مشاورت مکمل رازداری میں",
-  "family law specialists": "خاندانی قانون کے ماہر",
-  "secp & fbr specialists": "ایس ای سی پی اور ایف بی آر کے ماہر",
-  "personally handles every case": "ہر مقدمہ خود دیکھتے ہیں",
-  "verified listings": "تصدیق شدہ لسٹنگز",
-  "registered agency": "رجسٹرڈ ایجنسی",
-  "govt. licensed (oep)": "حکومت سے لائسنس یافتہ (OEP)",
-  "10,000+ placed": "10,000+ تعینات",
-  "prometric prep": "پرومیٹرک کی تیاری",
-  "nmc (uk) support": "این ایم سی (یو کے) سپورٹ",
-  "dataflow verified": "ڈیٹا فلو تصدیق",
-  "iata accredited": "آئی اے ٹی اے سے منظور شدہ",
-  "24/7 support": "24/7 سپورٹ",
-  "kids under 5 travel free": "5 سال سے کم عمر بچوں کا سفر مفت",
-  "family rooms & safe transport": "فیملی کمرے اور محفوظ ٹرانسپورٹ",
-  "24-hr turnaround": "24 گھنٹے میں تیاری",
-  "free design check": "ڈیزائن کی مفت جانچ",
-  "flex banners": "فلیکس بینرز",
-  signboards: "سائن بورڈز",
-  "vehicle wraps": "وہیکل ریپس",
-  "free size exchange": "سائز کی مفت تبدیلی",
-  "free exchanges": "مفت تبدیلی",
-  "7-day easy exchange": "7 دن میں آسان تبدیلی",
-  "easy returns": "آسان واپسی",
-  "new drops every friday": "ہر جمعہ نئے ڈراپس",
-  "free installation": "مفت انسٹالیشن",
-  "official warranty": "آفیشل وارنٹی",
-  "genuine products": "اصل مصنوعات",
-  "free delivery above rs 3000": "3000 روپے سے زائد پر مفت ڈیلیوری",
-  // deals
-  "most popular": "سب سے مقبول",
-  "late night": "رات گئے",
-  "best value": "بہترین ویلیو",
-  "new": "نیا",
-};
-
-/**
- * Display text for a hero trust badge or a deal badge. Accepts the stored plain string (current
- * shape) or a `{ en, ur }` value (tenant-edited / future shape). In Urdu, known English defaults
- * are translated ("30-min delivery" → "30 منٹ میں ڈیلیوری", "Save Rs 600" → "600 روپے کی بچت");
- * unknown custom text is returned unchanged.
- */
-export function badgeLabel(value: LocalizedString | string | null | undefined, lang: Lang): string {
-  if (value == null) return "";
-  if (typeof value !== "string") {
-    if (lang === "ur" && value.ur?.trim()) return value.ur;
-    return badgeLabel(value.en ?? "", lang);
-  }
-  if (lang !== "ur") return value;
-  const key = value.trim().toLowerCase();
-  const known = BADGE_UR[key];
-  if (known) return known;
-  const mins = /^(\d+)[-\s]?min(?:ute)?s? delivery$/.exec(key);
-  if (mins) return `${mins[1]} منٹ میں ڈیلیوری`;
-  const save = /^save rs\.? ?([\d,]+)$/.exec(key);
-  if (save) return `${save[1]} روپے کی بچت`;
-  return value;
-}
+/** Hero / deal badge label (defined next to the other render helpers; re-exported for existing imports). */
+export { badgeLabel } from "@/templates/ui/badge";
 
 /**
  * Reusable section definitions. Templates import these and override `defaults`
@@ -112,7 +32,7 @@ export const heroSection = defineSection({
     f.link("secondaryCta", "Secondary button"),
     f.image("image", "Main image"),
     f.images("slides", "Slider images (optional)", { max: 6 }),
-    f.repeater("badges", "Trust badges", [f.text("text", "Text"), f.icon("icon", "Icon")], { max: 4 }),
+    f.repeater("badges", "Trust badges", [f.localized("text", "Text"), f.icon("icon", "Icon")], { max: 4 }),
   ],
   defaults: {
     eyebrow: ls("Welcome", "خوش آمدید"),
@@ -123,8 +43,8 @@ export const heroSection = defineSection({
     image: "",
     slides: [],
     badges: [
-      { text: "Cash on Delivery", icon: "BadgeCheck" },
-      { text: "Nationwide Delivery", icon: "Truck" },
+      { text: ls("Cash on Delivery", "کیش آن ڈیلیوری"), icon: "BadgeCheck" },
+      { text: ls("Nationwide Delivery", "ملک بھر میں ڈیلیوری"), icon: "Truck" },
     ],
   },
 });

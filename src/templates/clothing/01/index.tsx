@@ -99,7 +99,7 @@ function Hero({ ctx }: TemplatePageProps) {
                     <p className="mt-5 max-w-lg text-sm leading-7 text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
                   </>
                 ) : (
-                  <p className="font-heading text-3xl font-light leading-tight tracking-tight sm:text-5xl">{t(h.subtitle, lang)}</p>
+                  <p className="font-heading text-3xl font-light leading-tight tracking-tight sm:text-5xl rtl:leading-[1.6]">{t(h.subtitle, lang)}</p>
                 )}
                 <div className="mt-8 flex flex-wrap gap-4">
                   <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-outline border-t-dark-fg/60 px-8 text-t-dark-fg hover:bg-t-dark-fg hover:text-t-dark", LABEL)} />

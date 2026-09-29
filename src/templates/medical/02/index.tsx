@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection, prescriptionCtaSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
@@ -82,13 +82,15 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // an emptied badge ({ en: "" }) is dropped instead of rendering an empty pill
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-4 py-1.5 text-sm font-bold text-t-primary shadow-sm">
-              <Leaf className="size-4" /> {t(h.eyebrow, lang)}
+              <Leaf className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
@@ -97,14 +99,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-2.5">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className={cn("inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold text-t-secondary", PASTELS[(i + 1) % PASTELS.length])}>
                   <span className="text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>

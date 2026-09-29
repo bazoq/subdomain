@@ -12,7 +12,7 @@ import { whatsappLink } from "@/lib/utils";
 import { getService, getServices } from "@/modules/shared/queries";
 import { asLocalizedList } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { ServiceCard, ServicePrice } from "@/modules/shared/ui/services-block";
+import { ServiceCard, ServicePrice, hasServicePrice } from "@/modules/shared/ui/services-block";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -37,7 +37,7 @@ export default async function ServiceDetailPage({ params }: Props) {
   const name = t(s.name as LocalizedString, ctx.lang);
   const summary = t(s.summary as LocalizedString, ctx.lang);
   const features = asLocalizedList(s.features);
-  const showPrice = ctx.category.key !== "law" && (s.priceFrom != null || !!s.priceNote);
+  const showPrice = ctx.category.key !== "law" && hasServicePrice(s);
   const others = (await getServices(ctx.tenant.id, { take: 4 })).filter((x) => x.id !== s.id).slice(0, 3);
   const listLabel = ctx.category.key === "law" ? t(ui.practiceAreas, ctx.lang) : t(ui.services, ctx.lang);
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;

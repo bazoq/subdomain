@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SmartLink } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SmartLink, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { getTeam } from "@/modules/shared/queries";
 import {
@@ -31,6 +31,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { WhatsAppFloat } from "@/templates/ui";
 
@@ -74,6 +75,9 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
+  const phone = ctx.settings.contact.phone;
   return (
     <section className="relative overflow-hidden bg-t-bg">
       <Container className="grid items-center gap-12 py-20 lg:grid-cols-2 lg:py-28">
@@ -89,14 +93,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-10 flex flex-wrap gap-6">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-fg">
                   <span className="flex size-8 items-center justify-center bg-t-primary/10 text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -106,11 +110,12 @@ function Hero({ ctx }: TemplatePageProps) {
           {/* smaller offset on phones so the gold frame does not touch the screen edge */}
           <div className="absolute -start-3 -top-3 h-full w-full border-2 border-t-accent sm:-start-4 sm:-top-4" aria-hidden="true" />
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full object-cover" fallback={<Scale className="size-16 opacity-30" />} />
-          {ctx.settings.contact.phone ? (
+          {phone ? (
             <div className="absolute -bottom-6 -end-6 hidden bg-t-dark px-6 py-4 text-t-dark-fg shadow-xl md:block">
-              <p className="text-xs uppercase tracking-widest text-t-accent">{t(CALL_CHAMBERS, lang)}</p>
-              <a href={`tel:${ctx.settings.contact.phone}`} className="mt-1 flex items-center gap-2 font-heading text-xl font-bold hover:text-t-accent">
-                <Phone className="size-4" aria-hidden="true" /> <span dir="ltr">{ctx.settings.contact.phone}</span>
+              <p className="text-xs uppercase tracking-widest text-t-accent rtl:tracking-normal">{t(CALL_CHAMBERS, lang)}</p>
+              {/* display form "0304 1234567" (the raw "+92…" read as unformatted); the tel: link keeps the digits */}
+              <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mt-1 flex items-center gap-2 font-heading text-xl font-bold hover:text-t-accent">
+                <Phone className="size-4" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
               </a>
             </div>
           ) : null}

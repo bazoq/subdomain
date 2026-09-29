@@ -10,6 +10,9 @@ import { brand } from "@/config/brand";
 import { rootUrl } from "@/config/site";
 import { ImgPlaceholder, ImgWithFallback } from "./img";
 
+/** Hero trust-badge / deal-badge text in the page language: `{badgeLabel(b.text, lang)}`. */
+export { badgeLabel } from "./badge";
+
 /**
  * Shared, theme-agnostic UI primitives used by every template and module kit.
  *

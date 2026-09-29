@@ -4,7 +4,7 @@ import type { Job } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
-import { isJobExpired, isNewJob, jobCountryLabel, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
+import { isJobExpired, isNewJob, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
 import { rs } from "../strings";
 
 /** Tag chip: uppercase + tracking in English only (letter-spacing breaks Nastaliq joining). */
@@ -14,6 +14,7 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
   const lang = ctx.lang;
   const title = t(job.title as LocalizedString, lang);
   const salary = jobSalary(job, lang);
+  const experience = jobExperience(job, lang);
   const expired = isJobExpired(job.deadline);
   const fresh = isNewJob(job.createdAt);
   const href = `/jobs/${job.slug}`;
@@ -44,7 +45,7 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
       {!compact ? (
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
           <Meta icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} />
-          {job.experience ? <Meta icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={job.experience} /> : null}
+          {experience ? <Meta icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={experience} /> : null}
           {job.vacancies > 1 ? <Meta icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} /> : null}
           {job.deadline ? (
             <Meta

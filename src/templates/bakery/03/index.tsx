@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -98,7 +98,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -155,10 +155,9 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
         take={d.count || 6}
         title={t(d.title, lang)}
         layout="cards"
-        /* FeaturedItems renders its own "See full menu" links (header + a mobile full-width one that leaks onto
-           desktop through the unlayered `.t-btn` display). With this section's own CTA below that made three
-           menu buttons in a row, so both built-in links are hidden and the editable section CTA is kept. */
-        className={`pt-4 pb-6 sm:pt-5 sm:pb-8 [&_a.t-btn[href='/menu']]:hidden! ${HEADING}`}
+        /* the built-in "See full menu" links would repeat this section's own editable CTA below */
+        showCta={false}
+        className={`pt-4 pb-6 sm:pt-5 sm:pb-8 ${HEADING}`}
       />
       <Container className="pb-14">
         <CtaButton value={d.cta} ctx={ctx} className="t-btn border-2 border-t-fg px-6 py-3 text-sm font-bold uppercase tracking-wide text-t-fg hover:bg-t-fg hover:text-t-bg" />
@@ -186,7 +185,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             {zones.map((z) => (
               <li key={z.id} className="border-2 border-t-fg bg-t-card p-5">
                 <h3 className="font-heading flex items-center gap-2 text-lg font-black uppercase tracking-tight">
-                  <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {z.name}
+                  <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(z.name, ctx.lang)}
                 </h3>
                 <p className="mt-3 text-sm text-t-muted-fg">
                   {t(ui.deliveryFee, lang)}: <strong className="text-t-primary">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>

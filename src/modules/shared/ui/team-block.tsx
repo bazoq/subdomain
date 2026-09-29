@@ -6,7 +6,7 @@ import { Container, Img, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTeam } from "@/modules/shared/queries";
-import { asSocials } from "@/modules/shared/content-types";
+import { asSocials, localizedTexts } from "@/modules/shared/content-types";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
@@ -33,9 +33,10 @@ export function TeamCard({
   const bio = t(member.bio as LocalizedString, ctx.lang);
   const socials = asSocials(member.socials);
   const hasSocials = showSocials && Object.values(socials).some(Boolean);
-  const chips = showSpecialties && member.specialties.length ? (
+  const specialties = showSpecialties ? localizedTexts(member.specialties, ctx.lang) : [];
+  const chips = specialties.length ? (
     <ul className="mt-3 flex flex-wrap gap-1.5">
-      {member.specialties.slice(0, 4).map((s) => (
+      {specialties.slice(0, 4).map((s) => (
         <li key={s} className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", light ? "bg-white/10 text-t-dark-fg/80" : "bg-t-muted text-t-muted-fg")}>
           {s}
         </li>

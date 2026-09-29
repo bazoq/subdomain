@@ -10,7 +10,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -141,7 +141,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -203,15 +203,16 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
         <Ornament className="mt-5" />
         <div className="mt-6 border border-t-accent/50 p-4 sm:p-8">
           {/* Inside the gold frame: drop the kit's own section padding and container gutter (it doubled the
-              frame padding), and hide its two built-in "See full menu" links (the phone-only one leaks onto
-              desktop through the unlayered `.t-btn`) so only the editable section CTA below remains; the cards
-              keep their Customize buttons. The price row may wrap: on phones the button was clipped at the edge. */}
+              frame padding), and turn off its built-in "See full menu" links so only the editable section CTA
+              below remains; the cards keep their Customize buttons. The price row may wrap: on phones the button
+              was clipped at the edge. */}
           <FeaturedItems
             ctx={ctx}
             take={d.count || 6}
             title={t(d.title, lang)}
             layout="list"
-            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! [&>.t-container>a]:hidden! [&>.t-container>div:first-child>a]:hidden! [&_.t-card>div:last-child>div:last-child]:flex-wrap"
+            showCta={false}
+            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! [&_.t-card>div:last-child>div:last-child]:flex-wrap"
           />
           <div className="mt-8 text-center">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary bg-transparent px-6 text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />
@@ -254,7 +255,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
                   <MapPin className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="font-heading mt-3 text-lg">{z.name}</h3>
+                <h3 className="font-heading mt-3 text-lg">{t(z.name, ctx.lang)}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg">
                   {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
                 </p>

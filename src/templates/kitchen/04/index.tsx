@@ -12,12 +12,13 @@ import { section } from "@/templates/types";
 import { heroSection, testimonialsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { getTestimonials } from "@/modules/shared/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
@@ -117,7 +118,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkles className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] text-t-secondary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] text-t-secondary sm:text-5xl lg:text-6xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 text-base font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -137,7 +138,7 @@ function Hero({ ctx }: TemplatePageProps) {
                     ["-start-3 top-6", "-end-2 top-1/3", "start-2 bottom-8", "-end-4 bottom-1/4"][i],
                   )}
                 >
-                  <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                  <Icon name={b.icon} className="size-4 text-t-primary" /> {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -207,7 +208,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, ctx.lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-t-accent-fg rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-4 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl">{title}</h2>
+          <h2 className="font-heading mt-4 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl rtl:leading-[1.6]">{title}</h2>
           <p className="mt-4 max-w-lg text-lg text-t-muted-fg">{t(d.text, ctx.lang)}</p>
           <div className="mt-7">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -253,7 +254,7 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                 {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary" aria-hidden="true">{r.name.charAt(0)}</span>}
                 <span>
                   <span className="block text-sm font-bold">{r.name}</span>
-                  {r.role ? <span className="block text-xs text-t-muted-fg">{r.role}</span> : null}
+                  {localizedText(r.role, ctx.lang) ? <span className="block text-xs text-t-muted-fg">{localizedText(r.role, ctx.lang)}</span> : null}
                 </span>
               </div>
             </li>
@@ -278,8 +279,9 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[2rem]" />,
         stats: () => (
           <div className="contents" style={TEAL_BAND}>
-            {/* the unlayered .t-card keeps the cards white, so the light variant's white labels vanished: use dark text on them */}
-            <StatsBlock ctx={ctx} variant="cards" light className="py-16 [&_.t-card]:rounded-[1.75rem] [&_.t-card]:border-t-dark-fg/20 [&_dd]:text-t-primary [&_dt]:text-t-muted-fg" />
+            {/* white cards on the teal band with teal numbers and muted labels. The fill is set explicitly: .t-card is
+                layered now, so the light variant's translucent bg-white/5 would win and hide the teal numbers */}
+            <StatsBlock ctx={ctx} variant="cards" light className="py-16 [&_.t-card]:rounded-[1.75rem] [&_.t-card]:border-t-dark-fg/20 [&_.t-card]:bg-t-card [&_dd]:text-t-primary [&_dt]:text-t-muted-fg" />
           </div>
         ),
         testimonials: () => <Bubbles ctx={ctx} />,

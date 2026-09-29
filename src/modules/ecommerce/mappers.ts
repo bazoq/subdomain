@@ -4,7 +4,7 @@
  */
 import type { LocalizedString } from "@/lib/i18n";
 import type { Order, OrderItem, Product, ProductCategory, ProductVariant, ShippingZone } from "@/generated/prisma/client";
-import type { CategoryDTO, KeyValue, OrderDTO, OrderStatusValue, ProductAttributes, ProductDTO, ShippingZoneDTO, TimelineEntry, VariantDTO, VariantOptions } from "./types";
+import type { AttributeValue, CategoryDTO, KeyValue, OrderDTO, OrderStatusValue, ProductAttributes, ProductDTO, ShippingZoneDTO, TimelineEntry, VariantDTO, VariantOptions } from "./types";
 
 export function asLocalized(raw: unknown): LocalizedString {
   if (raw && typeof raw === "object" && "en" in raw) {
@@ -22,28 +22,57 @@ export function asOptions(raw: unknown): VariantOptions {
   return out;
 }
 
+/** One attribute value as a KeyValue: a plain string, or `{ en, ur }` (Urdu kept in `valueUr`). Null when empty. */
+function toKeyValue(key: string, raw: unknown): KeyValue | null {
+  if (typeof raw === "string") return raw.trim() ? { key, value: raw } : null;
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && typeof (raw as { en?: unknown }).en === "string") {
+    const { en, ur } = raw as { en: string; ur?: unknown };
+    if (!en.trim()) return null;
+    return typeof ur === "string" && ur.trim() ? { key, value: en, valueUr: ur } : { key, value: en };
+  }
+  return null;
+}
+
 /** Split the stored attributes JSON into a flat attribute list and a specs list. */
 export function parseAttributes(raw: unknown): { attributes: KeyValue[]; specs: KeyValue[] } {
   const attributes: KeyValue[] = [];
   const specs: KeyValue[] = [];
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    const obj = raw as ProductAttributes;
-    for (const [key, value] of Object.entries(obj)) {
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
       if (key === "specs") {
-        if (value && typeof value === "object") for (const [sk, sv] of Object.entries(value)) if (typeof sv === "string") specs.push({ key: sk, value: sv });
-      } else if (typeof value === "string" && value.trim()) attributes.push({ key, value });
+        if (value && typeof value === "object" && !Array.isArray(value))
+          for (const [sk, sv] of Object.entries(value as Record<string, unknown>)) {
+            const kv = toKeyValue(sk, sv);
+            if (kv) specs.push(kv);
+          }
+      } else {
+        const kv = toKeyValue(key, value);
+        if (kv) attributes.push(kv);
+      }
     }
   }
   return { attributes, specs };
 }
 
+/** Stored form of one value: plain text, or `{ en, ur }` when an Urdu value is given. */
+function toAttributeValue(x: KeyValue): AttributeValue {
+  const en = x.value.trim();
+  const ur = x.valueUr?.trim();
+  return ur ? { en, ur } : en;
+}
+
 export function buildAttributes(attributes: KeyValue[], specs: KeyValue[]): ProductAttributes {
   const out: ProductAttributes = {};
-  for (const a of attributes) if (a.key.trim()) out[a.key.trim()] = a.value.trim();
-  const s: Record<string, string> = {};
-  for (const x of specs) if (x.key.trim()) s[x.key.trim()] = x.value.trim();
+  for (const a of attributes) if (a.key.trim()) out[a.key.trim()] = toAttributeValue(a);
+  const s: Record<string, AttributeValue> = {};
+  for (const x of specs) if (x.key.trim()) s[x.key.trim()] = toAttributeValue(x);
   if (Object.keys(s).length) out.specs = s;
   return out;
+}
+
+/** Display value of an attribute / spec row in the page language (Urdu when given, else the English value). */
+export function attributeValue(kv: Pick<KeyValue, "value" | "valueUr">, lang: "en" | "ur"): string {
+  return lang === "ur" && kv.valueUr?.trim() ? kv.valueUr : kv.value;
 }
 
 export function asTimeline(raw: unknown): TimelineEntry[] {

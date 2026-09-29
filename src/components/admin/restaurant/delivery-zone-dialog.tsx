@@ -7,11 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Switch } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { LocalizedInput } from "@/components/admin/shared/localized-input";
 import { upsertDeliveryZone, type DeliveryZoneInput } from "@/modules/restaurant/actions";
 
-const empty: DeliveryZoneInput = { name: "", fee: 100, minOrder: 0, etaMins: 45, isActive: true, sortOrder: 0 };
+const empty: DeliveryZoneInput = { name: { en: "" }, fee: 100, minOrder: 0, etaMins: 45, isActive: true, sortOrder: 0 };
 
-export function DeliveryZoneDialogButton({ id, initial, label, variant = "default" }: { id?: string; initial?: DeliveryZoneInput; label?: string; variant?: "default" | "outline" | "ghost" }) {
+export function DeliveryZoneDialogButton({
+  id,
+  initial,
+  label,
+  urduEnabled = false,
+  variant = "default",
+}: {
+  id?: string;
+  initial?: DeliveryZoneInput;
+  label?: string;
+  urduEnabled?: boolean;
+  variant?: "default" | "outline" | "ghost";
+}) {
   const [open, setOpen] = React.useState(false);
   const [v, setV] = React.useState<DeliveryZoneInput>(initial ?? empty);
   const [saving, setSaving] = React.useState(false);
@@ -57,9 +70,15 @@ export function DeliveryZoneDialogButton({ id, initial, label, variant = "defaul
         }
       >
         <div className="space-y-4">
-          <Field label="Area name" error={errors.name} required help="e.g. DHA Phase 5, Gulberg III, Johar Town, Bahria Town">
-            <Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
-          </Field>
+          <LocalizedInput
+            label="Area name"
+            value={v.name}
+            onChange={(name) => setV({ ...v, name })}
+            urduEnabled={urduEnabled}
+            required
+            error={errors.name ?? errors["name.en"]}
+            help="e.g. DHA Phase 5, Gulberg III, Johar Town, Bahria Town"
+          />
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Delivery fee (Rs)" error={errors.fee}>
               <Input type="number" min={0} value={v.fee} onChange={(e) => setV({ ...v, fee: Number(e.target.value) })} />

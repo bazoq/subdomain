@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection, statsSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -41,10 +41,6 @@ const HEADER_CLS =
    Nastaliq, which has no Latin glyphs, so "Crew Connect" fell back to a generic serif (header, drawer, footer). */
 const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
 const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
-
-/* Featured jobs: salary, experience and dates are Latin data; in Urdu they are kept LTR (right-aligned) so
-   they read "3+ years" / "29-Oct-2026" and a long salary is cut at its end, not its start. */
-const JOBS_CLS = "rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:text-right";
 
 /* Team (circle portraits): 3 members in the 4-column grid left an empty column on desktop and an orphan on
    phones. Members now wrap in centred rows (4 per row on desktop, 2 on phones). */
@@ -77,6 +73,8 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const photos = heroPhotos(ctx);
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   const cell = (i: number, cls: string) => (
     <Img key={i} src={photos[i] ?? ""} alt="" className={cn("h-full w-full rounded-3xl object-cover", cls)} fallback={<Ship className="size-10 opacity-30" aria-hidden="true" />} />
   );
@@ -96,12 +94,12 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-accent" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-8 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-full border border-t-border px-3 py-1.5 text-sm font-medium [&_svg]:size-4 [&_svg]:text-t-primary">
                   {/* <bdi>: "10,000+ placed" read "placed +10,000" inside the Urdu (RTL) line */}
-                  <Icon name={b.icon} /> <bdi>{t(b.text, lang)}</bdi>
+                  <Icon name={b.icon} /> <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -202,7 +200,7 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         stats: () => <CoralStats ctx={ctx} />,
-        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", round, JOBS_CLS)} /> : null),
+        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", round)} /> : null),
         industries: () => <PhotoTiles ctx={ctx} />,
         services: () => <ServicesBlock ctx={ctx} variant="image" columns={3} className={cn("bg-t-muted", round)} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,

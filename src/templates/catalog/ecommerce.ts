@@ -322,16 +322,16 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     overrides: {
       // streetwear copy instead of the pack's "Lawn, pret and unstitched" line; badges feed the hero marquee
-      // (the template translates these stock phrases for Urdu)
+      // (rendered with badgeLabel: tenant Urdu first, stock-phrase translation for legacy plain-string rows)
       hero: {
         subtitle: {
           en: "Oversized tees, hoodies and cargos cut for the street. Free exchanges and cash on delivery across Pakistan.",
           ur: "اسٹریٹ اسٹائل کے لیے اوور سائز ٹی شرٹس، ہوڈیز اور کارگوز۔ پورے پاکستان میں مفت تبدیلی اور کیش آن ڈیلیوری۔",
         },
         badges: [
-          { text: "Free delivery above Rs 3000", icon: "Truck" },
-          { text: "Cash on delivery", icon: "Banknote" },
-          { text: "New drops every Friday", icon: "Sparkles" },
+          { text: { en: "Free delivery above Rs 3000", ur: "3000 روپے سے زائد پر مفت ڈیلیوری" }, icon: "Truck" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+          { text: { en: "New drops every Friday", ur: "ہر جمعہ نئے ڈراپس" }, icon: "Sparkles" },
         ],
       },
       // real category links: /shop ignores ?tags=, so the pack's "Sale" tile showed the whole catalogue
@@ -584,6 +584,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Khussa, Peshawari chappal and leather shoes stitched by hand. Easy size exchange, cash on delivery.",
           ur: "ہاتھ سے سلے کھسے، پشاوری چپل اور چمڑے کے جوتے۔ آسان سائز تبدیلی، کیش آن ڈیلیوری۔",
         },
+        // the brief's "craft badges" instead of the generic Cash on Delivery / Nationwide Delivery pair
+        badges: [
+          { text: { en: "Hand-stitched", ur: "ہاتھ کی سلائی" }, icon: "Scissors" },
+          { text: { en: "Genuine leather", ur: "اصلی چمڑا" }, icon: "BadgeCheck" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
       },
       // real shoe categories instead of the pack's "Sale / up to 40% off" tile (/shop ignores ?tags=, and no demo
       // product is tagged sale) and "Best sellers" (just the featured sort)
@@ -723,8 +729,7 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Square corners, gold hairlines, black footer with champagne text.",
     },
     overrides: {
-      // heels & bridal copy instead of the generic shoe hero ("for men, women and kids"); the template translates
-      // these stock badge phrases for Urdu
+      // heels & bridal copy instead of the generic shoe hero ("for men, women and kids")
       hero: {
         eyebrow: { en: "Heels · Bridal · Formal", ur: "ہیلز · برائیڈل · فارمل" },
         title: { en: "Heels for every celebration", ur: "ہر تقریب کے لیے ہیلز" },
@@ -734,8 +739,8 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
         primaryCta: { label: { en: "Shop the collection", ur: "کلیکشن دیکھیں" }, href: "/shop/c/women" },
         badges: [
-          { text: "Free size exchange", icon: "Repeat" },
-          { text: "Cash on delivery", icon: "Banknote" },
+          { text: { en: "Free size exchange", ur: "سائز کی مفت تبدیلی" }, icon: "Repeat" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
         ],
       },
       // real categories and searches: /shop ignores the pack's "?tags=sale", and no demo product is tagged sale
@@ -988,6 +993,15 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Craft section as horizontal timeline with numbered steps; product cards show steel type chip (Damascus / 1095).",
       layout: "Dark, metallic borders, amber accents, specs tables prominent.",
     },
+    overrides: {
+      // the brief's "Worldwide shipping" badge (the pack default only had COD / nationwide delivery)
+      hero: {
+        badges: [
+          { text: { en: "Worldwide shipping", ur: "دنیا بھر میں شپنگ" }, icon: "Globe" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
+    },
     features: ["Forge-lit dark theme", "Craft timeline with numbered steps", "Steel-type chip on product cards"],
     demo: { name: "Damascus Forge Wazirabad", city: "Wazirabad" },
   },
@@ -1024,7 +1038,15 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     overrides: {
       // outdoor-knife store in Sialkot (the pack eyebrow said "Hand-forged in Wazirabad")
-      hero: { eyebrow: { en: "Field-tested in Sialkot", ur: "سیالکوٹ میں آزمودہ" } },
+      // spec-style badges from the brief ("spec badges") instead of the generic COD / nationwide pair
+      hero: {
+        eyebrow: { en: "Field-tested in Sialkot", ur: "سیالکوٹ میں آزمودہ" },
+        badges: [
+          { text: { en: "Full-tang builds", ur: "فل ٹینگ ساخت" }, icon: "Layers" },
+          { text: { en: "Leather sheath included", ur: "چمڑے کا غلاف شامل" }, icon: "Shield" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
       // outdoor copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
       banner: {
         eyebrow: { en: "Trail season", ur: "ٹریکنگ کا موسم" },
@@ -1089,6 +1111,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Chef knives, cleavers and kitchen sets forged in Wazirabad, sharpened by hand and delivered across Pakistan with cash on delivery.",
           ur: "وزیرآباد میں ڈھالی گئی شیف چھریاں، قصائی چھرے اور کچن سیٹ، ہاتھ سے تیز کیے گئے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
         },
+        // the brief's feature chips ("Full tang, Hand sharpened") under the headline
+        badges: [
+          { text: { en: "Full tang", ur: "فل ٹینگ" }, icon: "Layers" },
+          { text: { en: "Hand sharpened", ur: "ہاتھ سے تیز کی گئی" }, icon: "Sparkles" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
       },
       // knife categories instead of the pack's "Sale / up to 40% off" tile (/shop ignores ?tags=, and no demo product is tagged sale)
       collections: {
@@ -1446,6 +1474,13 @@ export const ecommerceBlueprints: Blueprint[] = [
       motion: "Subtle glow pulse on CTA.",
     },
     overrides: {
+      // gaming copy instead of the category hero ("Mobiles, laptops and home appliances")
+      hero: {
+        eyebrow: { en: "Gaming & gadgets", ur: "گیمنگ اور گیجٹس" },
+        title: { en: "Level up your setup", ur: "اپنا گیمنگ سیٹ اپ اپ گریڈ کریں" },
+        subtitle: { en: "Consoles, gaming laptops, headsets and controllers with official warranty and cash on delivery nationwide.", ur: "کنسولز، گیمنگ لیپ ٹاپس، ہیڈسیٹس اور کنٹرولرز، آفیشل وارنٹی اور ملک بھر میں کیش آن ڈیلیوری کے ساتھ۔" },
+        primaryCta: { label: { en: "Shop gaming gear", ur: "گیمنگ گیئر دیکھیں" }, href: "/shop" },
+      },
       banner: { eyebrow: { en: "Build your rig", ur: "اپنا سیٹ اپ بنائیں" }, title: { en: "Gaming gear, tested and ready", ur: "گیمنگ گیئر، چیک شدہ اور تیار" }, text: { en: "Controllers, headsets, keyboards and gaming laptops with official warranty. Tell us your budget and we will suggest the right setup.", ur: "آفیشل وارنٹی کے ساتھ کنٹرولرز، ہیڈسیٹس، کی بورڈز اور گیمنگ لیپ ٹاپس۔ اپنا بجٹ بتائیں، ہم صحیح سیٹ اپ تجویز کریں گے۔" }, cta: { label: { en: "Shop gaming gear", ur: "گیمنگ گیئر دیکھیں" }, href: "/shop" } },
       about: { body: { en: "Gamers ourselves, we stock genuine consoles, laptops and accessories with official warranty. Every item is tested before dispatch and delivered with cash on delivery across Pakistan.", ur: "ہم خود گیمرز ہیں، اس لیے آفیشل وارنٹی کے ساتھ اصلی کنسولز، لیپ ٹاپس اور ایکسیسریز رکھتے ہیں۔ ہر آئٹم بھیجنے سے پہلے ٹیسٹ کیا جاتا ہے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ پہنچایا جاتا ہے۔" } },
     },
@@ -1467,6 +1502,18 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Warm neutral, teal CTAs, orange highlights.",
     },
     overrides: {
+      // appliance copy instead of the category hero ("Latest tech… Mobiles, laptops"); trust row per the brief
+      hero: {
+        eyebrow: { en: "Home appliances", ur: "گھریلو اپلائنسز" },
+        title: { en: "Appliances you can rely on", ur: "بھروسے کے قابل گھریلو اپلائنسز" },
+        subtitle: { en: "ACs, fridges, washing machines, inverters and solar with official warranty, home installation and cash on delivery.", ur: "اے سی، فریج، واشنگ مشین، انورٹر اور سولر، آفیشل وارنٹی، گھر پر انسٹالیشن اور کیش آن ڈیلیوری کے ساتھ۔" },
+        primaryCta: { label: { en: "Shop appliances", ur: "اپلائنسز دیکھیں" }, href: "/shop" },
+        badges: [
+          { text: { en: "Official warranty", ur: "آفیشل وارنٹی" }, icon: "ShieldCheck" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+          { text: { en: "After-sales service", ur: "آفٹر سیلز سروس" }, icon: "Wrench" },
+        ],
+      },
       banner: { eyebrow: { en: "Solar", ur: "سولر" }, title: { en: "Solar & inverter packages", ur: "سولر اور انورٹر پیکجز" }, text: { en: "Beat load-shedding with net-metering-ready solar systems. Free site survey anywhere in the city.", ur: "نیٹ میٹرنگ کے لیے تیار سولر سسٹمز کے ساتھ لوڈ شیڈنگ کو شکست دیں۔ شہر میں کہیں بھی مفت سائٹ سروے۔" }, cta: { label: { en: "Get a free survey", ur: "مفت سروے حاصل کریں" }, href: "/contact" } },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: { body: { en: "A family-run appliance store for fridges, ACs, washing machines, inverters and solar systems. We sell genuine stock with official warranty, install at your home and stay a phone call away for after-sales service.", ur: "فریج، اے سی، واشنگ مشین، انورٹر اور سولر سسٹمز کا ایک خاندانی اسٹور۔ ہم آفیشل وارنٹی کے ساتھ اصلی سامان فروخت کرتے ہیں، گھر پر انسٹالیشن کرتے ہیں اور آفٹر سیلز سروس کے لیے بس ایک فون کال کی دوری پر ہیں۔" } },
@@ -1602,8 +1649,8 @@ export const ecommerceBlueprints: Blueprint[] = [
       // brief: the hero's first badge is the delivery ETA ("60-min delivery"); the template shows badges[0] as the ETA chip
       hero: {
         badges: [
-          { text: "60-min delivery", icon: "Timer" },
-          { text: "Cash on Delivery", icon: "BadgeCheck" },
+          { text: { en: "60-min delivery", ur: "60 منٹ میں ڈیلیوری" }, icon: "Timer" },
+          { text: { en: "Cash on Delivery", ur: "کیش آن ڈیلیوری" }, icon: "BadgeCheck" },
         ],
       },
       // pharmacy categories for the snap-scroll row instead of the generic New arrivals / Best sellers / Sale

@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection, testimonialsSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +28,7 @@ import {
   TeamBlock,
 } from "@/modules/shared/ui";
 import { getServices, getTestimonials } from "@/modules/shared/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 
 const soft = "[&_.t-card]:rounded-3xl [&_.t-card]:shadow-sm [&_img]:rounded-3xl";
@@ -64,21 +65,23 @@ async function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const [story] = await getTestimonials(ctx.tenant.id, 1);
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="overflow-hidden bg-t-bg">
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-[0.95fr_1.05fr] lg:py-24">
         <div className="relative order-2 lg:order-1">
           <div className="absolute -start-6 -top-6 size-40 rounded-full bg-t-accent/60 blur-2xl" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover shadow-2xl" fallback={<Users className="size-20 opacity-30" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover shadow-2xl" fallback={<Users className="size-20 opacity-30" aria-hidden="true" />} />
           {story ? (
             <figure className="relative -mt-16 ms-4 me-4 rounded-3xl bg-t-card p-6 shadow-xl sm:-mt-20 sm:ms-8 sm:me-0 sm:max-w-md">
               <Quote className="size-7 text-t-primary" aria-hidden="true" />
               <blockquote className="font-heading mt-2 text-lg leading-7 italic">{t(story.text as LocalizedString, lang)}</blockquote>
               <figcaption className="mt-4 flex items-center gap-3 text-sm">
-                <Img src={story.imageUrl ?? ""} alt="" className="size-10 rounded-full object-cover" fallback={<Heart className="size-4 opacity-40" />} />
+                <Img src={story.imageUrl ?? ""} alt="" className="size-10 rounded-full object-cover" fallback={<Heart className="size-4 opacity-40" aria-hidden="true" />} />
                 <span>
-                  <span className="block font-semibold">{story.name}</span>
-                  {story.role ? <span className="block text-t-muted-fg">{story.role}</span> : null}
+                  <bdi className="block font-semibold">{story.name}</bdi>
+                  {localizedText(story.role, ctx.lang) ? <span className="block text-t-muted-fg">{localizedText(story.role, ctx.lang)}</span> : null}
                 </span>
               </figcaption>
             </figure>
@@ -93,16 +96,16 @@ async function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full px-7 text-t-fg" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-t-muted-fg">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 [&_svg]:size-5 [&_svg]:text-t-primary">
                   <Icon name={b.icon} />
                   {/* <bdi>: in Urdu "10,000+ placed" showed as "placed +10,000" */}
-                  <bdi>{t(b.text as LocalizedString | string, lang)}</bdi>
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -127,13 +130,13 @@ async function StoryCards({ ctx }: TemplatePageProps) {
         <ul className="flex flex-wrap justify-center gap-6">
           {rows.map((r) => (
             <li key={r.id} className="flex w-full flex-col overflow-hidden rounded-3xl bg-t-card shadow-sm md:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)]">
-              <Img src={r.imageUrl ?? ""} alt={r.name} className="aspect-[4/3] w-full object-cover" fallback={<Users className="size-12 opacity-30" />} />
+              <Img src={r.imageUrl ?? ""} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Users className="size-12 opacity-30" aria-hidden="true" />} />
               <div className="flex flex-1 flex-col p-6">
                 <Stars n={r.rating} lang={ctx.lang} className="text-t-primary" />
                 <blockquote className="font-heading mt-3 flex-1 text-lg leading-7">“{t(r.text as LocalizedString, ctx.lang)}”</blockquote>
                 <p className="mt-5 text-sm">
-                  <span className="font-semibold">{r.name}</span>
-                  {r.role ? <span className="text-t-muted-fg"> · {r.role}</span> : null}
+                  <bdi className="font-semibold">{r.name}</bdi>
+                  {localizedText(r.role, ctx.lang) ? <span className="text-t-muted-fg"> · {localizedText(r.role, ctx.lang)}</span> : null}
                 </p>
               </div>
             </li>
@@ -183,12 +186,12 @@ function EmployersCta({ ctx }: TemplatePageProps) {
     <section id="employers" className="py-12 sm:py-16">
       <Container>
         <div className="grid overflow-hidden rounded-[2.5rem] bg-t-secondary text-t-secondary-fg lg:grid-cols-2">
-          <Img src={d.image} alt="" className="min-h-64 w-full object-cover" fallback={<Users className="size-14 opacity-30" />} />
+          <Img src={d.image} alt="" className="min-h-64 w-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
           <div className="p-8 sm:p-12 lg:p-14">
             <h2 className="font-heading text-3xl font-semibold sm:text-4xl">{t(d.title, ctx.lang)}</h2>
             <p className="mt-4 max-w-lg leading-8 opacity-80">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
         </div>
@@ -203,10 +206,6 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 const STATS_CLS =
   "border-y border-t-border bg-t-bg [&_dd]:font-semibold [&_dl>*]:border-0! [&_dl>*]:border-t-border max-lg:[&_dl>*:nth-child(even)]:border-s! lg:[&_dl>*:not(:first-child)]:border-s! [&_dd]:whitespace-nowrap rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
 
-/* Featured jobs: salary, experience and dates are Latin data; in Urdu they are kept LTR (right-aligned) so
-   they read "2+ years" / "03-Nov-2026" and a long salary is cut at its end, not its start. */
-const JOBS_CLS = "rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:text-right";
-
 /* Contact split: the map box stretched to the full column height, leaving a tall empty panel under the form. */
 const CONTACT_CLS = "lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!";
 
@@ -218,7 +217,7 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
-        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", soft, "[&_.t-btn]:rounded-full", JOBS_CLS)} /> : null),
+        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", soft, "[&_.t-btn]:rounded-full")} /> : null),
         industries: () => <Industries ctx={ctx} />,
         services: () => <Services ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,

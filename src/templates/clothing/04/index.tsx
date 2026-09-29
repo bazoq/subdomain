@@ -13,8 +13,8 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
@@ -44,20 +44,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   }
   // keep full rows of the 4-column desktop grid (2 columns below lg)
   return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
-}
-
-/**
- * Hero trust badges are plain text in the section schema (not localized), so Urdu pages showed English.
- * Translate the stock phrases here until the schema carries a LocalizedString.
- */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free exchanges": "مفت تبدیلی",
-  "7-day easy exchange": "7 دن میں آسان تبدیلی",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
 /** indigo chrome: remap the "dark" surface onto the indigo primary for header/footer/stat bands */
@@ -119,6 +105,8 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const pics = [h.image, ...(h.slides ?? [])].filter((s): s is string => Boolean(s));
+  // an emptied badge ({ en: "" }) is still an object: drop it instead of rendering an empty item
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="bg-t-bg py-6 sm:py-10">
       <Container>
@@ -132,11 +120,11 @@ function Hero({ ctx }: TemplatePageProps) {
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline px-7 text-t-primary" />
             </div>
-            {h.badges?.length ? (
+            {badges.length ? (
               <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-2 border-t border-t-border pt-5">
-                {h.badges.map((b, i) => (
+                {badges.map((b, i) => (
                   <li key={i} className="flex items-center gap-2 text-sm text-t-muted-fg">
-                    <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> {badgeText(b.text, lang)}
+                    <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> <bdi>{b.label}</bdi>
                   </li>
                 ))}
               </ul>
@@ -187,7 +175,7 @@ function Collections({ ctx }: TemplatePageProps) {
                 <span className="absolute inset-0 bg-gradient-to-t from-t-secondary/85 via-t-secondary/20 to-transparent" aria-hidden="true" />
                 <span className="relative text-t-secondary-fg">
                   {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-t-accent">{t(c.subtitle, ctx.lang)}</span> : null}
-                  <span className="font-heading mt-1 block text-lg leading-tight sm:text-2xl">{t(c.title, ctx.lang)}</span>
+                  <span className="font-heading mt-1 block text-lg leading-tight sm:text-2xl rtl:leading-[1.6]">{t(c.title, ctx.lang)}</span>
                 </span>
               </Link>
             </li>

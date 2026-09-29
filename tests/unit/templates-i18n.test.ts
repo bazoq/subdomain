@@ -3,7 +3,8 @@ import { z } from "zod";
 import { TEMPLATES } from "@/templates/registry";
 import { fieldsSchema, localizedOrString, type Field } from "@/templates/fields";
 import { heroSection, aboutSection } from "@/templates/shared/sections";
-import { destinationsSection, areasSection } from "@/templates/shared/packs";
+import { destinationsSection, areasSection, dealsSection } from "@/templates/shared/packs";
+import { badgeLabel } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
 
@@ -59,6 +60,8 @@ describe("section defaults", () => {
         for (const { path, field } of walkFields(s.fields)) {
           if (field.key === "eyebrow") expect(field.type, `${meta.id}/${s.key}.${path}`).toBe("localized");
           if (field.key === "note" && (s.key === "destinations" || s.key === "areas")) expect(field.type, `${meta.id}/${s.key}.${path}`).toBe("localized");
+          // hero trust badges and deal badges
+          if (path === "badges.text" || path === "items.badge") expect(field.type, `${meta.id}/${s.key}.${path}`).toBe("localized");
         }
       }
     }
@@ -78,6 +81,32 @@ describe("section defaults", () => {
         expect((v as Localized).ur, `${meta.id}/hero.${key}.ur === en`).not.toBe((v as Localized).en);
       }
     }
+  });
+
+  it("give every hero trust badge and deal badge an English and a real Urdu default", () => {
+    let seen = 0;
+    for (const meta of TEMPLATES) {
+      for (const s of meta.sections) {
+        const d = s.defaults as { badges?: { text: unknown }[]; items?: { badge?: unknown }[] };
+        const values = [
+          ...(s.key === "hero" ? (d.badges ?? []).map((b, i) => [`badges[${i}].text`, b.text] as const) : []),
+          ...(d.items ?? []).flatMap((it, i) => ("badge" in it ? [[`items[${i}].badge`, it.badge] as const] : [])),
+        ];
+        for (const [path, v] of values) {
+          seen++;
+          const where = `${meta.id}/${s.key}.${path}`;
+          expect(isLocalized(v), `${where} is not localized`).toBe(true);
+          const l = v as Localized;
+          if (!l.en.trim()) continue;
+          expect(l.ur?.trim() ?? "", `${where}.ur`).not.toBe("");
+          expect(l.ur, `${where}.ur === en`).not.toBe(l.en);
+          expect(badgeLabel(l, "ur"), where).toBe(l.ur);
+          expect(badgeLabel(l, "en"), where).toBe(l.en);
+        }
+      }
+    }
+    // every hero ships badges and every pizza template ships deal badges
+    expect(seen).toBeGreaterThan(84);
   });
 
   it("ship Urdu for every non-empty localized default in every section", () => {
@@ -148,6 +177,36 @@ describe("legacy plain-string rows", () => {
     });
     expect(areas.success).toBe(true);
     if (areas.success) expect((areas.data as { items: { note: unknown }[] }).items[0].note).toEqual({ en: "Plots" });
+  });
+
+  it("coerce plain-string hero badges and deal badges (rows saved before they were localized)", () => {
+    const hero = heroSchema.safeParse({ ...heroSection.defaults, badges: [{ text: "Cash on Delivery", icon: "Truck" }, { text: "Open till 2am", icon: "Clock" }] });
+    expect(hero.success).toBe(true);
+    if (!hero.success) return;
+    const badges = (hero.data as { badges: { text: Localized }[] }).badges;
+    expect(badges.map((b) => b.text)).toEqual([{ en: "Cash on Delivery" }, { en: "Open till 2am" }]);
+    // stock English is still translated for Urdu pages; custom text falls back to English
+    expect(badges.map((b) => badgeLabel(b.text, "ur"))).toEqual(["کیش آن ڈیلیوری", "Open till 2am"]);
+
+    const deals = fieldsSchema(dealsSection.fields).safeParse({ ...dealsSection.defaults, items: [{ ...dealsSection.defaults.items[0], badge: "Save Rs 300" }] });
+    expect(deals.success).toBe(true);
+    if (!deals.success) return;
+    const badge = (deals.data as { items: { badge: Localized }[] }).items[0].badge;
+    expect(badge).toEqual({ en: "Save Rs 300" });
+    expect(badgeLabel(badge, "ur")).toBe("300 روپے کی بچت");
+    expect(badgeLabel(badge, "en")).toBe("Save Rs 300");
+  });
+
+  it("badgeLabel: tenant Urdu first, then stock translation, then English", () => {
+    expect(badgeLabel({ en: "Cash on delivery", ur: "نقد ادائیگی" }, "ur")).toBe("نقد ادائیگی");
+    expect(badgeLabel({ en: "Cash on delivery", ur: "  " }, "ur")).toBe("کیش آن ڈیلیوری");
+    expect(badgeLabel({ en: "Cash on delivery", ur: "نقد ادائیگی" }, "en")).toBe("Cash on delivery");
+    expect(badgeLabel("45-min delivery", "ur")).toBe("45 منٹ میں ڈیلیوری");
+    expect(badgeLabel("Save Rs. 1,200", "ur")).toBe("1,200 روپے کی بچت");
+    expect(badgeLabel("Most popular", "en")).toBe("Most popular");
+    expect(badgeLabel({ en: "Chef's pick" }, "ur")).toBe("Chef's pick");
+    expect(badgeLabel(null, "ur")).toBe("");
+    expect(badgeLabel(undefined, "en")).toBe("");
   });
 
   it("still accepts proper localized objects and rejects other shapes", () => {

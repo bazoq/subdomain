@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection, statsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -106,6 +106,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // a badge emptied in the editor ({ en: "" }) is still truthy: drop it instead of rendering a lone icon
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-muted">
       {/* the blue panel sits under the text column: mirrored in RTL, where the text is on the right */}
@@ -126,11 +128,11 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-accent px-7 font-bold text-t-accent-fg shadow-[0_0_24px_var(--t-accent)] hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline border-t-primary-fg/50 px-7 font-bold text-t-primary-fg hover:bg-t-primary-fg/10" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm font-semibold text-t-primary-fg/85">
-                  <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> {b.text}
+                  <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>

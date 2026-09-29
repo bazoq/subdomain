@@ -19,7 +19,7 @@ import { t, ui, type Lang } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { errorFields, log } from "@/lib/log";
 import { buildAttributes, asTimeline, toOrderDTO, toShippingZoneDTO } from "./mappers";
-import { computeShipping, couponDiscount, orderLabel, phoneLast4 } from "./pricing";
+import { computeShipping, couponDiscount, effectivePrice, orderLabel, phoneLast4 } from "./pricing";
 import { orderToken } from "./order-token";
 import { findOrderByIdempotencyKey } from "./idempotency";
 import { hasModule } from "@/modules/shared/module-gate";
@@ -126,7 +126,7 @@ async function priceLines(tc: TenantContext, lines: { productId: string; variant
       name,
       variantName: variant?.name ?? null,
       imageUrl: variant?.imageUrl || p.images[0] || null,
-      unitPrice: variant?.price ?? p.price,
+      unitPrice: effectivePrice(p, variant),
       qty: l.qty,
       trackStock: p.trackStock,
       requiresPrescription: p.requiresPrescription,

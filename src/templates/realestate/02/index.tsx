@@ -110,9 +110,13 @@ async function Hero({ ctx }: TemplatePageProps) {
         {stats?.items?.length ? (
           <dl className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-6 text-center sm:grid-cols-4">
             {stats.items.slice(0, 4).map((s, i) => (
-              <div key={i}>
-                <dd className="font-heading text-2xl font-extrabold tracking-tight text-t-fg sm:text-3xl">{s.value}</dd>
-                <dt className="mt-1 text-xs font-medium uppercase tracking-wider text-t-muted-fg">{t(s.label, lang)}</dt>
+              // dt must precede dd inside a dl group; flex-col-reverse keeps the number on top
+              <div key={i} className="flex flex-col-reverse">
+                <dt className="mt-1 text-xs font-medium uppercase tracking-wider text-t-muted-fg rtl:tracking-normal">{t(s.label, lang)}</dt>
+                <dd className="font-heading text-2xl font-extrabold tracking-tight text-t-fg sm:text-3xl">
+                  {/* "1,500+" would flip to "+1,500" in RTL */}
+                  <span dir="ltr" className="inline-block">{s.value}</span>
+                </dd>
               </div>
             ))}
           </dl>

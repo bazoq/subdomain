@@ -1,4 +1,4 @@
-import type { LocalizedString } from "@/lib/i18n";
+import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 
 /**
  * Safe readers for loosely-typed Json columns (Service.features, TeamMember.socials,
@@ -12,6 +12,21 @@ export function asLocalized(raw: unknown): LocalizedString {
     return { en: typeof o.en === "string" ? o.en : "", ...(typeof o.ur === "string" && o.ur ? { ur: o.ur } : {}) };
   }
   return { en: "" };
+}
+
+/**
+ * Display text of a LocalizedString Json column for `lang` (English fallback). Also accepts a legacy plain
+ * string and `{}` / null ("not set" → ""), so columns converted from TEXT render the same as before.
+ */
+export function localizedText(raw: unknown, lang: Lang = "en"): string {
+  return t(asLocalized(raw), lang).trim();
+}
+
+/** Display texts of a LocalizedString[] Json column (legacy string arrays too), empty entries dropped. */
+export function localizedTexts(raw: unknown, lang: Lang = "en"): string[] {
+  return asLocalizedList(raw)
+    .map((v) => t(v, lang).trim())
+    .filter(Boolean);
 }
 
 export function asLocalizedList(raw: unknown): LocalizedString[] {

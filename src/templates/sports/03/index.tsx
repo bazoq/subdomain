@@ -11,11 +11,12 @@ import { section } from "@/templates/types";
 import { brandsSection, heroSection, statsSection, testimonialsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat } from "@/templates/ui";
-import { t, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader } from "@/modules/shared/ui";
 import { getTestimonials } from "@/modules/shared/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 
@@ -23,17 +24,6 @@ import { getProducts } from "@/modules/ecommerce/queries";
 const BLUE_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const BLOB = "[border-radius:58%_42%_46%_54%/48%_52%_48%_52%]";
 const BADGE_TONES = ["bg-t-accent text-t-accent-fg", "bg-t-primary text-t-primary-fg", "bg-t-muted text-t-fg"];
-
-/** Stock hero badge texts (plain strings in the section data) translated for Urdu. */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free exchanges": "مفت تبدیلی",
-  "7-day easy exchange": "7 دن میں آسان تبدیلی",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
 
 /** Centred wrapping rows: 2 per row on phones, 3 on tablets, 4 on desktop, so a short last row sits in the middle. */
 const TILE_W = "w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]";
@@ -76,6 +66,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Label first, then drop emptied badges ({ en: "" } is truthy and would render an empty pill); three colourful badges max.
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label).slice(0, 3);
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
@@ -85,20 +77,20 @@ function Hero({ ctx }: TemplatePageProps) {
               <Smile className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full text-base font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-3">
-              {h.badges.slice(0, 3).map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold shadow-sm", BADGE_TONES[i % BADGE_TONES.length])}>
                   <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -178,7 +170,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2.5rem] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
-            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:text-sm rtl:leading-loose rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-extrabold sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
             <div className="mt-7">
@@ -203,7 +195,7 @@ function BrandBubbles({ ctx }: TemplatePageProps) {
   return (
     <section id="brands" className="py-14">
       <Container>
-        {title ? <p className="mb-7 text-center text-sm font-extrabold uppercase tracking-[0.15em] text-t-muted-fg">{title}</p> : null}
+        {title ? <p className="mb-7 text-center text-sm font-extrabold uppercase tracking-[0.15em] text-t-muted-fg rtl:tracking-normal">{title}</p> : null}
         <ul className="flex flex-wrap items-center justify-center gap-4">
           {d.logos.map((l, i) => (
             <li key={i} className="flex size-24 items-center justify-center rounded-full border-2 border-t-border bg-t-card p-4 transition hover:border-t-primary">
@@ -275,7 +267,7 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                   )}
                   <span>
                     <span className="font-heading block font-extrabold">{r.name}</span>
-                    {r.role ? <span className="block text-xs text-t-muted-fg">{r.role}</span> : null}
+                    {localizedText(r.role, ctx.lang) ? <span className="block text-xs text-t-muted-fg">{localizedText(r.role, ctx.lang)}</span> : null}
                   </span>
                 </figcaption>
               </figure>

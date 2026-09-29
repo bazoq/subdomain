@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { JobForm } from "@/components/admin/recruiting/job-form";
 import type { JobFormValue } from "@/modules/recruiting/schema";
+import { asLocalized } from "@/modules/shared/content-types";
 import type { LocalizedString } from "@/lib/i18n";
 
 export default async function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,8 +28,8 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
     type: job.type,
     salaryMin: job.salaryMin,
     salaryMax: job.salaryMax,
-    salaryText: job.salaryText ?? "",
-    experience: job.experience ?? "",
+    salaryText: asLocalized(job.salaryText),
+    experience: asLocalized(job.experience),
     description: (job.description as LocalizedString | null) ?? { en: "" },
     requirements: (job.requirements as LocalizedString | null) ?? { en: "" },
     vacancies: job.vacancies,

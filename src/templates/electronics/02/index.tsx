@@ -12,11 +12,11 @@ import { section } from "@/templates/types";
 import { brandsSection, featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 
 /** Neon orbs built from theme tokens only. */
@@ -106,18 +106,18 @@ function Hero({ ctx }: TemplatePageProps) {
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <span className="relative inline-flex">
               <span className="absolute -inset-2 animate-pulse rounded-full bg-t-primary/40 blur-lg" aria-hidden="true" />
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary relative uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary relative uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </span>
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-accent" />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-accent rtl:tracking-normal" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
-                <li key={i} className="inline-flex items-center gap-1.5 rounded-[var(--t-radius)] border border-t-border bg-t-card/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-t-muted-fg">
+                <li key={i} className={cn("inline-flex items-center gap-1.5 rounded-[var(--t-radius)] border border-t-border bg-t-card/70 px-3 py-1.5 text-t-muted-fg", lang === "ur" ? "text-xs" : "text-[11px]", latinMono(lang))}>
                   <span className="text-t-accent [&_svg]:size-3.5">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -162,7 +162,7 @@ function Collections({ ctx }: TemplatePageProps) {
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card">
                   <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-85 transition group-hover:opacity-100" fallback={<Headphones className="size-10 text-t-primary/50" />} />
                   <div className="p-4 sm:p-5">
-                    <h3 className="font-heading text-sm font-bold uppercase tracking-wide text-t-secondary group-hover:text-t-accent sm:text-base">{t(it.title, lang)}</h3>
+                    <h3 className="font-heading text-sm font-bold uppercase tracking-wide text-t-secondary rtl:tracking-normal group-hover:text-t-accent sm:text-base">{t(it.title, lang)}</h3>
                     {sub ? <p className={cn("mt-1 text-xs text-t-muted-fg", latinMono(lang))}>{sub}</p> : null}
                   </div>
                 </SmartLink>
@@ -191,7 +191,7 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Cpu className="size-12 text-t-primary/50" />} />
           {!inStock ? (
             <span className="absolute inset-0 flex items-center justify-center bg-t-bg/70">
-              <span className="rounded-[var(--t-radius)] bg-t-primary px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-t-primary-fg">{t(ui.outOfStock, lang)}</span>
+              <span className={cn("rounded-[var(--t-radius)] bg-t-primary px-3 py-1 text-t-primary-fg", lang === "ur" ? "text-xs" : "text-[11px]", latinMono(lang))}>{t(ui.outOfStock, lang)}</span>
             </span>
           ) : null}
         </Link>
@@ -203,11 +203,17 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           </h3>
           {chips.length ? (
             <ul className="mt-3 flex flex-wrap gap-1.5">
-              {chips.map((c) => (
-                <li key={c.key} dir="ltr" className="rounded border border-t-border bg-t-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-t-muted-fg">
-                  {c.value}
-                </li>
-              ))}
+              {chips.map((c) => {
+                const value = attributeValue(c, lang);
+                // Latin spec values keep the LTR monospace chip; an Urdu value (attribute `valueUr`) gets RTL and the
+                // page font, since the mono face has no Urdu glyphs and tracking breaks the Nastaliq joins.
+                const urdu = lang === "ur" && value !== c.value;
+                return (
+                  <li key={c.key} dir={urdu ? "rtl" : "ltr"} className={cn("rounded border border-t-border bg-t-muted px-1.5 py-0.5 text-t-muted-fg", urdu ? "text-xs" : "font-mono text-[10px] uppercase tracking-wide")}>
+                    {value}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {/* Price above a full-width Add button: the side-by-side row pushed the button out of narrow (mobile)
@@ -237,7 +243,7 @@ async function Products({ ctx }: TemplatePageProps) {
           ))}
         </div>
         <div className="mt-10 text-center">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-accent rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
       </Container>
     </section>
@@ -262,7 +268,7 @@ function Banner({ ctx }: TemplatePageProps) {
               <h2 className="font-heading mt-3 text-2xl font-bold uppercase leading-tight tracking-tight text-t-secondary sm:text-3xl">{title}</h2>
               <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
               <div className="mt-8">
-                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               </div>
             </div>
             <Img src={d.image} alt="" className="relative aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Gamepad2 className="size-16 text-t-primary/50" />} />
@@ -289,7 +295,7 @@ function Features({ ctx }: TemplatePageProps) {
                 <span className="flex size-12 items-center justify-center rounded-[var(--t-radius)] border border-t-accent/40 bg-t-accent/10 text-t-accent [&_svg]:size-6">
                   <Icon name={it.icon} />
                 </span>
-                <h3 className="font-heading mt-4 text-base font-bold uppercase tracking-wide text-t-secondary">{t(it.title, lang)}</h3>
+                <h3 className="font-heading mt-4 text-base font-bold uppercase tracking-wide text-t-secondary rtl:tracking-normal">{t(it.title, lang)}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg">{t(it.text, lang)}</p>
               </div>
             </li>

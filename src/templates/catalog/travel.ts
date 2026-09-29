@@ -297,8 +297,8 @@ export const travelBlueprints: Blueprint[] = [
           ur: "شمالی علاقوں کے ٹور، بزرگوں اور بچوں کے ساتھ عمرہ، اسکول ٹرپس اور گروپ چھٹیاں، فیملی رومز، محفوظ ٹرانسپورٹ اور پورے سفر میں واٹس ایپ پر ایک ہی نمائندہ۔",
         },
         badges: [
-          { text: "Kids under 5 travel free", icon: "Baby" },
-          { text: "Family rooms & safe transport", icon: "ShieldCheck" },
+          { text: { en: "Kids under 5 travel free", ur: "5 سال سے کم عمر بچوں کا سفر مفت" }, icon: "Baby" },
+          { text: { en: "Family rooms & safe transport", ur: "فیملی کمرے اور محفوظ ٹرانسپورٹ" }, icon: "ShieldCheck" },
         ],
       },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline

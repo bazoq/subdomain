@@ -13,10 +13,11 @@ import { section } from "@/templates/types";
 import { aboutSection, heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -53,8 +54,8 @@ const HEADER_CLS = cn(
   "[&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide [&_.t-btn]:rounded-none",
 );
 
-/** Isolates a plain-English string (badge, description) inside Urdu text, so "30-min delivery" does not
- * render as "min delivery-30" and the full stop stays at the end of the sentence. */
+/** Isolates a Latin run (an English badge or description without Urdu) inside Urdu text, so "30-min delivery"
+ * does not render as "min delivery-30" and the full stop stays at the end of the sentence. */
 function Iso({ children }: { children: React.ReactNode }) {
   return <bdi>{children}</bdi>;
 }
@@ -94,7 +95,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                 <OpenBadge ctx={ctx} showHours={false} className="hidden shrink-0 flex-nowrap whitespace-nowrap xl:flex [&>span.text-t-muted-fg]:hidden" />
                 {phone ? (
                   <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold md:inline-flex lg:hidden xl:inline-flex">
-                    <Phone className="size-4" aria-hidden="true" /> {phone}
+                    <Phone className="size-4" aria-hidden="true" /> {formatPhone(phone)}
                   </a>
                 ) : null}
                 {/* icon-only on phones so the brand keeps its room */}
@@ -124,6 +125,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // an emptied badge ({ en: "" }) is truthy: map to labels first and drop the empty ones
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative -mt-16 flex min-h-[90svh] items-end overflow-hidden lg:-mt-20">
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-24 opacity-20" />} />
@@ -143,14 +146,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-none px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn rounded-none border border-t-fg/40 px-7 text-t-fg hover:bg-t-fg/10" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
-              {h.badges.map((b, i) => (
-                <li key={i} className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-t-muted-fg">
+              {badges.map((b, i) => (
+                <li key={i} className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-t-muted-fg rtl:tracking-normal">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  <Iso>{b.text}</Iso>
+                  <Iso>{b.label}</Iso>
                 </li>
               ))}
             </ul>
@@ -176,9 +179,9 @@ function Deals({ ctx }: TemplatePageProps) {
               <span className="font-heading text-2xl text-t-primary/70">{String(i + 1).padStart(2, "0")}</span>
               <Img src={it.image} alt="" className="hidden aspect-square w-32 object-cover sm:block" fallback={<Pizza className="size-8 opacity-30" />} />
               <div>
-                {it.badge ? (
-                  <span className="inline-block bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg">
-                    <Iso>{it.badge}</Iso>
+                {badgeLabel(it.badge, lang) ? (
+                  <span className="inline-block bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg rtl:tracking-normal">
+                    <Iso>{badgeLabel(it.badge, lang)}</Iso>
                   </span>
                 ) : null}
                 <h3 className="font-heading mt-2 text-2xl">{t(it.title, lang)}</h3>
@@ -224,8 +227,10 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                   <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Utensils className="size-10 opacity-30" />} />
                 </Link>
                 <span className="absolute end-0 top-6 flex items-baseline gap-1 bg-t-primary px-4 py-2 font-heading text-xl text-t-primary-fg">
-                  {item.sizes.length > 1 ? <span className="text-[10px] font-normal uppercase tracking-wider opacity-80">{t(rs.from, lang)}</span> : null}
-                  {formatPKR(itemStartingPrice(item))}
+                  {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
+                  {item.sizes.length > 1 && lang !== "ur" ? <span className="text-[10px] font-normal uppercase tracking-wider opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
+                  <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                  {item.sizes.length > 1 && lang === "ur" ? <span className="text-xs font-normal opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
                 </span>
                 <div className="p-6">
                   <TagBadges tags={item.tags} lang={lang} className="mb-3" />
@@ -307,7 +312,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             {zones.map((z) => (
               <li key={z.id} className="border border-t-border bg-t-card p-5 transition hover:border-t-primary">
                 <h3 className="font-heading flex items-center gap-2 text-xl">
-                  <MapPin className="size-4 text-t-primary" aria-hidden="true" /> <Iso>{z.name}</Iso>
+                  <MapPin className="size-4 text-t-primary" aria-hidden="true" /> <Iso>{t(z.name, ctx.lang)}</Iso>
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <span className={cn(chip, z.fee === 0 && "border-t-primary text-t-primary")}>
@@ -374,15 +379,12 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-              <span>
-                {c.address}
-                {c.city && !c.address.toLowerCase().includes(c.city.toLowerCase()) ? `, ${c.city}` : ""}
-              </span>
+              <bdi>{formatAddress(c.address, c.city)}</bdi>
             </p>
           ) : null}
           {c.phone ? (
             <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-3 inline-flex items-center gap-2 text-2xl text-t-primary">
-              <Phone className="size-5" aria-hidden="true" /> {c.phone}
+              <Phone className="size-5" aria-hidden="true" /> {formatPhone(c.phone)}
             </a>
           ) : null}
         </div>

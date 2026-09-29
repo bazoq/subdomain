@@ -10,7 +10,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -22,6 +22,7 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { OpenBadge } from "@/modules/restaurant/ui/open-badge";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
 
 /* ---------- signature: kraft paper hatch + wheat rule ---------- */
@@ -106,7 +107,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -182,9 +183,11 @@ async function Chalkboard({ ctx }: TemplatePageProps) {
                       <span className="font-heading text-lg font-bold transition group-hover:text-t-accent">{t(item.name, lang)}</span>
                       {/* dotted leader; hidden on phones where a wrapped name would leave it dangling under the price */}
                       <span className="hidden min-w-6 flex-1 self-end border-b border-dashed border-t-dark-fg/35 pb-1.5 sm:block" aria-hidden="true" />
+                      {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                       <span className="font-heading whitespace-nowrap text-lg font-bold text-t-accent">
-                        {item.sizes.length > 1 ? <span className="me-1 text-xs font-normal text-t-dark-fg/60">{t(rs.from, lang)}</span> : null}
-                        {formatPKR(itemStartingPrice(item))}
+                        {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-dark-fg/60">{t(rs.fromSuffix, lang)}</span> : null}
+                        <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                        {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-dark-fg/60">{t(rs.fromSuffix, lang)}</span> : null}
                       </span>
                     </a>
                     {/* bdi: an untranslated (English) description keeps its own direction inside the RTL list */}
@@ -229,7 +232,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             {zones.map((z) => (
               <li key={z.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4">
                 <span className="flex items-center gap-2 font-heading text-base font-bold">
-                  <MapPin className="size-4 text-t-primary" /> {z.name}
+                  <MapPin className="size-4 text-t-primary" /> {t(z.name, ctx.lang)}
                 </span>
                 <span className="ms-auto text-sm text-t-muted-fg">
                   {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
@@ -307,7 +310,7 @@ function Home({ ctx }: TemplatePageProps) {
         <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
           {ctx.settings.contact.phone || ctx.settings.contact.whatsapp ? (
             <a href={`tel:${ctx.settings.contact.phone || ctx.settings.contact.whatsapp}`} className="inline-flex items-center gap-2 hover:text-t-primary">
-              <Wheat className="size-4 text-t-primary" /> {t(rs.callUs, ctx.lang)}: <span dir="ltr">{ctx.settings.contact.phone || ctx.settings.contact.whatsapp}</span>
+              <Wheat className="size-4 text-t-primary" /> {t(rs.callUs, ctx.lang)}: <span dir="ltr">{formatPhone(ctx.settings.contact.phone || ctx.settings.contact.whatsapp)}</span>
             </a>
           ) : (
             <span className="inline-flex items-center gap-2">

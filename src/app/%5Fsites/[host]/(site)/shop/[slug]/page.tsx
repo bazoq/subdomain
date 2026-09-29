@@ -10,7 +10,7 @@ import { RichText } from "@/templates/ui";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { getProduct, getRelatedProducts } from "@/modules/ecommerce/queries";
 import { productJsonLd } from "@/modules/ecommerce/seo";
-import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, sui, toStoreCtx } from "@/modules/ecommerce/ui";
+import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, attributeValue, sui, toStoreCtx } from "@/modules/ecommerce/ui";
 
 type Params = { slug: string };
 
@@ -132,7 +132,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                     <dt className="text-t-muted-fg">{specLabel(a.key, lang)}</dt>
                     {/* <bdi> keeps English values like "8 GB" / "1 year" in order on Urdu pages */}
                     <dd className="font-medium">
-                      <bdi>{a.value}</bdi>
+                      <bdi>{attributeValue(a, lang)}</bdi>
                     </dd>
                   </div>
                 ))}
@@ -182,7 +182,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                           {specLabel(s.key, lang)}
                         </th>
                         <td className="px-5 py-2 font-medium">
-                          <bdi>{s.value}</bdi>
+                          <bdi>{attributeValue(s, lang)}</bdi>
                         </td>
                       </tr>
                     ))}

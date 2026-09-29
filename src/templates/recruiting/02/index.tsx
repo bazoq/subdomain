@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection, processSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +28,7 @@ import {
   TestimonialsBlock,
 } from "@/modules/shared/ui";
 import { JobCard, jobsHref } from "@/modules/recruiting/ui";
+import { jobCountryLabel } from "@/modules/recruiting/helpers";
 import { getFeaturedJobs, getJobs } from "@/modules/recruiting/queries";
 import { getTeam } from "@/modules/shared/queries";
 
@@ -158,6 +159,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   // Country values actually used by this tenant's open jobs (the /jobs filter matches them exactly).
   const { facets } = await getJobs(ctx.tenant.id, { take: 1 });
   const chipHref = (k: CountryKey) => {
@@ -172,7 +175,7 @@ async function Hero({ ctx }: TemplatePageProps) {
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/70 to-t-dark/30" aria-hidden="true" />
       <Container className="relative py-24 text-center lg:py-36">
-        {t(h.eyebrow, lang) ? <p className="text-xs font-bold uppercase tracking-[0.35em] text-t-accent">{t(h.eyebrow, lang)}</p> : null}
+        {t(h.eyebrow, lang) ? <p className="text-xs font-bold uppercase tracking-[0.35em] text-t-accent rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</p> : null}
         <GoldRule className="mx-auto mt-4 max-w-xs" />
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.15] text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
@@ -189,12 +192,12 @@ async function Hero({ ctx }: TemplatePageProps) {
             </li>
           ))}
         </ul>
-        {h.badges?.length ? (
+        {badges.length ? (
           <ul className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-t-dark-fg/80">
-            {h.badges.map((b, i) => (
+            {badges.map((b, i) => (
               // <bdi>: keeps "10,000+ placed" in order in Urdu (it rendered as "placed +10,000")
               <li key={i} className="flex items-center gap-2 [&_svg]:size-4 [&_svg]:text-t-accent">
-                <Icon name={b.icon} /> <bdi>{b.text}</bdi>
+                <Icon name={b.icon} /> <bdi>{badgeLabel(b.text, lang)}</bdi>
               </li>
             ))}
           </ul>
@@ -231,7 +234,7 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
                 <h3 className="font-heading flex min-w-0 items-center gap-2 text-xl font-bold text-t-secondary">
                   {code ? <Flag code={code} className="h-4 w-6" /> : <Globe className="size-5 shrink-0 text-t-accent" aria-hidden="true" />}
                   {/* the data keeps short forms like "UAE"; in Urdu show the Urdu country name */}
-                  <span className="truncate">{code && ctx.lang === "ur" ? COUNTRY_INFO[code].ur : value}</span>
+                  <span className="truncate">{code && ctx.lang === "ur" ? COUNTRY_INFO[code].ur : jobCountryLabel(value, ctx.lang)}</span>
                   <span className="rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-xs text-t-accent-fg">{list.length}</span>
                 </h3>
                 <div className="h-px min-w-6 flex-1 bg-t-accent/50" aria-hidden="true" />

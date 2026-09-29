@@ -3,14 +3,25 @@ import type { SiteContext } from "@/templates/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PACKAGE_KINDS } from "../constants";
-import { kindLabel } from "../helpers";
+import { kindLabel, packageDestination } from "../helpers";
 import { ts } from "../strings";
 
 /**
  * Hero search: destination + kind → GET /packages?destination=&kind=. No client JS needed.
- * `destinations` (from getDestinations) renders a datalist of suggestions.
+ * `destinations` (from getDestinations) renders a datalist of suggestions: the value is the English key the
+ * filter matches, the label the localized name (Urdu pages).
  */
-export function PackageSearch({ ctx, destinations, className, variant = "card" }: { ctx: SiteContext; destinations?: string[]; className?: string; variant?: "card" | "plain" }) {
+export function PackageSearch({
+  ctx,
+  destinations,
+  className,
+  variant = "card",
+}: {
+  ctx: SiteContext;
+  destinations?: (string | { destination: string; destinationLabel?: unknown })[];
+  className?: string;
+  variant?: "card" | "plain";
+}) {
   const lang = ctx.lang;
   const listId = "pkg-destinations";
   return (
@@ -27,9 +38,11 @@ export function PackageSearch({ ctx, destinations, className, variant = "card" }
         <input name="destination" list={destinations?.length ? listId : undefined} placeholder={t(ts.anyDestination, lang)} className="t-input h-full ps-9 pe-3" />
         {destinations?.length ? (
           <datalist id={listId}>
-            {destinations.map((d) => (
-              <option key={d} value={d} />
-            ))}
+            {destinations.map((d) => {
+              const pkg = typeof d === "string" ? { destination: d } : d;
+              const label = packageDestination(pkg, lang);
+              return <option key={pkg.destination} value={pkg.destination} label={label !== pkg.destination ? label : undefined} />;
+            })}
           </datalist>
         ) : null}
       </label>

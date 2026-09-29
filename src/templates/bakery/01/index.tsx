@@ -10,7 +10,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -121,7 +121,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -206,9 +206,11 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                 <h3 className="mt-3 text-lg font-bold">{name}</h3>
                 {t(item.description, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(item.description, lang)}</p> : null}
                 <div className="mt-4 flex items-center gap-3">
+                  {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                   <span className="font-semibold text-t-primary">
-                    {item.sizes.length > 1 ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.from, lang)}</span> : null}
-                    {formatPKR(itemStartingPrice(item))}
+                    {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
+                    <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                    {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                   </span>
                   <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 rounded-full px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
                     <Plus className="size-4" /> {t(rs.add, lang)}
@@ -247,7 +249,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="flex size-8 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
                   <MapPin className="size-4" />
                 </span>
-                <span className="font-semibold">{z.name}</span>
+                <span className="font-semibold">{t(z.name, ctx.lang)}</span>
                 <span className="text-t-muted-fg">{z.fee ? formatPKR(z.fee) : t({ en: "Free", ur: "مفت" }, lang)}</span>
                 {z.etaMins ? (
                   <span className="inline-flex items-center gap-1 text-xs text-t-muted-fg">

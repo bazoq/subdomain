@@ -64,5 +64,37 @@ export const POPULAR_DESTINATIONS = [
   "Maldives",
 ];
 
+/**
+ * Urdu names of common destinations, keyed by the lower-cased English name. Used when a package has no Urdu
+ * destination label of its own; "Hunza, Gilgit-Baltistan" is translated part by part (see packageDestination).
+ */
+export const DESTINATION_URDU: Record<string, string> = {
+  "makkah & madinah": "مکہ اور مدینہ",
+  makkah: "مکہ",
+  madinah: "مدینہ",
+  "saudi arabia": "سعودی عرب",
+  hunza: "ہنزہ",
+  "hunza valley": "وادیٔ ہنزہ",
+  skardu: "اسکردو",
+  "gilgit-baltistan": "گلگت بلتستان",
+  gilgit: "گلگت",
+  "swat & kalam": "سوات اور کالام",
+  swat: "سوات",
+  kpk: "خیبر پختونخوا",
+  "khyber pakhtunkhwa": "خیبر پختونخوا",
+  "naran & kaghan": "ناران اور کاغان",
+  murree: "مری",
+  "neelum valley": "وادیٔ نیلم",
+  dubai: "دبئی",
+  uae: "متحدہ عرب امارات",
+  istanbul: "استنبول",
+  turkey: "ترکی",
+  baku: "باکو",
+  azerbaijan: "آذربائیجان",
+  malaysia: "ملائیشیا",
+  thailand: "تھائی لینڈ",
+  maldives: "مالدیپ",
+};
+
 export const PACKAGES_PAGE_SIZE = 12;
 export const PACKAGE_IMAGES_FOLDER = "packages";

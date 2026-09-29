@@ -13,8 +13,8 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getGallery } from "@/modules/shared/queries";
 import {
@@ -36,7 +36,6 @@ import type { GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared
 import { HowItWorks, PrintServicesGrid } from "@/modules/printing/ui";
 
 type ServicesHeading = HeadingData & { count?: number };
-type HeroBadge = { text: string | LocalizedString; icon: string };
 
 /** Contact form subjects, localized (the form showed the English list in Urdu). */
 const PRINT_SUBJECTS: LocalizedString[] = [
@@ -72,27 +71,6 @@ const HEADER_CLS = cn(
 );
 
 /**
- * Hero service chips are plain text in the section schema, so Urdu showed English (and "24-hr turnaround"
- * reordered to "HR TURNAROUND-24"). Translate the stock phrases; owner-typed text is shown as written,
- * bidi-isolated by the caller so its digits keep their order.
- */
-const BADGE_UR: Record<string, string> = {
-  "24-hr turnaround": "24 گھنٹے میں تیاری",
-  "free design check": "ڈیزائن کی مفت جانچ",
-  "same-day pickup": "اسی دن پک اپ",
-  "flex banners": "فلیکس بینرز",
-  signboards: "سائن بورڈز",
-  "vehicle wraps": "وہیکل ریپس",
-  "free installation": "مفت انسٹالیشن",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-};
-function badgeText(text: HeroBadge["text"] | undefined, lang: Lang): string {
-  if (!text) return "";
-  if (typeof text !== "string") return t(text, lang);
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
-
-/**
  * Services: wide 16:9 photos (the shared 4:3 cards stacked two full screens of photos on desktop), and
  * seed summaries without Urdu take their own direction so ".Matte, glossy…" does not lead with the period.
  */
@@ -105,17 +83,6 @@ const REVIEWS_CLS =
 /** Stat values stay left-to-right so "5,000+" does not become "+5,000" in Urdu. */
 const STATS_CLS = "[&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate]";
 
-/**
- * Inner pages (services, quote, gallery, contact) open with the shared yellow gradient PageHero, whose
- * breadcrumb uses the light-on-dark colours (white "Home › Get a Quote" on yellow, unreadable). Give it the
- * primary foreground (navy) instead.
- */
-const PAGE_HERO_CLS = cn(
-  "[&_section.from-t-primary_nav[aria-label=Breadcrumb]]:text-t-primary-fg/75",
-  "[&_section.from-t-primary_nav[aria-label=Breadcrumb]_[aria-current]]:text-t-primary-fg",
-  "[&_section.from-t-primary_nav[aria-label=Breadcrumb]_a:hover]:text-t-primary-fg",
-);
-
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
   const label = t(hero?.primaryCta?.label, ctx.lang);
@@ -124,8 +91,10 @@ function quoteLink(ctx: SiteContext): LinkData {
 
 /* ---------- Layout: yellow rule + dark navy header ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
+  // Inner-page gradient PageHero: the shared breadcrumb now inherits the primary foreground (navy on yellow),
+  // so the template no longer overrides its colours.
   return (
-    <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", PAGE_HERO_CLS)}>
+    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <div className="h-1 w-full bg-t-primary" aria-hidden="true" />
       <SiteHeader ctx={ctx} variant="dark" cta={quoteLink(ctx)} className={HEADER_CLS} />
@@ -142,7 +111,7 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.getQuote, href: h.primaryCta?.href || "/quote" };
-  const badges = ((h.badges ?? []) as HeroBadge[]).filter((b) => badgeText(b.text, lang).trim());
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang).trim());
   return (
     <section className="relative isolate overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" /> : null}
@@ -171,7 +140,8 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="[&_svg]:size-3.5" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  <bdi>{badgeText(b.text, lang)}</bdi>
+                  {/* isolated so a Latin run such as "24-hr" keeps its order in RTL */}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>

@@ -12,11 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, craftSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 /* ember glow built from theme tokens */
@@ -37,10 +37,33 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 }
 
 /** Steel type from specs/attributes (key matching steel/material) or a well-known tag. */
-function steelOf(p: ProductDTO): string | null {
+function steelOf(p: ProductDTO, lang: Lang): string | null {
   const kv = [...p.specs, ...p.attributes].find((x) => /steel|material/i.test(x.key) && x.value);
-  if (kv) return kv.value;
+  if (kv) return attributeValue(kv, lang);
   return p.tags.find((x) => /damascus|1095|d2|440c|5160|vg-?10|aus-?8|52100|carbon|stainless/i.test(x)) ?? null;
+}
+
+/** Urdu names for the spec keys blade stores use (keys are stored lower-case); unknown keys fall back to the key. */
+const SPEC_UR: Record<string, string> = {
+  length: "لمبائی",
+  "blade length": "بلیڈ کی لمبائی",
+  "overall length": "کُل لمبائی",
+  weight: "وزن",
+  material: "میٹیریل",
+  steel: "اسٹیل",
+  handle: "دستہ",
+  sheath: "غلاف",
+  hardness: "سختی",
+  layers: "تہیں",
+  origin: "ماخذ",
+  warranty: "وارنٹی",
+  brand: "برانڈ",
+  size: "سائز",
+};
+
+function specKey(key: string, lang: Lang): string {
+  const k = key.trim().toLowerCase().replace(/[_-]+/g, " ");
+  return lang === "ur" ? (SPEC_UR[k] ?? key) : k;
 }
 
 /* ---------- Layout ---------- */
@@ -88,17 +111,17 @@ function Hero({ ctx }: TemplatePageProps) {
         {h.badges?.length ? (
           <ul className="mb-8 flex flex-wrap justify-center gap-2">
             {h.badges.map((b, i) => (
-              <li key={i} className="inline-flex items-center gap-1.5 border border-t-primary/50 bg-t-dark/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary">
+              <li key={i} className="inline-flex items-center gap-1.5 border border-t-primary/50 bg-t-dark/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] rtl:tracking-normal text-t-primary">
                 <span className="[&_svg]:size-3.5">
                   <Icon name={b.icon} />
                 </span>
-                {b.text}
+                {badgeLabel(b.text, lang)}
               </li>
             ))}
           </ul>
         ) : null}
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.35em] text-t-primary">
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.35em] rtl:tracking-normal text-t-primary">
             <Anvil className="size-4" /> {t(h.eyebrow, lang)}
           </span>
         ) : null}
@@ -154,9 +177,9 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
-  const steel = steelOf(product);
+  const steel = steelOf(product, lang);
   // skip the spec already shown as the steel chip
-  const specs = product.specs.filter((s) => s.value && s.value !== steel).slice(0, 2);
+  const specs = product.specs.filter((s) => s.value && attributeValue(s, lang) !== steel).slice(0, 2);
   return (
     <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary/60">
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
@@ -173,7 +196,7 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         ) : null}
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        {product.category ? <span className="text-[11px] uppercase tracking-[0.2em] text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] uppercase tracking-[0.2em] rtl:tracking-normal text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-1 line-clamp-2 text-sm font-semibold leading-snug text-t-secondary sm:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
@@ -183,8 +206,11 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
           <dl className="mt-3 divide-y divide-t-border border-y border-t-border text-xs">
             {specs.map((s) => (
               <div key={s.key} className="flex justify-between gap-3 py-1.5">
-                <dt className="capitalize text-t-muted-fg">{s.key}</dt>
-                <dd className="text-end font-medium text-t-fg">{s.value}</dd>
+                <dt className="capitalize text-t-muted-fg">{specKey(s.key, lang)}</dt>
+                {/* <bdi> keeps English values like "8 in" in order on Urdu pages */}
+                <dd className="text-end font-medium text-t-fg">
+                  <bdi>{attributeValue(s, lang)}</bdi>
+                </dd>
               </div>
             ))}
           </dl>
@@ -287,7 +313,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] text-t-primary">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-3 text-3xl font-bold uppercase tracking-wide text-t-secondary sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">

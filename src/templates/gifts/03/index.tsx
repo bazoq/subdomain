@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -118,7 +118,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                 <span className="text-t-primary [&_svg]:size-4">
                   <Icon name={b.icon} />
                 </span>
-                {t(b.text, lang)}
+                {badgeLabel(b.text, lang)}
               </li>
             ))}
           </ul>

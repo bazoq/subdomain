@@ -13,5 +13,5 @@ export { ApplyForm } from "./apply-form";
 export { EmployerRequestForm } from "./employer-request-form";
 export { FeaturedJobs } from "./featured-jobs";
 export { CategoriesStrip } from "./categories-strip";
-export { jobSalary, jobPlace, jobsHref, isJobExpired, isNewJob } from "../helpers";
+export { jobSalary, jobExperience, experienceLabel, jobPlace, jobsHref, isJobExpired, isNewJob } from "../helpers";
 export { rs as recruitingStrings } from "../strings";

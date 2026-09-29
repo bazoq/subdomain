@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { aboutSection, heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { getServices, getTeam } from "@/modules/shared/queries";
 import {
@@ -30,6 +30,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { AboutData, HeadingData } from "@/modules/shared/ui/section-types";
 
 /** Contact subject options, per language (they were English in Urdu mode). */
@@ -38,18 +39,10 @@ const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
   ur: ["دیوانی", "فوجداری", "خاندانی", "جائیداد", "کارپوریٹ", "دیگر"],
 };
 
-/** Hero badge texts are plain strings (law pack / catalog); give the known ones an Urdu rendering. */
-const BADGE_UR: Record<string, string> = {
-  "high court advocates": "ہائی کورٹ کے وکلاء",
-  confidential: "خفیہ",
-  "confidential advice": "رازدارانہ مشاورت",
-  "personally handles every case": "ہر مقدمہ خود دیکھتے ہیں",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
-
-/** The law pack's nav has no Urdu for "Home" (it stayed English in the Urdu header and drawer); fill it in. */
+/**
+ * The law pack's nav now ships Urdu for "Home", but nav rows saved before that have none (it stayed English in the
+ * Urdu header and drawer); fill it in for those.
+ */
 const NAV_UR: Record<string, string> = { home: "ہوم" };
 function localizeNav(nav: NavItem[]): NavItem[] {
   return nav.map((n) => {
@@ -77,19 +70,6 @@ const HEADER_CLS = [
   "[&>div>a:first-child>span]:[unicode-bidi:plaintext] max-sm:[&>div>a:first-child>span]:text-lg",
   "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
 ].join(" ");
-
-/*
- * StatsBlock "row": `divide-x rtl:divide-x-reverse` drew the dividers on the wrong side in Urdu (Tailwind's divide is
- * already logical) and at the row start on the 2-column phone grid. Draw them here: a start border on every item
- * except the first of each row. Values ("25 yrs", "1,200+") are isolated LTR so Urdu does not show "yrs 25" / "+1,200".
- */
-const STATS_CLS = [
-  "[&_dl>div]:border-0 [&_dl>div]:border-t-border [&_dl>div+div]:border-s max-lg:[&_dl>div:nth-child(odd)]:border-s-0",
-  "[&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate]",
-].join(" ");
-
-/** The shared testimonial stars use the accent (stone-300 here), which is nearly invisible on white cards. */
-const TESTIMONIALS_CLS = "[&_span[role=img]]:text-t-primary";
 
 /*
  * A solo advocate: one centred "About the advocate" card instead of a 2-column grid. On phones the card photo is the
@@ -120,7 +100,7 @@ const PROCESS_CLS = [
  * CtaBlock "card": the shared black/60 scrim let the bookshelf photo's spine lettering show through the heading
  * ("today?" sat on a large white "e"). A deeper, on-brand dark scrim keeps the white text readable.
  */
-const CTA_CLS = "[&_img+div]:bg-t-dark/80";
+const CTA_OVERLAY_CLS = "bg-t-dark/80";
 
 /** The advocate = first active team member (falls back to tenant name). */
 async function advocateFor(tenantId: string) {
@@ -133,6 +113,8 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
   const adv = await advocateFor(ctx.tenant.id);
   const name = adv?.name ?? ctx.tenant.name;
   const phone = adv?.phone || ctx.settings.contact.phone;
+  // shown as "0312 1234567" (the raw "+92…" read as unformatted); the tel: link keeps the digits only
+  const tel = phone ? phone.replace(/[^\d+]/g, "") : "";
   const navCtx = { ...ctx, nav: localizeNav(ctx.nav) };
   const brandedCtx = adv && !ctx.settings.branding.logoUrl ? { ...navCtx, tenant: { ...ctx.tenant, name } } : navCtx;
   return (
@@ -147,11 +129,11 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
           phone ? (
             <>
               {/* phones: the full number does not fit next to the name, so a call icon keeps the phone in the header */}
-              <a href={`tel:${phone}`} aria-label={`${t(CALL_LABEL, ctx.lang)} ${phone}`} className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)] text-t-primary transition hover:bg-t-muted md:hidden">
+              <a href={`tel:${tel}`} aria-label={`${t(CALL_LABEL, ctx.lang)} ${formatPhone(phone)}`} className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)] text-t-primary transition hover:bg-t-muted md:hidden">
                 <Phone className="size-5" aria-hidden="true" />
               </a>
-              <a href={`tel:${phone}`} className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-2 text-sm font-semibold text-t-fg transition hover:border-t-primary hover:text-t-primary md:inline-flex" dir="ltr">
-                <Phone className="size-4 text-t-primary" aria-hidden="true" /> {phone}
+              <a href={`tel:${tel}`} className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-2 text-sm font-semibold text-t-fg transition hover:border-t-primary hover:text-t-primary md:inline-flex" dir="ltr">
+                <Phone className="size-4 text-t-primary" aria-hidden="true" /> {formatPhone(phone)}
               </a>
             </>
           ) : null
@@ -173,6 +155,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   // The brief is a personal brand: the advocate's own portrait leads, the generic hero image is the fallback.
   const portrait = adv?.imageUrl || h.image || "";
   const role = t(adv?.role as LocalizedString | undefined, lang);
+  // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="bg-t-bg">
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
@@ -194,14 +178,14 @@ async function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-4 text-4xl font-medium leading-[1.1] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-6 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-1.5 text-sm font-medium text-t-fg">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -292,13 +276,13 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         practiceAreas: () => <CompactPracticeAreas ctx={ctx} />,
         about: () => <CredentialsTimeline ctx={ctx} />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" className={`border-y border-t-border bg-t-bg ${STATS_CLS}`} />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg" />,
         team: () => <TeamBlock ctx={ctx} variant="wide" take={1} showSpecialties className={`bg-t-muted ${TEAM_CLS}`} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className={PROCESS_CLS} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="bg-t-muted" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={TESTIMONIALS_CLS} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className={CTA_CLS} />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" overlayClassName={CTA_OVERLAY_CLS} />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang]} />,
       })}
     </>

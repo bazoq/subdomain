@@ -13,10 +13,11 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getGallery, getServices } from "@/modules/shared/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -37,7 +38,6 @@ import type { GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared
 import { HowItWorks, PriceEstimator } from "@/modules/printing/ui";
 
 type ServicesHeading = HeadingData & { count?: number };
-type HeroBadge = { text: string | LocalizedString; icon: string };
 
 const PRINT_SUBJECTS: LocalizedString[] = [
   { en: "Business cards", ur: "بزنس کارڈز" },
@@ -58,24 +58,6 @@ const QUOTE_STRIP_TEXT: LocalizedString = {
 const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
 
 /**
- * Hero trust badges are plain text in the section schema, so Urdu showed English (and "24-hr turnaround"
- * reordered to "hr turnaround-24"). Translate the stock phrases; anything the owner typed is shown as
- * written, bidi-isolated by the caller so its digits keep their order.
- */
-const BADGE_UR: Record<string, string> = {
-  "24-hr turnaround": "24 گھنٹے میں تیاری",
-  "free design check": "ڈیزائن کی مفت جانچ",
-  "same-day pickup": "اسی دن پک اپ",
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-};
-function badgeText(text: HeroBadge["text"] | undefined, lang: Lang): string {
-  if (!text) return "";
-  if (typeof text !== "string") return t(text, lang);
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
-
-/**
  * Stats band on the dark background. The shared light row colours values with the theme accent, which
  * is #111 here (invisible on the #111 band), and its divide-x rules sit on the outer edge of the 2-column
  * phone grid and on the wrong side in Urdu. Values go orange, rules become logical borders between
@@ -92,15 +74,15 @@ function quoteLink(ctx: SiteContext): LinkData {
 
 /** Header badge built from the tenant's first hero trust badge (e.g. "24-hr turnaround"). */
 function TurnaroundBadge({ ctx }: TemplatePageProps) {
-  const hero = ctx.sections.hero?.data as { badges?: HeroBadge[] } | undefined;
-  const b = hero?.badges?.find((x) => badgeText(x.text, ctx.lang).trim());
+  // parsed through the section schema, so legacy plain-string badges arrive as { en }
+  const b = section(ctx, heroSection)?.badges?.find((x) => badgeLabel(x.text, ctx.lang).trim());
   if (!b) return null;
   return (
     <span className={cn("hidden items-center gap-1.5 whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-t-primary-fg lg:inline-flex", RTL_PLAIN)}>
       <span className="[&_svg]:size-3.5" aria-hidden="true">
         <Icon name={b.icon} />
       </span>
-      <bdi>{badgeText(b.text, ctx.lang)}</bdi>
+      <bdi>{badgeLabel(b.text, ctx.lang)}</bdi>
     </span>
   );
 }
@@ -147,14 +129,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary text-base font-bold uppercase tracking-wide", RTL_PLAIN)} icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn t-btn-outline uppercase tracking-wide text-t-primary", RTL_PLAIN)} />
           </div>
-          {h.badges?.length ? (
+          {h.badges?.some((b) => badgeLabel(b.text, lang).trim()) ? (
             <ul className="mt-8 flex flex-wrap gap-2">
-              {h.badges.map((b, i) => (
+              {h.badges.filter((b) => badgeLabel(b.text, lang).trim()).map((b, i) => (
                 <li key={i} className={cn("inline-flex items-center gap-2 rounded-full border border-t-primary/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-t-primary", RTL_PLAIN, "rtl:text-sm")}>
                   <span className="[&_svg]:size-3.5" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  <bdi>{badgeText(b.text, lang)}</bdi>
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -186,6 +168,7 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
             const name = t(s.name as LocalizedString, lang);
             const summary = t(s.summary as LocalizedString, lang);
             const price = servicePriceLabel({ priceFrom: s.priceFrom, priceNote: null }, lang);
+            const priceNote = localizedText(s.priceNote, lang);
             return (
               <li key={s.id}>
                 <Link href={`/services/${s.slug}`} className="t-card group relative flex h-full items-start gap-4 overflow-hidden p-5 ps-7 transition hover:bg-t-muted">
@@ -199,9 +182,9 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
                     <span className="mt-3 flex flex-wrap items-center gap-2">
                       {price ? <span className={cn("bg-t-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg", RTL_PLAIN)}>{price}</span> : null}
                       {/* priceNote is the pricing unit ("per 100 cards"), not a turnaround time: no timer icon */}
-                      {s.priceNote ? (
-                        <span className="border border-t-border px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-muted-fg">
-                          <bdi>{s.priceNote}</bdi>
+                      {priceNote ? (
+                        <span className={cn("border border-t-border px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-muted-fg", RTL_PLAIN)}>
+                          <bdi>{priceNote}</bdi>
                         </span>
                       ) : null}
                     </span>

@@ -10,7 +10,7 @@ import { slugify } from "@/lib/utils";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { publicFailure, publicFormGuard, publicMessages } from "@/modules/shared/public-form";
-import { normalizeContactPhone, sanitizeLocalized, todayPk } from "@/modules/shared/validation";
+import { cleanLocalizedLabel, normalizeContactPhone, sanitizeLocalized, todayPk } from "@/modules/shared/validation";
 import { bookingSchema, bookingStatusSchema, packageSchema } from "./schema";
 import { ts } from "./strings";
 import { parseDepartures } from "./helpers";
@@ -117,11 +117,12 @@ export async function upsertPackage(id: string | null, input: unknown): Promise<
       slug,
       title: json(sanitizeLocalized(v.title)),
       destination: v.destination,
+      destinationLabel: json(v.destinationUr ? { en: v.destination, ur: v.destinationUr } : {}),
       kind: v.kind,
       days: v.days,
       nights: v.nights,
       price: v.price,
-      priceNote: v.priceNote || null,
+      priceNote: json(cleanLocalizedLabel(v.priceNote)),
       images: v.images.map((x) => x.trim()).filter(Boolean),
       summary: json(sanitizeLocalized(v.summary)),
       itinerary: json(itinerary),

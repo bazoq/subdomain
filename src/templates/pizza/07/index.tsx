@@ -12,10 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -50,11 +51,6 @@ const HEADER_CLS = cn(
   // the closed drawer's shadow-2xl bled a grey band onto the right edge of every phone screen
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
 );
-
-/** "Main Boulevard, Karachi" + city "Karachi" must not become "Main Boulevard, Karachi, Karachi". */
-function addressLine(address: string, city?: string) {
-  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
-}
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -95,7 +91,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             <div className="flex shrink-0 items-center gap-3">
               {phone ? (
                 <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold tracking-[0.15em] md:inline-flex lg:hidden xl:inline-flex">
-                  <Phone className="size-3.5" aria-hidden="true" /> {phone}
+                  <Phone className="size-3.5" aria-hidden="true" /> {formatPhone(phone)}
                 </a>
               ) : null}
               <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className={cn("whitespace-nowrap border border-t-fg px-3 py-1.5 text-[11px] font-semibold tracking-[0.15em] hover:bg-t-fg hover:text-t-bg max-sm:px-2 max-sm:[&>span:not(.absolute)]:sr-only", CAPS)} />
@@ -118,6 +114,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // an emptied badge ({ en: "" }) is truthy: keep only the labels that have text
+  const badges = (h.badges ?? []).map((b) => badgeLabel(b.text, lang)).filter(Boolean);
   return (
     <section className="border-b border-t-border">
       <Container className="py-16 lg:py-24">
@@ -130,11 +128,11 @@ function Hero({ ctx }: TemplatePageProps) {
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-fg px-8 text-t-fg hover:bg-t-muted" />
             </div>
-            {h.badges?.length ? (
+            {badges.length ? (
               <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-2">
-                {h.badges.map((b, i) => (
+                {badges.map((label, i) => (
                   <li key={i} className={cn("text-[11px] font-semibold tracking-[0.2em] text-t-muted-fg rtl:text-sm", CAPS)}>
-                    <bdi>{b.text}</bdi>
+                    <bdi>{label}</bdi>
                   </li>
                 ))}
               </ul>
@@ -164,7 +162,7 @@ function Deals({ ctx }: TemplatePageProps) {
               <span aria-hidden="true" className="font-heading text-5xl font-extrabold text-t-fg/15">{String(i + 1).padStart(2, "0")}</span>
               <h3 className="font-heading mt-4 text-xl font-bold uppercase tracking-tight rtl:normal-case rtl:tracking-normal">{t(it.title, lang)}</h3>
               <p className="mt-2 text-sm text-t-muted-fg">{t(it.description, lang)}</p>
-              {it.badge ? <bdi className={cn("mt-4 self-start border border-t-accent px-2 py-0.5 text-[10px] font-bold tracking-[0.2em] text-t-accent", CAPS)}>{it.badge}</bdi> : null}
+              {badgeLabel(it.badge, lang) ? <bdi className={cn("mt-4 self-start border border-t-accent px-2 py-0.5 text-[10px] font-bold tracking-[0.2em] text-t-accent rtl:text-xs", CAPS)}>{badgeLabel(it.badge, lang)}</bdi> : null}
               <div className="mt-auto flex items-baseline justify-between gap-3 pt-6">
                 <bdi className="font-heading text-2xl font-extrabold text-t-accent">{formatPKR(it.price)}</bdi>
                 <Link href="/menu" className={cn("whitespace-nowrap text-[11px] font-semibold tracking-[0.2em] underline underline-offset-4 hover:text-t-accent rtl:text-sm", CAPS)}>
@@ -209,8 +207,10 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                   <span className="shrink-0 text-end">
                     <span className="font-heading block text-xl font-extrabold tabular-nums sm:text-2xl">
                       {/* phones: "FROM" sits above the price, so the price column stays narrow and item names do not wrap word by word */}
-                      {item.sizes.length > 1 ? <span className={cn("block text-[10px] font-normal tracking-[0.15em] text-t-muted-fg rtl:text-xs sm:me-1 sm:inline", CAPS)}>{t(rs.from, lang)}</span> : null}
+                      {/* Urdu reads "Rs 850 سے شروع": rs.fromSuffix follows the amount there (below it on phones) */}
+                      {item.sizes.length > 1 && lang !== "ur" ? <span className={cn("block text-[10px] font-normal tracking-[0.15em] text-t-muted-fg sm:me-1 sm:inline", CAPS)}>{t(rs.fromSuffix, lang)}</span> : null}
                       <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                      {item.sizes.length > 1 && lang === "ur" ? <span className={cn("block text-xs font-normal text-t-muted-fg sm:ms-1 sm:inline", CAPS)}>{t(rs.fromSuffix, lang)}</span> : null}
                     </span>
                     <span className={cn("mt-2 inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.2em] text-t-muted-fg group-hover:text-t-fg rtl:text-xs", CAPS)}>
                       <Plus className="size-3" aria-hidden="true" /> {t(rs.add, lang)}
@@ -250,7 +250,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             <tbody>
               {zones.map((z) => (
                 <tr key={z.id} className="border-b border-t-border">
-                  <td className="py-3 font-semibold">{z.name}</td>
+                  <td className="py-3 font-semibold">{t(z.name, ctx.lang)}</td>
                   <td className={cn("py-3 text-end tabular-nums", z.fee === 0 && "font-semibold text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</td>
                   <td className="hidden py-3 text-end tabular-nums text-t-muted-fg sm:table-cell">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder)}</bdi> : "—"}</td>
                   <td className="whitespace-nowrap py-3 text-end tabular-nums text-t-muted-fg">{z.etaMins ? <bdi>{`${z.etaMins} ${t(rs.mins, lang)}`}</bdi> : "—"}</td>
@@ -283,13 +283,13 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>{addressLine(c.address, c.city)}</span>
+              <bdi>{formatAddress(c.address, c.city)}</bdi>
             </p>
           ) : null}
           {/* body font for the number: Syne's extra-wide display digits (the "6" and "7" collide) made a 13-digit phone hard to read */}
           {c.phone ? (
             <a href={`tel:${c.phone}`} dir="ltr" className="font-body mt-4 block w-fit text-2xl font-bold tabular-nums tracking-tight hover:text-t-accent sm:text-3xl">
-              {c.phone}
+              {formatPhone(c.phone)}
             </a>
           ) : null}
         </div>

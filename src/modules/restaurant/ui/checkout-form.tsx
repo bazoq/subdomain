@@ -186,7 +186,7 @@ export function CheckoutForm({
                 </option>
                 {zones.map((z) => (
                   <option key={z.id} value={z.id}>
-                    {z.name} — {z.fee ? formatPKR(z.fee) : lang === "ur" ? "مفت" : "Free"}
+                    {t(z.name, lang)} — {z.fee ? formatPKR(z.fee) : lang === "ur" ? "مفت" : "Free"}
                     {z.etaMins ? ` · ${z.etaMins} ${t(rs.mins, lang)}` : ""}
                   </option>
                 ))}

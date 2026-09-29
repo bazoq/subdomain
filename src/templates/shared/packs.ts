@@ -144,15 +144,15 @@ export const dealsSection = defineSection({
   fields: [
     f.localized("eyebrow", "Small label"),
     f.localized("title", "Title"),
-    f.repeater("items", "Deals", [f.localized("title", "Title"), f.localized("description", "Description"), f.number("price", "Price (Rs)"), f.text("badge", "Badge (e.g. Save Rs 300)"), f.image("image", "Image")], { max: 6 }),
+    f.repeater("items", "Deals", [f.localized("title", "Title"), f.localized("description", "Description"), f.number("price", "Price (Rs)"), f.localized("badge", "Badge (e.g. Save Rs 300)"), f.image("image", "Image")], { max: 6 }),
   ],
   defaults: {
     eyebrow: ls("Deals", "ڈیلز"),
     title: ls("Today's deals", "آج کی ڈیلز"),
     items: [
-      { title: ls("Family Feast", "فیملی فیسٹ"), description: ls("2 Large pizzas + 1.5L drink + garlic bread", "2 لارج پیزا + 1.5 لٹر ڈرنک + گارلک بریڈ"), price: 2999, badge: "Save Rs 600", image: "" },
-      { title: ls("Student Deal", "اسٹوڈنٹ ڈیل"), description: ls("1 Medium pizza + 2 regular drinks", "1 میڈیم پیزا + 2 ریگولر ڈرنکس"), price: 1299, badge: "Most popular", image: "" },
-      { title: ls("Midnight Deal", "مڈ نائٹ ڈیل"), description: ls("1 Large pizza + fries, 11pm-2am", "1 لارج پیزا + فرائز، رات 11 سے 2 بجے"), price: 1599, badge: "Late night", image: "" },
+      { title: ls("Family Feast", "فیملی فیسٹ"), description: ls("2 Large pizzas + 1.5L drink + garlic bread", "2 لارج پیزا + 1.5 لٹر ڈرنک + گارلک بریڈ"), price: 2999, badge: ls("Save Rs 600", "600 روپے کی بچت"), image: "" },
+      { title: ls("Student Deal", "اسٹوڈنٹ ڈیل"), description: ls("1 Medium pizza + 2 regular drinks", "1 میڈیم پیزا + 2 ریگولر ڈرنکس"), price: 1299, badge: ls("Most popular", "سب سے مقبول"), image: "" },
+      { title: ls("Midnight Deal", "مڈ نائٹ ڈیل"), description: ls("1 Large pizza + fries, 11pm-2am", "1 لارج پیزا + فرائز، رات 11 سے 2 بجے"), price: 1599, badge: ls("Late night", "رات گئے"), image: "" },
     ],
   },
 });
@@ -490,8 +490,8 @@ export function ecommercePack(category: CategoryKey): Pack {
 export function restaurantPack(category: "pizza" | "bakery"): Pack {
   const hero =
     category === "pizza"
-      ? { eyebrow: ls("Hot & fresh", "گرم اور تازہ"), title: ls("Pizza the way you love it", "پیزا ویسا جیسا آپ کو پسند ہے"), subtitle: ls("Hand-tossed dough, premium cheese and fresh toppings. Order online for delivery or pickup in 30 minutes.", "ہاتھ سے بنا آٹا، پریمیم چیز اور تازہ ٹاپنگز۔ 30 منٹ میں ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔"), primaryCta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("View deals", "ڈیلز دیکھیں"), href: "#deals" }, badges: [{ text: "30-min delivery", icon: "Timer" }, { text: "Cash on delivery", icon: "Banknote" }] }
-      : { eyebrow: ls("Baked fresh daily", "روزانہ تازہ بیک"), title: ls("Cakes, breads and sweet moments", "کیک، بریڈ اور میٹھے لمحات"), subtitle: ls("Freshly baked every morning. Order cakes for birthdays and weddings, or pick up your daily bread.", "ہر صبح تازہ بیک۔ سالگرہ اور شادی کے کیک آرڈر کریں یا روزانہ کی بریڈ لے جائیں۔"), primaryCta: { label: ls("Order online", "آن لائن آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("Custom cakes", "کسٹم کیک"), href: "/custom-cake" }, badges: [{ text: "Same-day delivery", icon: "Timer" }, { text: "Halal certified", icon: "BadgeCheck" }] };
+      ? { eyebrow: ls("Hot & fresh", "گرم اور تازہ"), title: ls("Pizza the way you love it", "پیزا ویسا جیسا آپ کو پسند ہے"), subtitle: ls("Hand-tossed dough, premium cheese and fresh toppings. Order online for delivery or pickup in 30 minutes.", "ہاتھ سے بنا آٹا، پریمیم چیز اور تازہ ٹاپنگز۔ 30 منٹ میں ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔"), primaryCta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("View deals", "ڈیلز دیکھیں"), href: "#deals" }, badges: [{ text: ls("30-min delivery", "30 منٹ میں ڈیلیوری"), icon: "Timer" }, { text: ls("Cash on delivery", "کیش آن ڈیلیوری"), icon: "Banknote" }] }
+      : { eyebrow: ls("Baked fresh daily", "روزانہ تازہ بیک"), title: ls("Cakes, breads and sweet moments", "کیک، بریڈ اور میٹھے لمحات"), subtitle: ls("Freshly baked every morning. Order cakes for birthdays and weddings, or pick up your daily bread.", "ہر صبح تازہ بیک۔ سالگرہ اور شادی کے کیک آرڈر کریں یا روزانہ کی بریڈ لے جائیں۔"), primaryCta: { label: ls("Order online", "آن لائن آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("Custom cakes", "کسٹم کیک"), href: "/custom-cake" }, badges: [{ text: ls("Same-day delivery", "اسی دن ڈیلیوری"), icon: "Timer" }, { text: ls("Halal certified", "حلال سرٹیفائیڈ"), icon: "BadgeCheck" }] };
   const pizza = category === "pizza";
   const sections: SectionDefinition[] = [
     withDefaults(heroSection, hero),
@@ -547,7 +547,7 @@ export function restaurantPack(category: "pizza" | "bakery"): Pack {
 export function recruitingPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Overseas & local placement", "بیرونِ ملک اور مقامی تعیناتی"), title: ls("Your next job starts here", "آپ کی اگلی نوکری یہاں سے شروع"), subtitle: ls("Verified vacancies in Saudi Arabia, UAE, Qatar and across Pakistan. Free registration, transparent processing.", "سعودی عرب، یو اے ای، قطر اور پاکستان بھر میں تصدیق شدہ آسامیاں۔ مفت رجسٹریشن، شفاف پروسیسنگ۔"), primaryCta: { label: ls("Browse jobs", "نوکریاں دیکھیں"), href: "/jobs" }, secondaryCta: { label: ls("Submit your CV", "اپنا سی وی جمع کریں"), href: "/jobs" }, badges: [{ text: "Govt. licensed (OEP)", icon: "BadgeCheck" }, { text: "10,000+ placed", icon: "Users" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Overseas & local placement", "بیرونِ ملک اور مقامی تعیناتی"), title: ls("Your next job starts here", "آپ کی اگلی نوکری یہاں سے شروع"), subtitle: ls("Verified vacancies in Saudi Arabia, UAE, Qatar and across Pakistan. Free registration, transparent processing.", "سعودی عرب، یو اے ای، قطر اور پاکستان بھر میں تصدیق شدہ آسامیاں۔ مفت رجسٹریشن، شفاف پروسیسنگ۔"), primaryCta: { label: ls("Browse jobs", "نوکریاں دیکھیں"), href: "/jobs" }, secondaryCta: { label: ls("Submit your CV", "اپنا سی وی جمع کریں"), href: "/jobs" }, badges: [{ text: ls("Govt. licensed (OEP)", "حکومت سے لائسنس یافتہ (OEP)"), icon: "BadgeCheck" }, { text: ls("10,000+ placed", `${ltr("10,000+")} تعینات`), icon: "Users" }] }),
       withDefaults(statsSection, { items: [{ value: "10,000+", label: ls("Candidates placed", "امیدوار تعینات") }, { value: "250+", label: ls("Employer partners", "آجر پارٹنرز") }, { value: "12", label: ls("Countries", "ممالک") }, { value: "15+", label: ls("Years of experience", "سال کا تجربہ") }] }),
       featuredJobsSection,
       industriesSection,
@@ -577,7 +577,7 @@ export function recruitingPack(): Pack {
 export function travelPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Travel made simple", "سفر ہوا آسان"), title: ls("Umrah, tours and tickets, all in one place", "عمرہ، ٹور اور ٹکٹ، سب ایک جگہ"), subtitle: ls("Trusted by thousands of Pakistani travellers. Umrah packages, northern-areas tours, visas and flight tickets at honest prices.", "ہزاروں پاکستانی مسافروں کا اعتماد۔ عمرہ پیکجز، شمالی علاقوں کے ٹور، ویزا اور فلائٹ ٹکٹ مناسب قیمتوں پر۔"), primaryCta: { label: ls("Explore packages", "پیکجز دیکھیں"), href: "/packages" }, secondaryCta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/contact" }, badges: [{ text: "IATA accredited", icon: "BadgeCheck" }, { text: "24/7 support", icon: "Headset" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Travel made simple", "سفر ہوا آسان"), title: ls("Umrah, tours and tickets, all in one place", "عمرہ، ٹور اور ٹکٹ، سب ایک جگہ"), subtitle: ls("Trusted by thousands of Pakistani travellers. Umrah packages, northern-areas tours, visas and flight tickets at honest prices.", "ہزاروں پاکستانی مسافروں کا اعتماد۔ عمرہ پیکجز، شمالی علاقوں کے ٹور، ویزا اور فلائٹ ٹکٹ مناسب قیمتوں پر۔"), primaryCta: { label: ls("Explore packages", "پیکجز دیکھیں"), href: "/packages" }, secondaryCta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/contact" }, badges: [{ text: ls("IATA accredited", "آئی اے ٹی اے سے منظور شدہ"), icon: "BadgeCheck" }, { text: ls("24/7 support", "24/7 سپورٹ"), icon: "Headset" }] }),
       featuredPackagesSection,
       destinationsSection,
       umrahSection,
@@ -608,7 +608,7 @@ export function travelPack(): Pack {
 export function realestatePack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Buy · Sell · Rent", "خرید · فروخت · کرایہ"), title: ls("Find your next home or investment", "اپنا اگلا گھر یا سرمایہ کاری تلاش کریں"), subtitle: ls("Verified plots, houses, apartments and commercial properties in DHA, Bahria Town and across the city.", "ڈی ایچ اے، بحریہ ٹاؤن اور پورے شہر میں تصدیق شدہ پلاٹ، گھر، اپارٹمنٹ اور کمرشل پراپرٹیز۔"), primaryCta: { label: ls("Browse properties", "پراپرٹیز دیکھیں"), href: "/properties" }, secondaryCta: { label: ls("List your property", "اپنی پراپرٹی لسٹ کریں"), href: "/contact" }, badges: [{ text: "Verified listings", icon: "BadgeCheck" }, { text: "Registered agency", icon: "Building2" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Buy · Sell · Rent", "خرید · فروخت · کرایہ"), title: ls("Find your next home or investment", "اپنا اگلا گھر یا سرمایہ کاری تلاش کریں"), subtitle: ls("Verified plots, houses, apartments and commercial properties in DHA, Bahria Town and across the city.", "ڈی ایچ اے، بحریہ ٹاؤن اور پورے شہر میں تصدیق شدہ پلاٹ، گھر، اپارٹمنٹ اور کمرشل پراپرٹیز۔"), primaryCta: { label: ls("Browse properties", "پراپرٹیز دیکھیں"), href: "/properties" }, secondaryCta: { label: ls("List your property", "اپنی پراپرٹی لسٹ کریں"), href: "/contact" }, badges: [{ text: ls("Verified listings", "تصدیق شدہ لسٹنگز"), icon: "BadgeCheck" }, { text: ls("Registered agency", "رجسٹرڈ ایجنسی"), icon: "Building2" }] }),
       featuredPropertiesSection,
       areasSection,
       withDefaults(servicesSection, { title: ls("Our services", "ہماری خدمات"), subtitle: ls("Buying, selling, renting, property management and investment advice.", "خرید، فروخت، کرایہ، پراپرٹی مینجمنٹ اور سرمایہ کاری کا مشورہ۔") }),
@@ -638,7 +638,7 @@ export function realestatePack(): Pack {
 export function gymPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("No excuses", "کوئی بہانہ نہیں"), title: ls("Stronger every day", "ہر دن مزید مضبوط"), subtitle: ls("Modern equipment, certified trainers, separate ladies timings and flexible plans. Your first session is free.", "جدید مشینیں، سرٹیفائیڈ ٹرینرز، خواتین کے علیحدہ اوقات اور لچکدار پلانز۔ پہلا سیشن مفت۔"), primaryCta: { label: ls("Book a free trial", "مفت ٹرائل بک کریں"), href: "/join" }, secondaryCta: { label: ls("See plans", "پلانز دیکھیں"), href: "/plans" }, badges: [{ text: "Certified trainers", icon: "BadgeCheck" }, { text: "Ladies timings", icon: "Clock" }] }),
+      withDefaults(heroSection, { eyebrow: ls("No excuses", "کوئی بہانہ نہیں"), title: ls("Stronger every day", "ہر دن مزید مضبوط"), subtitle: ls("Modern equipment, certified trainers, separate ladies timings and flexible plans. Your first session is free.", "جدید مشینیں، سرٹیفائیڈ ٹرینرز، خواتین کے علیحدہ اوقات اور لچکدار پلانز۔ پہلا سیشن مفت۔"), primaryCta: { label: ls("Book a free trial", "مفت ٹرائل بک کریں"), href: "/join" }, secondaryCta: { label: ls("See plans", "پلانز دیکھیں"), href: "/plans" }, badges: [{ text: ls("Certified trainers", "سرٹیفائیڈ ٹرینرز"), icon: "BadgeCheck" }, { text: ls("Ladies timings", "خواتین کے اوقات"), icon: "Clock" }] }),
       withDefaults(statsSection, { items: [{ value: "2,000+", label: ls("Members", "ممبرز") }, { value: "15", label: ls("Certified trainers", "سرٹیفائیڈ ٹرینرز") }, { value: "40+", label: ls("Weekly classes", "ہفتہ وار کلاسز") }, { value: "12,000", label: ls("Sq ft facility", "مربع فٹ کی سہولت") }] }),
       withDefaults(featuresSection, { eyebrow: ls("Facilities", "سہولیات"), title: ls("Everything under one roof", "سب کچھ ایک چھت کے نیچے"), items: [{ icon: "Dumbbell", title: ls("Strength zone", "اسٹرینتھ زون"), text: ls("Free weights, racks and machines.", "فری ویٹس، ریکس اور مشینیں۔") }, { icon: "HeartPulse", title: ls("Cardio floor", "کارڈیو فلور"), text: ls("Treadmills, bikes, rowers.", "ٹریڈملز، بائیکس، روورز۔") }, { icon: "Users", title: ls("Group classes", "گروپ کلاسز"), text: ls("HIIT, yoga, Zumba, boxing.", "HIIT، یوگا، زومبا، باکسنگ۔") }, { icon: "Apple", title: ls("Nutrition plans", "نیوٹریشن پلانز"), text: ls("Diet guidance with every plan.", "ہر پلان کے ساتھ ڈائیٹ رہنمائی۔") }] }),
       plansSection,
@@ -668,7 +668,7 @@ export function gymPack(): Pack {
 export function lawPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Advocates & legal consultants", "وکلاء اور قانونی مشیر"), title: ls("Clear counsel. Strong representation.", "واضح مشورہ۔ مضبوط پیروی۔"), subtitle: ls("Experienced advocates for civil, criminal, family, property and corporate matters in the High Court and district courts.", "ہائی کورٹ اور ضلعی عدالتوں میں دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات کے تجربہ کار وکلاء۔"), primaryCta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" }, secondaryCta: { label: ls("Our practice areas", "ہمارے شعبہ جات"), href: "/services" }, badges: [{ text: "High Court advocates", icon: "Scale" }, { text: "Confidential", icon: "Lock" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Advocates & legal consultants", "وکلاء اور قانونی مشیر"), title: ls("Clear counsel. Strong representation.", "واضح مشورہ۔ مضبوط پیروی۔"), subtitle: ls("Experienced advocates for civil, criminal, family, property and corporate matters in the High Court and district courts.", "ہائی کورٹ اور ضلعی عدالتوں میں دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات کے تجربہ کار وکلاء۔"), primaryCta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" }, secondaryCta: { label: ls("Our practice areas", "ہمارے شعبہ جات"), href: "/services" }, badges: [{ text: ls("High Court advocates", "ہائی کورٹ کے وکلاء"), icon: "Scale" }, { text: ls("Confidential", "خفیہ"), icon: "Lock" }] }),
       practiceAreasSection,
       aboutWith({
         eyebrow: ls("The firm", "فرم"),
@@ -697,7 +697,7 @@ export function lawPack(): Pack {
 export function printingPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Digital & offset printing", "ڈیجیٹل اور آفسیٹ پرنٹنگ"), title: ls("Print anything. Beautifully.", "کچھ بھی پرنٹ کریں۔ خوبصورتی سے۔"), subtitle: ls("Business cards, flyers, banners, packaging and wedding cards with fast turnaround and delivery across Pakistan. Upload your design and get a quote in minutes.", "بزنس کارڈز، فلائرز، بینرز، پیکیجنگ اور شادی کارڈز — تیز تیاری اور پاکستان بھر میں ڈیلیوری۔ اپنا ڈیزائن اپ لوڈ کریں اور منٹوں میں کوٹ حاصل کریں۔"), primaryCta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/quote" }, secondaryCta: { label: ls("See services", "خدمات دیکھیں"), href: "/services" }, badges: [{ text: "24-hr turnaround", icon: "Timer" }, { text: "Free design check", icon: "BadgeCheck" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Digital & offset printing", "ڈیجیٹل اور آفسیٹ پرنٹنگ"), title: ls("Print anything. Beautifully.", "کچھ بھی پرنٹ کریں۔ خوبصورتی سے۔"), subtitle: ls("Business cards, flyers, banners, packaging and wedding cards with fast turnaround and delivery across Pakistan. Upload your design and get a quote in minutes.", "بزنس کارڈز، فلائرز، بینرز، پیکیجنگ اور شادی کارڈز — تیز تیاری اور پاکستان بھر میں ڈیلیوری۔ اپنا ڈیزائن اپ لوڈ کریں اور منٹوں میں کوٹ حاصل کریں۔"), primaryCta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/quote" }, secondaryCta: { label: ls("See services", "خدمات دیکھیں"), href: "/services" }, badges: [{ text: ls("24-hr turnaround", "24 گھنٹے میں تیاری"), icon: "Timer" }, { text: ls("Free design check", "ڈیزائن کی مفت جانچ"), icon: "BadgeCheck" }] }),
       withDefaults(servicesSection, { title: ls("Printing services", "پرنٹنگ خدمات"), subtitle: ls("Transparent prices, premium papers and finishes.", "شفاف قیمتیں، پریمیم کاغذ اور فنشنگ۔"), count: 8 }),
       withDefaults(processSection, { eyebrow: ls("How it works", "طریقہ کار"), title: ls("From file to finished print", "فائل سے تیار پرنٹ تک"), steps: [{ title: ls("Upload your design", "اپنا ڈیزائن اپ لوڈ کریں"), text: ls("PDF, AI or PSD. Or let us design it.", "PDF، AI یا PSD۔ یا ہم سے ڈیزائن کروائیں۔"), icon: "Upload" }, { title: ls("Approve the quote", "کوٹ منظور کریں"), text: ls("Price and proof within an hour.", "ایک گھنٹے میں قیمت اور پروف۔"), icon: "ClipboardCheck" }, { title: ls("We print & deliver", "ہم پرنٹ اور ڈیلیور کرتے ہیں"), text: ls("Pickup in store or courier nationwide.", "اسٹور سے پک اپ یا ملک بھر میں کورئیر۔"), icon: "Truck" }] }),
       portfolioSection,

@@ -12,10 +12,11 @@ import { section } from "@/templates/types";
 import { ctaSection, heroSection, hoursSection, processSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, FaqBlock, GalleryBlock, HoursTable, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -71,18 +72,6 @@ const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
 const THIRD_6 = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 const THIRD_8 = "w-full md:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]";
 
-/** "Main Boulevard, Lahore" + city "Lahore" must not become "Main Boulevard, Lahore, Lahore". */
-function addressLine(address: string, city?: string) {
-  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
-}
-
-/** "+923041234567" → "0304 1234567" for display (the tel: link keeps the raw number). */
-function displayPhone(phone: string) {
-  const d = phone.replace(/\D/g, "");
-  const local = d.startsWith("92") && d.length === 12 ? `0${d.slice(2)}` : d;
-  return local.length === 11 && local.startsWith("03") ? `${local.slice(0, 4)} ${local.slice(4)}` : phone;
-}
-
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
@@ -105,7 +94,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               {/* the phone only fits beside the pill nav from xl up */}
               {phone ? (
                 <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-t-bg px-3 py-1.5 text-sm font-bold xl:inline-flex">
-                  <Phone className="size-4 text-t-accent" aria-hidden="true" /> {displayPhone(phone)}
+                  <Phone className="size-4 text-t-accent" aria-hidden="true" /> {formatPhone(phone)}
                 </a>
               ) : null}
               <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="whitespace-nowrap rounded-full bg-t-bg px-3 py-1.5 text-sm font-bold" />
@@ -130,6 +119,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // an emptied badge ({ en: "" }) is truthy: map to labels first and drop the empty ones
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden pb-14 pt-10 sm:pt-14">
       <div aria-hidden="true" className="pointer-events-none absolute -start-16 top-10 size-64 bg-t-primary/40" style={BLOB_A} />
@@ -147,14 +138,15 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent px-7 text-base" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 text-base" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-9 flex flex-wrap justify-center gap-2 lg:justify-start">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full bg-t-muted px-4 py-2 text-sm font-bold">
                   <span className="text-t-accent [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {/* isolated: an English "30-min delivery" otherwise renders as "min delivery-30" in RTL */}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -188,11 +180,11 @@ function Deals({ ctx }: TemplatePageProps) {
               <span aria-hidden="true" className="absolute -start-3.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-t-muted" />
               <span aria-hidden="true" className="absolute -end-3.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-t-muted" />
               {it.image ? <Img src={it.image} alt="" className="mx-auto mb-4 aspect-[3/2] w-full rounded-[1.5rem] object-cover" /> : null}
-              {it.badge ? <span className={cn("inline-block rounded-full bg-t-primary px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-primary-fg", RTL_TRACK)}>{it.badge}</span> : null}
+              {badgeLabel(it.badge, lang) ? <bdi className={cn("inline-block rounded-full bg-t-primary px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-primary-fg", RTL_TRACK)}>{badgeLabel(it.badge, lang)}</bdi> : null}
               <h3 className="font-heading mt-3 text-2xl text-t-accent">{t(it.title, lang)}</h3>
               <p className="mt-2 text-sm leading-6 text-t-muted-fg rtl:leading-8">{t(it.description, lang)}</p>
               <span aria-hidden="true" className="my-4 block border-t-2 border-dashed border-t-border" />
-              <span className="font-heading block text-4xl">{formatPKR(it.price)}</span>
+              <bdi className="font-heading block text-4xl">{formatPKR(it.price)}</bdi>
               <Link href="/menu" className="t-btn t-btn-accent mt-5 px-6">
                 {t(ui.orderNow, lang)}
               </Link>
@@ -282,7 +274,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 </span>
                 {/* the details wrap as whole pieces on phones instead of breaking "Rs / 100" or "35 / min" */}
                 <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="whitespace-nowrap font-extrabold">{z.name}</span>
+                  <span className="whitespace-nowrap font-extrabold">{t(z.name, ctx.lang)}</span>
                   <span className={cn("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-bg text-t-muted-fg")}>
                     {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}
                   </span>
@@ -330,13 +322,13 @@ function Hours({ ctx }: TemplatePageProps) {
             <OpenBadge ctx={ctx} className="mt-4" />
             {c.phone ? (
               <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-5 inline-flex items-center gap-2 text-2xl">
-                <Phone className="size-5 text-t-accent" aria-hidden="true" /> {displayPhone(c.phone)}
+                <Phone className="size-5 text-t-accent" aria-hidden="true" /> {formatPhone(c.phone)}
               </a>
             ) : null}
             {c.address ? (
               <p className="mt-3 flex items-start gap-2 text-sm text-t-muted-fg">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-t-accent" aria-hidden="true" />
-                <span>{addressLine(c.address, c.city)}</span>
+                <bdi>{formatAddress(c.address, c.city)}</bdi>
               </p>
             ) : null}
           </div>

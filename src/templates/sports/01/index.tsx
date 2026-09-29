@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { brandsSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -100,6 +100,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   const nextKey = ctx.orderedSections.find((s) => !["hero", "seo", "footer"].includes(s.key))?.key;
   const wedge = nextKey === "promo" ? "bg-t-accent" : "bg-t-bg";
   const promoBg = nextKey === "promo" ? (ctx.sections.promo?.data as { bg?: string } | undefined)?.bg : undefined;
+  // Label first, then drop emptied badges ({ en: "" } is truthy and would render a lone icon).
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover" /> : null}
@@ -107,11 +109,12 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-24 lg:py-36">
         <div className="t-fade-up max-w-2xl">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-t-accent-fg">
-              <Trophy className="size-4" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-t-accent-fg rtl:leading-loose rtl:tracking-normal">
+              <Trophy className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 break-words text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          {/* letter-spacing breaks Nastaliq joining; the Urdu line-height comes from the global RTL heading rule */}
+          <h1 className="font-heading mt-5 break-words text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent font-bold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -130,11 +133,11 @@ async function Hero({ ctx }: TemplatePageProps) {
               ))}
             </nav>
           ) : null}
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-t-dark-fg/85">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  <Icon name={b.icon} className="size-4 text-t-accent" /> {b.text}
+                  <Icon name={b.icon} className="size-4 text-t-accent" /> <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -210,7 +213,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(imgLeft && "lg:order-2")}>
           {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-primary px-2 py-0.5 text-xs font-bold uppercase tracking-widest text-t-primary-fg rtl:leading-loose rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-4 text-3xl font-black uppercase tracking-tight sm:text-4xl">{title}</h2>
+          <h2 className="font-heading mt-4 text-3xl font-black uppercase tracking-tight sm:text-4xl rtl:tracking-normal">{title}</h2>
           <p className="mt-4 text-lg text-t-muted-fg">{t(d.text, ctx.lang)}</p>
           <div className="mt-6">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -240,8 +243,8 @@ function Home({ ctx }: TemplatePageProps) {
         brands: () => <Brands ctx={ctx} />,
         stats: () => (
           <div className="contents" style={GREEN_BAND}>
-            {/* the 2x2 mobile grid would show a stray divider at the end of each row */}
-            <StatsBlock ctx={ctx} variant="row" light className={cn("py-20 sm:py-24 max-lg:[&_dl>div:nth-child(even)]:border-e-0", ANGLE_BOTH)} />
+            {/* row-end dividers are cleared by StatsBlock itself (2 / 3 / 4 per row) */}
+            <StatsBlock ctx={ctx} variant="row" light className={cn("py-20 sm:py-24", ANGLE_BOTH)} />
           </div>
         ),
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,

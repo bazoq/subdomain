@@ -13,7 +13,7 @@ import { FormCard, FormShell } from "@/components/admin/shared/form-shell";
 import { deleteService, upsertService, type ServiceInput } from "@/modules/shared/services-actions";
 import { slugify } from "@/lib/utils";
 
-export const emptyService: ServiceInput = { name: { en: "" }, slug: "", summary: { en: "" }, description: { en: "" }, priceFrom: "", priceNote: "", imageUrl: "", icon: "", features: [], isFeatured: false, isActive: true, sortOrder: 0 };
+export const emptyService: ServiceInput = { name: { en: "" }, slug: "", summary: { en: "" }, description: { en: "" }, priceFrom: "", priceNote: { en: "" }, imageUrl: "", icon: "", features: [], isFeatured: false, isActive: true, sortOrder: 0 };
 
 export function ServiceForm({ id, initial, urduEnabled, entityLabel = "Service", showPricing = true, imageFolder = "services" }: { id?: string; initial?: ServiceInput; urduEnabled: boolean; entityLabel?: string; showPricing?: boolean; imageFolder?: string }) {
   const [value, setValue] = React.useState<ServiceInput>(initial ?? emptyService);
@@ -85,9 +85,15 @@ export function ServiceForm({ id, initial, urduEnabled, entityLabel = "Service",
               <Field label="Starting price (Rs)" error={errors.priceFrom} help="Leave blank to hide the price">
                 <Input type="number" min={0} inputMode="numeric" value={value.priceFrom === null || value.priceFrom === undefined ? "" : value.priceFrom} onChange={(e) => set({ priceFrom: e.target.value === "" ? "" : Number(e.target.value) })} />
               </Field>
-              <Field label="Price note" error={errors.priceNote}>
-                <Input value={value.priceNote ?? ""} onChange={(e) => set({ priceNote: e.target.value })} placeholder="e.g. per 1,000 pcs" maxLength={120} />
-              </Field>
+              <LocalizedInput
+                label="Price note"
+                value={value.priceNote}
+                onChange={(v) => set({ priceNote: v })}
+                urduEnabled={urduEnabled}
+                error={errors.priceNote ?? errors["priceNote.en"]}
+                placeholder="e.g. per 1,000 pcs"
+                className="md:grid-cols-1"
+              />
             </FormCard>
           ) : null}
           <FormCard title="Image & icon">

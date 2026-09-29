@@ -8,6 +8,7 @@ import { TestimonialFormButton } from "@/components/admin/testimonial-form";
 import { ActionButton } from "@/components/admin/action-button";
 import { deleteTestimonial, toggleTestimonial } from "@/modules/shared/testimonials-actions";
 import type { LocalizedString } from "@/lib/i18n";
+import { asLocalized } from "@/modules/shared/content-types";
 
 export default async function TestimonialsPage() {
   const ctx = await requireTenantAdmin();
@@ -41,7 +42,7 @@ export default async function TestimonialsPage() {
                 <TR key={r.id}>
                   <TD>
                     <p className="font-medium text-slate-900">{r.name}</p>
-                    <p className="text-xs text-slate-500">{r.role}</p>
+                    <p className="text-xs text-slate-500">{asLocalized(r.role).en}</p>
                   </TD>
                   <TD className="max-w-md">
                     <p className="line-clamp-2 text-slate-600">{text.en}</p>
@@ -59,7 +60,7 @@ export default async function TestimonialsPage() {
                         id={r.id}
                         urduEnabled={urdu}
                         variant="outline"
-                        initial={{ name: r.name, role: r.role ?? "", text, rating: r.rating, imageUrl: r.imageUrl ?? "", isActive: r.isActive }}
+                        initial={{ name: r.name, role: asLocalized(r.role), text, rating: r.rating, imageUrl: r.imageUrl ?? "", isActive: r.isActive }}
                       />
                       <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this testimonial?" action={() => deleteTestimonial(r.id)}>
                         <Trash2 />

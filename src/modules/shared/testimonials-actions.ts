@@ -11,11 +11,12 @@ import { requireTenantAdminAction } from "@/server/auth/guards";
 import { audit } from "@/server/audit";
 import { localizedString } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
-import { sanitizeLocalized, zImageUrlOrEmpty } from "@/modules/shared/validation";
+import { cleanLocalizedLabel, sanitizeLocalized, zImageUrlOrEmpty, zLocalizedLabel } from "@/modules/shared/validation";
 
 const testimonialSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
-  role: z.string().trim().max(80).optional().or(z.literal("")),
+  /** role and/or city ("Lahore"); a plain string is accepted as English */
+  role: zLocalizedLabel(80).default({ en: "" }),
   text: localizedString.refine((v) => v.en.trim().length > 0, { message: "Review text is required", path: ["en"] }).refine((v) => v.en.length <= 2000 && (v.ur ?? "").length <= 2000, { message: "Keep the review under 2000 characters", path: ["en"] }),
   rating: z.coerce.number().int().min(1).max(5).default(5),
   imageUrl: zImageUrlOrEmpty,
@@ -30,7 +31,7 @@ export async function upsertTestimonial(id: string | null, input: unknown): Prom
     if (!parsed.success) return fromZod(parsed.error);
     const data = {
       name: parsed.data.name,
-      role: parsed.data.role || null,
+      role: json(cleanLocalizedLabel(parsed.data.role)),
       text: json(sanitizeLocalized(parsed.data.text)),
       rating: parsed.data.rating,
       imageUrl: parsed.data.imageUrl?.trim() || null,

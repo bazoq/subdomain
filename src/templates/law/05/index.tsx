@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, SectionHeading, WhatsAppFloat, Img } from "@/templates/ui";
+import { Container, CtaButton, Icon, SectionHeading, WhatsAppFloat, Img, badgeLabel } from "@/templates/ui";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { getServices, getTeam } from "@/modules/shared/queries";
 import {
@@ -31,6 +31,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 
 /** Contact-form subjects per language (a plain English list showed in Urdu mode). */
@@ -38,24 +39,6 @@ const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
   en: ["Civil", "Criminal", "Family", "Property", "Corporate", "Other"],
   ur: ["دیوانی", "فوجداری", "خاندانی", "جائیداد", "کارپوریٹ", "دیگر"],
 };
-
-/** Hero badge texts are plain strings (law pack / catalog); give the known ones an Urdu rendering. */
-const BADGE_UR: Record<string, string> = {
-  "high court advocates": "ہائی کورٹ کے وکلاء",
-  confidential: "خفیہ",
-  "trial & appellate advocates": "ٹرائل اور اپیل کے وکلاء",
-  "confidential consultation": "رازدارانہ مشاورت",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
-
-/** "+923451234567" → "0345 1234567" for display; the tel: link keeps the international digits. */
-function displayPhone(phone: string) {
-  const d = phone.replace(/[^\d+]/g, "");
-  const m = /^(?:\+92|0092|92)?0?(3\d{2})(\d{7})$/.exec(d);
-  return m ? `0${m[1]} ${m[2]}` : phone;
-}
 
 /*
  * Header: gold wordmark, small-caps nav. The shared header keeps the closed drawer's shadow off-canvas,
@@ -69,23 +52,16 @@ const HEADER_CLASS = [
 ].join(" ");
 
 /*
- * Stats row: the shared grid uses `divide-x rtl:divide-x-reverse`, but divide-x is already logical (inline-start/end),
- * so the reverse put the Urdu hairlines on the wrong side. On the 2-column phone grid the 2nd item's divider ran
- * along the screen edge. Values stay LTR so "25 yrs" / "1,200+" do not flip in Urdu.
+ * Stats row: larger gold figures. The shared StatsBlock now draws logical row dividers (none at a row end, right in
+ * RTL) and isolates the values LTR ("25 yrs" / "1,200+"), so the old local RTL divider overrides are gone.
  */
-const STATS_CLASS = [
-  "bg-t-bg",
-  "[&_dd]:font-heading [&_dd]:text-4xl sm:[&_dd]:text-5xl [&_dd]:text-t-primary [&_dd]:[direction:ltr]",
-  "rtl:[&_dl>div]:border-s-0 rtl:[&_dl>div:not(:last-child)]:border-e",
-  "max-lg:[&_dl>div:nth-child(2)]:border-e-0!",
-].join(" ");
+const STATS_CLASS = "bg-t-bg [&_dd]:text-4xl sm:[&_dd]:text-5xl";
 
 /** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezes the portrait cards; 1 column there. */
 const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
 
-/** CTA banner: the unlayered `.t-btn-accent` beat plain utilities (a pale grey button); force the gold primary look. */
-const CTA_CLASS =
-  "[&_.t-btn-accent]:bg-t-primary! [&_.t-btn-accent]:text-t-primary-fg! [&_.t-btn-accent]:px-8 [&_.t-btn-accent]:uppercase [&_.t-btn-accent]:tracking-[0.15em] rtl:[&_.t-btn-accent]:tracking-normal";
+/** CTA banner button: the theme accent is a pale stone (a grey placeholder look); use the gold primary, like the hero CTA. */
+const CTA_BUTTON_CLASS = "t-btn t-btn-primary px-8 uppercase tracking-[0.15em] rtl:tracking-normal";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
@@ -109,7 +85,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         rightSlot={
           phone ? (
             <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="hidden shrink-0 items-center gap-2 whitespace-nowrap border border-t-primary/60 px-3 py-2 text-xs font-semibold tracking-wider text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg md:inline-flex" dir="ltr">
-              <Phone className="size-3.5" aria-hidden="true" /> {displayPhone(phone)}
+              <Phone className="size-3.5" aria-hidden="true" /> {formatPhone(phone)}
             </a>
           ) : null
         }
@@ -127,6 +103,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative isolate min-h-[70vh] overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? (
@@ -156,14 +134,14 @@ function Hero({ ctx }: TemplatePageProps) {
           <div className="mt-10">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8 uppercase tracking-[0.15em]" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-primary/30 pt-6">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-t-dark-fg/80 rtl:text-sm rtl:tracking-normal">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -233,9 +211,9 @@ async function Home({ ctx }: TemplatePageProps) {
         ),
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className="bg-t-muted [&_h2]:text-t-primary" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:text-t-primary" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted [&_h2]:text-t-primary [&_figure_[role=img]]:text-t-primary" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted [&_h2]:text-t-primary" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:text-t-primary" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className={CTA_CLASS} />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" buttonClassName={CTA_BUTTON_CLASS} />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang]} className="bg-t-muted [&_h2]:text-t-primary" />,
       })}
     </>

@@ -8,7 +8,7 @@ import { audit } from "@/server/audit";
 import { localizedString } from "@/lib/i18n";
 import { normalizePkPhone, slugify } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
-import { sanitizeLocalized, zHttpUrlOrEmpty, zImageUrlOrEmpty } from "@/modules/shared/validation";
+import { cleanLocalizedLabels, sanitizeLocalized, zHttpUrlOrEmpty, zImageUrlOrEmpty, zLocalizedLabel } from "@/modules/shared/validation";
 
 /** Social profile links must be absolute http(s) URLs (no javascript:, no bare handles). */
 const url = zHttpUrlOrEmpty.optional();
@@ -22,7 +22,8 @@ const memberSchema = z.object({
   phone: z.string().trim().max(20).optional().or(z.literal("")),
   email: z.string().trim().email("Invalid email").max(120).optional().or(z.literal("")),
   socials: z.object({ facebook: url, instagram: url, linkedin: url, twitter: url, youtube: url, tiktok: url }).partial().default({}),
-  specialties: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  /** LocalizedString tags; plain strings from older clients are accepted as English */
+  specialties: z.array(zLocalizedLabel(60)).max(20).default([]),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
 });
@@ -55,7 +56,7 @@ export async function upsertTeamMember(id: string | null, input: unknown): Promi
       phone: d.phone ? (normalizePkPhone(d.phone) ?? d.phone) : null,
       email: d.email || null,
       socials: json(socials),
-      specialties: Array.from(new Set(d.specialties)),
+      specialties: json(cleanLocalizedLabels(d.specialties)),
       isActive: d.isActive,
       sortOrder: d.sortOrder,
     };

@@ -22,7 +22,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
     summary: asLocalized(row.summary),
     description: asLocalized(row.description),
     priceFrom: row.priceFrom ?? "",
-    priceNote: row.priceNote ?? "",
+    priceNote: asLocalized(row.priceNote),
     imageUrl: row.imageUrl ?? "",
     icon: row.icon ?? "",
     features: asLocalizedList(row.features),

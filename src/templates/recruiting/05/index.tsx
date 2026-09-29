@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection, processSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -47,6 +47,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <div className="pointer-events-none absolute -end-24 -top-24 size-96 rounded-full bg-t-primary/10" aria-hidden="true" />
@@ -63,14 +65,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
           </div>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-10 flex flex-wrap gap-3" aria-label={lang === "ur" ? "لائسنس" : "Licences"}>
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] border border-t-border bg-t-card px-4 py-2.5 text-sm font-semibold shadow-sm">
                   <span className="text-t-primary [&_svg]:size-5" aria-hidden="true">
                     <Icon name={b.icon || "ShieldCheck"} />
                   </span>
-                  <bdi>{t(b.text, lang)}</bdi>
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -179,10 +181,6 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 const STATS_CLS =
   "border-b border-t-border bg-t-bg [&_dl>*]:border-0! [&_dl>*]:border-t-border max-lg:[&_dl>*:nth-child(even)]:border-s! lg:[&_dl>*:not(:first-child)]:border-s! [&_dd]:whitespace-nowrap rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
 
-/* Featured jobs: salary, experience and dates are Latin data; in Urdu they are kept LTR (right-aligned)
-   so they read "2+ years" / "03-Nov-2026" and the salary is cut at its end, not its start. */
-const JOBS_CLS = "rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:text-right";
-
 /* Team and testimonials: centred wrapping rows, so 3 members / 5 reviews do not leave an empty
    column or an orphan gap at the end of the last row. */
 const TEAM_CLS =
@@ -198,7 +196,7 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
-        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={JOBS_CLS} /> : null),
+        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} /> : null),
         industries: () => <Specialities ctx={ctx} />,
         services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="bg-t-muted" />,
         process: () => <LicensingSteps ctx={ctx} />,

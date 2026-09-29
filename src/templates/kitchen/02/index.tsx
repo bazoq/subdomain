@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection, promoSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, SiteFooter, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -155,7 +155,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className={cn("mt-3 grid gap-2", h.badges.length === 1 ? "grid-cols-1" : "grid-cols-2", h.badges.length === 3 && "sm:grid-cols-3", h.badges.length >= 4 && "sm:grid-cols-4")}>
               {h.badges.slice(0, 4).map((b, i) => (
                 <li key={i} className="flex items-center gap-2 bg-t-card px-3 py-2.5 text-xs font-bold uppercase">
-                  <Icon name={b.icon} className="size-4 shrink-0 text-t-primary" /> {b.text}
+                  <Icon name={b.icon} className="size-4 shrink-0 text-t-primary" /> {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>

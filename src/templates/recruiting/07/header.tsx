@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { Languages, Menu, Moon, Phone, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, ui } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, formatPkPhone } from "@/lib/utils";
 import { Img } from "@/templates/ui";
 
 export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: string; href: string } }) {
@@ -97,7 +97,7 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
           <div className="space-y-3 border-t border-t-border p-4">
             {phone ? (
               <a href={`tel:${phone}`} className="t-btn t-btn-outline w-full text-lg text-t-primary">
-                <Phone className="size-5" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+                <Phone className="size-5" aria-hidden="true" /> <span dir="ltr">{formatPkPhone(phone)}</span>
               </a>
             ) : null}
             <Link href={cta.href} className="t-btn t-btn-primary w-full text-lg">

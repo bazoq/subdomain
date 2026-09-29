@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -136,7 +136,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-muted-fg">
-                  <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                  <Icon name={b.icon} className="size-4 text-t-primary" /> {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>

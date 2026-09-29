@@ -10,7 +10,7 @@ import { Container, Img, RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/utils";
 import { getTeam, getTeamMember } from "@/modules/shared/queries";
-import { asSocials } from "@/modules/shared/content-types";
+import { asSocials, localizedTexts } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { TeamCard } from "@/modules/shared/ui/team-block";
@@ -39,6 +39,7 @@ export default async function TeamMemberPage({ params }: Props) {
   const role = t(m.role as LocalizedString, ctx.lang);
   const listLabel = ctx.category.key === "law" ? t(ui.attorneys, ctx.lang) : ctx.category.key === "gym" ? t(ui.trainers, ctx.lang) : t(ui.team, ctx.lang);
   const others = (await getTeam(ctx.tenant.id, 5)).filter((x) => x.id !== m.id).slice(0, 4);
+  const specialties = localizedTexts(m.specialties, ctx.lang);
   const isGym = ctx.category.key === "gym";
   const classes = isGym ? await db.classSchedule.findMany({ where: { tenantId: ctx.tenant.id, trainerId: m.id, isActive: true }, orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }] }) : [];
   const days = ctx.lang === "ur" ? ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -83,9 +84,9 @@ export default async function TeamMemberPage({ params }: Props) {
             </div>
           </aside>
           <div className="lg:col-span-2">
-            {m.specialties.length ? (
+            {specialties.length ? (
               <ul className="mb-6 flex flex-wrap gap-2">
-                {m.specialties.map((s) => (
+                {specialties.map((s) => (
                   <li key={s} className="rounded-full bg-t-primary/10 px-3 py-1 text-sm font-medium text-t-primary">
                     {s}
                   </li>

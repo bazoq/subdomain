@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { ctaSection, heroSection, processSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +28,7 @@ import {
   TestimonialsBlock,
 } from "@/modules/shared/ui";
 import { FeaturedJobs, jobsHref } from "@/modules/recruiting/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 
 const QUICK = [
   { q: "driver", en: "Drivers", ur: "ڈرائیورز", icon: Truck },
@@ -39,7 +40,7 @@ const QUICK = [
    beats the shared `hidden md:inline-flex`, and the Urdu label wrapped and squeezed the brand) and never
    wraps; the closed mobile drawer is invisible so its off-screen shadow does not bleed onto the page. */
 const HEADER_CLS =
-  "font-heading uppercase tracking-wide [&_nav_a]:text-base [&_nav_a]:tracking-wider [&_.t-btn]:text-base [&_.t-btn]:tracking-wider [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible";
+  "font-heading uppercase tracking-wide [&_nav_a]:text-base [&_nav_a]:tracking-wider [&_.t-btn]:text-base [&_.t-btn]:tracking-wider rtl:tracking-normal rtl:[&_nav_a]:tracking-normal rtl:[&_.t-btn]:tracking-normal [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible";
 
 /* ---------- Layout: charcoal header, condensed uppercase nav ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -66,17 +67,19 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const phone = ctx.settings.contact.phone;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="bg-t-bg">
       <div className="grid lg:grid-cols-2">
         <div className="order-2 flex flex-col justify-center px-4 py-14 sm:px-8 lg:order-1 lg:px-16 lg:py-24">
-          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-accent px-3 py-1 font-heading text-sm font-bold uppercase tracking-widest text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-accent px-3 py-1 font-heading text-sm font-bold uppercase tracking-widest text-t-accent-fg rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-5 text-5xl font-bold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-xl leading-8 text-t-muted-fg rtl:leading-[2.2]">{t(h.subtitle, lang)}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-3">
             {QUICK.map((b) => (
               <li key={b.q}>
-                <Link href={jobsHref({ q: b.q })} className="flex h-full items-center justify-center gap-3 border-4 border-t-dark bg-t-dark px-4 py-4 text-center font-heading text-xl font-bold uppercase tracking-wide text-t-dark-fg transition hover:border-t-primary hover:bg-t-primary sm:flex-col sm:gap-2 sm:py-6">
+                <Link href={jobsHref({ q: b.q })} className="flex h-full items-center justify-center gap-3 border-4 border-t-dark bg-t-dark px-4 py-4 text-center font-heading text-xl font-bold uppercase tracking-wide text-t-dark-fg transition rtl:tracking-normal hover:border-t-primary hover:bg-t-primary sm:flex-col sm:gap-2 sm:py-6">
                   <b.icon className="size-8 shrink-0 sm:size-10" aria-hidden="true" />
                   {lang === "ur" ? b.ur : b.en}
                 </Link>
@@ -87,7 +90,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8! py-4! text-lg uppercase" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
             {phone ? (
               <a href={`tel:${phone}`} className="t-btn t-btn-outline px-8! py-4! text-lg">
-                <Phone className="size-5" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+                <Phone className="size-5" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
               </a>
             ) : null}
           </div>
@@ -95,11 +98,11 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative order-1 min-h-72 lg:order-2">
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="h-full w-full object-cover lg:absolute lg:inset-0" fallback={<HardHat className="size-20 opacity-30" />} />
           <div className="absolute inset-x-0 bottom-0 h-3 bg-t-primary" aria-hidden="true" />
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="absolute start-4 top-4 flex flex-col gap-2">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 bg-t-dark px-3 py-2 text-sm font-bold uppercase text-t-dark-fg [&_svg]:size-4 [&_svg]:text-t-accent">
-                  <Icon name={b.icon} /> <bdi>{b.text}</bdi>
+                  <Icon name={b.icon} /> <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -125,7 +128,7 @@ function Industries({ ctx }: TemplatePageProps) {
                 href={it.href || "/jobs"}
                 ctx={ctx}
                 className={cn(
-                  "flex h-full min-h-40 flex-col items-center justify-center gap-3 px-4 py-8 text-center font-heading text-xl font-bold uppercase tracking-wide transition hover:scale-[1.02] [&_svg]:size-12",
+                  "flex h-full min-h-40 flex-col items-center justify-center gap-3 px-4 py-8 text-center font-heading text-xl font-bold uppercase tracking-wide transition rtl:tracking-normal hover:scale-[1.02] [&_svg]:size-12",
                   i % 3 === 0 ? "bg-t-primary text-t-primary-fg" : i % 3 === 1 ? "bg-t-dark text-t-dark-fg" : "bg-t-accent text-t-accent-fg",
                 )}
               >
@@ -181,7 +184,7 @@ function HugeCta({ ctx }: TemplatePageProps) {
         <h2 className="font-heading text-4xl font-bold uppercase leading-tight sm:text-6xl">{title}</h2>
         {t(d.text, ctx.lang) ? <p className="mx-auto mt-4 max-w-2xl text-xl opacity-90 rtl:mt-6">{t(d.text, ctx.lang)}</p> : null}
         <div className="mt-10">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-dark px-10! py-6! font-heading text-2xl uppercase tracking-wider text-t-dark-fg shadow-2xl hover:bg-t-accent hover:text-t-accent-fg sm:text-3xl" icon={<MessageCircle className="size-8" aria-hidden="true" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-dark px-10! py-6! font-heading text-2xl uppercase tracking-wider text-t-dark-fg shadow-2xl rtl:tracking-normal hover:bg-t-accent hover:text-t-accent-fg sm:text-3xl" icon={<MessageCircle className="size-8" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -212,10 +215,10 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 const STATS_CLS =
   "bg-t-bg [&_dd]:whitespace-nowrap [&_dd]:text-4xl sm:[&_dd]:text-5xl max-sm:[&_.t-card]:px-2 rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:leading-tight! rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
 
-/* Featured jobs: salary, experience and dates are Latin data; in Urdu they are kept LTR (right-aligned) so
-   "3+ years" and "28-Nov-2026" keep their order and a long salary is cut at its end, not its start. */
+/* Featured jobs: big buttons. The shared JobCard now localizes salary/experience/dates and isolates them in
+   <bdi>, so the old RTL `direction:ltr` override on the values is gone (it would misorder Urdu values). */
 const JOBS_CLS =
-  "bg-t-muted [&_h2]:uppercase [&_.t-btn]:px-8! [&_.t-btn]:py-4! [&_.t-btn]:text-lg! rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:text-right";
+  "bg-t-muted [&_h2]:uppercase [&_.t-btn]:px-8! [&_.t-btn]:py-4! [&_.t-btn]:text-lg!";
 
 /* Testimonials: centred wrapping rows, so 5 reviews give 3 + 2 centred instead of an orphan gap. */
 const TESTIMONIALS_CLS =

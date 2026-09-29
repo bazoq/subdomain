@@ -11,23 +11,13 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection, statsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type Lang } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
-
-/** Stock hero badge texts (plain strings in the section data) translated for Urdu. */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free exchanges": "مفت تبدیلی",
-  "7-day easy exchange": "7 دن میں آسان تبدیلی",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
 
 /** Letter-spaced uppercase eyebrows; the tracking is dropped in Urdu, where it breaks Nastaliq joins. */
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal";
@@ -66,7 +56,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               ) : null}
               {phone ? (
                 <a href={`tel:${phone}`} className="flex items-center gap-1.5 hover:text-t-primary">
-                  <Phone className="size-3.5 text-t-primary" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+                  <Phone className="size-3.5 text-t-primary" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
                 </a>
               ) : null}
             </Container>
@@ -93,6 +83,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Label first, then drop emptied badges ({ en: "" } is truthy and would render a lone tick).
+  const badges = (h.badges ?? []).map((b) => badgeLabel(b.text, lang)).filter(Boolean);
   return (
     <section className="relative isolate overflow-hidden bg-t-dark text-t-dark-fg">
       <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover" fallback={<Mountain className="size-24 text-t-primary/30" aria-hidden="true" />} />
@@ -104,16 +96,16 @@ function Hero({ ctx }: TemplatePageProps) {
               <Compass className="size-4 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-8 grid gap-2 sm:w-fit sm:grid-cols-2 sm:gap-x-10">
-              {h.badges.map((b, i) => (
+              {badges.map((label, i) => (
                 <li key={i} className="flex items-center gap-2.5 text-sm font-semibold">
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg" aria-hidden="true">
                     <Check className="size-3.5" aria-hidden="true" />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{label}</bdi>
                 </li>
               ))}
             </ul>
@@ -199,7 +191,7 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center gap-0 overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
             {t(d.eyebrow, lang) ? <span className={cn("inline-block rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-t-accent-fg", EYEBROW)}>{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />

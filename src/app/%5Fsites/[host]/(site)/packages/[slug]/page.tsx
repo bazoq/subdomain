@@ -10,6 +10,7 @@ import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { formatPKR, truncate } from "@/lib/utils";
 import { getPackage } from "@/modules/travel/queries";
 import { PackageDetail, durationText, travelStrings as ts } from "@/modules/travel/ui";
+import { packageDestination } from "@/modules/travel/helpers";
 
 type Params = Promise<{ slug: string }>;
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const summary = t(pkg.summary as LocalizedString, ctx.lang).replace(/\s+/g, " ").trim();
   return tenantPageMetadata(tc, ctx.lang, {
     title,
-    description: summary ? truncate(summary, 160) : `${title} — ${pkg.destination}, ${durationText(pkg, "en")} from ${formatPKR(pkg.price)}.`,
+    description: summary ? truncate(summary, 160) : (ctx.lang === "ur" ? `${title} — ${packageDestination(pkg, "ur")}، ${durationText(pkg, "ur")}، ${formatPKR(pkg.price, { lang: "ur" })} سے۔` : `${title} — ${pkg.destination}, ${durationText(pkg, "en")} from ${formatPKR(pkg.price)}.`),
     path: `/packages/${pkg.slug}`,
     image: pkg.images[0] ?? null,
   });

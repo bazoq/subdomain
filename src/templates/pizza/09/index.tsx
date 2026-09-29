@@ -12,10 +12,12 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { TimeRange } from "@/modules/shared/ui/hours-table";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -65,18 +67,6 @@ const TESTIMONIAL_ROWS =
 /* Uppercase + letter-spacing pull Nastaliq apart; Urdu keeps normal case and tracking. */
 const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
 
-/** "Main Boulevard, Islamabad" + city "Islamabad" must not become "Main Boulevard, Islamabad, Islamabad". */
-function addressLine(address: string, city?: string) {
-  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
-}
-
-/** "+923121234567" → "0312 1234567" for display (the tel: link keeps the raw number). */
-function displayPhone(phone: string) {
-  const d = phone.replace(/\D/g, "");
-  const local = d.startsWith("92") && d.length === 12 ? `0${d.slice(2)}` : d;
-  return local.length === 11 && local.startsWith("03") ? `${local.slice(0, 4)} ${local.slice(4)}` : phone;
-}
-
 /** "From {p}" / "{p} سے شروع" with only the price isolated, so the Urdu words keep their RTL order around it. */
 function fromPrice(pattern: string, price: string) {
   const [before, after = ""] = pattern.split("{p}");
@@ -87,16 +77,6 @@ function fromPrice(pattern: string, price: string) {
       {after}
     </>
   );
-}
-
-/** "22:00" → "10:00 PM" / "شام 10:00", matching the 12h format of the hours table. */
-function to12h(hhmm: string, lang: "en" | "ur") {
-  const [hs, ms = "00"] = hhmm.split(":");
-  const h = Number(hs);
-  if (!Number.isFinite(h)) return hhmm;
-  const time = `${h % 12 || 12}:${ms}`;
-  if (lang === "ur") return `${h >= 12 ? "شام" : "صبح"} ${time}`;
-  return `${time} ${h >= 12 ? "PM" : "AM"}`;
 }
 
 /* ---------- Layout: red utility bar + white corporate header ---------- */
@@ -115,12 +95,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {c.phone ? (
                 <a href={`tel:${c.phone}`} dir="ltr" className="inline-flex items-center gap-1.5 hover:underline">
-                  <Phone className="size-3.5" aria-hidden="true" /> {displayPhone(c.phone)}
+                  <Phone className="size-3.5" aria-hidden="true" /> {formatPhone(c.phone)}
                 </a>
               ) : null}
               {c.city ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-3.5" aria-hidden="true" /> {c.city}
+                  <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{c.city}</bdi>
                 </span>
               ) : null}
             </span>
@@ -130,10 +110,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                 {today.closed ? (
                   t(ui.closedNow, lang)
                 ) : (
-                  // each time is isolated so the RTL page keeps "open – close" order
-                  <span className="whitespace-nowrap">
-                    <bdi>{to12h(today.open, lang)}</bdi> – <bdi>{to12h(today.close, lang)}</bdi>
-                  </span>
+                  // shared range: same 12h format and RTL "open – close" order as the hours table
+                  <TimeRange open={today.open} close={today.close} lang={lang} />
                 )}
               </span>
             ) : null}
@@ -170,12 +148,16 @@ async function Hero({ ctx }: TemplatePageProps) {
   const r = ctx.settings.restaurant;
   // brief: "features as 4 icon tiles". The hero usually carries 2 badges, which left 2 empty grey cells, so the row
   // is topped up with tiles built from real settings (prep time, delivery areas, online ordering).
-  const tiles: { key: string; icon: React.ReactNode; text: React.ReactNode }[] = (h.badges ?? []).map((b, i) => ({
-    key: `b${i}`,
-    icon: <Icon name={b.icon} />,
-    // plain seed strings have no Urdu; isolate them so RTL does not flip "30-min delivery" into "min delivery-30"
-    text: <bdi>{b.text}</bdi>,
-  }));
+  // an emptied badge ({ en: "" }) is truthy, so labels are resolved first and empty ones dropped
+  const tiles: { key: string; icon: React.ReactNode; text: React.ReactNode }[] = (h.badges ?? [])
+    .map((b, i) => ({ i, icon: b.icon, label: badgeLabel(b.text, lang) }))
+    .filter((b) => b.label)
+    .map((b) => ({
+      key: `b${b.i}`,
+      icon: <Icon name={b.icon} />,
+      // isolated so an English label in RTL does not flip "30-min delivery" into "min delivery-30"
+      text: <bdi>{b.label}</bdi>,
+    }));
   const extra = [
     r.prepTimeMins ? { key: "prep", icon: <Timer aria-hidden="true" />, text: t(L.readyIn, lang).replace("{n}", String(r.prepTimeMins)) } : null,
     zones.length ? { key: "zones", icon: <Building2 aria-hidden="true" />, text: t(L.areas, lang).replace("{n}", String(zones.length)) } : null,
@@ -203,9 +185,9 @@ async function Hero({ ctx }: TemplatePageProps) {
                       </>
                     ) : (
                       <>
-                        {deal?.badge ? (
+                        {badgeLabel(deal?.badge, lang) ? (
                           <span className={cn("inline-flex bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg", RTL_TRACK)}>
-                            <bdi>{deal.badge}</bdi>
+                            <bdi>{badgeLabel(deal?.badge, lang)}</bdi>
                           </span>
                         ) : null}
                         <h2 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] sm:text-5xl">{deal ? t(deal.title, lang) : t(h.title, lang)}</h2>
@@ -250,7 +232,7 @@ async function Hero({ ctx }: TemplatePageProps) {
               zones.slice(0, 6).map((z) => (
                 <li key={z.id} className="inline-flex items-center gap-1.5 whitespace-nowrap text-t-muted-fg">
                   <MapPin className="size-3.5 text-t-accent" aria-hidden="true" />
-                  <bdi className="font-semibold text-t-fg">{z.name}</bdi>
+                  <bdi className="font-semibold text-t-fg">{t(z.name, ctx.lang)}</bdi>
                   {z.etaMins ? (
                     <span className="text-xs">
                       {z.etaMins} {t(rs.mins, lang)}
@@ -306,9 +288,9 @@ function Deals({ ctx }: TemplatePageProps) {
                 </span>
               </div>
               <div className="flex flex-1 flex-col p-5">
-                {it.badge ? (
-                  <span className={cn("self-start bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg", RTL_TRACK)}>
-                    <bdi>{it.badge}</bdi>
+                {badgeLabel(it.badge, lang) ? (
+                  <span className={cn("self-start bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg rtl:text-xs", RTL_TRACK)}>
+                    <bdi>{badgeLabel(it.badge, lang)}</bdi>
                   </span>
                 ) : null}
                 <h3 className="font-heading mt-3 text-xl font-bold">{t(it.title, lang)}</h3>
@@ -377,7 +359,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                   <Building2 className="size-5" aria-hidden="true" />
                 </span>
                 <h3 className="font-heading mt-4 text-xl font-bold">
-                  <bdi>{z.name}</bdi>
+                  <bdi>{t(z.name, ctx.lang)}</bdi>
                 </h3>
                 <dl className="mb-5 mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
@@ -436,17 +418,17 @@ async function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-              <span>{addressLine(c.address, c.city)}</span>
+              <bdi>{formatAddress(c.address, c.city)}</bdi>
             </p>
           ) : null}
           {c.phone ? (
             <a href={`tel:${c.phone}`} dir="ltr" className="font-heading inline-flex items-center gap-2 text-2xl font-extrabold text-t-primary">
-              <Phone className="size-5" aria-hidden="true" /> {displayPhone(c.phone)}
+              <Phone className="size-5" aria-hidden="true" /> {formatPhone(c.phone)}
             </a>
           ) : null}
           {c.whatsapp ? (
             <a href={whatsappLink(c.whatsapp)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-t-fg hover:text-t-primary">
-              <MessageCircle className="size-4 text-t-primary" aria-hidden="true" /> {t(ui.whatsapp, lang)} <bdi dir="ltr">{displayPhone(c.whatsapp)}</bdi>
+              <MessageCircle className="size-4 text-t-primary" aria-hidden="true" /> {t(ui.whatsapp, lang)} <bdi dir="ltr">{formatPhone(c.whatsapp)}</bdi>
             </a>
           ) : null}
           <dl className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-border text-sm">

@@ -13,8 +13,8 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
@@ -22,6 +22,7 @@ import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modul
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
+import { MicroNav } from "./micro-nav";
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };
@@ -48,20 +49,6 @@ function withRealVariantPrices(products: ProductDTO[]): ProductDTO[] {
 async function galleryAlbum(ctx: SiteContext): Promise<string> {
   const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
   return (await getGallery(ctx.tenant.id, album, 1)).length ? album : "all";
-}
-
-/**
- * Hero trust badges are plain text in the section schema (not localized), so Urdu pages showed English.
- * Translate the stock phrases here until the schema carries a LocalizedString.
- */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free size exchange": "سائز کی مفت تبدیلی",
-  "bridal orders welcome": "برائیڈل آرڈرز دستیاب",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
 /** uppercase micro-label; Urdu has no capitals and wide tracking pulls Nastaliq letters apart, so it reads at text-sm */
@@ -92,12 +79,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-muted" />}
         />
         <div className="hidden border-b border-t-border bg-t-bg lg:block">
-          <Container className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2 py-3">
-            {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} className={cn(MICRO, "text-t-muted-fg transition hover:text-t-accent")}>
-                {t(n.label, ctx.lang)}
-              </Link>
-            ))}
+          {/* client island only for the active-page mark (the shared header nav it replaces is hidden above) */}
+          <Container>
+            <MicroNav items={ctx.nav.map((n) => ({ href: n.href, label: t(n.label, ctx.lang) }))} className={MICRO} label={t(ui.mainNavigation, ctx.lang)} />
           </Container>
         </div>
         <main id="main" className="flex-1">{children}</main>
@@ -115,7 +99,8 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const pics = [h.image, ...(h.slides ?? [])].filter((s): s is string => Boolean(s));
-  const badges = (h.badges ?? []).map((b) => (b.text ? badgeText(b.text, lang) : "")).filter(Boolean);
+  // tenant Urdu first, else the stock phrase translated; emptied badges are dropped
+  const badges = (h.badges ?? []).map((b) => badgeLabel(b.text, lang)).filter(Boolean);
   return (
     <section className="bg-t-muted">
       {/* phones: text panel full width on top, the two photos side by side below (stacked they made a ~1500px hero) */}
@@ -127,13 +112,22 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkle className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-3xl font-normal leading-[1.1] tracking-tight text-t-fg sm:text-4xl lg:text-5xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-3xl font-normal leading-[1.1] tracking-tight text-t-fg sm:text-4xl lg:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <span className="my-6 block h-px w-16 bg-t-accent" aria-hidden="true" />
           <p className="max-w-sm text-sm leading-7 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8">
             <CtaButton value={h.primaryCta} ctx={ctx} className={BLACK_BTN} />
           </div>
-          {badges.length ? <p className={cn(MICRO, "mt-8 text-t-muted-fg")}>{badges.join(" · ")}</p> : null}
+          {badges.length ? (
+            <p className={cn(MICRO, "mt-8 text-t-muted-fg")}>
+              {badges.map((b, i) => (
+                <React.Fragment key={i}>
+                  {i ? " · " : null}
+                  <bdi>{b}</bdi>
+                </React.Fragment>
+              ))}
+            </p>
+          ) : null}
         </div>
         <Img src={pics[1] || pics[0]} alt="" className="order-3 aspect-[3/4] w-full object-cover" fallback={<Gem className="size-12 text-t-accent" aria-hidden="true" />} />
       </Container>
@@ -160,7 +154,7 @@ function Collections({ ctx }: TemplatePageProps) {
                   </span>
                 </span>
                 <span className="block px-2 py-4 text-center">
-                  <span className="font-heading block text-xl font-normal tracking-tight text-t-fg group-hover:text-t-accent">{t(c.title, ctx.lang)}</span>
+                  <span className="font-heading block text-xl font-normal tracking-tight text-t-fg group-hover:text-t-accent rtl:tracking-normal">{t(c.title, ctx.lang)}</span>
                   {t(c.subtitle, ctx.lang) ? <span className={cn(MICRO, "mt-2 block text-t-muted-fg")}>{t(c.subtitle, ctx.lang)}</span> : null}
                 </span>
               </Link>
@@ -209,7 +203,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, ctx.lang) ? <span className={cn(MICRO, "block text-t-accent")}>{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-5 text-3xl font-normal leading-tight tracking-tight sm:text-4xl rtl:leading-[1.6]">{title}</h2>
+          <h2 className="font-heading mt-5 text-3xl font-normal leading-tight tracking-tight sm:text-4xl rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
           <span className="my-6 block h-px w-20 bg-t-accent" aria-hidden="true" />
           <p className="max-w-md text-sm leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
           <div className="mt-8">

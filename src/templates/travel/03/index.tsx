@@ -31,7 +31,7 @@ import {
   StatsBlock,
   TestimonialsBlock,
 } from "@/modules/shared/ui";
-import { kindLabel, parseDepartures, travelStrings } from "@/modules/travel/ui";
+import { kindLabel, packageDestination, parseDepartures, travelStrings } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
 
 /**
@@ -129,7 +129,7 @@ function TallCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: TemplatePa
         {pkg.days} {lang === "ur" ? "دن" : `Day${pkg.days === 1 ? "" : "s"}`}
       </span>
       <div className="absolute inset-x-0 bottom-0 p-5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-t-accent">{kindLabel(pkg.kind, lang)} · <bdi>{pkg.destination}</bdi></p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-t-accent">{kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi></p>
         <h3 className="font-heading mt-1 text-2xl font-bold leading-tight">
           <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0">
             {title}

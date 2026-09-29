@@ -13,8 +13,8 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getGallery, getServices } from "@/modules/shared/queries";
 import {
@@ -52,21 +52,6 @@ const QUOTE_STRIP_TEXT: LocalizedString = {
   en: "Have a print job in mind? Send your file and sizes for a same-day price.",
   ur: "کوئی پرنٹ کا کام ہے؟ اپنی فائل اور سائز بھیجیں، اسی دن قیمت حاصل کریں۔",
 };
-
-/**
- * Hero trust badges are plain text in the section schema (not localized), so Urdu showed English (and
- * "24-hr turnaround" reordered to "hr turnaround-24"). Translate the stock phrases; anything the owner
- * typed is shown as written, bidi-isolated so its digits keep their order.
- */
-const BADGE_UR: Record<string, string> = {
-  "24-hr turnaround": "24 گھنٹے میں تیاری",
-  "free design check": "ڈیزائن کی مفت جانچ",
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
 
 /** Wide letter-spacing and uppercase are Latin-only: letter-spaced Urdu breaks its joined script. */
 const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
@@ -146,14 +131,15 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary uppercase tracking-[0.15em]", RTL_PLAIN)} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn t-btn-outline uppercase tracking-[0.15em] text-t-fg", RTL_PLAIN)} />
           </div>
-          {h.badges?.length ? (
+          {h.badges?.some((b) => badgeLabel(b.text, lang).trim()) ? (
             <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-t-border pt-6">
-              {h.badges.map((b, i) => (
+              {h.badges.filter((b) => badgeLabel(b.text, lang).trim()).map((b, i) => (
                 <li key={i} className={cn("flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-[0.2em] text-t-muted-fg", RTL_PLAIN, "rtl:text-sm")}>
                   <span className="text-t-accent [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  <bdi>{badgeText(b.text ?? "", lang)}</bdi>
+                  {/* isolated so a Latin run such as "24-hr" keeps its order in RTL */}
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>

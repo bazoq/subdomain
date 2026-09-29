@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Switch } from "@/components/ui/input";
+import { LocalizedInput } from "@/components/admin/shared/localized-input";
 import { FieldsForm } from "@/components/admin/section-editor";
 import { ActionButton } from "@/components/admin/action-button";
 import { useToast } from "@/components/ui/toast";
@@ -14,6 +15,7 @@ import type { LocalizedString } from "@/lib/i18n";
 import { formatPKR, slugify } from "@/lib/utils";
 import { deleteJob, upsertJob } from "@/modules/recruiting/actions";
 import { EXPERIENCE_LEVELS, JOB_COUNTRIES, JOB_TYPES } from "@/modules/recruiting/constants";
+import { experienceLabel } from "@/modules/recruiting/helpers";
 import { emptyJob, type JobFormValue } from "@/modules/recruiting/schema";
 
 const titleFields = [f.localized("title", "Job title")];
@@ -121,25 +123,42 @@ export function JobForm({ id, initial, urduEnabled }: { id?: string; initial?: J
                 <Field label="Salary max (PKR)" error={errors.salaryMax} help={value.salaryMax != null ? formatPKR(value.salaryMax) : undefined}>
                   <Input type="number" min={0} value={value.salaryMax ?? ""} onChange={(e) => set("salaryMax", num(e.target.value))} />
                 </Field>
-                <Field label="Salary text (overrides)" error={errors.salaryText} help="e.g. SAR 2,500 + food & accommodation">
-                  <Input value={value.salaryText} onChange={(e) => set("salaryText", e.target.value)} />
-                </Field>
-                <Field label="Experience" error={errors.experience}>
-                  <Select value={value.experience} onChange={(e) => set("experience", e.target.value)}>
-                    <option value="">Not specified</option>
-                    {EXPERIENCE_LEVELS.map((x) => (
-                      <option key={x} value={x}>
-                        {x}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
                 <Field label="Vacancies" error={errors.vacancies}>
                   <Input type="number" min={1} max={9999} value={value.vacancies} onChange={(e) => set("vacancies", Math.max(1, Math.round(Number(e.target.value) || 1)))} />
                 </Field>
                 <Field label="Application deadline" error={errors.deadline} help="Leave blank for open-ended.">
                   <Input type="date" value={value.deadline} onChange={(e) => set("deadline", e.target.value)} />
                 </Field>
+              </div>
+              <LocalizedInput
+                label="Salary text (overrides min / max)"
+                value={value.salaryText}
+                onChange={(v) => set("salaryText", v)}
+                urduEnabled={urduEnabled}
+                error={errors.salaryText ?? errors["salaryText.en"]}
+                help="e.g. SAR 2,500 + food & accommodation. Leave blank to show the PKR range."
+              />
+              <div>
+                <LocalizedInput
+                  label="Experience"
+                  value={value.experience}
+                  onChange={(v) => set("experience", v)}
+                  urduEnabled={urduEnabled}
+                  error={errors.experience ?? errors["experience.en"]}
+                  help="e.g. BSN + 2 years ICU. Leave blank when not required."
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {EXPERIENCE_LEVELS.map((x) => (
+                    <button
+                      key={x}
+                      type="button"
+                      onClick={() => set("experience", { en: x, ...(urduEnabled ? { ur: experienceLabel(x, "ur") } : {}) })}
+                      className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-slate-50"
+                    >
+                      {x}
+                    </button>
+                  ))}
+                </div>
               </div>
             </CardContent>
           </Card>

@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import {
@@ -77,6 +77,8 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const ur = lang === "ur";
+  // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
+  const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="bg-t-bg">
       <Container className="pb-16 pt-14 sm:pt-20 lg:pb-24 lg:pt-28">
@@ -103,14 +105,14 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
         </div>
-        {h.badges?.length ? (
+        {badges.length ? (
           <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6">
-            {h.badges.map((b, i) => (
+            {badges.map((b, i) => (
               <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-t-fg rtl:tracking-normal">
                 <span className="text-t-accent [&_svg]:size-4" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
-                {b.text}
+                <bdi>{b.label}</bdi>
               </li>
             ))}
           </ul>

@@ -5,7 +5,8 @@ import type { SiteContext } from "@/templates/types";
 import { RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
-import { kindLabel, parseDepartures, parseItinerary, parseLocalizedList } from "../helpers";
+import { localizedText } from "@/modules/shared/content-types";
+import { kindLabel, packageDestination, parseDepartures, parseItinerary, parseLocalizedList } from "../helpers";
 import { ts } from "../strings";
 import { PackageGallery } from "./gallery";
 import { ItineraryAccordion } from "./itinerary-accordion";
@@ -39,7 +40,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-t-muted-fg">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4" aria-hidden="true" />
-              <bdi>{pkg.destination}</bdi>
+              <bdi>{packageDestination(pkg, lang)}</bdi>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Sun className="size-4" aria-hidden="true" />
@@ -124,7 +125,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
             {lang === "ur" ? <span className="ms-2 font-sans text-sm font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
           </p>
           <p className="text-xs text-t-muted-fg">
-            <bdi>{pkg.priceNote || t(ts.perPerson, lang)}</bdi>
+            <bdi>{localizedText(pkg.priceNote, lang) || t(ts.perPerson, lang)}</bdi>
           </p>
           <h2 className="font-heading mt-5 text-lg font-bold">{t(ts.bookThis, lang)}</h2>
           <BookingForm packageId={pkg.id} ctx={ctx} departures={departures} pricePerPerson={pkg.price} className="mt-3" />

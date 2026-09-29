@@ -12,11 +12,11 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
@@ -29,6 +29,29 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 /** Up to three spec rows for the card (spec table first, then attributes). */
 function keySpecs(p: ProductDTO) {
   return [...p.specs, ...p.attributes].filter((x) => x.value).slice(0, 3);
+}
+
+/** Urdu names for the attribute keys whose values can carry Urdu (seed: warranty, material, origin, length). */
+const SPEC_KEY_UR: Record<string, LocalizedString> = {
+  warranty: ls("Warranty", "وارنٹی"),
+  material: ls("Material", "میٹیریل"),
+  origin: ls("Origin", "ماخذ"),
+  length: ls("Length", "لمبائی"),
+  colour: ls("Colour", "رنگ"),
+  color: ls("Colour", "رنگ"),
+  size: ls("Size", "سائز"),
+  weight: ls("Weight", "وزن"),
+};
+
+/**
+ * One card spec line. Latin values ("8GB", `6.6" AMOLED`) stay an isolated LTR "key: value" run; when the value
+ * itself is Urdu (an attribute's `valueUr` on an Urdu page) the line reads right-to-left with an Urdu key.
+ */
+function specLine(s: ProductDTO["specs"][number], lang: Lang): { key: string; value: string; rtl: boolean } {
+  const value = attributeValue(s, lang);
+  const rtl = lang === "ur" && value !== s.value;
+  const known = SPEC_KEY_UR[s.key.trim().toLowerCase()];
+  return { key: rtl && known ? t(known, lang) : s.key, value, rtl };
 }
 
 function SearchForm({ ctx, className }: { ctx: SiteContext; className?: string }) {
@@ -50,7 +73,7 @@ function SearchForm({ ctx, className }: { ctx: SiteContext; className?: string }
 async function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   const categories = await getCategories(ctx.tenant.id);
-  const trust = (ctx.sections.hero?.data as { badges?: { text: string; icon: string }[] } | undefined)?.badges ?? [];
+  const trust = section(ctx, heroSection)?.badges ?? [];
   const phone = ctx.settings.contact.phone;
   return (
     <EcommerceProviders ctx={ctx}>
@@ -64,7 +87,7 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
                   <span className="text-t-accent [&_svg]:size-3.5">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{badgeLabel(b.text, ctx.lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -145,7 +168,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                     <span className="text-t-accent [&_svg]:size-4">
                       <Icon name={b.icon} />
                     </span>
-                    {b.text}
+                    <bdi>{badgeLabel(b.text, lang)}</bdi>
                   </li>
                 ))}
               </ul>
@@ -249,16 +272,19 @@ function SpecCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         </h3>
         {specs.length ? (
           <ul className="mt-2.5 space-y-1 text-xs text-t-muted-fg">
-            {specs.map((s, i) => (
-              <li key={`${s.key}-${i}`} className="flex items-center gap-1.5">
-                <span className="size-1 shrink-0 rounded-full bg-t-primary" aria-hidden="true" />
-                {/* Spec keys/values are free-form Latin text: isolate them so RTL pages keep "key: value" order,
-                    and give the truncated line enough height for Urdu fallback fonts. */}
-                <bdi dir="ltr" className="truncate py-0.5 leading-4">
-                  <span className="capitalize">{s.key}</span>: <span className="font-medium text-t-fg">{s.value}</span>
-                </bdi>
-              </li>
-            ))}
+            {specs.map((s, i) => {
+              const line = specLine(s, lang);
+              return (
+                <li key={`${s.key}-${i}`} className="flex items-center gap-1.5">
+                  <span className="size-1 shrink-0 rounded-full bg-t-primary" aria-hidden="true" />
+                  {/* Spec keys/values are mostly free-form Latin text: isolate them so RTL pages keep "key: value"
+                      order, and give the truncated line enough height for Urdu (Nastaliq / fallback) fonts. */}
+                  <bdi dir={line.rtl ? "rtl" : "ltr"} className={cn("truncate", line.rtl ? "py-1 leading-6" : "py-0.5 leading-4")}>
+                    <span className="capitalize">{line.key}</span>: <span className="font-medium text-t-fg">{line.value}</span>
+                  </bdi>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
         {/* Price and button stack the same way on every card, whether or not a compare price is shown. */}

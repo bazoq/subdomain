@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { getFaqs, getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
@@ -31,6 +31,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 
 /** Contact-form subject choices per language (the chosen label is what the firm receives). */
@@ -40,17 +41,6 @@ const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
 };
 
 const CONFIDENTIAL: LocalizedString = { en: "Confidential", ur: "خفیہ" };
-
-/** Hero badge texts are plain strings (law pack / catalog); give the known ones an Urdu rendering. */
-const BADGE_UR: Record<string, string> = {
-  "high court advocates": "ہائی کورٹ کے وکلاء",
-  confidential: "خفیہ",
-  "confidential first consultation": "پہلی مشاورت مکمل رازداری میں",
-  "family law specialists": "خاندانی قانون کے ماہر",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
 
 /*
  * Header tweaks on top of the shared SiteHeader:
@@ -91,7 +81,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const [first, ...rest] = h.badges ?? [];
+  // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
+  const [first, ...rest] = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="overflow-hidden bg-t-muted">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
@@ -101,7 +92,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <span className="[&_svg]:size-4" aria-hidden="true">
                 <Icon name={first.icon || "Lock"} />
               </span>
-              {badgeText(first.text, lang)}
+              <bdi>{first.label}</bdi>
             </span>
           ) : null}
           {t(h.eyebrow, lang) ? <span className="mt-5 block text-sm font-semibold text-t-primary">{t(h.eyebrow, lang)}</span> : null}
@@ -118,7 +109,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {badgeText(b.text, lang)}
+                  <bdi>{b.label}</bdi>
                 </li>
               ))}
             </ul>
@@ -135,8 +126,9 @@ function Hero({ ctx }: TemplatePageProps) {
               </span>
               <span>
                 <span className="block text-xs text-t-muted-fg">{t(ui.callNow, lang)}</span>
+                {/* display form "0300 1234567"; the tel: link keeps the digits */}
                 <span className="font-semibold text-t-fg" dir="ltr">
-                  {ctx.settings.contact.phone}
+                  {formatPhone(ctx.settings.contact.phone)}
                 </span>
               </span>
             </a>
@@ -195,7 +187,6 @@ async function Home({ ctx }: TemplatePageProps) {
   const reviewTake = reviewCount > 2 && reviewCount % 2 ? reviewCount - 1 : 12;
   // FAQ box: skip it entirely when there are no FAQs (otherwise an empty rounded panel is left behind)
   const faqCount = (await getFaqs(ctx.tenant.id)).length;
-  const faqHeading = (ctx.sections.faq?.data as HeadingData | undefined) ?? {};
   return (
     <>
       <Hero ctx={ctx} />
@@ -212,9 +203,8 @@ async function Home({ ctx }: TemplatePageProps) {
           <section id="faq" className="pt-4 pb-16 sm:pt-6 sm:pb-20">
             <Container>
               <div className="rounded-[2rem] bg-t-muted px-6 py-12 sm:px-12">
-                {/* `bare` drops FaqBlock's own heading; the brief wants the FAQ prominent, so render it here */}
-                <SectionHeading eyebrow={faqHeading.eyebrow} title={faqHeading.title} subtitle={faqHeading.subtitle} lang={ctx.lang} />
-                <FaqBlock ctx={ctx} variant="two-column" bare className="[&_.t-card]:rounded-[1rem]" />
+                {/* `bare` + `withHeading`: FaqBlock's own heading inside this rounded panel (the brief wants the FAQ prominent) */}
+                <FaqBlock ctx={ctx} variant="two-column" bare withHeading className="[&_.t-card]:rounded-[1rem]" />
               </div>
             </Container>
           </section>

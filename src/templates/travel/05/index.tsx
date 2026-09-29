@@ -14,7 +14,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
 import {
@@ -31,7 +31,8 @@ import {
   StatsBlock,
   TestimonialsBlock,
 } from "@/modules/shared/ui";
-import { durationText, kindLabel, travelStrings } from "@/modules/travel/ui";
+import { durationText, kindLabel, packageDestination, travelStrings } from "@/modules/travel/ui";
+import { localizedText } from "@/modules/shared/content-types";
 import { getFeaturedPackages } from "@/modules/travel/queries";
 import { LuxuryHeader } from "./header";
 
@@ -78,7 +79,9 @@ function Hero({ ctx }: TemplatePageProps) {
         {h.badges?.length ? (
           <ul className="mt-12 flex flex-wrap justify-center gap-x-10 gap-y-3 text-[11px] uppercase tracking-[0.3em] text-t-fg/75 rtl:tracking-normal">
             {h.badges.map((b, i) => (
-              <li key={i}>{b.text}</li>
+              <li key={i}>
+                <bdi>{badgeLabel(b.text, lang)}</bdi>
+              </li>
             ))}
           </ul>
         ) : null}
@@ -98,7 +101,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
       </div>
       <div className="flex flex-col justify-center p-8 lg:p-12">
         <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-xs rtl:tracking-normal">
-          {kindLabel(pkg.kind, lang)} · {pkg.destination}
+          {kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi>
         </p>
         <h3 className="font-heading mt-4 text-3xl font-medium leading-tight sm:text-4xl">
           <Link href={`/packages/${pkg.slug}`} className="hover:text-t-primary">
@@ -108,7 +111,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
         <div className="my-6 h-px w-12 bg-t-primary" aria-hidden="true" />
         <p className="text-sm text-t-muted-fg">{durationText(pkg, lang)}</p>
         <p className="mt-2 text-sm text-t-muted-fg">
-          {t(travelStrings.from, lang)} <span className="font-heading whitespace-nowrap text-2xl text-t-fg">{formatPKR(pkg.price)}</span> {pkg.priceNote ? <span>· {pkg.priceNote}</span> : null}
+          {t(travelStrings.from, lang)} <span className="font-heading whitespace-nowrap text-2xl text-t-fg">{formatPKR(pkg.price)}</span> {localizedText(pkg.priceNote, lang) ? <span>· <bdi>{localizedText(pkg.priceNote, lang)}</bdi></span> : null}
         </p>
         {/* every card had an identical "View package" link; name it after the package for screen readers */}
         <Link href={`/packages/${pkg.slug}`} className="mt-8 inline-flex items-center gap-2 self-start whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:font-normal rtl:tracking-normal" aria-label={`${t(travelStrings.viewPackage, lang)}: ${title}`}>

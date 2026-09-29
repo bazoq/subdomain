@@ -12,7 +12,7 @@ import { section } from "@/templates/types";
 import { heroSection, statsSection } from "@/templates/shared/sections";
 import { areasSection, featuredPropertiesSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -115,7 +115,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-accent [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>

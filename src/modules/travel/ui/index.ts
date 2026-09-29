@@ -14,5 +14,5 @@ export { BookingForm } from "./booking-form";
 export { PackageSearch } from "./package-search";
 export { FeaturedPackages } from "./featured-packages";
 export { UmrahHighlights } from "./umrah-highlights";
-export { kindLabel, durationText, packagesHref, parseItinerary, parseLocalizedList, parseDepartures } from "../helpers";
+export { kindLabel, durationText, packageDestination, packagesHref, parseItinerary, parseLocalizedList, parseDepartures } from "../helpers";
 export { ts as travelStrings } from "../strings";

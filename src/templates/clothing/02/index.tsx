@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection, promoSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -46,20 +46,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
 
-/**
- * Hero trust badges are plain text in the section schema (not localized), so the Urdu marquee showed English.
- * Translate the stock phrases; anything the owner typed is shown as written.
- */
-const BADGE_UR: Record<string, string> = {
-  "cash on delivery": "کیش آن ڈیلیوری",
-  "nationwide delivery": "ملک بھر میں ڈیلیوری",
-  "free delivery above rs 3000": "3000 روپے سے زائد پر مفت ڈیلیوری",
-  "7-day easy exchange": "7 دن میں آسان تبدیلی",
-  "new drops every friday": "ہر جمعہ نئے ڈراپس",
-};
-function badgeText(text: string, lang: Lang) {
-  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
-}
 /** After Urdu words a percentage renders as "%10": isolate each "10%" as a left-to-right run. */
 function isolatePercents(text: string, lang: Lang) {
   return lang === "ur" ? text.replace(/\d+(?:\.\d+)?\s?%/g, (m) => `⁦${m}⁩`) : text;
@@ -122,7 +108,7 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const ticker = (h.badges ?? []).map((b) => (b.text ? badgeText(b.text, lang) : "")).filter(Boolean);
+  const ticker = (h.badges ?? []).map((b) => badgeLabel(b.text, lang)).filter(Boolean);
   const loop = ticker.length ? [...ticker, ...ticker, ...ticker, ...ticker] : [];
   return (
     <>
@@ -214,7 +200,7 @@ function Collections({ ctx }: TemplatePageProps) {
                   <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" aria-hidden="true" />
                   <span className="absolute inset-x-0 bottom-0 p-5">
                     {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent">{t(c.subtitle, ctx.lang)}</span> : null}
-                    <span className="font-heading mt-1 block text-3xl font-normal uppercase leading-none text-white transition group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
+                    <span className="font-heading mt-1 block text-3xl font-normal uppercase leading-none text-white rtl:leading-[1.6] transition group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
                   </span>
                 </Link>
               </li>

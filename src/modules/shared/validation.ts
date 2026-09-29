@@ -98,6 +98,42 @@ export function sanitizeRichText(s: string): string {
     .replace(/<\s*\/?\s*(script|iframe|object|embed|style)\b[^>]*>/gi, "");
 }
 
+/**
+ * Short localized label (price note, salary line, role / city, zone name …): trimmed EN + optional UR, each at
+ * most `max` characters. A plain string (older clients, API callers) is accepted as the English value and
+ * null / undefined as empty, so the column can move from TEXT to LocalizedString without breaking callers.
+ */
+export const zLocalizedLabel = (max: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? { en: v } : v == null ? { en: "" } : v),
+    z.object({
+      en: z.string().trim().max(max, `Keep it under ${max} characters`),
+      ur: z.string().trim().max(max, `Keep it under ${max} characters`).optional(),
+    }),
+  );
+
+/** A localized label as stored: trimmed, empty Urdu dropped; `{}` when both languages are empty. */
+export function cleanLocalizedLabel(v: LocalizedString | undefined | null): LocalizedString | Record<string, never> {
+  const en = sanitizeRichText((v?.en ?? "").trim());
+  const ur = sanitizeRichText((v?.ur ?? "").trim());
+  if (!en && !ur) return {};
+  return ur ? { en, ur } : { en };
+}
+
+/** A list of localized labels as stored (tags, specialties): cleaned, empty ones dropped, de-duplicated by name. */
+export function cleanLocalizedLabels(list: readonly (LocalizedString | undefined | null)[]): LocalizedString[] {
+  const seen = new Set<string>();
+  const out: LocalizedString[] = [];
+  for (const raw of list) {
+    const v = cleanLocalizedLabel(raw) as Partial<LocalizedString>;
+    const key = (v.en || v.ur || "").toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(v.ur ? { en: v.en ?? "", ur: v.ur } : { en: v.en ?? "" });
+  }
+  return out;
+}
+
 export function sanitizeLocalized(v: LocalizedString | undefined | null): LocalizedString {
   if (!v) return { en: "" };
   const out: LocalizedString = { en: sanitizeRichText(v.en ?? "") };

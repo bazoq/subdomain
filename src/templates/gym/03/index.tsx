@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
 import { ls, t } from "@/lib/i18n";
 import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
 import { getClasses, getPlans } from "@/modules/gym/queries";
@@ -29,6 +29,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
+import { formatAddress } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
@@ -62,6 +63,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Skip badges whose text is empty in this language (an emptied {en:""} object is truthy).
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="bg-t-bg">
       <Container className="pt-20 pb-16 text-center sm:pt-28 sm:pb-20">
@@ -78,14 +81,14 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative mt-16">
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-[21/9]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
         </div>
-        {h.badges?.length ? (
+        {badges.length ? (
           <ul className="mt-10 flex flex-wrap justify-center gap-x-10 gap-y-3 text-sm text-t-muted-fg">
-            {h.badges.map((b, i) => (
+            {badges.map((b, i) => (
               <li key={i} className="inline-flex items-center gap-2">
                 <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
-                {b.text}
+                {badgeLabel(b.text, lang)}
               </li>
             ))}
           </ul>
@@ -109,6 +112,8 @@ function HoursAndCheckIn({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
   if (!d) return null;
   const lang = ctx.lang;
   const hasHours = ctx.settings.hours.length > 0;
+  // Same "address, city" line as the contact block (city appended unless the address already names it).
+  const address = formatAddress(ctx.settings.contact.address, ctx.settings.contact.city);
   // White cards on the stone band; stone cards on the cream band. The BMI form is a .t-card (unlayered
   // CSS), so its background override needs `!`.
   const card = tone === "alt" ? "bg-t-card" : "bg-t-muted";
@@ -119,9 +124,9 @@ function HoursAndCheckIn({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
         {hasHours ? (
           <div className={`rounded-[var(--t-radius)] p-7 sm:p-9 ${card}`}>
             <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:font-normal [&_h3]:text-xl" />
-            {ctx.settings.contact.address ? (
+            {address ? (
               <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {ctx.settings.contact.address}
+                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> <bdi>{address}</bdi>
               </p>
             ) : null}
           </div>

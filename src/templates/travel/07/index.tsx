@@ -31,7 +31,7 @@ import {
   StatsBlock,
   TestimonialsBlock,
 } from "@/modules/shared/ui";
-import { PackageTabs, durationText, kindLabel, travelStrings } from "@/modules/travel/ui";
+import { PackageTabs, durationText, kindLabel, packageDestination, travelStrings } from "@/modules/travel/ui";
 import { getFeaturedPackages, getPackages } from "@/modules/travel/queries";
 import { getServices } from "@/modules/shared/queries";
 
@@ -134,7 +134,7 @@ function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ct
           <span>{stamp[1]}</span>
         </span>
         <span className="absolute bottom-3 start-3 end-3 flex items-center gap-1 text-xs font-semibold text-t-primary-fg">
-          <MapPin className="size-3.5 shrink-0" aria-hidden="true" /> <bdi className="truncate">{pkg.destination}</bdi>
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" /> <bdi className="truncate">{packageDestination(pkg, lang)}</bdi>
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-4">

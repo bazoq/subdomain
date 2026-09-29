@@ -13,13 +13,19 @@ export type VariantOptions = Record<string, string>;
 
 export interface KeyValue {
   key: string;
+  /** English value ("1 year"); also what templates match on */
   value: string;
+  /** optional Urdu value ("1 سال"), shown on Urdu pages */
+  valueUr?: string;
 }
+
+/** A stored attribute / spec value: plain text, or `{ en, ur }` when it has an Urdu translation. */
+export type AttributeValue = string | { en: string; ur?: string };
 
 /** Shape stored in `Product.attributes`: flat attributes plus an optional `specs` table. */
 export interface ProductAttributes {
-  specs?: Record<string, string>;
-  [key: string]: string | Record<string, string> | undefined;
+  specs?: Record<string, AttributeValue>;
+  [key: string]: AttributeValue | Record<string, AttributeValue> | undefined;
 }
 
 export interface VariantDTO {

@@ -22,6 +22,8 @@ import { errorFields, log } from "@/lib/log";
 import { orderToken, verifyOrderToken } from "@/modules/ecommerce/order-token";
 import { findOrderByIdempotencyKey } from "@/modules/ecommerce/idempotency";
 import { hasModule } from "@/modules/shared/module-gate";
+import { asLocalized } from "@/modules/shared/content-types";
+import { cleanLocalizedLabel, zLocalizedLabel } from "@/modules/shared/validation";
 import { itemInclude, toMenuItemDto } from "./queries";
 import { toFoodOrderDto } from "./serialize";
 import { hoursForDate, isOpenAt, pkDateTime, pkParts } from "./hours";
@@ -169,7 +171,8 @@ export async function placeFoodOrder(input: unknown): Promise<ActionResult<Place
       if (!d.address || d.address.length < 8) throw new OrderError(rm("addressRequired", lang), { address: rm("required", lang) });
       deliveryFee = zone.fee;
       minOrder = zone.minOrder > 0 ? zone.minOrder : rest.minDeliveryOrder;
-      area = zone.name;
+      // the order keeps the English area name (kitchen board, admin, WhatsApp)
+      area = t(asLocalized(zone.name), "en") || null;
       etaMins = zone.etaMins ?? 0;
     }
     if (d.type === "DINE_IN" && !d.tableNumber) throw new OrderError(rm("tableRequired", lang), { tableNumber: rm("required", lang) });
@@ -769,7 +772,7 @@ export async function deleteModifierGroup(id: string): Promise<ActionResult> {
 /* ═══════════════════════════════ ADMIN: DELIVERY ZONES ═══════════════════════════════ */
 
 const deliveryZoneSchema = z.object({
-  name: z.string().trim().min(1, "Area name is required").max(80),
+  name: zLocalizedLabel(80).refine((v) => v.en.length > 0, { message: "Area name is required", path: ["en"] }),
   fee: z.coerce.number().int().min(0),
   minOrder: z.coerce.number().int().min(0).default(0),
   etaMins: z.coerce.number().int().min(0).max(600).nullable().optional(),
@@ -785,7 +788,7 @@ export async function upsertDeliveryZone(id: string | null, input: unknown): Pro
     if (!parsed.success) return fromZod(parsed.error);
     const d = parsed.data;
     const tid = ctx.tenant.id;
-    const data = { name: d.name, fee: d.fee, minOrder: d.minOrder, etaMins: d.etaMins ?? null, isActive: d.isActive, sortOrder: d.sortOrder };
+    const data = { name: json(cleanLocalizedLabel(d.name)), fee: d.fee, minOrder: d.minOrder, etaMins: d.etaMins ?? null, isActive: d.isActive, sortOrder: d.sortOrder };
     let row: { id: string };
     if (id) {
       const existing = await db.deliveryZone.findFirst({ where: { id, tenantId: tid }, select: { id: true } });

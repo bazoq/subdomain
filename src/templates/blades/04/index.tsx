@@ -12,11 +12,11 @@ import { section } from "@/templates/types";
 import { featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, craftSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
@@ -31,9 +31,9 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 }
 
 /** Blade length / size from the product spec table (kitchen knives are sold by length). */
-function lengthOf(p: ProductDTO): string | null {
+function lengthOf(p: ProductDTO, lang: Lang): string | null {
   const kv = [...p.specs, ...p.attributes].find((x) => /length|size|blade/i.test(x.key) && x.value);
-  return kv?.value ?? null;
+  return kv ? attributeValue(kv, lang) : null;
 }
 
 /* ---------- Layout ---------- */
@@ -93,7 +93,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeLabel(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -157,7 +157,7 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
-  const size = lengthOf(product);
+  const size = lengthOf(product, lang);
   return (
     <article className="group relative flex flex-col">
       <Link href={href} aria-label={name} className="relative block overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">

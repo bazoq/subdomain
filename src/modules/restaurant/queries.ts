@@ -91,8 +91,8 @@ export const getFeaturedItems = cache(async (tenantId: string, take = 8): Promis
 });
 
 export const getDeliveryZones = cache(async (tenantId: string): Promise<DeliveryZoneDto[]> => {
-  const rows = await db.deliveryZone.findMany({ where: { tenantId, isActive: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
-  return rows.map((z) => ({ id: z.id, name: z.name, fee: z.fee, minOrder: z.minOrder, etaMins: z.etaMins }));
+  const rows = await db.deliveryZone.findMany({ where: { tenantId, isActive: true }, orderBy: [{ sortOrder: "asc" }, { fee: "asc" }, { id: "asc" }] });
+  return rows.map((z) => ({ id: z.id, name: asLocalized(z.name), fee: z.fee, minOrder: z.minOrder, etaMins: z.etaMins }));
 });
 
 export const getModifierGroups = cache(async (tenantId: string): Promise<MenuModifierGroupDto[]> => {

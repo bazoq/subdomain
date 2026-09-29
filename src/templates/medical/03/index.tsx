@@ -9,10 +9,10 @@ import Link from "next/link";
 import { ArrowRight, Clock, FileHeart, MapPin, Pill, Search, Timer } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { featuresSection, heroSection, statsSection } from "@/templates/shared/sections";
+import { featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection, prescriptionCtaSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
@@ -112,7 +112,9 @@ async function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const categories = await getCategories(ctx.tenant.id);
   // the ETA chip: prefer a time badge (Timer/Clock icon) so older data with "Cash on Delivery" first still shows the ETA
-  const eta = h.badges?.find((b) => /timer|clock/i.test(b.icon ?? "")) ?? h.badges?.[0];
+  // (emptied badges, e.g. { en: "" }, are skipped so no blank chip renders)
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
+  const eta = badges.find((b) => /timer|clock/i.test(b.icon ?? "")) ?? badges[0];
   return (
     <section className="relative overflow-hidden bg-t-muted py-8 sm:py-12">
       <Container>
@@ -127,7 +129,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                   <span className="[&_svg]:size-3.5">
                     <Icon name={eta.icon} />
                   </span>
-                  <bdi>{eta.text}</bdi>
+                  <bdi>{badgeLabel(eta.text, lang)}</bdi>
                 </span>
               ) : null}
             </div>
@@ -294,20 +296,7 @@ function DeliverySteps({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-/*
- * Stats row dividers (shared StatsBlock uses divide-x): in Tailwind v4 `rtl:divide-x-reverse` double-flips the
- * logical borders, putting the lines on the outer edge in Urdu; and on the 2-column phone grid the 2nd, 4th… cell
- * got a divider against the screen edge. Both are corrected locally here.
- */
-function statsDividerFix(ctx: SiteContext): string {
-  const count = section(ctx, statsSection)?.items.length ?? 0;
-  return cn(
-    // values like "10,000+" stay LTR so Urdu does not render them as "+10,000"
-    "[[dir=rtl]_&_dl>*]:[--tw-divide-x-reverse:0] [&_dd]:[direction:ltr]",
-    count >= 4 ? "max-lg:[&_dl>*:nth-child(2n)]:border-e-0" : "max-sm:[&_dl>*:nth-child(2n)]:border-e-0",
-  );
-}
-
+// Stats dividers (RTL side, row-end resets) and LTR values are handled by the shared StatsBlock now.
 function Home({ ctx }: TemplatePageProps) {
   return (
     <>
@@ -321,7 +310,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <DeliverySteps ctx={ctx} />,
         // pill buttons like the rest of the page; an odd last highlight spans both columns (no orphan cell)
         about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[1.5rem] [&_.t-btn]:rounded-full! sm:[&_ul.grid>li:last-child:nth-child(odd)]:col-span-2" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("py-12", statsDividerFix(ctx))} />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-12" />,
         // 4 reviews in a 4/2/1-column grid: full rows everywhere (5 reviews in 3 columns left a half-empty row)
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className="bg-t-muted [&_figure]:rounded-[1.25rem]" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,

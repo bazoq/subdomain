@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PackageForm } from "@/components/admin/travel/package-form";
 import type { PackageFormValue } from "@/modules/travel/schema";
 import { isPackageKind, parseDepartures, parseItinerary, parseLocalizedList } from "@/modules/travel/helpers";
+import { asLocalized } from "@/modules/shared/content-types";
 import type { LocalizedString } from "@/lib/i18n";
 
 export default async function EditPackagePage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,11 +23,12 @@ export default async function EditPackagePage({ params }: { params: Promise<{ id
     title: pkg.title as LocalizedString,
     slug: pkg.slug,
     destination: pkg.destination,
+    destinationUr: asLocalized(pkg.destinationLabel).ur ?? "",
     kind: isPackageKind(pkg.kind) ? pkg.kind : "TOUR",
     days: pkg.days,
     nights: pkg.nights,
     price: pkg.price,
-    priceNote: pkg.priceNote ?? "",
+    priceNote: asLocalized(pkg.priceNote),
     images: pkg.images,
     summary: (pkg.summary as LocalizedString | null) ?? { en: "" },
     itinerary: parseItinerary(pkg.itinerary),

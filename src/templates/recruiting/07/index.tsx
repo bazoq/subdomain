@@ -11,7 +11,7 @@ import { section } from "@/templates/types";
 import { heroSection, testimonialsSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -27,7 +27,9 @@ import {
   TeamBlock,
 } from "@/modules/shared/ui";
 import { getTestimonials } from "@/modules/shared/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 import { CommunityHeader } from "./header";
 
 /* Large-type sections. The 12px letter-spaced eyebrow was tiny next to the 48px titles (and barely legible
@@ -66,6 +68,8 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const phone = ctx.settings.contact.phone;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="bg-t-muted">
       <Container className="grid items-center gap-10 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:py-24">
@@ -79,16 +83,16 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
           {phone ? (
             <a href={`tel:${phone}`} className="mt-8 inline-flex items-center gap-3 rounded-full border-2 border-t-primary bg-t-card px-6 py-3 text-2xl font-extrabold text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
-              <Phone className="size-7" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+              <Phone className="size-7" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
             </a>
           ) : null}
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-base font-semibold lg:justify-start">
-              {h.badges.map((b, i) => (
+              {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 [&_svg]:size-6 [&_svg]:text-t-primary">
                   <Icon name={b.icon} />
                   {/* <bdi>: in Urdu "10,000+ placed" showed as "placed +10,000" */}
-                  <bdi>{t(b.text as LocalizedString | string, lang)}</bdi>
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -141,8 +145,10 @@ async function PhotoTestimonials({ ctx }: TemplatePageProps) {
               <div className="flex items-center gap-4">
                 <Img src={r.imageUrl ?? ""} alt="" className="size-20 shrink-0 rounded-full object-cover ring-4 ring-t-primary/20" fallback={<Users className="size-8 opacity-40" aria-hidden="true" />} />
                 <div className="min-w-0">
-                  <p className="text-lg font-extrabold">{r.name}</p>
-                  {r.role ? <p className="text-base text-t-muted-fg">{r.role}</p> : null}
+                  <p className="text-lg font-extrabold">
+                    <bdi>{r.name}</bdi>
+                  </p>
+                  {localizedText(r.role, ctx.lang) ? <p className="text-base text-t-muted-fg">{localizedText(r.role, ctx.lang)}</p> : null}
                   <Stars n={r.rating} className="mt-1" />
                 </div>
               </div>

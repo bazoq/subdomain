@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { localizedString } from "@/lib/i18n";
-import { zEmailOptional, zImageUrlList, zPhone } from "@/modules/shared/validation";
+import { zEmailOptional, zImageUrlList, zLocalizedLabel, zPhone } from "@/modules/shared/validation";
 import { BOOKING_STATUSES, PACKAGE_KINDS } from "./constants";
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,12 +17,15 @@ export type ItineraryItem = z.output<typeof itineraryItemSchema>;
 export const packageSchema = z.object({
   title: requiredLocalized,
   slug: z.string().trim().max(80).default(""),
+  /** English key (filters, /packages?destination=) */
   destination: z.string().trim().min(2, "Destination is required").max(120),
+  /** Urdu display name of the destination (optional; known destinations are translated automatically) */
+  destinationUr: z.string().trim().max(120).default(""),
   kind: z.enum(PACKAGE_KINDS).default("TOUR"),
   days: z.number().int().min(1, "At least 1 day").max(365).default(1),
   nights: z.number().int().min(0).max(365).default(0),
   price: z.number().int().min(0).max(100_000_000).default(0),
-  priceNote: z.string().trim().max(120).default(""),
+  priceNote: zLocalizedLabel(120).default({ en: "" }),
   images: zImageUrlList(12),
   summary: localizedString.default({ en: "" }),
   itinerary: z.array(itineraryItemSchema).max(60).default([]),
@@ -38,11 +41,12 @@ export const emptyPackage: PackageFormValue = {
   title: { en: "" },
   slug: "",
   destination: "",
+  destinationUr: "",
   kind: "TOUR",
   days: 1,
   nights: 0,
   price: 0,
-  priceNote: "per person, double sharing",
+  priceNote: { en: "per person, double sharing", ur: "فی کس، ڈبل شیئرنگ" },
   images: [],
   summary: { en: "" },
   itinerary: [],

@@ -12,7 +12,7 @@ export { FaqAccordion, type FaqEntry } from "./faq-accordion";
 export { GalleryBlock } from "./gallery-block";
 export { GalleryGrid, type GalleryImage } from "./gallery-grid";
 export { TeamBlock, TeamCard } from "./team-block";
-export { ServicesBlock, ServiceCard, servicePriceLabel } from "./services-block";
+export { ServicesBlock, ServiceCard, ServicePrice, hasServicePrice, servicePriceLabel } from "./services-block";
 export { PostsBlock, PostCard } from "./posts-block";
 export { HoursTable } from "./hours-table";
 export { ContactInfo, contactItems } from "./contact-info";

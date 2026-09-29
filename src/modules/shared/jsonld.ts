@@ -2,6 +2,9 @@ import type { Job, Property, Service, TeamMember, TenantPost, TravelPackage } fr
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import type { TenantContext } from "@/server/tenant";
 import { businessId, tenantUrl, type JsonLdObject } from "@/server/site-seo";
+import { localizedText, localizedTexts } from "@/modules/shared/content-types";
+import { jobExperience } from "@/modules/recruiting/helpers";
+import { packageDestination } from "@/modules/travel/helpers";
 
 /**
  * schema.org JSON-LD builders for module detail pages. Only validated values are emitted: absolute http(s)
@@ -74,7 +77,7 @@ export function jobPostingJsonLd(tc: TenantContext, job: Job, lang: Lang): JsonL
           value: compactJsonLd({ "@type": "QuantitativeValue", minValue: job.salaryMin ?? undefined, maxValue: job.salaryMax ?? undefined, unitText: "MONTH" }),
         }
       : undefined,
-    experienceRequirements: job.experience ?? undefined,
+    experienceRequirements: jobExperience(job, lang) || undefined,
     industry: job.department ?? undefined,
     totalJobOpenings: job.vacancies > 0 ? job.vacancies : undefined,
     directApply: true,
@@ -85,7 +88,8 @@ export function jobPostingJsonLd(tc: TenantContext, job: Job, lang: Lang): JsonL
 
 /** Product + Offer for `/packages/[slug]` (price is integer PKR per person). */
 export function packageJsonLd(tc: TenantContext, pkg: TravelPackage, lang: Lang): JsonLdObject {
-  const name = plainText(pkg.title as LocalizedString, lang, 200) ?? pkg.destination;
+  const destination = packageDestination(pkg, lang);
+  const name = plainText(pkg.title as LocalizedString, lang, 200) ?? destination;
   const url = tenantUrl(tc, `/packages/${pkg.slug}`);
   return compactJsonLd({
     "@context": CONTEXT,
@@ -97,7 +101,7 @@ export function packageJsonLd(tc: TenantContext, pkg: TravelPackage, lang: Lang)
     category: pkg.kind,
     brand: organizationRef(tc),
     additionalProperty: [
-      { "@type": "PropertyValue", name: "Destination", value: pkg.destination },
+      { "@type": "PropertyValue", name: "Destination", value: destination },
       { "@type": "PropertyValue", name: "Duration", value: `${pkg.days} days / ${pkg.nights} nights` },
     ],
     offers: compactJsonLd({
@@ -106,7 +110,7 @@ export function packageJsonLd(tc: TenantContext, pkg: TravelPackage, lang: Lang)
       price: pkg.price,
       priceCurrency: "PKR",
       availability: IN_STOCK,
-      description: pkg.priceNote ?? undefined,
+      description: plainText(localizedText(pkg.priceNote, lang), lang, 200),
       seller: organizationRef(tc),
     }),
   });
@@ -185,7 +189,7 @@ export function serviceJsonLd(tc: TenantContext, s: Service, lang: Lang): JsonLd
     image: absoluteImages([s.imageUrl]),
     provider: organizationRef(tc),
     areaServed: { "@type": "Country", name: "Pakistan" },
-    offers: s.priceFrom != null ? compactJsonLd({ "@type": "Offer", url, price: s.priceFrom, priceCurrency: "PKR", description: s.priceNote ?? undefined }) : undefined,
+    offers: s.priceFrom != null ? compactJsonLd({ "@type": "Offer", url, price: s.priceFrom, priceCurrency: "PKR", description: plainText(localizedText(s.priceNote, lang), lang, 200) }) : undefined,
   });
 }
 
@@ -200,7 +204,7 @@ export function personJsonLd(tc: TenantContext, m: TeamMember, lang: Lang): Json
     image: absoluteImages([m.imageUrl]),
     url: tenantUrl(tc, `/team/${m.slug}`),
     worksFor: organizationRef(tc),
-    knowsAbout: m.specialties.slice(0, 20),
+    knowsAbout: localizedTexts(m.specialties, lang).slice(0, 20),
   });
 }
 

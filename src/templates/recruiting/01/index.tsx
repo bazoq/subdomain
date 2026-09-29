@@ -10,7 +10,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
@@ -28,11 +28,14 @@ import {
   TestimonialsBlock,
 } from "@/modules/shared/ui";
 import { FeaturedJobs, JobSearchBar } from "@/modules/recruiting/ui";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 
 /* ---------- Layout: navy top strip + white header ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const h = section(ctx, heroSection);
   const c = ctx.settings.contact;
+  // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
+  const badges = (h?.badges ?? []).filter((b) => badgeLabel(b.text, ctx.lang));
   return (
     // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header, which otherwise
     // widens the page so phones (Urdu/RTL especially) can scroll sideways. `clip` keeps sticky working.
@@ -41,22 +44,22 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="bg-t-secondary text-t-secondary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
           <ul className="flex items-center gap-4 overflow-hidden whitespace-nowrap">
-            {h?.badges?.slice(0, 2).map((b, i) => (
+            {badges.slice(0, 2).map((b, i) => (
               // only the first badge fits beside the phone number on phones; <bdi> keeps "10,000+ placed" in order in Urdu
               <li key={i} className={`items-center gap-1.5 opacity-90 [&_svg]:size-3.5 ${i === 0 ? "flex" : "hidden sm:flex"}`}>
-                <Icon name={b.icon} /> <bdi>{b.text}</bdi>
+                <Icon name={b.icon} /> <bdi>{badgeLabel(b.text, ctx.lang)}</bdi>
               </li>
             ))}
           </ul>
           <div className="flex items-center gap-4">
             {c.phone ? (
               <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 font-semibold hover:text-t-accent">
-                <Phone className="size-3.5" /> <span dir="ltr">{c.phone}</span>
+                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{formatPhone(c.phone)}</span>
               </a>
             ) : null}
             {c.email ? (
               <a href={`mailto:${c.email}`} className="hidden items-center gap-1.5 hover:text-t-accent sm:flex">
-                <Mail className="size-3.5" /> <span dir="ltr">{c.email}</span>
+                <Mail className="size-3.5" aria-hidden="true" /> <span dir="ltr">{c.email}</span>
               </a>
             ) : null}
           </div>
@@ -79,12 +82,13 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-t-secondary via-t-primary to-t-secondary text-t-primary-fg">
       <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
       <Container className="relative grid items-center gap-12 py-20 lg:grid-cols-[1.15fr_1fr] lg:py-28">
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-flex items-center rounded-[var(--t-radius)] bg-t-primary-fg/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-accent">{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? <span className="inline-flex items-center rounded-[var(--t-radius)] bg-t-primary-fg/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-accent rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8">
@@ -98,14 +102,14 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative hidden lg:block">
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-1 ring-t-primary-fg/10" fallback={<Briefcase className="size-16 opacity-30" />} />
-          {h.badges?.length ? (
+          {badges.length ? (
             <ul className="absolute -bottom-6 start-6 flex gap-3">
-              {h.badges.slice(0, 2).map((b, i) => (
+              {badges.slice(0, 2).map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-card px-4 py-3 text-sm font-semibold text-t-fg shadow-xl">
                   <span className="flex size-8 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  <bdi>{b.text}</bdi>
+                  <bdi>{badgeLabel(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -150,7 +154,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
       <Container>
         <div className="grid overflow-hidden rounded-[var(--t-radius)] bg-t-secondary text-t-secondary-fg shadow-xl lg:grid-cols-2">
           <div className="p-8 sm:p-12">
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-t-accent">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-t-accent rtl:tracking-normal">
               <Building2 className="size-4" aria-hidden="true" /> {ctx.lang === "ur" ? "آجروں کے لیے" : "For employers"}
             </span>
             <h2 className="font-heading mt-3 text-3xl font-bold sm:text-4xl">{t(d.title, ctx.lang)}</h2>
