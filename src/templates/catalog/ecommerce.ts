@@ -1173,7 +1173,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
       },
       // brands strip is the template's signature: names render as text until the owner uploads logos
-      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports" }, { name: "MB Malik" }, { name: "Ihsan" }, { name: "Gray-Nicolls" }, { name: "Kookaburra" }, { name: "Adidas" }, { name: "Puma" }, { name: "Yonex" }] },
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports", image: "" }, { name: "MB Malik", image: "" }, { name: "Ihsan", image: "" }, { name: "Gray-Nicolls", image: "" }, { name: "Kookaburra", image: "" }, { name: "Adidas", image: "" }, { name: "Puma", image: "" }, { name: "Yonex", image: "" }] },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
         columns: [
@@ -1252,7 +1252,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
       },
       // logo bubbles render brand names as text until the owner uploads logos (the default list is empty, so the strip never showed)
-      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports" }, { name: "Nivia" }, { name: "Yonex" }, { name: "Adidas Kids" }, { name: "Puma" }, { name: "Decathlon" }] },
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports", image: "" }, { name: "Nivia", image: "" }, { name: "Yonex", image: "" }, { name: "Adidas Kids", image: "" }, { name: "Puma", image: "" }, { name: "Decathlon", image: "" }] },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
         columns: [
@@ -1320,7 +1320,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
       },
       // the default brand list is empty, so the marquee never rendered; names show as text until logos are uploaded
-      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Quechua" }, { name: "Coleman" }, { name: "Columbia" }, { name: "Deuter" }, { name: "Salomon" }, { name: "Naturehike" }] },
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Quechua", image: "" }, { name: "Coleman", image: "" }, { name: "Columbia", image: "" }, { name: "Deuter", image: "" }, { name: "Salomon", image: "" }, { name: "Naturehike", image: "" }] },
       // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages
       footer: {
         columns: [
@@ -1380,7 +1380,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
       },
       // the default brand list is empty, so the brands strip from the brief never rendered; names show as text until logos are uploaded
-      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Yonex" }, { name: "Li-Ning" }, { name: "Victor" }, { name: "Wilson" }, { name: "Head" }, { name: "Babolat" }] },
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Yonex", image: "" }, { name: "Li-Ning", image: "" }, { name: "Victor", image: "" }, { name: "Wilson", image: "" }, { name: "Head", image: "" }, { name: "Babolat", image: "" }] },
       // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages
       footer: {
         columns: [

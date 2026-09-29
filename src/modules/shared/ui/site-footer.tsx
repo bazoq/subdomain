@@ -9,6 +9,29 @@ import { HoursTable } from "@/modules/shared/ui/hours-table";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { sectionData } from "@/modules/shared/ui/section-blocks";
 import type { FooterData } from "@/modules/shared/ui/section-types";
+import { hasModule } from "@/modules/shared/module-gate";
+
+type FooterColumn = FooterData["columns"][number];
+
+/** Static class names (Tailwind must see them literally): brand + N link columns + contact. */
+const LG_COLS = ["lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"] as const;
+
+/**
+ * Stores and restaurants must always link their catalogue from the footer. Older / custom
+ * footer data often only has Home / About / Contact, so the Shop (ecommerce) or Menu
+ * (restaurant) link is added to the first column when no column links to it already.
+ */
+function withModuleLinks(ctx: SiteContext, columns: FooterColumn[]): FooterColumn[] {
+  if (!columns.length) return columns;
+  const extra: FooterColumn["links"] = [];
+  const has = (path: string) => columns.some((c) => c.links.some((l) => l.href === path || l.href.startsWith(`${path}?`) || l.href.startsWith(`${path}/`)));
+  if (hasModule(ctx, "ecommerce") && !has("/shop")) extra.push({ label: { en: "Shop", ur: "شاپ" }, href: "/shop" });
+  if (hasModule(ctx, "restaurant") && !has("/menu")) extra.push({ label: { en: "Menu", ur: "مینیو" }, href: "/menu" });
+  if (!extra.length) return columns;
+  const [first, ...rest] = columns;
+  const at = first.links[0]?.href === "/" ? 1 : 0;
+  return [{ ...first, links: [...first.links.slice(0, at), ...extra, ...first.links.slice(at)] }, ...rest];
+}
 
 /** Generic default footer: about + link columns (footer section) + contact + hours + powered-by. */
 export function SiteFooter({
@@ -28,10 +51,12 @@ export function SiteFooter({
   const d = sectionData<FooterData>(ctx, footerSection) ?? (footerSection.defaults as unknown as FooterData);
   const light = variant !== "light";
   const about = t(d.about, ctx.lang);
-  const columns = d.columns?.length ? d.columns : showNav ? [{ title: { en: "Quick links", ur: "فوری لنکس" }, links: ctx.nav.map((n) => ({ label: n.label, href: n.href })) }] : [];
+  const columns = withModuleLinks(ctx, (d.columns?.length ? d.columns : showNav ? [{ title: { en: "Quick links", ur: "فوری لنکس" }, links: ctx.nav.map((n) => ({ label: n.label, href: n.href })) }] : []).slice(0, 2));
+  const ur = ctx.lang === "ur";
   const year = new Date().getFullYear();
   const muted = light ? "text-t-dark-fg/65" : "text-t-muted-fg";
-  const heading = cn("font-heading mb-4 text-sm font-bold uppercase tracking-[0.15em]", light ? "text-t-dark-fg" : "text-t-fg");
+  // letter-spacing breaks Urdu (Nastaliq) joining and uppercase is meaningless there
+  const heading = cn("font-heading mb-4 text-sm font-bold", ur ? "tracking-normal" : "uppercase tracking-[0.15em]", light ? "text-t-dark-fg" : "text-t-fg");
 
   return (
     <footer
@@ -42,24 +67,24 @@ export function SiteFooter({
         className,
       )}
     >
-      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <Container className={cn("grid gap-10 py-14 sm:grid-cols-2", LG_COLS[columns.length])}>
         <div className="sm:col-span-2 lg:col-span-1">
           <Link href="/" className="inline-flex items-center gap-2">
             {ctx.settings.branding.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} className={cn("h-10 w-auto max-w-[180px] object-contain", light && "brightness-0 invert")} />
             ) : (
-              <span className="font-heading text-2xl font-extrabold">{ctx.tenant.name}</span>
+              <span dir="auto" className="font-heading text-2xl font-extrabold">{ctx.tenant.name}</span>
             )}
           </Link>
           {about ? <p className={cn("mt-4 max-w-xs text-sm leading-relaxed", muted)}>{about}</p> : null}
           <SocialLinks social={ctx.settings.social} light={light} className="mt-5" variant="outline" />
         </div>
 
-        {columns.slice(0, 2).map((col, i) => (
+        {columns.map((col, i) => (
           <nav key={i} aria-label={t(col.title, ctx.lang)}>
             <h3 className={heading}>{t(col.title, ctx.lang)}</h3>
-            <ul className="space-y-2.5 text-sm">
+            <ul className={cn("text-sm", ur ? "space-y-3.5 leading-loose" : "space-y-2.5")}>
               {col.links.map((l, j) => (
                 <li key={j}>
                   <SmartLink href={l.href} ctx={ctx} className={cn("transition hover:underline", muted, light ? "hover:text-t-dark-fg" : "hover:text-t-fg")}>
@@ -71,7 +96,7 @@ export function SiteFooter({
           </nav>
         ))}
 
-        <div className={cn(columns.length < 2 && "lg:col-start-4")}>
+        <div>
           <h3 className={heading}>{t(ui.contact, ctx.lang)}</h3>
           <ContactInfo ctx={ctx} light={light} iconStyle="plain" className="space-y-3 text-sm [&_span.block:first-child]:hidden" />
           {showHours && ctx.settings.hours.length ? (
@@ -85,7 +110,11 @@ export function SiteFooter({
       <div className={cn("border-t", light ? "border-white/10" : "border-t-border")}>
         <Container className={cn("flex flex-col items-center justify-between gap-2 py-5 text-xs sm:flex-row", muted)}>
           <p>
-            © {year} {ctx.tenant.name}. {t(ui.allRightsReserved, ctx.lang)}
+            {/* isolated so a Latin brand in Urdu keeps "© 2026 Brand" order; no double full stop for "Co." */}
+            <bdi dir="auto">
+              © {year} {ctx.tenant.name.replace(/[.۔s]+$/u, "")}
+            </bdi>
+            {ur ? "۔" : "."} {t(ui.allRightsReserved, ctx.lang)}
             {d.bottomNote ? ` ${d.bottomNote}` : ""}
           </p>
           <PoweredBy ctx={ctx} />

@@ -379,6 +379,32 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Delivery areas block as branch cards; features as 4 icon tiles.",
       layout: "Corporate grid, red/charcoal, consistent card sizes.",
     },
+    overrides: {
+      // multi-branch chain copy instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "One recipe, every branch", ur: "ایک ترکیب، ہر برانچ" },
+        body: {
+          en: "Slice Republic started as a single kitchen and grew into branches across the city. Every branch uses the same fresh dough, sauce and cheese, so your favourite pizza tastes the same wherever you order, and it reaches you hot from the branch closest to you.",
+          ur: "سلائس ریپبلک ایک کچن سے شروع ہوا اور اب شہر بھر میں اس کی برانچز ہیں۔ ہر برانچ میں وہی تازہ آٹا، ساس اور چیز استعمال ہوتی ہے، اس لیے آپ کا پسندیدہ پیزا ہر جگہ ایک جیسا ذائقہ رکھتا ہے اور آپ کے قریب ترین برانچ سے گرم گرم پہنچتا ہے۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Pizza, deals and fast delivery from branches across the city, with cash on delivery.", ur: "شہر بھر کی برانچز سے پیزا، ڈیلز اور تیز ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Slice Republic", city: "Islamabad" },
   },
   {
@@ -388,14 +414,42 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Playful cartoon kids-friendly",
     description: "Cartoonish yellow and red, rounded everything, mascot-friendly layout for family pizza places and kids' parties.",
     style: ["cartoon", "playful", "kids"],
-    theme: theme({ primary: "#f4b400", primaryFg: "#1f1f1f", secondary: "#d32f2f", accent: "#d32f2f", accentFg: "#fff", bg: "#fffef5", fg: "#1f1f1f", muted: "#fff7d6", mutedFg: "#7a6a2a", heading: "Luckiest Guy", body: "Nunito", radius: "full", dark: "#3b1b1b" }),
+    theme: theme({ primary: "#f4b400", primaryFg: "#1f1f1f", secondary: "#d32f2f", accent: "#d32f2f", accentFg: "#fff", bg: "#fffef5", fg: "#1f1f1f", muted: "#fff7d6", mutedFg: "#7a6a2a", heading: "Luckiest Guy", body: "Nunito", radius: "xl", dark: "#3b1b1b" }),
     brief: {
       header: "Yellow bubbly header, chunky logo, red pill nav.",
       hero: "Cartoon-style hero with wobbly shapes (CSS border-radius blobs), big fun headline.",
       signature: "Deals as 'coupon' cards with scissors icon; process as bubbles.",
       layout: "Fully rounded, bright, fun; kids' party CTA.",
     },
-    overrides: { cta: { title: { en: "Kids' party at our place?", ur: "بچوں کی پارٹی ہمارے ہاں؟" }, text: { en: "Pizza-making parties for birthdays. Book a slot, we handle the mess.", ur: "سالگرہ کے لیے پیزا بنانے کی پارٹیاں۔ وقت بک کریں، صفائی ہم پر چھوڑ دیں۔" }, cta: { label: { en: "Book a party", ur: "پارٹی بک کریں" }, href: "/contact" } } },
+    // radius "xl", not "full": 9999px turned every .t-card (menu cards, testimonials, contact form, checkout, map) into a
+    // circle/ellipse that clipped its content; buttons and chips stay pills through the template's own rounded-full.
+    overrides: {
+      cta: { title: { en: "Kids' party at our place?", ur: "بچوں کی پارٹی ہمارے ہاں؟" }, text: { en: "Pizza-making parties for birthdays. Book a slot, we handle the mess.", ur: "سالگرہ کے لیے پیزا بنانے کی پارٹیاں۔ وقت بک کریں، صفائی ہم پر چھوڑ دیں۔" }, cta: { label: { en: "Book a party", ur: "پارٹی بک کریں" }, href: "/contact" } },
+      // family-pizzeria copy instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Cheesy fun for the whole family", ur: "پوری فیملی کے لیے چیزی مزہ" },
+        body: {
+          en: "We started as a small family pizzeria with one oven and a lot of cheese. Today kids come for the stretchy slices and the pizza-making parties, and parents come back for fresh dough, halal toppings and prices that suit a family night out.",
+          ur: "ہم نے ایک اوون اور ڈھیر ساری چیز کے ساتھ ایک چھوٹی فیملی پیزیریا سے آغاز کیا۔ آج بچے لمبی کھنچنے والی چیز اور پیزا بنانے کی پارٹیوں کے لیے آتے ہیں، اور والدین تازہ آٹے، حلال ٹاپنگز اور فیملی کے بجٹ کے مطابق قیمتوں کے لیے بار بار آتے ہیں۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Cheesy pizzas, family deals and kids' pizza parties in town, with cash on delivery.", ur: "چیزی پیزے، فیملی ڈیلز اور بچوں کی پیزا پارٹیاں، کیش آن ڈیلیوری کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Cheesy Cartoon Pizza", city: "Lahore" },
   },
 

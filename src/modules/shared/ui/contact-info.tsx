@@ -1,19 +1,35 @@
 import * as React from "react";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
-import { cn, whatsappLink } from "@/lib/utils";
+import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
 
 type Item = { icon: React.ReactNode; label: string; value: string; href: string; external?: boolean };
+
+/** Display form of a phone number: "+923001234567" -> "0300 1234567". Keep the raw value in tel:/wa.me links. */
+export function formatPhone(raw: string | null | undefined): string {
+  return raw ? formatPkPhone(raw.trim()) : "";
+}
+
+/** "address, city" without repeating the city when the address already names it ("Main Boulevard, Lahore" + "Lahore"). */
+export function formatAddress(address: string | null | undefined, city: string | null | undefined): string {
+  const a = (address ?? "").trim().replace(/[,،\s]+$/, "");
+  const c = (city ?? "").trim();
+  if (!a) return c;
+  if (!c) return a;
+  const esc = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`(^|[\\s,،\\-])${esc}($|[\\s,،.\\-])`, "iu").test(a)) return a;
+  return `${a}, ${c}`;
+}
 
 export function contactItems(ctx: SiteContext): Item[] {
   const c = ctx.settings.contact;
   const ur = ctx.lang === "ur";
   const items: Item[] = [];
-  if (c.phone) items.push({ icon: <Phone />, label: ur ? "فون" : "Phone", value: c.phone, href: `tel:${c.phone.replace(/[^\d+]/g, "")}` });
-  if (c.phone2) items.push({ icon: <Phone />, label: ur ? "فون ۲" : "Phone 2", value: c.phone2, href: `tel:${c.phone2.replace(/[^\d+]/g, "")}` });
-  if (c.whatsapp) items.push({ icon: <MessageCircle />, label: ur ? "واٹس ایپ" : "WhatsApp", value: c.whatsapp, href: whatsappLink(c.whatsapp), external: true });
+  if (c.phone) items.push({ icon: <Phone />, label: ur ? "فون" : "Phone", value: formatPhone(c.phone), href: `tel:${c.phone.replace(/[^\d+]/g, "")}` });
+  if (c.phone2) items.push({ icon: <Phone />, label: ur ? "فون ۲" : "Phone 2", value: formatPhone(c.phone2), href: `tel:${c.phone2.replace(/[^\d+]/g, "")}` });
+  if (c.whatsapp) items.push({ icon: <MessageCircle />, label: ur ? "واٹس ایپ" : "WhatsApp", value: formatPhone(c.whatsapp), href: whatsappLink(c.whatsapp), external: true });
   if (c.email) items.push({ icon: <Mail />, label: ur ? "ای میل" : "Email", value: c.email, href: `mailto:${c.email}` });
-  const addr = [c.address, c.city].filter(Boolean).join(", ");
+  const addr = formatAddress(c.address, c.city);
   if (addr) items.push({ icon: <MapPin />, label: ur ? "پتہ" : "Address", value: addr, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`, external: true });
   return items;
 }

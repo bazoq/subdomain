@@ -42,7 +42,9 @@ export function LuxuryHeader({ ctx }: { ctx: SiteContext }) {
   // A Latin brand keeps Cormorant in Urdu mode (the RTL rule swaps .font-heading to Nastaliq, which
   // has no Latin glyphs, so the name fell back to a heavy generic serif).
   const latinName = !/[؀-ۿ]/.test(ctx.tenant.name);
-  const navLink = "whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.25em] text-t-fg/80 transition hover:text-t-primary xl:tracking-[0.3em]";
+  // Urdu labels drop the letter-spacing (it pulls Nastaliq glyphs apart) and get a readable size (11px Nastaliq was tiny)
+  const rtlText = "rtl:text-sm rtl:font-normal rtl:tracking-normal";
+  const navLink = cn("whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.25em] text-t-fg/80 transition hover:text-t-primary xl:tracking-[0.3em]", rtlText);
 
   return (
     <header className="sticky top-0 z-50 border-b border-t-primary/30 bg-t-dark/95 text-t-fg backdrop-blur">
@@ -67,7 +69,7 @@ export function LuxuryHeader({ ctx }: { ctx: SiteContext }) {
         <div className="flex shrink-0 items-center gap-4">
           <LangSwitch ctx={ctx} currentPath={pathname} className="hidden whitespace-nowrap text-t-fg/80 hover:text-t-primary sm:inline-flex" />
           {/* hidden at lg–xl, where the nav needs the room (it wrapped to "Plan / my trip" at 1024) */}
-          <Link href={CTA.href} className="hidden shrink-0 whitespace-nowrap border border-t-primary px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg md:inline-flex lg:hidden xl:inline-flex">
+          <Link href={CTA.href} className={cn("hidden shrink-0 whitespace-nowrap border border-t-primary px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg md:inline-flex lg:hidden xl:inline-flex", rtlText)}>
             {t(CTA.label, lang)}
           </Link>
           <div ref={wrapRef} className="relative lg:hidden">
@@ -92,14 +94,14 @@ export function LuxuryHeader({ ctx }: { ctx: SiteContext }) {
                   key={n.href}
                   href={n.href}
                   aria-current={isActive(n.href) ? "page" : undefined}
-                  className={cn("block border-b border-t-border py-3 text-xs font-semibold uppercase tracking-[0.3em] text-t-fg/90 last:border-0", isActive(n.href) && "text-t-primary")}
+                  className={cn("block border-b border-t-border py-3 text-xs font-semibold uppercase tracking-[0.3em] text-t-fg/90 last:border-0 rtl:text-base rtl:font-normal rtl:tracking-normal", isActive(n.href) && "text-t-primary")}
                 >
                   {t(n.label, lang)}
                 </Link>
               ))}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <LangSwitch ctx={ctx} currentPath={pathname} className="text-t-fg/80" />
-                <Link href={CTA.href} className="whitespace-nowrap border border-t-primary px-4 py-2 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary">
+                <Link href={CTA.href} className={cn("whitespace-nowrap border border-t-primary px-4 py-2 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary", rtlText)}>
                   {t(CTA.label, lang)}
                 </Link>
               </div>

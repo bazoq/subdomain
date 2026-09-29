@@ -4,7 +4,7 @@ import { db } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { slugify } from "@/lib/utils";
 import { JOBS_PAGE_SIZE } from "./constants";
-import { startOfToday } from "./helpers";
+import { countryAliases, startOfToday } from "./helpers";
 
 export interface JobListOptions {
   q?: string;
@@ -36,7 +36,8 @@ export const getJobs = cache(async (tenantId: string, opts: JobListOptions = {})
   if (opts.featured) and.push({ isFeatured: true });
   if (opts.location) and.push({ location: { contains: opts.location, mode: "insensitive" } });
   if (opts.type) and.push({ type: opts.type });
-  if (opts.country) and.push({ country: opts.country });
+  // case-insensitive, and "UAE" / "United Arab Emirates" / "u.a.e" all match one another
+  if (opts.country) and.push({ OR: countryAliases(opts.country).map((c) => ({ country: { equals: c, mode: "insensitive" as const } })) });
   if (opts.department) and.push({ department: { equals: opts.department, mode: "insensitive" } });
   const q = opts.q?.trim();
   if (q) {

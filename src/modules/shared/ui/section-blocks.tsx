@@ -3,6 +3,7 @@ import type { SectionDefinition, SiteContext } from "@/templates/types";
 import { aboutSection, brandsSection, ctaSection, featuresSection, processSection, promoSection, statsSection } from "@/templates/shared/sections";
 import { Container, CtaButton, Icon, Img, RichText, SectionHeading } from "@/templates/ui";
 import { t } from "@/lib/i18n";
+import { DEFAULT_THEME, safeHex } from "@/templates/theme";
 import { cn } from "@/lib/utils";
 import type { AboutData, BrandsData, CtaData, FeaturesData, ProcessData, PromoData, StatsData } from "@/modules/shared/ui/section-types";
 
@@ -16,18 +17,73 @@ export function sectionData<T extends object>(ctx: SiteContext, def: SectionDefi
   return { ...(s.data as T), ...(override ?? {}) };
 }
 
+/* ---------------- theme contrast helpers ---------------- */
+type ThemeColor = "primary" | "secondary" | "accent" | "dark";
+
+/** Effective theme colour (tenant branding override > template theme > default), as a validated hex. */
+function themeColor(ctx: SiteContext, key: ThemeColor): string {
+  const theme = ctx.template?.theme ?? DEFAULT_THEME;
+  if (key === "dark") return safeHex(theme.dark) ?? DEFAULT_THEME.dark!;
+  const brand = ctx.settings?.branding;
+  const override = key === "primary" ? brand?.primaryColor : key === "secondary" ? brand?.secondaryColor : brand?.accentColor;
+  return safeHex(override) ?? safeHex(theme.colors[key]) ?? DEFAULT_THEME.colors[key];
+}
+
+function luminance(hex: string): number {
+  let h = hex.replace("#", "");
+  if (h.length <= 4) h = h.slice(0, 3).split("").map((c) => c + c).join("");
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two hex colours. */
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
 type Common = { ctx: SiteContext; className?: string; light?: boolean; id?: string; bare?: boolean };
 
 /* ---------------- Stats ---------------- */
+/**
+ * Row dividers: `divide-x` is already logical (an inline-end border on every item but the last), so it is right in
+ * RTL as is (`rtl:divide-x-reverse` double-flipped it onto the outer edge). It only has to be cleared at the end of
+ * each grid row (2 per row on phones, 3/4 wider). The row-end resets are wrapped in `:where()` so templates that draw
+ * their own dividers (`[&_dl>div]:border-…`) still win.
+ * Values are Latin runs ("10,000+", "25 yrs", "1M+"): isolated LTR so Urdu does not show "+10,000" / "yrs 25".
+ * `<dt>` comes first in the DOM (valid dl grouping); the value is moved above the label visually with `order`.
+ */
 export function StatsBlock({ ctx, variant = "row", className, light, id = "stats", bare, data }: Common & { variant?: "row" | "cards"; data?: Partial<StatsData> }) {
   const d = sectionData<StatsData>(ctx, statsSection, data);
   if (!d || !d.items.length) return null;
+  const wide = d.items.length >= 4;
+  const rowDividers =
+    variant === "row" &&
+    cn(
+      "divide-x",
+      light ? "divide-white/10" : "divide-t-border",
+      wide ? "max-lg:[&>:where(:nth-child(2n))]:border-e-0 lg:[&>:where(:nth-child(4n))]:border-e-0" : "max-sm:[&>:where(:nth-child(2n))]:border-e-0 sm:[&>:where(:nth-child(3n))]:border-e-0",
+    );
+  // On the dark band the value is accent-coloured, unless the accent is too close to the band (e.g. a black accent).
+  const dark = themeColor(ctx, "dark");
+  const valueColor = !light
+    ? "text-t-primary"
+    : contrast(themeColor(ctx, "accent"), dark) >= 3
+      ? "text-t-accent"
+      : contrast(themeColor(ctx, "primary"), dark) >= 3
+        ? "text-t-primary"
+        : "text-t-dark-fg";
   const body = (
-    <dl className={cn("grid gap-6", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3", variant === "row" && "divide-x rtl:divide-x-reverse", variant === "row" && (light ? "divide-white/10" : "divide-t-border"))}>
+    <dl className={cn("grid gap-6", wide ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3", rowDividers)}>
       {d.items.map((it, i) => (
-        <div key={i} className={cn("text-center", variant === "cards" && cn("t-card p-6", light && "border-white/10 bg-white/5"))}>
-          <dd className={cn("font-heading text-3xl font-extrabold tracking-tight sm:text-4xl", light ? "text-t-accent" : "text-t-primary")}>{it.value}</dd>
+        <div key={i} className={cn("flex flex-col text-center", variant === "cards" && cn("t-card p-6", light && "border-white/10 bg-white/5"))}>
           <dt className={cn("mt-1 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.label, ctx.lang)}</dt>
+          <dd className={cn("font-heading -order-1 text-3xl font-extrabold tracking-tight sm:text-4xl", valueColor)}>
+            <bdi dir="ltr">{it.value}</bdi>
+          </dd>
         </div>
       ))}
     </dl>
@@ -73,7 +129,8 @@ export function FeaturesBlock({
     );
   } else if (variant === "alternating") {
     body = (
-      <ol className="space-y-6">
+      // full-width cards left most of each card empty on desktop: a centred reading-width list
+      <ol className="mx-auto max-w-3xl space-y-6">
         {d.items.map((it, i) => (
           <li key={i} className={cn("t-card flex flex-col gap-5 p-6 sm:items-center", i % 2 ? "sm:flex-row-reverse" : "sm:flex-row", light && "border-white/10 bg-white/5")}>
             <span className={cn(iconCls, "size-16 [&_svg]:size-8")}>
@@ -118,12 +175,20 @@ export function FeaturesBlock({
 export function ProcessBlock({ ctx, variant = "steps", className, light, id = "process", bare, data }: Common & { variant?: "steps" | "timeline"; data?: Partial<ProcessData> }) {
   const d = sectionData<ProcessData>(ctx, processSection, data);
   if (!d || !d.steps.length) return null;
+  const ur = ctx.lang === "ur";
+  // Timeline: the line is drawn per step (marker to next marker) so it ends at the last marker instead of running
+  // down past the last step's text. Its colour is the ol's border colour (inherited), so `[&_ol]:border-…` still
+  // recolours it. The marker is centred on the line, and the list is inset by half a marker so the markers stay
+  // inside the container gutter on phones (and it is still centred at max-w-2xl on wide screens).
   const body =
     variant === "timeline" ? (
-      <ol className="relative mx-auto max-w-2xl space-y-8 border-s-2 border-t-primary/30 ps-8">
+      <ol className="relative ms-[max(1.125rem,calc((100%-42rem)/2))] max-w-2xl space-y-8 border-t-primary/30 ps-[calc(2rem+2px)]">
         {d.steps.map((s, i) => (
-          <li key={i} className="relative">
-            <span className="absolute -start-[2.65rem] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-sm font-bold text-t-primary-fg ring-4 ring-t-bg">{i + 1}</span>
+          <li
+            key={i}
+            className="relative [border-color:inherit] after:absolute after:-start-[calc(2rem+2px)] after:top-9 after:-bottom-8 after:border-s-2 after:[border-color:inherit] last:after:hidden"
+          >
+            <span className="absolute -start-[calc(3.125rem+1px)] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-sm font-bold text-t-primary-fg ring-4 ring-t-bg">{i + 1}</span>
             <h3 className="font-heading flex items-center gap-2 text-lg font-bold">
               <Icon name={s.icon} className="size-5 text-t-primary" /> {t(s.title, ctx.lang)}
             </h3>
@@ -138,8 +203,9 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
             <span className={cn("mx-auto flex size-16 items-center justify-center rounded-full [&_svg]:size-7", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
               <Icon name={s.icon} />
             </span>
-            <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-t-primary">{ctx.lang === "ur" ? `مرحلہ ${i + 1}` : `Step ${i + 1}`}</span>
-            <h3 className="font-heading mt-1 text-lg font-bold">{t(s.title, ctx.lang)}</h3>
+            {/* Nastaliq needs a taller line and no letter-spacing, or "مرحلہ N" sits on the title below */}
+            <span className={cn("mt-4 block font-bold text-t-primary", ur ? "text-sm leading-loose" : "text-xs uppercase tracking-[0.2em]")}>{ur ? `مرحلہ ${i + 1}` : `Step ${i + 1}`}</span>
+            <h3 className={cn("font-heading text-lg font-bold", ur ? "mt-3" : "mt-1")}>{t(s.title, ctx.lang)}</h3>
             <p className={cn("mt-2 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(s.text, ctx.lang)}</p>
           </li>
         ))}
@@ -157,7 +223,23 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
 }
 
 /* ---------------- CTA ---------------- */
-export function CtaBlock({ ctx, variant = "banner", className, id = "cta", bare, data }: Omit<Common, "light"> & { variant?: "banner" | "card" | "split"; data?: Partial<CtaData> }) {
+export function CtaBlock({
+  ctx,
+  variant = "banner",
+  className,
+  id = "cta",
+  bare,
+  data,
+  buttonClassName,
+  overlayClassName = "bg-black/60",
+}: Omit<Common, "light"> & {
+  variant?: "banner" | "card" | "split";
+  data?: Partial<CtaData>;
+  /** button classes (default: accent button; primary over a photo when the accent is too dark for the overlay) */
+  buttonClassName?: string;
+  /** wash over the background photo, e.g. "bg-t-secondary/80" or a gradient */
+  overlayClassName?: string;
+}) {
   const d = sectionData<CtaData>(ctx, ctaSection, data);
   if (!d) return null;
   const title = t(d.title, ctx.lang);
@@ -167,10 +249,12 @@ export function CtaBlock({ ctx, variant = "banner", className, id = "cta", bare,
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-black/60" />
+      <div className={cn("absolute inset-0", overlayClassName)} />
     </>
   ) : null;
-  const btn = <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent" />;
+  // Over the darkened photo a dark accent (e.g. black) disappears: use the primary colour when it stands out more.
+  const accentLost = !!d.image && contrast(themeColor(ctx, "accent"), "#000000") < 3 && contrast(themeColor(ctx, "primary"), "#000000") > contrast(themeColor(ctx, "accent"), "#000000");
+  const btn = <CtaButton value={d.cta} ctx={ctx} className={buttonClassName ?? cn("t-btn", accentLost ? "t-btn-primary" : "t-btn-accent")} />;
   let body: React.ReactNode;
   if (variant === "card") {
     body = (
@@ -219,9 +303,10 @@ export function AboutBlock({ ctx, variant = "split", className, light, id = "abo
   const d = sectionData<AboutData>(ctx, aboutSection, data);
   if (!d) return null;
   const highlights = d.highlights?.length ? (
-    <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+    // 3 highlights in 2 columns left a half row: use 3 columns for exactly 3
+    <ul className={cn("mt-6 grid gap-3", d.highlights.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
       {d.highlights.map((h, i) => (
-        <li key={i} className="flex items-center gap-3 text-sm font-medium">
+        <li key={i} className={cn("flex items-center gap-3 text-sm font-medium", ctx.lang === "ur" && "leading-loose")}>
           <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
             <Icon name={h.icon} />
           </span>
@@ -316,8 +401,9 @@ export function PromoStrip({ ctx, className, id = "promo", data }: Omit<Common, 
   if (!text) return null;
   return (
     <section id={id} className={cn("bg-t-accent text-t-accent-fg", className)} style={d.bg ? { backgroundColor: d.bg } : undefined}>
-      <Container className="flex flex-col items-center justify-center gap-3 py-3 text-center sm:flex-row sm:gap-5">
-        <p className="text-sm font-semibold sm:text-base">{text}</p>
+      {/* phones: text on the first line, code + link side by side on the second (was 3 stacked lines) */}
+      <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-3 text-center sm:flex-nowrap sm:gap-x-5">
+        <p className="basis-full text-sm font-semibold [unicode-bidi:plaintext] sm:basis-auto sm:text-base">{text}</p>
         {d.code ? (
           <span className="rounded-[var(--t-radius)] border border-current/30 bg-white/20 px-3 py-1 font-mono text-sm font-bold tracking-wider" aria-label="Coupon code">
             {d.code}

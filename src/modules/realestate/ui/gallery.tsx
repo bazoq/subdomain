@@ -4,7 +4,10 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight, ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Hero image + thumbnails, with a full-screen lightbox. Handles 0..n images. */
+/**
+ * Hero image + thumbnails, with a full-screen lightbox. Handles 0..n images.
+ * The md+ thumbnail block always fills its 2×2 area: 2 photos stack, 3 photos put the first across the top.
+ */
 export function PropertyGallery({ images, alt, className }: { images: string[]; alt: string; className?: string }) {
   const [i, setI] = React.useState(0);
   const [open, setOpen] = React.useState(false);
@@ -41,12 +44,12 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
         <button type="button" onClick={() => setOpen(true)} className="group relative aspect-[16/10] overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label="Open photo gallery">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={images[i]} alt={`${alt} — ${i + 1} / ${n}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
-          <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
+          <span dir="ltr" className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
             {i + 1} / {n}
           </span>
         </button>
         {n > 1 ? (
-          <div className="grid grid-cols-4 gap-2 md:grid-cols-2 md:grid-rows-2">
+          <div className={cn("grid grid-cols-4 gap-2 md:grid-rows-2", n === 2 ? "md:grid-cols-1" : "md:grid-cols-2")}>
             {images.slice(0, 4).map((src, k) => (
               <button
                 key={src + k}
@@ -57,7 +60,7 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
                 }}
                 aria-label={`Show image ${k + 1}`}
                 aria-pressed={k === i}
-                className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] border-2 md:aspect-auto", k === i ? "border-t-primary" : "border-transparent")}
+                className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] border-2 md:aspect-auto", n === 3 && k === 0 && "md:col-span-2", k === i ? "border-t-primary" : "border-transparent")}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" className="h-full w-full object-cover" />
@@ -71,7 +74,7 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
       {open ? (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-label={`${alt} photos`}>
           <div className="flex items-center justify-between p-3">
-            <span className="text-sm">
+            <span dir="ltr" className="text-sm">
               {i + 1} / {n}
             </span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-full p-2 hover:bg-white/10">

@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Clock, Users } from "lucide-react";
+import { Signal, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { classLevelLabel } from "@/modules/gym/constants";
 
 export type TimetableClass = {
   id: string;
@@ -33,7 +34,7 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
   const base = React.useId();
   return (
     <div className={className}>
-      <div role="tablist" aria-label="Weekday" className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div role="tablist" aria-label={lang === "ur" ? "ہفتے کا دن" : "Weekday"} className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {order.map((d) => {
           const count = classes.filter((c) => c.day === d).length;
           const active = d === day;
@@ -53,7 +54,7 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
             >
               <span>{days[d]}</span>
               <span className={cn("text-[11px] font-normal", active ? "opacity-80" : light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>
-                {d === today ? (lang === "ur" ? "آج" : "Today") : count ? `${count} ${lang === "ur" ? "کلاسز" : count === 1 ? "class" : "classes"}` : "—"}
+                {d === today ? (lang === "ur" ? "آج" : "Today") : count ? `${count} ${lang === "ur" ? (count === 1 ? "کلاس" : "کلاسز") : count === 1 ? "class" : "classes"}` : "—"}
               </span>
             </button>
           );
@@ -68,7 +69,7 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
               <li key={c.id} className={cn("t-card flex items-center gap-4 p-4", light && "border-white/10 bg-white/5 text-t-dark-fg")}>
                 <div className={cn("flex w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-[var(--t-radius)] py-2 text-center", light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")} dir="ltr">
                   <span className="text-sm font-bold leading-tight">{to12h(c.start)}</span>
-                  <span className="text-[10px] uppercase opacity-70">to</span>
+                  <span className="text-[10px] uppercase opacity-70">{lang === "ur" ? "تا" : "to"}</span>
                   <span className="text-xs font-semibold leading-tight">{to12h(c.end)}</span>
                 </div>
                 <div className="min-w-0 flex-1">
@@ -85,12 +86,12 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
                     ) : null}
                     {c.level ? (
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="size-3.5" /> {c.level}
+                        <Signal className="size-3.5" aria-hidden="true" /> {classLevelLabel(c.level, lang)}
                       </span>
                     ) : null}
                     {c.capacity ? (
                       <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5" /> {c.capacity} {lang === "ur" ? "جگہیں" : "spots"}
+                        <Users className="size-3.5" aria-hidden="true" /> {c.capacity} {lang === "ur" ? "جگہیں" : "spots"}
                       </span>
                     ) : null}
                   </p>

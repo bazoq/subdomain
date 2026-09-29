@@ -15,6 +15,7 @@ export async function FaqBlock({
   className,
   id = "faq",
   bare,
+  withHeading,
   take,
 }: {
   ctx: SiteContext;
@@ -23,7 +24,10 @@ export async function FaqBlock({
   heading?: HeadingData;
   className?: string;
   id?: string;
+  /** Render only the FAQ list, without the section wrapper, padding and heading (the caller owns them). */
   bare?: boolean;
+  /** With `bare`: keep the SectionHeading above the list (still without the section wrapper). */
+  withHeading?: boolean;
   take?: number;
 }) {
   const rows = await getFaqs(ctx.tenant.id);
@@ -34,7 +38,8 @@ export async function FaqBlock({
 
   const body =
     variant === "two-column" ? (
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      // min-w-0 lets each column shrink below its content width, so long questions wrap inside the grid
+      <div className="grid gap-x-10 lg:grid-cols-2 [&>*]:min-w-0">
         <FaqAccordion items={items.filter((_, i) => i % 2 === 0)} light={light} />
         <FaqAccordion items={items.filter((_, i) => i % 2 === 1)} light={light} defaultOpen={null} />
       </div>
@@ -42,11 +47,18 @@ export async function FaqBlock({
       <FaqAccordion items={items} light={light} className="mx-auto max-w-3xl" />
     );
 
-  if (bare) return <div className={className}>{body}</div>;
+  const headingEl = <SectionHeading eyebrow={h.eyebrow} title={h.title} subtitle={h.subtitle} lang={ctx.lang} light={light} />;
+  if (bare)
+    return (
+      <div className={className}>
+        {withHeading && headingEl}
+        {body}
+      </div>
+    );
   return (
     <section id={id} className={cn("py-16 sm:py-20", light && "bg-t-dark text-t-dark-fg", className)}>
       <Container>
-        <SectionHeading eyebrow={h.eyebrow} title={h.title} subtitle={h.subtitle} lang={ctx.lang} light={light} />
+        {headingEl}
         {body}
       </Container>
     </section>

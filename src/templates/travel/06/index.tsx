@@ -13,6 +13,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
+import { getServices } from "@/modules/shared/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -29,6 +30,26 @@ import {
 } from "@/modules/shared/ui";
 import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
 
+/* Header on the teal band:
+ * - coral CTA: the unlayered `.t-btn-primary` beat `bg-t-accent`, so the CTA was a teal pill on the teal header
+ *   (it read as plain text); forced with `!`
+ * - the unlayered `.t-btn` also beat `hidden md:inline-flex`, so the CTA leaked onto phones, wrapped onto 2 lines
+ *   and cut the brand to "Family Trips Pak…"; hidden below md again (the drawer keeps its own CTA)
+ * - the active nav link got `text-t-primary` (teal on teal) and vanished; it is now a white pill */
+const HEADER_CLS = [
+  "rounded-[calc(var(--t-radius)*1.5)] bg-t-primary text-t-primary-fg shadow-lg",
+  "[&_a.t-btn]:rounded-full [&_a.t-btn]:border-transparent! [&_a.t-btn]:bg-t-accent! [&_a.t-btn]:text-t-accent-fg! [&_a.t-btn:hover]:opacity-90",
+  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
+  "[&>div>a:first-child]:shrink-0 [&_nav>a]:rounded-full [&>div>nav_a]:whitespace-nowrap",
+  "[&>div>nav>a[aria-current=page]]:bg-white/15 [&>div>nav>a[aria-current=page]]:text-t-primary-fg",
+].join(" ");
+
+/* Contact-form subjects, localized (they were English in Urdu mode). */
+const SUBJECTS: Record<"en" | "ur", string[]> = {
+  en: ["Family holiday", "School trip", "Group tour", "Umrah", "Other"],
+  ur: ["فیملی چھٹیاں", "اسکول ٹرپ", "گروپ ٹور", "عمرہ", "دیگر"],
+};
+
 /* ---------- Layout: teal rounded header, coral CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
@@ -40,7 +61,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           variant="dark"
           sticky={false}
           cta={{ label: { en: "Plan a family trip", ur: "فیملی ٹرپ پلان کریں" }, href: "/contact" }}
-          className="rounded-[calc(var(--t-radius)*1.5)] bg-t-primary text-t-primary-fg shadow-lg [&_a.t-btn]:rounded-full [&_a.t-btn]:bg-t-accent [&_a.t-btn]:text-t-accent-fg [&_nav>a]:rounded-full"
+          className={HEADER_CLS}
         />
       </div>
       <main id="main" className="flex-1">{children}</main>
@@ -64,32 +85,32 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent/15 px-4 py-1.5 text-sm font-bold text-t-accent">
-              <Sun className="size-4" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent/15 px-4 py-1.5 text-sm font-bold text-[color-mix(in_oklab,var(--t-accent)_75%,black)]">
+              <Sun className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-8 flex flex-wrap gap-3">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-full border-2 border-dashed border-t-primary/40 bg-t-card px-4 py-2 text-sm font-semibold text-t-primary">
-                  <Icon name={b.icon} className="size-4" /> {b.text}
+                  <Icon name={b.icon} className="size-4 shrink-0" /> {b.text}
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
         <div className="relative mx-auto grid w-full max-w-md grid-cols-2 gap-4">
-          <Img src={pics[0]} alt="" className="col-span-2 aspect-[5/4] w-full object-cover [border-radius:45%_55%_50%_50%/55%_45%_55%_45%]" fallback={<Smile className="size-14 opacity-30" />} />
-          <Img src={pics[1]} alt="" className="aspect-square w-full object-cover [border-radius:60%_40%_50%_50%/50%_60%_40%_50%]" fallback={<Sun className="size-10 opacity-30" />} />
-          <Img src={pics[2]} alt="" className="aspect-square w-full object-cover [border-radius:40%_60%_60%_40%/55%_45%_55%_45%]" fallback={<Smile className="size-10 opacity-30" />} />
+          <Img src={pics[0]} alt="" className="col-span-2 aspect-[5/4] w-full object-cover [border-radius:45%_55%_50%_50%/55%_45%_55%_45%]" fallback={<Smile className="size-14 opacity-30" aria-hidden="true" />} />
+          <Img src={pics[1]} alt="" className="aspect-square w-full object-cover [border-radius:60%_40%_50%_50%/50%_60%_40%_50%]" fallback={<Sun className="size-10 opacity-30" aria-hidden="true" />} />
+          <Img src={pics[2]} alt="" className="aspect-square w-full object-cover [border-radius:40%_60%_60%_40%/55%_45%_55%_45%]" fallback={<Smile className="size-10 opacity-30" aria-hidden="true" />} />
           <span className="absolute -end-3 top-6 flex size-16 rotate-12 items-center justify-center rounded-full bg-t-accent text-t-accent-fg shadow-lg" aria-hidden="true">
-            <Smile className="size-8" />
+            <Smile className="size-8" aria-hidden="true" />
           </span>
         </div>
       </Container>
@@ -113,7 +134,7 @@ function Destinations({ ctx }: TemplatePageProps) {
                   <Img src={it.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
                 </div>
                 <p className="font-heading mt-4 text-lg font-bold text-t-fg group-hover:text-t-primary">{t(it.name, ctx.lang)}</p>
-                {t(it.note, ctx.lang) ? <p className="text-xs font-semibold text-t-accent">{t(it.note, ctx.lang)}</p> : null}
+                {t(it.note, ctx.lang) ? <p className="text-xs font-semibold text-[color-mix(in_oklab,var(--t-accent)_75%,black)]">{t(it.note, ctx.lang)}</p> : null}
               </SmartLink>
             </li>
           ))}
@@ -157,39 +178,53 @@ function Umrah({ ctx }: TemplatePageProps) {
   if (!u) return null;
   const lang = ctx.lang;
   return (
-    <section id="umrah" className="py-16 sm:py-20">
-      <Container>
-        <div className="grid items-center gap-10 rounded-[calc(var(--t-radius)*2)] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2">
-          <div>
-            <h2 className="font-heading text-3xl font-extrabold sm:text-4xl">{t(u.title, lang)}</h2>
-            <p className="mt-4 text-t-primary-fg/85">{t(u.text, lang)}</p>
-            {u.points?.length ? (
-              <ul className="mt-6 space-y-2">
-                {u.points.map((pt, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm">
-                    <span className="flex size-6 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
-                      <Check className="size-3.5" />
-                    </span>
-                    {t(pt.text, lang)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="mt-8">
-              <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full" />
+    <>
+      {/* UmrahHighlights renders its own <section id="umrah">, so the band is a sibling (the band used to wrap it,
+          giving two nested id="umrah" sections) */}
+      <section className="pt-16 sm:pt-20">
+        <Container>
+          <div className="grid items-center gap-10 rounded-[calc(var(--t-radius)*2)] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2">
+            <div>
+              <h2 className="font-heading text-3xl font-extrabold sm:text-4xl">{t(u.title, lang)}</h2>
+              <p className="mt-4 text-t-primary-fg/85">{t(u.text, lang)}</p>
+              {u.points?.length ? (
+                <ul className="mt-6 space-y-2">
+                  {u.points.map((pt, i) => (
+                    <li key={i} className="flex items-center gap-2 text-sm">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
+                        <Check className="size-3.5" aria-hidden="true" />
+                      </span>
+                      {t(pt.text, lang)}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="mt-8">
+                <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full" />
+              </div>
             </div>
+            <Img src={u.image} alt="" className="aspect-[4/3] w-full rounded-[calc(var(--t-radius)*2)] object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
           </div>
-          <Img src={u.image} alt="" className="aspect-[4/3] w-full rounded-[calc(var(--t-radius)*2)] object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
-        </div>
-      </Container>
-      <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-14 sm:pb-0 [&_li]:rounded-[calc(var(--t-radius)*1.5)]" />
-    </section>
+        </Container>
+      </section>
+      {/* the highlights' own heading ("Umrah with peace of mind", with a hard-coded English "Umrah" eyebrow) repeated
+          the band's title right above it, so only its cards are shown */}
+      <UmrahHighlights ctx={ctx} showPackages={false} className="pt-10 sm:pt-12 [&>div>:first-child:not(ul)]:hidden [&_li]:rounded-[calc(var(--t-radius)*1.5)]" />
+    </>
   );
 }
 
+/* Testimonials as centred wrapping rows instead of the fixed grid (flex-basis matches the grid's gap-5). */
+const REVIEW_ROWS =
+  "sm:[&_div.grid]:flex sm:[&_div.grid]:flex-wrap sm:[&_div.grid]:justify-center sm:[&_div.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_div.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
   const fp = section(ctx, featuredPackagesSection);
+  // Services grid width from the count, so no card sits alone on a row (4 services in 3 columns left "Travel
+  // Insurance" orphaned). Same `take` as ServicesBlock's default.
+  const serviceCount = (await getServices(ctx.tenant.id, { take: 9 })).length;
+  const serviceColumns: 2 | 3 | 4 = serviceCount <= 2 ? 2 : serviceCount % 3 !== 0 && serviceCount % 4 === 0 ? 4 : 3;
   return (
     <>
       <Hero ctx={ctx} />
@@ -197,16 +232,27 @@ function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted [&_article]:rounded-[calc(var(--t-radius)*1.5)]" /> : null),
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="bg-t-muted" />,
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-[calc(var(--t-radius)*1.5)]" />,
         process: () => <Bubbles ctx={ctx} />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-accent/10 [&_dd]:text-t-accent" />,
+        // coral text is deepened (accent 75% + black, about 5:1): the bright coral was 2.7:1 on the cream/pastel bands
+        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-accent/10 [&_dd]:text-[color-mix(in_oklab,var(--t-accent)_75%,black)]" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} />,
+        // centred wrapping rows (2 / 3 per row): 5 reviews in the 3-column grid left an empty slot at the end
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={REVIEW_ROWS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Family holiday", "School trip", "Group tour", "Umrah", "Other"]} className="bg-t-muted" />,
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            formKey="contact"
+            subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
+            // the split-layout map was `lg:h-full` and ran down past the section into the footer; now a 16:9 box
+            className="bg-t-muted lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+          />
+        ),
       })}
     </>
   );

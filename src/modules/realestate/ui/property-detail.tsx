@@ -10,6 +10,7 @@ import { getAgent } from "../queries";
 import { rs } from "../strings";
 import { PropertyGallery } from "./gallery";
 import { InquiryForm } from "./inquiry-form";
+import { propertyLocation } from "./property-card";
 
 /**
  * Full listing page body. Server component; resolves the agent (TeamMember) from `property.agentId`
@@ -25,10 +26,11 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
   const video = videoEmbedUrl(p.videoUrl);
   const mapLink = safeExternalUrl(p.mapUrl);
   const videoLink = safeExternalUrl(p.videoUrl);
+  const place = propertyLocation(p);
   const url = `https://${ctx.host}/properties/${p.slug}`;
   const officeWa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   const agentWa = resolvedAgent?.phone || officeWa;
-  const waText = `Assalam o Alaikum, I am interested in "${title}" — ${p.location}, ${p.city} (${url})`;
+  const waText = `Assalam o Alaikum, I am interested in "${title}" — ${place} (${url})`;
 
   return (
     <div className={cn("grid gap-8 lg:grid-cols-[1fr_360px]", className)}>
@@ -47,10 +49,12 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
             <h1 className="font-heading mt-3 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{title}</h1>
             <p className="mt-2 inline-flex items-center gap-1.5 text-t-muted-fg">
               <MapPin className="size-4" aria-hidden="true" />
-              {p.location}, {p.city}
+              {place}
             </p>
           </div>
-          <p className="font-heading shrink-0 text-3xl font-bold text-t-primary">{propertyPrice(p, lang)}</p>
+          <p className="font-heading shrink-0 text-3xl font-bold text-t-primary">
+            <bdi>{propertyPrice(p, lang)}</bdi>
+          </p>
         </header>
 
         <PropertyGallery images={p.images} alt={title} />
@@ -161,7 +165,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
             </a>
           ) : null}
         </div>
-        <a href={whatsappLink("", `${title} — ${propertyPrice(p, lang)}\n${p.location}, ${p.city}\n${url}`)} target="_blank" rel="noreferrer" className="t-btn t-btn-ghost w-full text-sm">
+        <a href={whatsappLink("", `${title} — ${propertyPrice(p, lang)}\n${place}\n${url}`)} target="_blank" rel="noreferrer" className="t-btn t-btn-ghost w-full text-sm">
           <Share2 className="size-4" aria-hidden="true" />
           {t(rs.share, lang)}
         </a>

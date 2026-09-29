@@ -94,9 +94,9 @@ describe("section defaults", () => {
 
   it("format rupee amounts in destination notes with formatPKR in both languages", () => {
     const hunza = destinationsSection.defaults.items[1];
-    expect(hunza.note.en).toBe(`5 days from ${formatPKR(45_000)}`);
-    expect(hunza.note.en).toContain("Rs 45,000");
-    expect(hunza.note.ur).toContain(formatPKR(45_000, { lang: "ur" }));
+    expect(hunza.note.en).toBe(`5 days from ${formatPKR(38_000)}`);
+    expect(hunza.note.en).toContain("Rs 38,000");
+    expect(hunza.note.ur).toContain(formatPKR(38_000, { lang: "ur" }));
     expect(hunza.note.ur).toContain("روپے");
     // the northern-areas blueprint overrides the destinations repeater with its own priced notes
     type Dest = typeof destinationsSection.defaults;
@@ -105,7 +105,7 @@ describe("section defaults", () => {
     );
     expect(northern, "a travel blueprint overriding destinations with Swat & Kalam").toBeDefined();
     for (const it of northern!.d!.items) {
-      expect(it.note.en, `${northern!.id} ${it.name.en}`).toMatch(/^\d days from Rs [\d,]+$/);
+      expect(it.note.en, `${northern!.id} ${it.name.en}`).toMatch(/^(\d days|Umrah) from Rs [\d,]+$/);
       expect(it.note.ur, `${northern!.id} ${it.name.en}`).toMatch(/روپے/);
     }
   });

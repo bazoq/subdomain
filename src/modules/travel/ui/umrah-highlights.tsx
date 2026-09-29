@@ -24,19 +24,25 @@ export async function UmrahHighlights({
   subtitle,
   className,
   showPackages = true,
+  id = "umrah",
+  showHeading = true,
 }: {
   ctx: SiteContext;
   title?: LocalizedString | string;
   subtitle?: LocalizedString | string;
   className?: string;
   showPackages?: boolean;
+  /** section id; pass `null` when a template nests this inside its own `#umrah` section */
+  id?: string | null;
+  /** false hides the eyebrow/title/subtitle (for templates that show their own Umrah heading) */
+  showHeading?: boolean;
 }) {
   const lang = ctx.lang;
   const items = showPackages ? await getFeaturedPackages(ctx.tenant.id, 3, "UMRAH") : [];
   return (
-    <section className={cn("py-14 sm:py-20", className)} id="umrah">
+    <section className={cn("py-14 sm:py-20", className)} id={id ?? undefined}>
       <Container>
-        <SectionHeading eyebrow="Umrah" title={title ?? ts.umrahTitle} subtitle={subtitle ?? ts.umrahSubtitle} lang={lang} />
+        {showHeading ? <SectionHeading eyebrow={ts.umrah} title={title ?? ts.umrahTitle} subtitle={subtitle ?? ts.umrahSubtitle} lang={lang} /> : null}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {HIGHLIGHTS.map((h, i) => (
             <li key={i} className="t-card flex gap-4 p-5">

@@ -57,6 +57,12 @@ const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
 const ROW = "flex flex-wrap justify-center";
 const THIRD = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 
+/* Testimonials: masonry columns split 5 reviews 2/2/1, leaving one short column (the RTL end side looked empty).
+ * The shared grid variant is shown as the same centred rows (3 + 2 centred, gap-5). The card's `h-full` cannot
+ * resolve in a flex row and blocks stretching, hence h-auto. */
+const TESTIMONIAL_ROWS =
+  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:h-auto [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
 /** "Main Boulevard, Rawalpindi" + city "Rawalpindi" must not become "Main Boulevard, Rawalpindi, Rawalpindi". */
 function addressLine(address: string, city?: string) {
   return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
@@ -170,7 +176,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </div>
           ) : null}
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" />
           </div>
         </div>
@@ -270,13 +276,16 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
   return (
-    <section id="delivery" className="scroll-mt-20 py-14 sm:py-20">
+    /* Band colours alternate in the default order (gallery bg → delivery muted → hours bg → testimonials muted): before,
+     * gallery + delivery and hours + testimonials shared a colour, each pair reading as one band with a ~170px blank gap. */
+    <section id="delivery" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} className="[&_h2]:uppercase" />
         {zones.length ? (
           <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-4">
             {zones.map((z) => (
-              <li key={z.id} className="overflow-hidden rounded-[var(--t-radius)] border-2 border-t-secondary bg-t-bg">
+              // full width on phones: otherwise chips of random widths (a short "DHA", a wrapped "Johar Town") zig-zag down the page
+              <li key={z.id} className="w-full overflow-hidden rounded-[var(--t-radius)] border-2 border-t-secondary bg-t-bg sm:w-auto">
                 <TruckArt />
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm">
                   <MapPin className="size-4 text-t-primary" aria-hidden="true" />
@@ -315,9 +324,9 @@ function Hours({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const c = ctx.settings.contact;
   return (
-    <section id="hours" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
+    <section id="hours" className="scroll-mt-20 py-14 sm:py-20">
       <Container>
-        <div className="mx-auto max-w-3xl overflow-hidden rounded-[var(--t-radius)] bg-t-bg shadow-md">
+        <div className="mx-auto max-w-3xl overflow-hidden rounded-[var(--t-radius)] border border-t-accent/40 bg-t-bg shadow-md">
           <TruckArt thick />
           <div className="grid gap-8 p-6 sm:grid-cols-2 sm:p-9">
             <div>
@@ -364,9 +373,9 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => (
           <TestimonialsBlock
             ctx={ctx}
-            variant="masonry"
+            variant="grid"
             columns={3}
-            className={cn("bg-t-muted [&_h2]:uppercase [&_p]:leading-loose", urdu && "[&_p]:font-urdu [&_p]:text-lg")}
+            className={cn("bg-t-muted [&_h2]:uppercase [&_p]:leading-loose", TESTIMONIAL_ROWS, urdu && "[&_p]:font-urdu [&_p]:text-lg")}
           />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn("[&_h2]:uppercase", urdu && "[&_p]:font-urdu [&_p]:leading-loose")} />,

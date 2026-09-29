@@ -95,7 +95,7 @@ export function ContactForm({
           <label htmlFor={fid("phone")} className={labelCls}>
             {t(ui.phone, lang)} *
           </label>
-          <input id={fid("phone")} name="phone" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder={`${t(ui.phone, lang)} * (03XX-XXXXXXX)`} className="t-input" {...aria("phone")} />
+          <input id={fid("phone")} name="phone" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder={`${t(ui.phone, lang)} *`} title={ur ? "مثال: 0300-1234567" : "e.g. 0300-1234567"} className="t-input" {...aria("phone")} />
           {err("phone")}
         </div>
       </div>

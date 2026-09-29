@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Search } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
-import { t } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { PROPERTY_TYPES, RENT_PRICE_STEPS, SALE_PRICE_STEPS, type Purpose } from "../constants";
 import { typeLabel } from "../helpers";
@@ -20,9 +20,19 @@ export interface PropertySearchValues {
   sort?: string;
 }
 
+/** Short enough for the narrowest keyword field; the full hint stays in the accessible label. */
+const keywordPlaceholder = ls("Area or society", "علاقہ یا سوسائٹی");
+/** Visible placeholders of the price selects: the full Urdu "… قیمت" labels overflow the field; the sr-only labels keep them. */
+const minShort = ls("Min price", "کم از کم");
+const maxShort = ls("Max price", "زیادہ سے زیادہ");
+/** Any-purpose price scale: sale and monthly-rent steps together. */
+const ANY_PRICE_STEPS = [...RENT_PRICE_STEPS, ...SALE_PRICE_STEPS].sort((a, b) => a - b);
+
 /**
  * Search bar for heroes and the listing page: Buy/Rent toggle, type, city, price range, beds, keyword → GET /properties.
  * Price steps switch between sale (Lac/Crore) and rent (monthly) scales when the purpose toggles.
+ * `defaultPurpose=""` (the listing page) adds an "All" tab that is active while no purpose is chosen;
+ * heroes keep "Buy" preselected.
  */
 export function PropertySearch({
   ctx,
@@ -31,6 +41,7 @@ export function PropertySearch({
   className,
   variant = "card",
   showKeyword = true,
+  defaultPurpose = "SALE",
 }: {
   ctx: SiteContext;
   cities?: { value: string; count?: number }[] | string[];
@@ -38,30 +49,35 @@ export function PropertySearch({
   className?: string;
   variant?: "card" | "plain";
   showKeyword?: boolean;
+  defaultPurpose?: Purpose | "";
 }) {
   const lang = ctx.lang;
-  const [purpose, setPurpose] = React.useState<Purpose>(current.purpose === "RENT" ? "RENT" : "SALE");
-  const steps = purpose === "RENT" ? RENT_PRICE_STEPS : SALE_PRICE_STEPS;
+  const initial: Purpose | "" = current.purpose === "RENT" || current.purpose === "SALE" ? current.purpose : defaultPurpose;
+  const [purpose, setPurpose] = React.useState<Purpose | "">(initial);
+  const steps = purpose === "RENT" ? RENT_PRICE_STEPS : purpose === "SALE" ? SALE_PRICE_STEPS : ANY_PRICE_STEPS;
+  const tabs: (Purpose | "")[] = defaultPurpose === "" ? ["", "SALE", "RENT"] : ["SALE", "RENT"];
   const cityList = cities.map((c) => (typeof c === "string" ? { value: c, count: undefined } : c));
   const cityKnown = current.city && !cityList.some((c) => c.value === current.city) ? [{ value: current.city, count: undefined }, ...cityList] : cityList;
-  const sel = "t-input h-11 py-0";
+  // Chrome clips Nastaliq's tall strokes inside form controls (کوئی reads as لوئی whatever the height),
+  // so Urdu selects/inputs use a Naskh face; Latin text keeps the template's body font.
+  const sel = "t-input h-11 py-0 rtl:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif] rtl:px-2.5 rtl:text-sm";
 
   return (
     <form method="get" action="/properties" role="search" aria-label={t(rs.search, lang)} className={cn("w-full", variant === "card" && "t-card p-3 shadow-lg sm:p-4", className)}>
       {current.sort ? <input type="hidden" name="sort" value={current.sort} /> : null}
       <div className="mb-3 inline-flex rounded-[var(--t-radius)] bg-t-muted p-1" role="radiogroup" aria-label={t(rs.purpose, lang)}>
-        {(["SALE", "RENT"] as const).map((p) => (
-          <label key={p} className={cn("cursor-pointer rounded-[calc(var(--t-radius)-2px)] px-4 py-1.5 text-sm font-semibold transition", purpose === p ? "bg-t-primary text-t-primary-fg shadow" : "text-t-muted-fg hover:text-t-fg")}>
-            <input type="radio" name="purpose" value={p} checked={purpose === p} onChange={() => setPurpose(p)} className="sr-only" />
-            {p === "SALE" ? t(rs.buy, lang) : t(rs.rent, lang)}
+        {tabs.map((p) => (
+          <label key={p || "ANY"} className={cn("cursor-pointer rounded-[calc(var(--t-radius)-2px)] px-4 py-1.5 text-sm font-semibold transition", purpose === p ? "bg-t-primary text-t-primary-fg shadow" : "text-t-muted-fg hover:text-t-fg")}>
+            <input type="radio" name={p ? "purpose" : undefined} value={p} checked={purpose === p} onChange={() => setPurpose(p)} className="sr-only" />
+            {p === "SALE" ? t(rs.buy, lang) : p === "RENT" ? t(rs.rent, lang) : t(ui.all, lang)}
           </label>
         ))}
       </div>
-      <div className={cn("grid gap-2 sm:grid-cols-2", showKeyword ? "lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_0.8fr_auto]" : "lg:grid-cols-[1fr_1fr_1fr_1fr_0.8fr_auto]")}>
+      <div className={cn("grid gap-2 sm:grid-cols-2", showKeyword ? "lg:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_0.95fr_auto]" : "lg:grid-cols-[1fr_1fr_1fr_1fr_0.95fr_auto]")}>
         {showKeyword ? (
           <label className="sm:col-span-2 lg:col-span-1">
             <span className="sr-only">{t(rs.keyword, lang)}</span>
-            <input name="q" defaultValue={current.q ?? ""} placeholder={t(rs.keyword, lang)} className={sel} />
+            <input name="q" defaultValue={current.q ?? ""} placeholder={t(keywordPlaceholder, lang)} title={t(rs.keyword, lang)} className={sel} />
           </label>
         ) : null}
         <label>
@@ -90,7 +106,7 @@ export function PropertySearch({
         <label>
           <span className="sr-only">{t(rs.minPrice, lang)}</span>
           <select name="minPrice" key={`min-${purpose}`} defaultValue={current.minPrice ?? ""} className={sel}>
-            <option value="">{t(rs.minPrice, lang)}</option>
+            <option value="">{t(minShort, lang)}</option>
             {steps.map((v) => (
               <option key={v} value={v}>
                 {formatPKR(v, { compact: true })}
@@ -101,7 +117,7 @@ export function PropertySearch({
         <label>
           <span className="sr-only">{t(rs.maxPrice, lang)}</span>
           <select name="maxPrice" key={`max-${purpose}`} defaultValue={current.maxPrice ?? ""} className={sel}>
-            <option value="">{t(rs.maxPrice, lang)}</option>
+            <option value="">{t(maxShort, lang)}</option>
             {steps.map((v) => (
               <option key={v} value={v}>
                 {formatPKR(v, { compact: true })}

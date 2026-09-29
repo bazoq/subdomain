@@ -12,7 +12,7 @@ import { whatsappLink } from "@/lib/utils";
 import { getService, getServices } from "@/modules/shared/queries";
 import { asLocalizedList } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { ServiceCard, servicePriceLabel } from "@/modules/shared/ui/services-block";
+import { ServiceCard, ServicePrice } from "@/modules/shared/ui/services-block";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -37,7 +37,7 @@ export default async function ServiceDetailPage({ params }: Props) {
   const name = t(s.name as LocalizedString, ctx.lang);
   const summary = t(s.summary as LocalizedString, ctx.lang);
   const features = asLocalizedList(s.features);
-  const price = ctx.category.key === "law" ? "" : servicePriceLabel(s, ctx.lang);
+  const showPrice = ctx.category.key !== "law" && (s.priceFrom != null || !!s.priceNote);
   const others = (await getServices(ctx.tenant.id, { take: 4 })).filter((x) => x.id !== s.id).slice(0, 3);
   const listLabel = ctx.category.key === "law" ? t(ui.practiceAreas, ctx.lang) : t(ui.services, ctx.lang);
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
@@ -82,10 +82,18 @@ export default async function ServiceDetailPage({ params }: Props) {
           </div>
           <aside className="space-y-6">
             <div className="t-card p-6">
-              <span className="flex size-12 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-6">
-                <Icon name={s.icon ?? undefined} />
-              </span>
-              {price ? <p className="font-heading mt-4 text-2xl font-extrabold text-t-primary">{price}</p> : null}
+              <div className="flex items-center gap-3">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-6">
+                  <Icon name={s.icon ?? undefined} />
+                </span>
+                <p className="font-heading min-w-0 text-lg font-bold leading-snug text-t-fg">{name}</p>
+              </div>
+              {showPrice ? (
+                <div className="mt-4 border-t border-t-border pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-t-muted-fg">{ctx.lang === "ur" ? "قیمت" : "Pricing"}</p>
+                  <ServicePrice service={s} lang={ctx.lang} stacked className="font-heading mt-1 block text-xl font-extrabold leading-snug text-t-primary" />
+                </div>
+              ) : null}
               <Link href={ctaHref} className="t-btn t-btn-primary mt-5 w-full">
                 {ctaLabel}
               </Link>
@@ -100,7 +108,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                 <h3 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-t-muted-fg">{ctx.lang === "ur" ? "دیگر خدمات" : `Other ${listLabel.toLowerCase()}`}</h3>
                 <div className="t-card divide-y divide-t-border px-4">
                   {others.map((o) => (
-                    <ServiceCard key={o.id} ctx={ctx} service={o} variant="list" showPrice={!isLaw} className="py-4" />
+                    <ServiceCard key={o.id} ctx={ctx} service={o} variant="list" showPrice={!isLaw} compact className="py-4" />
                   ))}
                 </div>
               </div>

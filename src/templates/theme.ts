@@ -65,6 +65,26 @@ function fontStack(name: string | null, generic: string) {
   return name ? `"${name}", ${generic}` : generic;
 }
 
+/**
+ * Google Fonts families that ship Arabic-script glyphs. In Urdu mode the template's Latin family is put
+ * before the Urdu stack (see globals.css) so Latin words keep the template font; these families would
+ * instead draw Urdu in their own Naskh/Kufi glyphs, so they are never put first.
+ */
+const ARABIC_SCRIPT_FONTS = new Set(
+  [
+    "Alexandria", "Almarai", "Amiri", "Amiri Quran", "Aref Ruqaa", "Baloo Bhaijaan 2", "Blaka", "Cairo", "Cairo Play",
+    "Changa", "El Messiri", "Gulzar", "Harmattan", "IBM Plex Sans Arabic", "Jomhuria", "Katibeh", "Kufam", "Lalezar",
+    "Lateef", "Lemonada", "Mada", "Markazi Text", "Marhey", "Mirza", "Noto Kufi Arabic", "Noto Naskh Arabic",
+    "Noto Nastaliq Urdu", "Noto Sans Arabic", "Qahiri", "Rakkas", "Readex Pro", "Reem Kufi", "Rubik", "Scheherazade New",
+    "Tajawal", "Vazirmatn",
+  ].map((f) => f.toLowerCase()),
+);
+
+/** `"Family"` for use before the Urdu stack in RTL, or null when the family has Arabic-script glyphs. */
+function latinOnly(name: string | null): string | null {
+  return name && !ARABIC_SCRIPT_FONTS.has(name.toLowerCase()) ? `"${name}"` : null;
+}
+
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const URDU_FALLBACK = `"${DEFAULT_URDU_FONT}", "Noto Naskh Arabic", "Jameel Noori Nastaleeq", serif`;
 
@@ -104,6 +124,8 @@ export function themeVars(
   const body = safeFontName(base.fonts.body);
   const urdu = safeFontName(base.fonts.urdu);
   const customUrdu = urdu && urdu !== DEFAULT_URDU_FONT ? `"${urdu}", ` : "";
+  const headingLatin = latinOnly(heading);
+  const bodyLatin = latinOnly(body);
   // A template-specific Urdu family (loaded from Google Fonts by the layout) stays first; the self-hosted
   // Nastaliq variable follows so the default case never needs a network font.
   const urduStack = `${customUrdu}${opts.urduFontVar ? `var(${opts.urduFontVar}), ` : ""}${URDU_FALLBACK}`;
@@ -126,6 +148,9 @@ export function themeVars(
     "--t-font-heading": fontStack(heading, SANS),
     "--t-font-body": fontStack(body, SANS),
     "--t-font-urdu": urduStack,
+    // RTL puts these before the Urdu stack (globals.css); omitted for Arabic-script families.
+    ...(headingLatin ? { "--t-font-heading-latin": headingLatin } : {}),
+    ...(bodyLatin ? { "--t-font-body-latin": bodyLatin } : {}),
   };
 }
 

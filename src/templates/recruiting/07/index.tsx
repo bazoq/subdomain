@@ -30,16 +30,31 @@ import { getTestimonials } from "@/modules/shared/queries";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 import { CommunityHeader } from "./header";
 
-const big = "[&_h2]:text-4xl sm:[&_h2]:text-5xl [&_p]:text-lg [&_h3]:text-xl";
+/* Large-type sections. The 12px letter-spaced eyebrow was tiny next to the 48px titles (and barely legible
+   in Nastaliq), so it is larger here, in line with the large-type brief. */
+const big = "[&_h2]:text-4xl sm:[&_h2]:text-5xl [&_p]:text-lg [&_h3]:text-xl [&_.t-eyebrow]:text-sm rtl:[&_.t-eyebrow]:text-base";
+
+/* Stats cards: "15 yrs" broke onto 2 lines and "10,000+" overflowed its card on phones at text-5xl. Values are
+   Latin data, so in Urdu they stay LTR in the Nunito heading font ("yrs 15" / "+250" otherwise). */
+const STATS_CLS =
+  "bg-t-bg [&_dt]:text-base [&_dd]:text-3xl sm:[&_dd]:text-5xl [&_dd]:whitespace-nowrap max-sm:[&_dl>*]:px-3 rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:[font-family:var(--t-font-heading)]! rtl:[&_dd]:leading-tight!";
+
+/* Services (2 columns): 3 services left an orphan card with an empty half row. Cards wrap in centred rows. */
+const SERVICES_CLS =
+  "sm:[&>div>div.grid]:flex sm:[&>div>div.grid]:flex-wrap sm:[&>div>div.grid]:justify-center sm:[&>div>div.grid>*]:w-[calc(50%-0.75rem)]";
+
+/* Footer wordmark: a Latin tenant name keeps Nunito in Urdu (it fell back to the Nastaliq stack's serif Latin). */
+const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
+  const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
     <div className="flex min-h-screen flex-col text-[17px] leading-relaxed">
       <AnnouncementBar ctx={ctx} variant="accent" className="text-base font-semibold" />
       <CommunityHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="primary" className="[&_a]:text-base [&_p]:text-base" />
+      <SiteFooter ctx={ctx} variant="primary" className={cn("[&_a]:text-base [&_p]:text-base", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -59,25 +74,27 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.15] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-2xl text-xl leading-9 text-t-muted-fg lg:mx-0">{t(h.subtitle, lang)}</p>
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center lg:justify-start">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-10 py-5 text-xl" icon={<ArrowRight className="size-6 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-10 py-5 text-xl" icon={<ArrowRight className="size-6 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-accent px-10 py-5 text-xl" />
           </div>
           {phone ? (
             <a href={`tel:${phone}`} className="mt-8 inline-flex items-center gap-3 rounded-full border-2 border-t-primary bg-t-card px-6 py-3 text-2xl font-extrabold text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
-              <Phone className="size-7" /> <span dir="ltr">{phone}</span>
+              <Phone className="size-7" aria-hidden="true" /> <span dir="ltr">{phone}</span>
             </a>
           ) : null}
           {h.badges?.length ? (
             <ul className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-base font-semibold lg:justify-start">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 [&_svg]:size-6 [&_svg]:text-t-primary">
-                  <Icon name={b.icon} /> {b.text}
+                  <Icon name={b.icon} />
+                  {/* <bdi>: in Urdu "10,000+ placed" showed as "placed +10,000" */}
+                  <bdi>{t(b.text as LocalizedString | string, lang)}</bdi>
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
-        <Img src={h.image} alt="" className="hidden aspect-square w-full rounded-[var(--t-radius)] object-cover shadow-xl lg:block" fallback={<Users className="size-20 opacity-30" />} />
+        <Img src={h.image} alt="" className="hidden aspect-square w-full rounded-[var(--t-radius)] object-cover shadow-xl lg:block" fallback={<Users className="size-20 opacity-30" aria-hidden="true" />} />
       </Container>
     </section>
   );
@@ -117,12 +134,13 @@ async function PhotoTestimonials({ ctx }: TemplatePageProps) {
     <section id="testimonials" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={ctx.lang} className={big} />
-        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Centred wrapping rows: 5 reviews in a 3-column grid left 2 cards pushed to one side of the last row. */}
+        <ul className="flex flex-wrap justify-center gap-6">
           {rows.map((r) => (
-            <li key={r.id} className="t-card flex flex-col p-7">
+            <li key={r.id} className="t-card flex w-full flex-col p-7 md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
               <div className="flex items-center gap-4">
-                <Img src={r.imageUrl ?? ""} alt={r.name} className="size-20 shrink-0 rounded-full object-cover ring-4 ring-t-primary/20" fallback={<Users className="size-8 opacity-40" />} />
-                <div>
+                <Img src={r.imageUrl ?? ""} alt="" className="size-20 shrink-0 rounded-full object-cover ring-4 ring-t-primary/20" fallback={<Users className="size-8 opacity-40" aria-hidden="true" />} />
+                <div className="min-w-0">
                   <p className="text-lg font-extrabold">{r.name}</p>
                   {r.role ? <p className="text-base text-t-muted-fg">{r.role}</p> : null}
                   <Stars n={r.rating} className="mt-1" />
@@ -152,7 +170,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-8 py-4 text-lg" />
             </div>
           </div>
-          <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Users className="size-14 opacity-30" />} />
+          <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -166,13 +184,13 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg [&_dd]:text-5xl [&_dt]:text-base" />,
+        stats: () => <StatsBlock ctx={ctx} variant="cards" className={STATS_CLS} />,
         featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", big, "[&_.t-btn]:px-8 [&_.t-btn]:py-4 [&_.t-btn]:text-lg")} /> : null),
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={2} className={cn("bg-t-muted", big)} />,
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={2} className={cn("bg-t-muted", big, SERVICES_CLS)} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className={big} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("bg-t-muted", big)} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("bg-t-muted", big, "[&_li]:text-base")} />,
         team: () => <TeamBlock ctx={ctx} variant="circle" columns={3} className={big} />,
         testimonials: () => <PhotoTestimonials ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn(big, "[&_button]:text-lg")} />,

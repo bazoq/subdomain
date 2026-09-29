@@ -5,10 +5,33 @@ import { cn } from "@/lib/utils";
 
 export type Crumb = { label: string; href?: string };
 
-export function Breadcrumbs({ items, lang, light, className }: { items: Crumb[]; lang: Lang; light?: boolean; className?: string }) {
+/**
+ * tone:
+ *  - "default": muted text on the page background
+ *  - "light":   on a dark (t-dark) surface → dark-fg colours
+ *  - "inherit": follow the parent's text colour (e.g. primary-fg on a primary surface)
+ * `light` is kept as a shorthand for tone="light".
+ */
+export function Breadcrumbs({
+  items,
+  lang,
+  light,
+  tone,
+  className,
+}: {
+  items: Crumb[];
+  lang: Lang;
+  light?: boolean;
+  tone?: "default" | "light" | "inherit";
+  className?: string;
+}) {
   const all: Crumb[] = [{ label: t(ui.home, lang), href: "/" }, ...items];
+  const mode = tone ?? (light ? "light" : "default");
   return (
-    <nav aria-label="Breadcrumb" className={cn("text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg", className)}>
+    <nav
+      aria-label="Breadcrumb"
+      className={cn("text-sm", mode === "light" && "text-t-dark-fg/70", mode === "default" && "text-t-muted-fg", mode === "inherit" && "text-inherit", className)}
+    >
       <ol className="flex flex-wrap items-center gap-1.5">
         {all.map((c, i) => {
           const last = i === all.length - 1;
@@ -16,11 +39,22 @@ export function Breadcrumbs({ items, lang, light, className }: { items: Crumb[];
             <li key={i} className="flex items-center gap-1.5">
               {i > 0 ? <ChevronRight className="size-3.5 opacity-60 rtl:rotate-180" aria-hidden="true" /> : null}
               {c.href && !last ? (
-                <Link href={c.href} className={cn("transition hover:underline", light ? "hover:text-t-dark-fg" : "hover:text-t-fg")}>
+                <Link
+                  href={c.href}
+                  className={cn(
+                    "transition hover:underline",
+                    mode === "light" && "hover:text-t-dark-fg",
+                    mode === "default" && "hover:text-t-fg",
+                    mode === "inherit" && "opacity-80 hover:opacity-100",
+                  )}
+                >
                   {c.label}
                 </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className={cn("font-medium", light ? "text-t-dark-fg" : "text-t-fg")}>
+                <span
+                  aria-current={last ? "page" : undefined}
+                  className={cn("font-medium", mode === "light" && "text-t-dark-fg", mode === "default" && "text-t-fg")}
+                >
                   {c.label}
                 </span>
               )}

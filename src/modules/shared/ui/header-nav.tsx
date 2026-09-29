@@ -62,15 +62,24 @@ export function HeaderNav({
   const dark = variant === "dark" || (variant === "transparent" && !scrolled);
   const other = lang === "ur" ? "en" : "ur";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
+  // Active desktop link: the primary colour is invisible on dark/primary surfaces, so dark bars get a tint + underline.
+  const activeCls = dark ? "bg-white/10 underline decoration-2 underline-offset-4" : "text-t-primary";
+  // The blur lives on a pseudo-element, never on <header> itself: a backdrop-filter on the header makes it the
+  // containing block of the `fixed inset-0` drawer below (drawer clipped to header height, off-canvas overflow).
+  const blurCls = "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur";
+  // Transparent header: absolute over the hero; once scrolled it is pinned with `fixed` (not in-flow `sticky`,
+  // which inserted the bar into the flow and made the page jump by its height).
+  const transparentPos = sticky && scrolled ? "fixed inset-x-0 top-0" : "absolute inset-x-0 top-0";
 
   return (
     <header
       className={cn(
         "z-50 w-full transition-colors",
-        sticky && "sticky top-0",
-        variant === "light" && "border-b border-t-border bg-t-bg/95 text-t-fg backdrop-blur",
+        sticky ? "sticky top-0" : "relative",
+        variant === "light" && cn("border-b border-t-border bg-t-bg/95 text-t-fg", blurCls),
         variant === "dark" && "bg-t-dark text-t-dark-fg",
-        variant === "transparent" && (scrolled ? "border-b border-t-border bg-t-bg/95 text-t-fg shadow-sm backdrop-blur" : "absolute inset-x-0 top-0 bg-transparent text-white"),
+        variant === "transparent" && transparentPos,
+        variant === "transparent" && (scrolled ? cn("border-b border-t-border bg-t-bg/95 text-t-fg shadow-sm", blurCls) : "bg-transparent text-white"),
         className,
       )}
     >
@@ -80,7 +89,9 @@ export function HeaderNav({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={brand.logoUrl} alt={brand.name} className="h-9 w-auto max-w-[160px] object-contain lg:h-11" />
           ) : (
-            <span className="font-heading truncate text-xl font-extrabold tracking-tight lg:text-2xl">{brand.name}</span>
+            <span dir="auto" className="font-heading truncate text-xl font-extrabold tracking-tight lg:text-2xl">
+              {brand.name}
+            </span>
           )}
         </Link>
 
@@ -88,7 +99,11 @@ export function HeaderNav({
           {items.map((it) =>
             it.children?.length ? (
               <div key={it.href} className="group relative">
-                <Link href={it.href} className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && "text-t-primary")}>
+                <Link
+                  href={it.href}
+                  aria-current={isActive(it.href) ? "page" : undefined}
+                  className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && activeCls)}
+                >
                   {it.label} <ChevronDown className="size-3.5" aria-hidden="true" />
                 </Link>
                 <div className="invisible absolute start-0 top-full pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
@@ -108,7 +123,7 @@ export function HeaderNav({
                 key={it.href}
                 href={it.href}
                 aria-current={isActive(it.href) ? "page" : undefined}
-                className={cn("rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && "text-t-primary")}
+                className={cn("rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && activeCls)}
               >
                 {it.label}
               </Link>
@@ -118,8 +133,17 @@ export function HeaderNav({
 
         <div className="flex items-center gap-2">
           {urduEnabled ? (
-            <a href={langHref} className={cn("hidden items-center gap-1 rounded-[var(--t-radius)] px-2.5 py-2 text-sm font-medium sm:inline-flex", dark ? "hover:bg-white/10" : "hover:bg-t-muted")} title={t(ui.switchLanguage, lang)} hrefLang={other} lang={other}>
-              <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
+            <a
+              href={langHref}
+              className={cn("inline-flex shrink-0 items-center gap-1 rounded-[var(--t-radius)] px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-2.5", dark ? "hover:bg-white/10" : "hover:bg-t-muted")}
+              title={t(ui.switchLanguage, lang)}
+              hrefLang={other}
+              lang={other}
+            >
+              <Languages className="hidden size-4 sm:block" aria-hidden="true" />
+              {/* compact label on phones so the switch is reachable without opening the drawer */}
+              <span className="sm:hidden">{other === "ur" ? "اردو" : "EN"}</span>
+              <span className="hidden sm:inline">{other === "ur" ? "اردو" : "English"}</span>
             </a>
           ) : null}
           {rightSlot}
@@ -148,23 +172,34 @@ export function HeaderNav({
       </div>
 
       {/* mobile drawer */}
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
+      <div
+        id="mobile-nav"
+        className={cn("fixed inset-0 z-[60] overflow-hidden transition-[visibility] duration-150 lg:hidden", open ? "visible" : "pointer-events-none invisible")}
+        aria-hidden={!open}
+        inert={!open}
+      >
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, lang)}>
-          <div className="flex items-center justify-between border-b border-t-border px-4 py-3">
-            <span className="font-heading text-lg font-bold">{brand.name}</span>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(ui.closeMenu, lang)}>
+        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, lang)}>
+          <div className="flex items-center justify-between gap-3 border-b border-t-border px-4 py-3">
+            <span dir="auto" className="font-heading min-w-0 truncate text-lg font-bold">
+              {brand.name}
+            </span>
+            <button type="button" onClick={() => setOpen(false)} className="shrink-0 rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(ui.closeMenu, lang)}>
               <X className="size-6" />
             </button>
           </div>
           <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label={t(ui.mainNavigation, lang)}>
             {items.map((it) => (
               <div key={it.href}>
-                <Link href={it.href} className={cn("block rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted", isActive(it.href) && "text-t-primary")}>
+                <Link
+                  href={it.href}
+                  aria-current={isActive(it.href) ? "page" : undefined}
+                  className={cn("block rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted", isActive(it.href) && "text-t-primary")}
+                >
                   {it.label}
                 </Link>
                 {it.children?.map((c) => (
-                  <Link key={c.href} href={c.href} className="block rounded-[var(--t-radius)] px-3 py-2 ps-7 text-sm text-t-muted-fg hover:bg-t-muted">
+                  <Link key={c.href} href={c.href} aria-current={pathname === c.href ? "page" : undefined} className="block rounded-[var(--t-radius)] px-3 py-2 ps-7 text-sm text-t-muted-fg hover:bg-t-muted">
                     {c.label}
                   </Link>
                 ))}

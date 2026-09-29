@@ -71,14 +71,31 @@ export function formatDate(d: Date | string | number | null | undefined, withTim
   if (d == null || d === "") return "";
   const date = d instanceof Date ? d : new Date(d);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(localeFor(lang), {
-    timeZone: PK_TIME_ZONE,
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-  }).format(date);
+  // Numeric parts only, then an explicit month table: ICU month names differ between runtimes ("Sept" in newer
+  // en-PK data, "Sep" in older), which would read oddly and could mismatch server vs browser on hydration.
+  const parts = dateParts.formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  const month = (lang === "ur" ? MONTHS_UR : MONTHS_EN)[Number(get("month")) - 1] ?? get("month");
+  const day = get("day").padStart(2, "0");
+  // "29 Sep 2026" / "29 ستمبر 2026" — spaces only (no hyphens), so the order survives inside RTL text.
+  const out = `${day} ${month} ${get("year")}`;
+  if (!withTime) return out;
+  const h = Number(get("hour")) % 24;
+  const time = `${String(h % 12 || 12).padStart(2, "0")}:${get("minute")} ${h < 12 ? (lang === "ur" ? "AM" : "am") : lang === "ur" ? "PM" : "pm"}`;
+  return lang === "ur" ? `${out}، ${time}` : `${out}, ${time}`;
 }
+
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_UR = ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"];
+const dateParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: PK_TIME_ZONE,
+  day: "numeric",
+  month: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
 /** Current weekday (0 = Sunday) and minutes since midnight in Pakistan time. */
 export function karachiNow(now: Date = new Date()): { day: number; minutes: number } {

@@ -36,6 +36,45 @@ import {
 } from "@/modules/shared/ui";
 import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
 
+/**
+ * Header overrides (the shared light header is kept, grey with the blue logo):
+ * - the header's `backdrop-blur` makes it the containing block of the fixed mobile drawer, which added 332px
+ *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is opaque grey with no blur instead;
+ * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Request corporate account" leaked onto phones,
+ *   wrapped onto 2 lines and cut the brand to "Corporate Tr…"; it is hidden below md (the drawer has its own CTA);
+ * - the brand is its own bidi paragraph, so Urdu shows "Corporate Travel Co." and not ".Corporate Travel Co";
+ * - CTA and nav links never wrap.
+ */
+const HEADER_CLS =
+  "bg-t-muted backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_a>span.font-heading]:[unicode-bidi:plaintext] [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+
+/** Same bidi fix for the footer brand (".Corporate Travel Co" in Urdu). */
+const FOOTER_CLS = "[&_a>span.font-heading]:[unicode-bidi:plaintext]";
+
+/** Contact-form subjects, localized (they were English in Urdu mode). */
+const SUBJECTS = {
+  en: ["Corporate account", "Group booking", "MICE / events", "Ticketing", "Hotels", "Other"],
+  ur: ["کارپوریٹ اکاؤنٹ", "گروپ بکنگ", "کانفرنس / ایونٹس", "ٹکٹنگ", "ہوٹل", "دیگر"],
+};
+
+/**
+ * Hero stats row: the shared row uses `rtl:divide-x-reverse`, but Tailwind 4's divide-x is already logical, so in
+ * Urdu the dividers jumped to the start side and touched the numbers; the reverse flag is reset in RTL. Below lg the
+ * row is 2 columns, where the divider after every second item dangled at the edge.
+ */
+const HERO_STATS_CLS =
+  "mt-12 border-t border-t-border pt-8 [&_dd]:text-2xl sm:[&_dd]:text-3xl [&_dl]:gap-4 [&_dl>div]:text-start rtl:[&_dl>div]:[--tw-divide-x-reverse:0] max-lg:[&_dl>div:nth-child(2n)]:border-e-0";
+
+/** Testimonials as centred wrapping rows instead of the fixed grid (5 reviews in 3 columns left an empty slot). */
+const REVIEW_ROWS =
+  "sm:[&_div.grid]:flex sm:[&_div.grid]:flex-wrap sm:[&_div.grid]:justify-center sm:[&_div.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_div.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
+/** "+923041234567" → "0304 1234567" for display (the tel: link keeps the raw number). */
+function displayPhone(raw: string): string {
+  const m = /^\+92(\d{3})(\d{7})$/.exec(raw.replace(/[\s-]/g, ""));
+  return m ? `0${m[1]} ${m[2]}` : raw;
+}
+
 /* ---------- Layout: grey header, blue logo ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
@@ -45,10 +84,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={{ label: { en: "Request corporate account", ur: "کارپوریٹ اکاؤنٹ کی درخواست" }, href: "/contact" }}
-        className="bg-t-muted/95 [&_a>span.font-heading]:text-t-primary"
+        className={HEADER_CLS}
       />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" />
+      <SiteFooter ctx={ctx} variant="dark" className={FOOTER_CLS} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -65,24 +104,24 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 border-s-4 border-t-primary ps-3 text-xs font-bold uppercase tracking-[0.2em] text-t-primary">
-              <Briefcase className="size-4" /> {t(h.eyebrow, lang)}
+              <Briefcase className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.1] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
-          <StatsBlock ctx={ctx} variant="row" bare className="mt-12 border-t border-t-border pt-8 [&_dd]:text-2xl sm:[&_dd]:text-3xl [&_dl]:gap-4 [&_dl>div]:text-start" />
+          <StatsBlock ctx={ctx} variant="row" bare className={HERO_STATS_CLS} />
         </div>
         <div className="relative">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full object-cover" fallback={<Building2 className="size-16 opacity-30" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full object-cover" fallback={<Building2 className="size-16 opacity-30" aria-hidden="true" />} />
           <div className="absolute -bottom-6 -start-6 hidden border border-t-border bg-t-card p-5 shadow-lg md:block">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg">{lang === "ur" ? "کارپوریٹ ڈیسک" : "Corporate desk"}</p>
             {ctx.settings.contact.phone ? (
               <a href={`tel:${ctx.settings.contact.phone}`} dir="ltr" className="font-heading mt-1 block text-lg font-semibold text-t-primary">
-                {ctx.settings.contact.phone}
+                {displayPhone(ctx.settings.contact.phone)}
               </a>
             ) : ctx.settings.contact.email ? (
               <a href={`mailto:${ctx.settings.contact.email}`} className="font-heading mt-1 block text-lg font-semibold text-t-primary">
@@ -108,37 +147,42 @@ function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature: services as table-like cards ---------- */
+/**
+ * Fixed column tracks shared by the header row and every service row. With `auto` for the price column each row
+ * sized its own grid, so the "Scope" column started at a different x on every row (546 / 622 / 648 / 637px).
+ */
+const SERVICE_COLS = "md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_13rem]";
+
 function ServiceRow({ s, ctx, index }: { s: Service; ctx: TemplatePageProps["ctx"]; index: number }) {
   const lang = ctx.lang;
   const feats = asLocalizedList(s.features).slice(0, 4);
   const price = servicePriceLabel(s, lang);
   return (
-    <Link href={`/services/${s.slug}`} className="group grid gap-4 border-b border-t-border p-6 transition hover:bg-t-muted md:grid-cols-[3rem_1.2fr_1.5fr_auto] md:items-center">
+    <Link href={`/services/${s.slug}`} className={`group grid gap-4 border-b border-t-border p-6 transition last:border-b-0 hover:bg-t-muted md:items-center ${SERVICE_COLS}`}>
       <span className="font-heading text-sm font-semibold text-t-muted-fg">{String(index + 1).padStart(2, "0")}</span>
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center bg-t-primary/10 text-t-primary [&_svg]:size-5">
           <Icon name={s.icon ?? undefined} />
         </span>
-        <div>
-          <h3 className="font-heading font-semibold group-hover:text-t-primary">{t(s.name as LocalizedString, lang)}</h3>
-          <p className="line-clamp-1 text-sm text-t-muted-fg md:hidden">{t(s.summary as LocalizedString, lang)}</p>
-        </div>
+        <h3 className="font-heading font-semibold group-hover:text-t-primary">{t(s.name as LocalizedString, lang)}</h3>
       </div>
       <div className="text-sm text-t-muted-fg">
-        <p className="hidden line-clamp-2 md:block">{t(s.summary as LocalizedString, lang)}</p>
+        {/* one summary for every width: phones showed it twice (a clamped copy under the title, and this one,
+            because `line-clamp-2` set a display that beat `hidden`) */}
+        <p className="line-clamp-3 md:line-clamp-2">{t(s.summary as LocalizedString, lang)}</p>
         {feats.length ? (
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
             {feats.map((f, i) => (
               <li key={i} className="flex items-center gap-1">
-                <Check className="size-3 text-t-accent" /> {t(f, lang)}
+                <Check className="size-3 shrink-0 text-t-accent" aria-hidden="true" /> {t(f, lang)}
               </li>
             ))}
           </ul>
         ) : null}
       </div>
       <span className="flex items-center justify-between gap-4 text-sm font-semibold text-t-primary md:justify-end">
-        {price || t(ui.readMore, lang)}
-        <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180" />
+        <span className="md:text-end">{price || t(ui.readMore, lang)}</span>
+        <ArrowRight className="size-4 shrink-0 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
       </span>
     </Link>
   );
@@ -153,7 +197,7 @@ async function Services({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={h?.eyebrow} title={h?.title ?? ui.services} subtitle={h?.subtitle} align="left" lang={ctx.lang} />
         <div className="border border-t-border bg-t-card">
-          <div className="hidden grid-cols-[3rem_1.2fr_1.5fr_auto] gap-4 border-b border-t-border bg-t-muted px-6 py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg md:grid">
+          <div className={`hidden gap-4 border-b border-t-border bg-t-muted px-6 py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg md:grid ${SERVICE_COLS}`} aria-hidden="true">
             <span>#</span>
             <span>{t(ui.services, ctx.lang)}</span>
             <span>{ctx.lang === "ur" ? "تفصیل" : "Scope"}</span>
@@ -173,7 +217,7 @@ function Destinations({ ctx }: TemplatePageProps) {
   const d = section(ctx, destinationsSection);
   if (!d || !d.items?.length) return null;
   return (
-    <section id="destinations" className="bg-t-muted py-16 sm:py-20">
+    <section id="destinations" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} />
         <ul className="grid gap-px border border-t-border bg-t-border sm:grid-cols-2 lg:grid-cols-4">
@@ -198,27 +242,34 @@ function Umrah({ ctx }: TemplatePageProps) {
   if (!u) return null;
   const lang = ctx.lang;
   return (
-    <section id="umrah" className="py-16 sm:py-20">
-      <Container className="grid items-center gap-10 border border-t-border p-6 sm:p-10 lg:grid-cols-2">
-        <div>
-          <h2 className="font-heading text-3xl font-semibold sm:text-4xl">{t(u.title, lang)}</h2>
-          <p className="mt-4 text-t-muted-fg">{t(u.text, lang)}</p>
-          {u.points?.length ? (
-            <ul className="mt-6 divide-y divide-t-border border-y border-t-border text-sm">
-              {u.points.map((p, i) => (
-                <li key={i} className="flex items-center gap-2 py-2.5">
-                  <Check className="size-4 text-t-accent" /> {t(p.text, lang)}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="mt-8">
-            <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-primary" />
+    // The border sits on an inner panel, not on the Container: on the Container it ran 32px wider than every other
+    // section on desktop and touched the screen edges on phones. No id here: UmrahHighlights renders its own
+    // `id="umrah"`, which gave the page a duplicate id.
+    <section aria-labelledby="umrah-band-title" className="bg-t-muted py-16 sm:py-20">
+      <Container>
+        <div className="grid items-center gap-10 border border-t-border bg-t-card p-6 sm:p-10 lg:grid-cols-2">
+          <div>
+            <h2 id="umrah-band-title" className="font-heading text-3xl font-semibold sm:text-4xl">{t(u.title, lang)}</h2>
+            <p className="mt-4 text-t-muted-fg">{t(u.text, lang)}</p>
+            {u.points?.length ? (
+              <ul className="mt-6 divide-y divide-t-border border-y border-t-border text-sm">
+                {u.points.map((p, i) => (
+                  <li key={i} className="flex items-center gap-2 py-2.5">
+                    <Check className="size-4 shrink-0 text-t-accent" aria-hidden="true" /> {t(p.text, lang)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="mt-8">
+              <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-primary" />
+            </div>
           </div>
+          <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
         </div>
-        <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
       </Container>
-      <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-14 sm:pb-0" />
+      {/* the highlights' own heading ("Umrah with peace of mind", with a hard-coded English "Umrah" eyebrow) repeated
+          the band's title right above it, so only its cards are shown */}
+      <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-10 sm:pb-0 sm:pt-12 [&>div>:first-child:not(ul)]:hidden" />
     </section>
   );
 }
@@ -230,19 +281,31 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
+        // Bands alternate grey / white (packages + destinations and process + about ran together before).
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted" /> : null),
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
         services: () => <Services ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light />,
-        about: () => <AboutBlock ctx={ctx} variant="split" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="bg-t-muted" />,
+        // the hero already shows the stats row (brief: "split hero, headline, stats row"); a second dark band
+        // repeated the same four numbers further down
+        stats: () => null,
+        about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`bg-t-muted ${REVIEW_ROWS}`} />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Corporate account", "Group booking", "MICE / events", "Ticketing", "Hotels", "Other"]} className="bg-t-muted" />,
+        // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            formKey="contact"
+            subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
+            className="bg-t-muted lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+          />
+        ),
       })}
     </>
   );

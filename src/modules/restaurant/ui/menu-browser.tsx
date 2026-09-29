@@ -128,7 +128,8 @@ export function MenuBrowser({
     <div className={cn("relative", className)} dir={ctx.dir}>
       {/* sticky nav + search */}
       <div ref={navRef} className="sticky z-30 -mx-4 border-b border-t-border bg-t-bg/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0" style={{ top: stickyTop }}>
-        <div className="flex items-center gap-2">
+        {/* phones: search on its own row under the chips (side by side it squeezed the chip scroller under the input) */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {categories.map((c) => (
               <button
@@ -146,7 +147,7 @@ export function MenuBrowser({
             ))}
           </div>
           {showSearch ? (
-            <div className="relative w-36 shrink-0 sm:w-56">
+            <div className="relative w-full shrink-0 sm:w-56">
               <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" />
               <input
                 value={query}

@@ -17,7 +17,9 @@ export function ProductGallery({ images, alt, className }: { images: string[]; a
   return (
     <div className={cn("space-y-3", className)}>
       <div className="relative overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted">
-        <Img src={current} alt={alt} className="aspect-square w-full object-contain" loading="eager" />
+        {/* a blurred cover copy fills the square behind the whole (uncropped) photo, so portrait/landscape shots are not letterboxed */}
+        {current ? <Img src={current} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" /> : null}
+        <Img src={current} alt={alt} className="relative aspect-square w-full object-contain" loading="eager" />
         {list.length > 1 ? (
           <>
             <button

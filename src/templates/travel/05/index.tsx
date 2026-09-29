@@ -47,7 +47,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <LuxuryHeader ctx={ctx} />
-      <main id="main" className="flex-1">{children}</main>
+      {/* one light serif weight for every section title: the shared blocks default to font-bold, the signature sections are font-medium */}
+      <main id="main" className="flex-1 [&_section_h2]:font-medium">{children}</main>
       <div className="h-px w-full bg-t-primary/60" aria-hidden="true" />
       <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
       <WhatsAppFloat ctx={ctx} />
@@ -71,11 +72,11 @@ function Hero({ ctx }: TemplatePageProps) {
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-5xl font-medium leading-[1.05] sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-fg/85">{t(h.subtitle, lang)}</p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-[0.25em] text-xs" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
-          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-xs uppercase tracking-[0.25em] text-t-fg" />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-[0.25em] text-xs rtl:tracking-normal rtl:text-sm" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-xs uppercase tracking-[0.25em] text-t-fg rtl:tracking-normal rtl:text-sm" />
         </div>
         {h.badges?.length ? (
-          <ul className="mt-12 flex flex-wrap justify-center gap-x-10 gap-y-3 text-[11px] uppercase tracking-[0.3em] text-t-fg/75">
+          <ul className="mt-12 flex flex-wrap justify-center gap-x-10 gap-y-3 text-[11px] uppercase tracking-[0.3em] text-t-fg/75 rtl:tracking-normal">
             {h.badges.map((b, i) => (
               <li key={i}>{b.text}</li>
             ))}
@@ -96,7 +97,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
         <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] h-full w-full object-cover transition duration-700 group-hover:scale-105 lg:aspect-auto" fallback={<Sparkles className="size-12 opacity-30" aria-hidden="true" />} />
       </div>
       <div className="flex flex-col justify-center p-8 lg:p-12">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-xs rtl:tracking-normal">
           {kindLabel(pkg.kind, lang)} · {pkg.destination}
         </p>
         <h3 className="font-heading mt-4 text-3xl font-medium leading-tight sm:text-4xl">
@@ -110,7 +111,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
           {t(travelStrings.from, lang)} <span className="font-heading whitespace-nowrap text-2xl text-t-fg">{formatPKR(pkg.price)}</span> {pkg.priceNote ? <span>· {pkg.priceNote}</span> : null}
         </p>
         {/* every card had an identical "View package" link; name it after the package for screen readers */}
-        <Link href={`/packages/${pkg.slug}`} className="mt-8 inline-flex items-center gap-2 self-start whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary" aria-label={`${t(travelStrings.viewPackage, lang)}: ${title}`}>
+        <Link href={`/packages/${pkg.slug}`} className="mt-8 inline-flex items-center gap-2 self-start whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:font-normal rtl:tracking-normal" aria-label={`${t(travelStrings.viewPackage, lang)}: ${title}`}>
           {t(travelStrings.viewPackage, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
         </Link>
       </div>
@@ -128,14 +129,14 @@ async function Packages({ ctx }: TemplatePageProps) {
   return (
     <section id="packages" className="py-20 sm:py-28">
       <Container>
-        <SectionHeading eyebrow={fp.eyebrow} title={fp.title} lang={ctx.lang} className="[&_h2]:font-medium" />
+        <SectionHeading eyebrow={fp.eyebrow} title={fp.title} lang={ctx.lang} />
         <div className="space-y-8">
           {items.map((p, i) => (
             <EditorialCard key={p.id} pkg={p} ctx={ctx} flip={i % 2 === 1} />
           ))}
         </div>
         <div className="mt-12 text-center">
-          <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline text-xs uppercase tracking-[0.25em] text-t-fg" />
+          <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline text-xs uppercase tracking-[0.25em] text-t-fg rtl:tracking-normal rtl:text-sm" />
         </div>
       </Container>
     </section>
@@ -149,18 +150,20 @@ function Destinations({ ctx }: TemplatePageProps) {
   return (
     <section id="destinations" className="border-y border-t-primary/30 bg-t-muted py-20 sm:py-28">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:font-medium" />
-        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
+        {/* two per row on phones (four stacked 3:4 tiles were ~2,300px of scrolling) and centred wrapping rows,
+            so an odd count never leaves an orphan tile at the start of a row */}
+        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-8 sm:gap-8">
           {d.items.map((it, i) => (
-            <li key={i}>
+            <li key={i} className="w-[calc(50%-0.5rem)] sm:w-[calc(50%-1rem)] lg:w-[calc(25%-1.5rem)]">
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block">
-                <div className="border border-t-primary p-2 transition group-hover:bg-t-primary/10">
+                <div className="border border-t-primary p-1.5 transition group-hover:bg-t-primary/10 sm:p-2">
                   <div className="overflow-hidden border border-t-primary/40">
                     <Img src={it.image} alt="" className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" />
                   </div>
                 </div>
-                <p className="font-heading mt-4 text-center text-2xl">{t(it.name, ctx.lang)}</p>
-                {t(it.note, ctx.lang) ? <p className="mt-1 text-center text-[11px] uppercase tracking-[0.25em] text-t-primary rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
+                <p className="font-heading mt-3 text-center text-xl sm:mt-4 sm:text-2xl">{t(it.name, ctx.lang)}</p>
+                {t(it.note, ctx.lang) ? <p className="mt-1 text-center text-[10px] uppercase tracking-[0.15em] text-t-primary sm:text-[11px] sm:tracking-[0.25em] rtl:text-xs rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
               </SmartLink>
             </li>
           ))}
@@ -196,7 +199,7 @@ function Umrah({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
           <div className="mt-10">
-            <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-primary text-xs uppercase tracking-[0.25em]" />
+            <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-primary text-xs uppercase tracking-[0.25em] rtl:tracking-normal rtl:text-sm" />
           </div>
         </div>
       </Container>
@@ -217,11 +220,11 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_li]:border-t-primary/30" />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-primary/30 bg-t-bg [&_dd]:font-medium" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_h2]:font-medium" />,
+        about: () => <AboutBlock ctx={ctx} variant="split" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:font-medium" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" />,
         // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
         contact: () => (
           <ContactBlock

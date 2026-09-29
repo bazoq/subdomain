@@ -5,7 +5,7 @@ import { Container } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { ServiceCard } from "@/modules/shared/ui/services-block";
+import { ServiceCard, serviceGridClass, serviceGridItemClass } from "@/modules/shared/ui/services-block";
 import { CtaBlock } from "@/modules/shared/ui/section-blocks";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
 
@@ -40,9 +40,9 @@ export default async function ServicesPage() {
           {rows.length === 0 ? (
             <p className="t-card px-6 py-16 text-center text-t-muted-fg">{ctx.lang === "ur" ? "ابھی کوئی سروس شامل نہیں کی گئی۔" : "No services have been added yet."}</p>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={serviceGridClass(rows.length)}>
               {rows.map((s) => (
-                <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} showFeatures showPrice={ctx.category.key !== "law"} />
+                <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} showFeatures showPrice={ctx.category.key !== "law"} className={serviceGridItemClass(rows.length)} />
               ))}
             </div>
           )}

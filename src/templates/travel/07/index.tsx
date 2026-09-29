@@ -15,7 +15,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { formatPKR } from "@/lib/utils";
+import { cn, formatPKR } from "@/lib/utils";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -32,14 +32,37 @@ import {
   TestimonialsBlock,
 } from "@/modules/shared/ui";
 import { PackageTabs, durationText, kindLabel, travelStrings } from "@/modules/travel/ui";
-import { getFeaturedPackages } from "@/modules/travel/queries";
+import { getFeaturedPackages, getPackages } from "@/modules/travel/queries";
+import { getServices } from "@/modules/shared/queries";
+
+/**
+ * Sand header overrides (the shared light header is kept):
+ * - the header's `backdrop-blur` makes it the containing block of the fixed mobile drawer, which added 332px
+ *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is an opaque sand bar with no blur;
+ * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Explore packages" leaked onto phones, wrapped onto
+ *   2 lines and cut the brand to "Desert Rose To…"; it is hidden below md (the drawer has its own CTA);
+ * - CTA and nav links never wrap.
+ */
+const HEADER_CLS =
+  "bg-t-muted backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+
+const HEADER_CTA = { label: { en: "Explore packages", ur: "پیکجز دیکھیں" }, href: "/packages" };
+
+/** Contact-form subjects, localized (they were English in Urdu mode). */
+const SUBJECTS = {
+  en: ["Dubai", "Baku", "Istanbul", "Desert safari", "Umrah", "Other"],
+  ur: ["دبئی", "باکو", "استنبول", "ڈیزرٹ سفاری", "عمرہ", "دیگر"],
+};
+
+const UMRAH_EYEBROW: LocalizedString = { en: "Umrah", ur: "عمرہ" };
 
 /* ---------- Layout: sand header ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg">
+    // Marcellus ships one weight: without font-synthesis:none every bold heading got a smeared faux-bold
+    <div className="flex min-h-screen flex-col bg-t-bg [font-synthesis:none]">
       <AnnouncementBar ctx={ctx} variant="dark" />
-      <SiteHeader ctx={ctx} variant="light" cta={{ label: { en: "Explore packages", ur: "پیکجز دیکھیں" }, href: "/packages" }} className="bg-t-muted/95 [&_a>span.font-heading]:text-t-primary" />
+      <SiteHeader ctx={ctx} variant="light" cta={HEADER_CTA} className={HEADER_CLS} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
@@ -57,28 +80,37 @@ function Skyline({ className }: { className?: string }) {
 }
 
 /* ---------- Hero: sunset gradient + skyline + tabs ---------- */
-function Hero({ ctx }: TemplatePageProps) {
+async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Kind counts, so the tabs only offer kinds that have packages ("Hajj", "Corporate" and "Visa services"
+  // opened "No packages match your search" with showEmpty).
+  const { kinds } = await getPackages(ctx.tenant.id, { take: 1 });
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-t-accent via-t-primary to-t-secondary text-t-primary-fg">
       {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply" /> : null}
-      <div className="pointer-events-none absolute start-1/2 top-8 size-40 -translate-x-1/2 rounded-full bg-t-accent shadow-[0_0_120px_40px_rgba(255,255,255,0.25)] rtl:translate-x-1/2 sm:size-56" aria-hidden="true" />
+      {/* The setting sun sits on the skyline; it used to hang behind the eyebrow and headline, putting white
+          text on bright yellow. */}
+      <div className="pointer-events-none absolute -bottom-10 start-1/2 size-40 -translate-x-1/2 rounded-full bg-t-accent shadow-[0_0_120px_40px_rgba(251,191,36,0.35)] rtl:translate-x-1/2 sm:-bottom-16 sm:size-56" aria-hidden="true" />
       <Container className="relative pb-40 pt-24 text-center lg:pt-32">
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-t-secondary/40 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.3em] backdrop-blur">
-            <Sunset className="size-4" /> {t(h.eyebrow, lang)}
+          <span className={cn("inline-flex items-center gap-2 rounded-full bg-t-secondary/40 px-4 py-1.5 text-xs font-bold backdrop-blur", lang === "ur" ? "text-sm" : "uppercase tracking-[0.3em]")}>
+            <Sunset className="size-4 shrink-0" aria-hidden="true" /> {t(h.eyebrow, lang)}
           </span>
         ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-primary-fg/85">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary-fg" />
         </div>
         <div className="mt-10 flex justify-center">
-          <PackageTabs ctx={ctx} showEmpty className="[&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg [&_a[aria-current=page]]:bg-t-secondary [&_a[aria-current=page]]:border-t-secondary" />
+          <PackageTabs
+            ctx={ctx}
+            counts={kinds}
+            className="[&_a>span]:hidden [&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg [&_a[aria-current=page]]:bg-t-secondary [&_a[aria-current=page]]:border-t-secondary"
+          />
         </div>
       </Container>
       <Skyline className="absolute inset-x-0 bottom-0 h-24 w-full text-t-secondary sm:h-32" />
@@ -90,18 +122,19 @@ function Hero({ ctx }: TemplatePageProps) {
 function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ctx"] }) {
   const lang = ctx.lang;
   const title = t(pkg.title as LocalizedString, lang);
+  // postcard stamp: "5D / 4N" stayed English in Urdu
+  const stamp = lang === "ur" ? [`${pkg.days} دن`, `${pkg.nights} رات`] : [`${pkg.days}D`, `${pkg.nights}N`];
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative overflow-hidden rounded-[calc(var(--t-radius)-4px)]">
-        <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" />} />
+        <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
         <div className="absolute inset-0 bg-gradient-to-t from-t-primary/60 to-transparent" aria-hidden="true" />
-        <span className="absolute end-3 top-3 flex size-14 rotate-6 items-center justify-center rounded-sm border-2 border-dashed border-t-accent-fg/80 bg-t-accent/90 text-[10px] font-extrabold uppercase leading-tight text-t-accent-fg">
-          {pkg.days}D
-          <br />
-          {pkg.nights}N
+        <span className={cn("absolute end-3 top-3 flex min-h-14 min-w-14 rotate-6 flex-col items-center justify-center rounded-sm border-2 border-dashed border-t-accent-fg/80 bg-t-accent/90 px-1.5 font-extrabold text-t-accent-fg", lang === "ur" ? "text-xs leading-normal" : "text-[10px] uppercase leading-tight")} aria-hidden="true">
+          <span>{stamp[0]}</span>
+          <span>{stamp[1]}</span>
         </span>
-        <span className="absolute bottom-3 start-3 flex items-center gap-1 text-xs font-semibold text-t-primary-fg">
-          <MapPin className="size-3.5" /> {pkg.destination}
+        <span className="absolute bottom-3 start-3 end-3 flex items-center gap-1 text-xs font-semibold text-t-primary-fg">
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" /> <bdi className="truncate">{pkg.destination}</bdi>
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-4">
@@ -138,7 +171,7 @@ async function Packages({ ctx }: TemplatePageProps) {
           ))}
         </div>
         <div className="mt-10 text-center">
-          <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -153,15 +186,16 @@ function Destinations({ ctx }: TemplatePageProps) {
     <section id="destinations" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 2 per row on phones: 4 full-width 3:4 tiles were about 2,000px of scrolling */}
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-secondary">
-                <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" />} />
+                <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-secondary via-t-primary/50 to-t-accent/10 opacity-90 transition group-hover:opacity-75" aria-hidden="true" />
-                <div className="absolute inset-x-0 bottom-0 p-5 text-t-primary-fg">
-                  <p className="font-heading text-2xl">{t(it.name, ctx.lang)}</p>
-                  {t(it.note, ctx.lang) ? <p className="mt-1 text-sm text-t-accent">{t(it.note, ctx.lang)}</p> : null}
+                <div className="absolute inset-x-0 bottom-0 p-3 text-t-primary-fg sm:p-5">
+                  <p className="font-heading text-lg leading-snug sm:text-2xl">{t(it.name, ctx.lang)}</p>
+                  {t(it.note, ctx.lang) ? <p className="mt-1 text-xs text-t-accent sm:text-sm">{t(it.note, ctx.lang)}</p> : null}
                 </div>
               </SmartLink>
             </li>
@@ -181,14 +215,14 @@ function Umrah({ ctx }: TemplatePageProps) {
     <section id="umrah" className="py-16 sm:py-20">
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className="order-2 lg:order-1">
-          <span className="t-eyebrow">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
+          <span className="t-eyebrow">{t(UMRAH_EYEBROW, lang)}</span>
           <h2 className="font-heading mt-2 text-3xl sm:text-4xl">{t(u.title, lang)}</h2>
           <p className="mt-4 text-lg text-t-muted-fg">{t(u.text, lang)}</p>
           {u.points?.length ? (
             <ul className="mt-6 grid gap-2 sm:grid-cols-2">
               {u.points.map((p, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-sm font-medium">
-                  <Check className="size-4 text-t-primary" /> {t(p.text, lang)}
+                  <Check className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(p.text, lang)}
                 </li>
               ))}
             </ul>
@@ -206,7 +240,11 @@ function Umrah({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
+  // Pick the services grid width from the count so no card sits alone on a row (4 services in 3 columns
+  // left "Travel Insurance" orphaned). Same `take` as ServicesBlock's default.
+  const serviceCount = (await getServices(ctx.tenant.id, { take: 9 })).length;
+  const serviceColumns: 2 | 3 | 4 = serviceCount <= 2 ? 2 : serviceCount % 3 !== 0 && serviceCount % 4 === 0 ? 4 : 3;
   return (
     <>
       <Hero ctx={ctx} />
@@ -214,8 +252,10 @@ function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => <Packages ctx={ctx} />,
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="bg-t-muted" />,
-        features: () => <FeaturesBlock ctx={ctx} variant="alternating" />,
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
+        // the alternating rows ran the full 1,216px container with the text hugging one side and the rest of
+        // the card empty; a narrower column keeps the zig-zag readable
+        features: () => <FeaturesBlock ctx={ctx} variant="alternating" className="[&_ol]:mx-auto [&_ol]:max-w-3xl" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="bg-gradient-to-r from-t-secondary to-t-primary" />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
@@ -223,7 +263,16 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="bg-gradient-to-r from-t-accent via-t-primary to-t-secondary" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Dubai", "Baku", "Istanbul", "Desert safari", "Other"]} />,
+        // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            formKey="contact"
+            subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
+            className="lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+          />
+        ),
       })}
     </>
   );

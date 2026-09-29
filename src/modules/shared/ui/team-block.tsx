@@ -32,6 +32,7 @@ export function TeamCard({
   const role = t(member.role as LocalizedString, ctx.lang);
   const bio = t(member.bio as LocalizedString, ctx.lang);
   const socials = asSocials(member.socials);
+  const hasSocials = showSocials && Object.values(socials).some(Boolean);
   const chips = showSpecialties && member.specialties.length ? (
     <ul className="mt-3 flex flex-wrap gap-1.5">
       {member.specialties.slice(0, 4).map((s) => (
@@ -49,7 +50,11 @@ export function TeamCard({
           <Img src={member.imageUrl ?? ""} alt={member.name} className="mx-auto size-36 rounded-full object-cover ring-4 ring-t-primary/10 transition group-hover:ring-t-primary/40 sm:size-40" />
           <h3 className={cn("font-heading mt-4 text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg group-hover:text-t-primary")}>{member.name}</h3>
         </Link>
-        {role ? <p className="text-sm text-t-primary">{role}</p> : null}
+        {role ? (
+          <p className="text-sm text-t-primary" dir="auto">
+            {role}
+          </p>
+        ) : null}
         {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="mt-2 justify-center" /> : null}
       </div>
     );
@@ -60,28 +65,41 @@ export function TeamCard({
         <Link href={href} className="block sm:w-56 sm:shrink-0">
           <Img src={member.imageUrl ?? ""} alt={member.name} className="aspect-[4/5] h-full w-full object-cover" />
         </Link>
-        <div className="flex flex-1 flex-col p-5 sm:ps-0">
+        {/* sm+: short content sits centred beside the photo instead of hugging its top edge. */}
+        <div className="flex flex-1 flex-col p-5 sm:justify-center sm:ps-0">
           <h3 className={cn("font-heading text-xl font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
             <Link href={href} className="hover:text-t-primary">
               {member.name}
             </Link>
           </h3>
-          {role ? <p className="text-sm font-medium text-t-primary">{role}</p> : null}
-          {bio ? <p className={cn("mt-3 line-clamp-3 text-sm", light ? "text-t-dark-fg/75" : "text-t-muted-fg")}>{bio}</p> : null}
+          {role ? (
+            <p className="text-sm font-medium text-t-primary rtl:text-right" dir="auto">
+              {role}
+            </p>
+          ) : null}
+          {/* `dir="auto"`: English seed bios keep their punctuation order on Urdu pages (still right-aligned there).
+              `text-sm` sets 20px lines, too tight for Nastaliq: Urdu gets 2x lines plus room under the last line's descenders. */}
+          {bio ? (
+            <p dir="auto" className={cn("mt-3 line-clamp-3 text-sm rtl:text-right", ctx.lang === "ur" && "pb-[0.25em] leading-7", light ? "text-t-dark-fg/75" : "text-t-muted-fg")}>
+              {bio}
+            </p>
+          ) : null}
           {chips}
-          <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-sm">
-            {member.phone ? (
-              <a href={`tel:${member.phone}`} className="inline-flex items-center gap-1.5 hover:text-t-primary" dir="ltr">
-                <Phone className="size-4" /> {member.phone}
-              </a>
-            ) : null}
-            {member.email ? (
-              <a href={`mailto:${member.email}`} className="inline-flex items-center gap-1.5 hover:text-t-primary">
-                <Mail className="size-4" /> {member.email}
-              </a>
-            ) : null}
-            {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="ms-auto" /> : null}
-          </div>
+          {member.phone || member.email || hasSocials ? (
+            <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-sm">
+              {member.phone ? (
+                <a href={`tel:${member.phone}`} className="inline-flex items-center gap-1.5 hover:text-t-primary" dir="ltr">
+                  <Phone className="size-4" /> {member.phone}
+                </a>
+              ) : null}
+              {member.email ? (
+                <a href={`mailto:${member.email}`} className="inline-flex items-center gap-1.5 hover:text-t-primary">
+                  <Mail className="size-4" /> {member.email}
+                </a>
+              ) : null}
+              {hasSocials ? <SocialLinks social={socials} size="sm" light={light} className="ms-auto" /> : null}
+            </div>
+          ) : null}
         </div>
       </article>
     );
@@ -97,7 +115,11 @@ export function TeamCard({
             {member.name}
           </Link>
         </h3>
-        {role ? <p className="text-sm font-medium text-t-primary">{role}</p> : null}
+        {role ? (
+          <p className="text-sm font-medium text-t-primary rtl:text-right" dir="auto">
+            {role}
+          </p>
+        ) : null}
         {chips}
         {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="mt-auto pt-3" /> : null}
       </div>
@@ -137,7 +159,10 @@ export async function TeamBlock({
       : columns === 2
         ? "sm:grid-cols-2"
         : columns === 4
-          ? "grid-cols-2 lg:grid-cols-4"
+          ? // Small circle portraits fit two per phone row; the 4:5 portrait cards need the full phone width.
+            variant === "circle"
+            ? "grid-cols-2 lg:grid-cols-4"
+            : "sm:grid-cols-2 lg:grid-cols-4"
           : "sm:grid-cols-2 lg:grid-cols-3";
   const body = (
     <div className={cn("grid gap-6", cols)}>

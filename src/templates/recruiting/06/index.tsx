@@ -61,8 +61,8 @@ const LATIN_BRAND_CLS = "rtl:[&>div>a_.font-heading]:[font-family:var(--t-font-h
 /* Same for the footer wordmark (it fell back to a generic serif in Urdu). */
 const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
 
-/* Shared section blocks set bold h2s; this template's own headings are medium-weight Playfair. */
-const HEADINGS_CLS = "[&_h2]:font-medium";
+/* Shared section blocks set bold h2/h3s; this template's own headings (job rows, industries) are medium-weight Playfair. */
+const HEADINGS_CLS = "[&_h2]:font-medium [&_h3]:font-medium";
 
 /* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
    RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
@@ -252,7 +252,8 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
         featuredJobs: () => <JobRows ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="list" className={`py-20 lg:py-28 ${HEADINGS_CLS}`} />,
+        /* the list variant sets service names as bold span.font-heading, not h3 */
+        services: () => <ServicesBlock ctx={ctx} variant="list" className={`py-20 lg:py-28 ${HEADINGS_CLS} [&_a_.font-heading]:font-medium`} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className={`border-y border-t-border bg-t-muted py-20 lg:py-28 ${HEADINGS_CLS}`} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className={`py-20 lg:py-28 [&_img]:grayscale [&_img]:rounded-none ${HEADINGS_CLS}`} />,

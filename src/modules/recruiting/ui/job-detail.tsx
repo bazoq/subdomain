@@ -5,7 +5,7 @@ import type { SiteContext } from "@/templates/types";
 import { RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
-import { isJobExpired, jobPlace, jobSalary } from "../helpers";
+import { isJobExpired, jobCountryLabel, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
 import { rs } from "../strings";
 import { ApplyForm } from "./apply-form";
 
@@ -15,7 +15,7 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
   const description = job.description as LocalizedString;
   const requirements = job.requirements as LocalizedString;
   const expired = isJobExpired(job.deadline);
-  const salary = jobSalary(job);
+  const salary = jobSalary(job, lang);
   const url = `https://${ctx.host}/jobs/${job.slug}`;
   const shareText = `${title}${job.company ? ` at ${job.company}` : ""} — ${jobPlace(job)}\n${url}`;
   const waNumber = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
@@ -29,43 +29,43 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
         </Link>
         <header className="mt-4">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
-            {job.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg">{t(ui.featured, lang)}</span> : null}
-            <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{job.type}</span>
-            {expired ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700">{t(rs.closed, lang)}</span> : null}
+            {job.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg rtl:tracking-normal">{t(ui.featured, lang)}</span> : null}
+            <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg rtl:tracking-normal">{jobTypeLabel(job.type, lang)}</span>
+            {expired ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700 rtl:tracking-normal">{t(rs.closed, lang)}</span> : null}
           </div>
-          <h1 className="font-heading mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+          <h1 className="font-heading mt-3 text-3xl tracking-tight [font-weight:var(--t-heading-weight,700)] sm:text-4xl">{title}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-t-muted-fg">
             {job.company ? (
               <span className="inline-flex items-center gap-1.5">
                 <Building2 className="size-4" aria-hidden="true" />
-                {job.company}
+                <bdi>{job.company}</bdi>
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4" aria-hidden="true" />
-              {jobPlace(job)}
+              <bdi>{jobPlace(job)}</bdi>
             </span>
             <span className="text-sm">
-              {t(rs.posted, lang)} {formatDate(job.createdAt)}
+              {t(rs.posted, lang)} <bdi>{formatDate(job.createdAt, false, lang)}</bdi>
             </span>
           </p>
         </header>
 
         {t(description, lang) ? (
           <section className="mt-8">
-            <h2 className="font-heading text-xl font-bold">{t(rs.description, lang)}</h2>
+            <h2 className="font-heading text-xl [font-weight:var(--t-heading-weight,700)]">{t(rs.description, lang)}</h2>
             <RichText value={description} lang={lang} className="mt-3" />
           </section>
         ) : null}
         {t(requirements, lang) ? (
           <section className="mt-8">
-            <h2 className="font-heading text-xl font-bold">{t(rs.requirements, lang)}</h2>
+            <h2 className="font-heading text-xl [font-weight:var(--t-heading-weight,700)]">{t(rs.requirements, lang)}</h2>
             <RichText value={requirements} lang={lang} className="mt-3" />
           </section>
         ) : null}
 
         <section id="apply" className="t-card mt-10 scroll-mt-24 p-5 sm:p-8">
-          <h2 className="font-heading text-2xl font-bold">{t(rs.applyForJob, lang)}</h2>
+          <h2 className="font-heading text-2xl [font-weight:var(--t-heading-weight,700)]">{t(rs.applyForJob, lang)}</h2>
           {expired ? (
             <p className="mt-3 rounded-[var(--t-radius)] bg-red-50 px-4 py-3 text-sm text-red-700">{t(rs.closed, lang)}</p>
           ) : (
@@ -80,12 +80,12 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
             <Fact icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} />
             <Fact icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={job.experience || "—"} />
             <Fact icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} />
-            <Fact icon={<Globe className="size-4" />} label={t(rs.country, lang)} value={job.country} />
+            <Fact icon={<Globe className="size-4" />} label={t(rs.country, lang)} value={jobCountryLabel(job.country, lang)} />
             {job.department ? <Fact icon={<Building2 className="size-4" />} label={t(rs.department, lang)} value={job.department} /> : null}
             <Fact
               icon={<CalendarClock className="size-4" />}
               label={t(rs.deadline, lang)}
-              value={job.deadline ? formatDate(job.deadline) : "—"}
+              value={job.deadline ? formatDate(job.deadline, false, lang) : "—"}
               tone={expired ? "danger" : undefined}
             />
           </dl>
@@ -118,8 +118,10 @@ function Fact({ icon, label, value, tone }: { icon: React.ReactNode; label: stri
         {icon}
       </span>
       <div className="min-w-0">
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg">{label}</dt>
-        <dd className={cn("font-medium", tone === "danger" && "text-red-600")}>{value}</dd>
+        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:tracking-normal">{label}</dt>
+        <dd className={cn("font-medium [overflow-wrap:anywhere]", tone === "danger" && "text-red-600")}>
+          <bdi>{value}</bdi>
+        </dd>
       </div>
     </div>
   );

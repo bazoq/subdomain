@@ -1,6 +1,94 @@
 import { f } from "@/templates/fields";
 import { defineSection } from "@/templates/types";
-import { ls } from "@/lib/i18n";
+import { ls, type Lang, type LocalizedString } from "@/lib/i18n";
+
+/** Wrap a Latin run (e.g. "10%", "24/7") in LRI…PDI so it keeps its order inside Urdu (RTL) text. */
+export function ltr(s: string): string {
+  return `⁦${s}⁩`;
+}
+
+/**
+ * Urdu for the short trust / deal badges the packs and catalog ship as plain strings
+ * (hero `badges[].text`, deals `badge`). Keys are lower-case English.
+ */
+const BADGE_UR: Record<string, string> = {
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+  "same-day delivery": "اسی دن ڈیلیوری",
+  "same-day pickup": "اسی دن پک اپ",
+  "free delivery": "مفت ڈیلیوری",
+  "halal certified": "حلال سرٹیفائیڈ",
+  "freshly brewed coffee": "تازہ بنی کافی",
+  "eid & wedding orders": "عید اور شادی کے آرڈرز",
+  "bridal orders welcome": "برائیڈل آرڈرز دستیاب",
+  "certified trainers": "سرٹیفائیڈ ٹرینرز",
+  "certified instructors": "سرٹیفائیڈ انسٹرکٹرز",
+  "ladies timings": "خواتین کے اوقات",
+  "ladies batches": "خواتین کے بیچ",
+  "private women-only floor": "خواتین کے لیے علیحدہ فلور",
+  "high court advocates": "ہائی کورٹ کے وکلاء",
+  "trial & appellate advocates": "ٹرائل اور اپیل کے وکلاء",
+  confidential: "خفیہ",
+  "confidential advice": "رازدارانہ مشاورت",
+  "confidential consultation": "رازدارانہ مشاورت",
+  "confidential first consultation": "پہلی مشاورت مکمل رازداری میں",
+  "family law specialists": "خاندانی قانون کے ماہر",
+  "secp & fbr specialists": "ایس ای سی پی اور ایف بی آر کے ماہر",
+  "personally handles every case": "ہر مقدمہ خود دیکھتے ہیں",
+  "verified listings": "تصدیق شدہ لسٹنگز",
+  "registered agency": "رجسٹرڈ ایجنسی",
+  "govt. licensed (oep)": "حکومت سے لائسنس یافتہ (OEP)",
+  "10,000+ placed": "10,000+ تعینات",
+  "prometric prep": "پرومیٹرک کی تیاری",
+  "nmc (uk) support": "این ایم سی (یو کے) سپورٹ",
+  "dataflow verified": "ڈیٹا فلو تصدیق",
+  "iata accredited": "آئی اے ٹی اے سے منظور شدہ",
+  "24/7 support": "24/7 سپورٹ",
+  "kids under 5 travel free": "5 سال سے کم عمر بچوں کا سفر مفت",
+  "family rooms & safe transport": "فیملی کمرے اور محفوظ ٹرانسپورٹ",
+  "24-hr turnaround": "24 گھنٹے میں تیاری",
+  "free design check": "ڈیزائن کی مفت جانچ",
+  "flex banners": "فلیکس بینرز",
+  signboards: "سائن بورڈز",
+  "vehicle wraps": "وہیکل ریپس",
+  "free size exchange": "سائز کی مفت تبدیلی",
+  "free exchanges": "مفت تبدیلی",
+  "7-day easy exchange": "7 دن میں آسان تبدیلی",
+  "easy returns": "آسان واپسی",
+  "new drops every friday": "ہر جمعہ نئے ڈراپس",
+  "free installation": "مفت انسٹالیشن",
+  "official warranty": "آفیشل وارنٹی",
+  "genuine products": "اصل مصنوعات",
+  "free delivery above rs 3000": "3000 روپے سے زائد پر مفت ڈیلیوری",
+  // deals
+  "most popular": "سب سے مقبول",
+  "late night": "رات گئے",
+  "best value": "بہترین ویلیو",
+  "new": "نیا",
+};
+
+/**
+ * Display text for a hero trust badge or a deal badge. Accepts the stored plain string (current
+ * shape) or a `{ en, ur }` value (tenant-edited / future shape). In Urdu, known English defaults
+ * are translated ("30-min delivery" → "30 منٹ میں ڈیلیوری", "Save Rs 600" → "600 روپے کی بچت");
+ * unknown custom text is returned unchanged.
+ */
+export function badgeLabel(value: LocalizedString | string | null | undefined, lang: Lang): string {
+  if (value == null) return "";
+  if (typeof value !== "string") {
+    if (lang === "ur" && value.ur?.trim()) return value.ur;
+    return badgeLabel(value.en ?? "", lang);
+  }
+  if (lang !== "ur") return value;
+  const key = value.trim().toLowerCase();
+  const known = BADGE_UR[key];
+  if (known) return known;
+  const mins = /^(\d+)[-\s]?min(?:ute)?s? delivery$/.exec(key);
+  if (mins) return `${mins[1]} منٹ میں ڈیلیوری`;
+  const save = /^save rs\.? ?([\d,]+)$/.exec(key);
+  if (save) return `${save[1]} روپے کی بچت`;
+  return value;
+}
 
 /**
  * Reusable section definitions. Templates import these and override `defaults`
@@ -30,8 +118,8 @@ export const heroSection = defineSection({
     eyebrow: ls("Welcome", "خوش آمدید"),
     title: ls("Your headline goes here", "آپ کی سرخی یہاں آئے گی"),
     subtitle: ls("A short, convincing sentence about what you offer and why customers in Pakistan love you.", "ایک مختصر، قائل کرنے والا جملہ کہ آپ کیا پیش کرتے ہیں اور پاکستان میں گاہک آپ کو کیوں پسند کرتے ہیں۔"),
-    primaryCta: { label: ls("Get Started", "شروع کریں"), href: "/contact" },
-    secondaryCta: { label: ls("Learn More", "مزید جانیں"), href: "#about" },
+    primaryCta: { label: ls("Get started", "شروع کریں"), href: "/contact" },
+    secondaryCta: { label: ls("Learn more", "مزید جانیں"), href: "/#about" },
     image: "",
     slides: [],
     badges: [
@@ -55,14 +143,17 @@ export const aboutSection = defineSection({
   defaults: {
     eyebrow: ls("About us", "ہمارے بارے میں"),
     title: ls("A trusted name since day one", "پہلے دن سے ایک قابلِ اعتماد نام"),
-    body: ls("Tell your story: when you started, what you stand for, and why customers keep coming back.", "اپنی کہانی بتائیں: آپ نے کب شروع کیا، آپ کے اصول کیا ہیں، اور گاہک بار بار کیوں آتے ہیں۔"),
+    body: ls(
+      "We are a Pakistani business built on honest service, fair prices and quality we are proud to put our name on. Thousands of customers across the country trust us, and most of them come back.",
+      "ہم ایک پاکستانی کاروبار ہیں جس کی بنیاد ایماندار سروس، مناسب قیمتوں اور ایسے معیار پر ہے جس پر ہمیں فخر ہے۔ ملک بھر میں ہزاروں گاہک ہم پر بھروسہ کرتے ہیں، اور ان میں سے اکثر بار بار آتے ہیں۔",
+    ),
     image: "",
     highlights: [
       { text: ls("Quality you can trust", "معیار جس پر آپ بھروسہ کر سکیں"), icon: "ShieldCheck" },
       { text: ls("Friendly customer support", "خوش اخلاق کسٹمر سپورٹ"), icon: "Headset" },
       { text: ls("Fair, transparent pricing", "مناسب، شفاف قیمتیں"), icon: "BadgePercent" },
     ],
-    cta: { label: ls("Contact Us", "رابطہ کریں"), href: "/contact" },
+    cta: { label: ls("Contact us", "رابطہ کریں"), href: "/contact" },
   },
 });
 
@@ -133,7 +224,7 @@ export const ctaSection = defineSection({
   defaults: {
     title: ls("Ready to get started?", "شروع کرنے کے لیے تیار ہیں؟"),
     text: ls("Call or WhatsApp us today. We reply within minutes during working hours.", "آج ہی کال یا واٹس ایپ کریں۔ کام کے اوقات میں ہم منٹوں میں جواب دیتے ہیں۔"),
-    cta: { label: ls("WhatsApp Us", "واٹس ایپ کریں"), href: "whatsapp" },
+    cta: { label: ls("WhatsApp us", "واٹس ایپ کریں"), href: "whatsapp" },
     image: "",
   },
 });
@@ -191,7 +282,8 @@ export const promoSection = defineSection({
   key: "promo",
   label: "Promo / offer strip",
   fields: [f.localized("text", "Text"), f.text("code", "Coupon code"), f.link("cta", "Button"), f.color("bg", "Background colour")],
-  defaults: { text: ls("Flat 10% off your first order", "پہلے آرڈر پر 10% رعایت"), code: "WELCOME10", cta: { label: ls("Shop Now", "ابھی خریدیں"), href: "/shop" }, bg: "" },
+  // the percentage is bidi-isolated (U+2066…U+2069) so RTL does not flip "10%" into "%10"
+  defaults: { text: ls("Flat 10% off your first order", `پہلے آرڈر پر ${ltr("10%")} رعایت`), code: "WELCOME10", cta: { label: ls("Shop now", "ابھی خریدیں"), href: "/shop" }, bg: "" },
 });
 
 export const brandsSection = defineSection({
@@ -213,7 +305,7 @@ export const footerSection = defineSection({
   defaults: {
     about: ls("Proudly serving customers across Pakistan.", "پاکستان بھر میں گاہکوں کی خدمت پر فخر۔"),
     columns: [
-      { title: ls("Quick links", "فوری لنکس"), links: [{ label: ls("Home", "ہوم"), href: "/" }, { label: ls("About", "ہمارے بارے میں"), href: "#about" }, { label: ls("Contact", "رابطہ"), href: "/contact" }] },
+      { title: ls("Quick links", "فوری لنکس"), links: [{ label: ls("Home", "ہوم"), href: "/" }, { label: ls("About", "ہمارے بارے میں"), href: "/#about" }, { label: ls("Contact", "رابطہ"), href: "/contact" }] },
     ],
     bottomNote: "",
   },

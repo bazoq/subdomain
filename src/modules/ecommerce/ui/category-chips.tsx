@@ -10,6 +10,7 @@ export function CategoryChips({
   ctx,
   basePath = "/shop",
   showCounts = true,
+  pageLevel = false,
   className,
 }: {
   categories: CategoryDTO[];
@@ -18,6 +19,11 @@ export function CategoryChips({
   ctx: LangCtx;
   basePath?: string;
   showCounts?: boolean;
+  /**
+   * Set by the /shop pages: the row hides itself when the template layout already renders its own
+   * CategoryChips (e.g. electronics-01's header bar), so the chips never appear twice.
+   */
+  pageLevel?: boolean;
   className?: string;
 }) {
   if (!categories.length) return null;
@@ -27,7 +33,17 @@ export function CategoryChips({
       isActive ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border bg-t-card text-t-fg hover:border-t-primary hover:text-t-primary",
     );
   return (
-    <div className={cn("no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0", className)} role="navigation" aria-label="Categories">
+    <div
+      className={cn(
+        "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0",
+        pageLevel && "[body:has([data-category-chips]:not([data-page-chips]))_&]:hidden",
+        className,
+      )}
+      role="navigation"
+      aria-label="Categories"
+      data-category-chips=""
+      data-page-chips={pageLevel ? "" : undefined}
+    >
       <Link href={basePath} className={chip(!active)}>
         {t(ui.all, ctx.lang)}
       </Link>

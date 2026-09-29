@@ -32,7 +32,12 @@ export async function GalleryBlock({
   bare?: boolean;
 }) {
   const sec = (ctx.sections.gallery?.data as HeadingData | undefined) ?? {};
-  const rows = await getGallery(ctx.tenant.id, album ?? sec.album ?? "general", take);
+  const wanted = album ?? sec.album ?? "general";
+  let rows = await getGallery(ctx.tenant.id, wanted, take);
+  // An album that only comes from the section settings (e.g. an older "lookbook" default) and has no photos
+  // yet falls back to every album, so the section is not silently dropped. An album the template passes
+  // explicitly (e.g. gym "transformations") is respected: that section stays hidden until it has photos.
+  if (!rows.length && album === undefined && wanted !== "all") rows = await getGallery(ctx.tenant.id, "all", take);
   if (!rows.length) return null;
   const h = heading ?? sec;
   const items: GalleryImage[] = rows.map((r) => ({ id: r.id, src: r.imageUrl, caption: t(r.caption as LocalizedString, ctx.lang) }));

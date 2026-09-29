@@ -27,19 +27,32 @@ import {
   StatsBlock,
   TeamBlock,
 } from "@/modules/shared/ui";
-import { getTestimonials } from "@/modules/shared/queries";
+import { getServices, getTestimonials } from "@/modules/shared/queries";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 
 const soft = "[&_.t-card]:rounded-3xl [&_.t-card]:shadow-sm [&_img]:rounded-3xl";
 
+/* Header: beige, opaque and without backdrop-blur (the blur made <header> the containing block of the fixed
+   mobile drawer, which added ~330px of horizontal scroll on phones and opened the RTL page on blank space).
+   The desktop CTA is hidden below md again (the unlayered .t-btn beats the shared `hidden md:inline-flex`,
+   it wrapped onto 2 lines and cut the brand to "Bridgeway Over…"); CTA and nav links never wrap; the closed
+   drawer is invisible so its off-screen shadow and links stay out of view and out of the tab order. */
+const HEADER_CLS =
+  "bg-t-bg backdrop-blur-none [&_.font-heading]:font-semibold [&_.font-heading]:tracking-normal [&_.t-btn]:rounded-full [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible";
+/* A Latin brand name keeps the Lora heading font in Urdu mode: the RTL rule switches .font-heading to
+   Nastaliq, which has no Latin glyphs, so "Bridgeway Overseas" fell back to a generic serif (header, drawer, footer). */
+const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
+const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
+  const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      <SiteHeader ctx={ctx} variant="light" className="[&_.font-heading]:font-semibold [&_.font-heading]:tracking-normal [&_.t-btn]:rounded-full" cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
+      <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" className="rounded-t-[3rem]" />
+      <SiteFooter ctx={ctx} variant="dark" className={cn("rounded-t-[3rem]", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -74,7 +87,7 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="order-1 lg:order-2">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-sm font-semibold text-t-accent-fg">
-              <Heart className="size-4" /> {t(h.eyebrow, lang)}
+              <Heart className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
@@ -87,7 +100,9 @@ async function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-t-muted-fg">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 [&_svg]:size-5 [&_svg]:text-t-primary">
-                  <Icon name={b.icon} /> {b.text}
+                  <Icon name={b.icon} />
+                  {/* <bdi>: in Urdu "10,000+ placed" showed as "placed +10,000" */}
+                  <bdi>{t(b.text as LocalizedString | string, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -108,12 +123,13 @@ async function StoryCards({ ctx }: TemplatePageProps) {
     <section id="testimonials" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={ctx.lang} />
-        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r, i) => (
-            <li key={r.id} className={cn("flex flex-col overflow-hidden rounded-3xl bg-t-card shadow-sm", i === 0 && "md:col-span-2 lg:col-span-1")}>
+        {/* Centred wrapping rows: 5 stories give 3 + 2 centred instead of a row with an empty third slot. */}
+        <ul className="flex flex-wrap justify-center gap-6">
+          {rows.map((r) => (
+            <li key={r.id} className="flex w-full flex-col overflow-hidden rounded-3xl bg-t-card shadow-sm md:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)]">
               <Img src={r.imageUrl ?? ""} alt={r.name} className="aspect-[4/3] w-full object-cover" fallback={<Users className="size-12 opacity-30" />} />
               <div className="flex flex-1 flex-col p-6">
-                <Stars n={r.rating} />
+                <Stars n={r.rating} lang={ctx.lang} className="text-t-primary" />
                 <blockquote className="font-heading mt-3 flex-1 text-lg leading-7">“{t(r.text as LocalizedString, ctx.lang)}”</blockquote>
                 <p className="mt-5 text-sm">
                   <span className="font-semibold">{r.name}</span>
@@ -138,11 +154,11 @@ function Industries({ ctx }: TemplatePageProps) {
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
           {d.items.map((it, i) => (
             <li key={i}>
-              <SmartLink href={it.href || "/jobs"} ctx={ctx} className="group flex items-center gap-4 rounded-2xl border border-t-border bg-t-card p-5 transition hover:border-t-primary hover:shadow-md">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg transition group-hover:bg-t-primary group-hover:text-t-primary-fg [&_svg]:size-6">
+              <SmartLink href={it.href || "/jobs"} ctx={ctx} className="group flex h-full flex-col items-start gap-3 rounded-2xl border border-t-border bg-t-card p-4 transition hover:border-t-primary hover:shadow-md sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+                <span className="flex size-11 shrink-0 sm:size-12 items-center justify-center rounded-full bg-t-accent text-t-accent-fg transition group-hover:bg-t-primary group-hover:text-t-primary-fg [&_svg]:size-6">
                   <Icon name={it.icon} />
                 </span>
-                <span className="font-heading text-base font-semibold sm:text-lg">{t(it.title, ctx.lang)}</span>
+                <span className="font-heading min-w-0 text-base font-semibold break-words sm:text-lg">{t(it.title, ctx.lang)}</span>
               </SmartLink>
             </li>
           ))}
@@ -150,6 +166,14 @@ function Industries({ ctx }: TemplatePageProps) {
       </Container>
     </section>
   );
+}
+
+/* Services: photo cards when the services have photos; the demo services have none, which left three large
+   empty placeholder boxes, so they fall back to the icon cards. */
+async function Services({ ctx }: TemplatePageProps) {
+  const rows = await getServices(ctx.tenant.id, { take: 9 });
+  const withPhotos = rows.some((r) => r.imageUrl);
+  return <ServicesBlock ctx={ctx} variant={withPhotos ? "image" : "icon"} columns={3} className={cn("bg-t-muted", soft)} />;
 }
 
 function EmployersCta({ ctx }: TemplatePageProps) {
@@ -173,6 +197,19 @@ function EmployersCta({ ctx }: TemplatePageProps) {
   );
 }
 
+/* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
+   RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set per
+   item instead. Values stay LTR in the Lora heading font in Urdu ("15 yrs", "10,000+", not "yrs 15", "+10,000"). */
+const STATS_CLS =
+  "border-y border-t-border bg-t-bg [&_dd]:font-semibold [&_dl>*]:border-0! [&_dl>*]:border-t-border max-lg:[&_dl>*:nth-child(even)]:border-s! lg:[&_dl>*:not(:first-child)]:border-s! [&_dd]:whitespace-nowrap rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
+
+/* Featured jobs: salary, experience and dates are Latin data; in Urdu they are kept LTR (right-aligned) so
+   they read "2+ years" / "03-Nov-2026" and a long salary is cut at its end, not its start. */
+const JOBS_CLS = "rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:text-right";
+
+/* Contact split: the map box stretched to the full column height, leaving a tall empty panel under the form. */
+const CONTACT_CLS = "lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!";
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   const jobs = section(ctx, featuredJobsSection);
@@ -180,10 +217,10 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:font-semibold" />,
-        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", soft, "[&_.t-btn]:rounded-full")} /> : null),
+        stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
+        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", soft, "[&_.t-btn]:rounded-full", JOBS_CLS)} /> : null),
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="image" columns={3} className={cn("bg-t-muted", soft)} />,
+        services: () => <Services ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("bg-t-muted", soft, "[&_img]:rounded-[2.5rem]")} />,
@@ -191,7 +228,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <StoryCards ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2.5rem] [&_.t-btn]:rounded-full" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className={cn("bg-t-muted", soft)} />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className={cn("bg-t-muted", soft, CONTACT_CLS)} />,
       })}
     </>
   );

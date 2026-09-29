@@ -278,12 +278,71 @@ export const travelBlueprints: Blueprint[] = [
     tagline: "Friendly family holidays, teal & coral",
     description: "Teal and coral, rounded and cheerful for family vacations, school trips and group tours.",
     style: ["friendly", "family", "colourful"],
-    theme: theme({ primary: "#0d9488", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb7185", accentFg: "#fff", bg: "#fffdf9", fg: "#1f2937", muted: "#e6f7f5", mutedFg: "#5b6b6a", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#134e4a" }),
+    // white on teal #0d9488 was 3.7:1 and white on coral #fb7185 2.7:1 (nav, buttons, Umrah band): a slightly deeper
+    // teal (4.6:1) and dark ink on the coral (5.5:1) keep the palette readable
+    theme: theme({ primary: "#0e8378", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb7185", accentFg: "#1f2937", bg: "#fffdf9", fg: "#1f2937", muted: "#e6f7f5", mutedFg: "#5b6b6a", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#134e4a" }),
     brief: {
       header: "Teal rounded header, playful logo, coral CTA.",
       hero: "Illustrated-feel hero with rounded photo blobs, headline, badges 'Kids travel free under 5'.",
       signature: "Destinations as circular tiles; process as bubbles; testimonials with family photos.",
       layout: "Rounded, pastel bands, friendly.",
+    },
+    overrides: {
+      // family-holiday hero (the pack hero was the generic "Umrah, tours and tickets"); the brief's kids badge
+      hero: {
+        eyebrow: { en: "Holidays for the whole family", ur: "پوری فیملی کے لیے چھٹیاں" },
+        title: { en: "Happy family trips, planned end to end", ur: "خوشگوار فیملی ٹرپس، شروع سے آخر تک پلان شدہ" },
+        subtitle: {
+          en: "Northern-areas tours, Umrah with elders and kids, school trips and group holidays, with family rooms, safe transport and one person on WhatsApp for the whole trip.",
+          ur: "شمالی علاقوں کے ٹور، بزرگوں اور بچوں کے ساتھ عمرہ، اسکول ٹرپس اور گروپ چھٹیاں، فیملی رومز، محفوظ ٹرانسپورٹ اور پورے سفر میں واٹس ایپ پر ایک ہی نمائندہ۔",
+        },
+        badges: [
+          { text: "Kids under 5 travel free", icon: "Baby" },
+          { text: "Family rooms & safe transport", icon: "ShieldCheck" },
+        ],
+      },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a Rawalpindi travel agency for families. We plan northern-areas tours, Umrah with elders and children, school trips and group holidays, with family rooms, private transport and a planner who stays on WhatsApp from the first call until you are back home.",
+          ur: "ہم راولپنڈی کی فیملی ٹریول ایجنسی ہیں۔ ہم شمالی علاقوں کے ٹور، بزرگوں اور بچوں کے ساتھ عمرہ، اسکول ٹرپس اور گروپ چھٹیاں ترتیب دیتے ہیں، فیملی رومز اور پرائیویٹ ٹرانسپورٹ کے ساتھ، اور ہمارا نمائندہ پہلی کال سے آپ کی گھر واپسی تک واٹس ایپ پر رابطے میں رہتا ہے۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k before).
+      destinations: {
+        items: [
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+      // a Trips column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
+      // also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Trips", ur: "ٹرپس" },
+            links: [
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Northern tours", ur: "شمالی علاقوں کے ٹور" }, href: "/packages?kind=TOUR" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "Family Trips Pakistan", city: "Rawalpindi" },
   },
@@ -301,7 +360,52 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Packages as postcard cards; destinations strip with sunset overlays.",
       layout: "Warm gradients, rounded-lg, postcard motifs.",
     },
-    overrides: { hero: { eyebrow: { en: "Dubai · Baku · Istanbul", ur: "دبئی · باکو · استنبول" }, title: { en: "Sunsets, skylines and unforgettable getaways", ur: "غروبِ آفتاب، بلند و بالا عمارتیں اور ناقابلِ فراموش سفر" } } },
+    overrides: {
+      hero: { eyebrow: { en: "Dubai · Baku · Istanbul", ur: "دبئی · باکو · استنبول" }, title: { en: "Sunsets, skylines and unforgettable getaways", ur: "غروبِ آفتاب، بلند و بالا عمارتیں اور ناقابلِ فراموش سفر" } },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a Lahore travel agency for Gulf and nearby getaways. We plan Dubai city breaks and desert safaris, Umrah journeys and short northern tours, with visas, flights and hotels handled in one place and one person answering your calls and WhatsApp from booking to your return.",
+          ur: "ہم لاہور کی ٹریول ایجنسی ہیں جو خلیجی اور قریبی سیاحتی سفر ترتیب دیتی ہے۔ ہم دبئی سٹی بریک اور ڈیزرٹ سفاری، عمرہ کے سفر اور شمالی علاقوں کے مختصر ٹور پلان کرتے ہیں، ویزا، پروازیں اور ہوٹل ایک ہی جگہ سے، اور بکنگ سے واپسی تک ایک ہی نمائندہ آپ کی کالز اور واٹس ایپ کا جواب دیتا ہے۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k/250k before).
+      destinations: {
+        items: [
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+      // a Getaways column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
+      // also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Getaways", ur: "سیر و سیاحت" },
+            links: [
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Dubai packages", ur: "دبئی پیکجز" }, href: "/packages?destination=Dubai" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+              { label: { en: "Visa & tickets", ur: "ویزا اور ٹکٹ" }, href: "/services" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Desert Rose Tours", city: "Lahore" },
   },
   {
@@ -318,8 +422,54 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Services block prominent (visa types as checklist cards with 'Documents required'); process with stamps.",
       layout: "Clean, navy/mint, document motifs.",
     },
-    order: ["hero", "services", "process", "featuredPackages", "features", "stats", "about", "testimonials", "faq", "cta", "contact", "footer", "seo"],
-    overrides: { hero: { eyebrow: { en: "Visit · Study · Work visas", ur: "وزٹ · اسٹڈی · ورک ویزا" }, title: { en: "Visa guidance you can trust", ur: "ویزا رہنمائی جس پر آپ بھروسہ کر سکیں" }, primaryCta: { label: { en: "Explore visa services", ur: "ویزا سروسز دیکھیں" }, href: "/services" } } },
+    // destinations, umrah and gallery were missing from the order, so they rendered after the contact form
+    // (applies on next seed / new tenant: sortOrder is stored per tenant)
+    order: ["hero", "services", "process", "featuredPackages", "destinations", "umrah", "features", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact", "footer", "seo"],
+    overrides: {
+      hero: { eyebrow: { en: "Visit · Study · Work visas", ur: "وزٹ · اسٹڈی · ورک ویزا" }, title: { en: "Visa guidance you can trust", ur: "ویزا رہنمائی جس پر آپ بھروسہ کر سکیں" }, primaryCta: { label: { en: "Explore visa services", ur: "ویزا سروسز دیکھیں" }, href: "/services" } },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are an Islamabad visa consultancy. We check your documents against each embassy's checklist before anything is filed, book the matching air tickets and hotels, and put together Umrah and holiday packages, with one consultant answering your calls and WhatsApp from the first question to the visa stamp.",
+          ur: "ہم اسلام آباد کی ویزا کنسلٹنسی ہیں۔ درخواست جمع کرانے سے پہلے ہم آپ کی دستاویزات ہر سفارت خانے کی چیک لسٹ سے ملاتے ہیں، ساتھ ہی ایئر ٹکٹ اور ہوٹل بک کرتے ہیں اور عمرہ اور چھٹیوں کے پیکجز ترتیب دیتے ہیں، پہلے سوال سے ویزا اسٹیمپ تک ایک ہی کنسلٹنٹ آپ کی کالز اور واٹس ایپ کا جواب دیتا ہے۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k before).
+      destinations: {
+        items: [
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+      // a Visa & travel column (the lone Quick links column left a wide gap next to it) and "/#about" so the About
+      // link also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Visa & travel", ur: "ویزا اور سفر" },
+            links: [
+              { label: { en: "Visa services", ur: "ویزا سروسز" }, href: "/services" },
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Visa Desk Consultants", city: "Islamabad" },
   },
   {
@@ -335,6 +485,50 @@ export const travelBlueprints: Blueprint[] = [
       hero: "Masonry hero of 5 photos with headline overlay card.",
       signature: "Gallery block is central; packages as photo cards with minimal captions.",
       layout: "Magazine grid, black/white with rose accent.",
+    },
+    overrides: {
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a Lahore travel crew for young travellers and friends' groups. We run northern road trips to Hunza, Skardu and Swat, short Dubai breaks and group Umrah, with small groups, honest prices and a trip lead who shares every day on WhatsApp and Instagram.",
+          ur: "ہم لاہور کی ٹریول ٹیم ہیں جو نوجوان مسافروں اور دوستوں کے گروپس کے لیے سفر ترتیب دیتی ہے۔ ہم ہنزہ، اسکردو اور سوات کے روڈ ٹرپس، دبئی کے مختصر سفر اور گروپ عمرہ کرواتے ہیں، چھوٹے گروپس اور مناسب قیمتوں کے ساتھ، اور ہمارا ٹرپ لیڈر ہر دن کی اپڈیٹ واٹس ایپ اور انسٹاگرام پر شیئر کرتا ہے۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (45k/120k/250k before).
+      destinations: {
+        items: [
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Skardu & Deosai", ur: "اسکردو اور دیوسائی" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+        ],
+      },
+      // a Trips column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
+      // also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Trips", ur: "ٹرپس" },
+            links: [
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Northern tours", ur: "شمالی علاقوں کے ٹور" }, href: "/packages?kind=TOUR" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "Wanderly", city: "Lahore" },
   },
@@ -352,7 +546,70 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Services as formal table-like cards; brands strip; contact CTA for corporate accounts.",
       layout: "Formal grid, restrained colour, sharp corners.",
     },
-    overrides: { hero: { eyebrow: { en: "Corporate travel management", ur: "کارپوریٹ ٹریول مینجمنٹ" }, title: { en: "Travel logistics for growing companies", ur: "بڑھتی ہوئی کمپنیوں کے لیے سفری انتظامات" }, primaryCta: { label: { en: "Open a corporate account", ur: "کارپوریٹ اکاؤنٹ کھولیں" }, href: "/contact" } } },
+    overrides: {
+      hero: {
+        eyebrow: { en: "Corporate travel management", ur: "کارپوریٹ ٹریول مینجمنٹ" },
+        title: { en: "Travel logistics for growing companies", ur: "بڑھتی ہوئی کمپنیوں کے لیے سفری انتظامات" },
+        // the pack subtitle ("Trusted by thousands of Pakistani families…") spoke to families, not companies
+        subtitle: {
+          en: "Flights, hotels, visas and group travel for your team, handled by one account manager and billed on a single monthly invoice.",
+          ur: "آپ کی ٹیم کے لیے پروازیں، ہوٹل، ویزا اور گروپ سفر، ایک ہی اکاؤنٹ مینیجر کے ذریعے اور ایک ماہانہ انوائس پر۔",
+        },
+        primaryCta: { label: { en: "Open a corporate account", ur: "کارپوریٹ اکاؤنٹ کھولیں" }, href: "/contact" },
+      },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a Karachi corporate travel desk. Companies use us for staff flights on every major airline, business visas with a clear document checklist, hotel bookings, group travel for conferences and Umrah for their teams, with one account manager, one monthly invoice and support around the clock.",
+          ur: "ہم کراچی کا کارپوریٹ ٹریول ڈیسک ہیں۔ کمپنیاں ہمارے ذریعے ہر بڑی ایئر لائن پر عملے کی پروازیں، واضح دستاویزی چیک لسٹ کے ساتھ بزنس ویزا، ہوٹل بکنگ، کانفرنسوں کے لیے گروپ سفر اور اپنی ٹیموں کے لیے عمرہ کا انتظام کرتی ہیں، ایک اکاؤنٹ مینیجر، ایک ماہانہ انوائس اور چوبیس گھنٹے سپورٹ کے ساتھ۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k/250k before).
+      destinations: {
+        items: [
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+      // brief: "contact CTA for corporate accounts" (the pack banner was a generic "Planning a trip?" WhatsApp nudge)
+      cta: {
+        title: { en: "Travel for your whole team?", ur: "پوری ٹیم کے سفر کا انتظام؟" },
+        text: {
+          en: "Open a corporate account: one contact person, monthly invoicing and priority fares for your staff.",
+          ur: "کارپوریٹ اکاؤنٹ کھولیں: ایک رابطہ کار، ماہانہ انوائس اور آپ کے عملے کے لیے ترجیحی کرایے۔",
+        },
+        cta: { label: { en: "Request corporate account", ur: "کارپوریٹ اکاؤنٹ کی درخواست" }, href: "/contact" },
+      },
+      // a Corporate travel column (the lone Quick links column left a wide gap next to it) and "/#about" so the About
+      // link also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Corporate travel", ur: "کارپوریٹ سفر" },
+            links: [
+              { label: { en: "Travel services", ur: "سفری خدمات" }, href: "/services" },
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+              { label: { en: "Corporate account", ur: "کارپوریٹ اکاؤنٹ" }, href: "/contact" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Corporate Travel Co.", city: "Karachi" },
   },
 ];

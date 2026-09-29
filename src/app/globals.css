@@ -23,6 +23,9 @@
   --font-heading: var(--t-font-heading);
   --font-body: var(--t-font-body);
   --font-urdu: var(--t-font-urdu);
+  /* Tailwind's default mono stack includes "Courier New", which draws Urdu as disjointed Naskh. These mono
+     families have no Arabic glyphs, so Urdu falls through to the Nastaliq stack. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", var(--t-font-urdu), monospace;
 
   /* platform (super site + admin) palette */
   --color-brand-50: #eef2ff;
@@ -84,16 +87,36 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Urdu / RTL */
-[dir="rtl"] body,
-[dir="rtl"] .font-body,
-[dir="rtl"] .font-heading {
-  font-family: var(--t-font-urdu);
-  line-height: 2;
+/*
+ * Urdu / RTL fonts. In RTL the heading/body stacks become "template Latin family, then the Urdu stack":
+ * Latin families have no Arabic glyphs, so Urdu falls through to Nastaliq while brand names, prices,
+ * numerals and English words keep the template font. `--t-font-*-latin` is set by themeVars() only for
+ * families without Arabic-script glyphs; without it the stack is the Urdu stack alone (old behaviour).
+ * Redefining the variables (rather than `font-family` on `.font-heading`) keeps every consumer working:
+ * the `font-heading` utility, `.t-prose` headings and `[font-family:var(--t-font-heading)]` overrides.
+ * Layered so template utilities (`leading-*`, `rtl:font-urdu`) can override it.
+ */
+@layer base {
+  [dir="rtl"] body,
+  body [dir="rtl"] {
+    --t-font-heading: var(--t-font-heading-latin, var(--t-font-urdu)), var(--t-font-urdu);
+    --t-font-body: var(--t-font-body-latin, var(--t-font-urdu)), var(--t-font-urdu);
+  }
+  [dir="rtl"] body {
+    line-height: 2;
+  }
+  /* Nastaliq room; `--tw-leading` makes `text-*` size utilities keep it while `leading-*` utilities override. */
+  [dir="rtl"] .font-body,
+  [dir="rtl"] .font-heading {
+    --tw-leading: 2;
+    line-height: 2;
+  }
 }
 
 .font-heading {
   font-family: var(--t-font-heading);
+  /* Single-weight display faces (Anton, Bebas Neue, Bangers, Lobster…) must not get a faux bold. */
+  font-synthesis-weight: none;
 }
 .font-body {
   font-family: var(--t-font-body);
@@ -102,100 +125,110 @@ body {
   font-family: var(--t-font-urdu);
 }
 
-/* Utilities shared by templates */
-.t-container {
-  width: 100%;
-  max-width: 80rem;
-  margin-inline: auto;
-  padding-inline: 1rem;
-}
-@media (min-width: 640px) {
+/*
+ * Component classes shared by templates. Layered (components < utilities) so a template can override any
+ * of them with a utility: `hidden md:inline-flex`, `ps-9`, `bg-white/5`, `rounded-none`, `max-w-3xl`, `px-*`.
+ */
+@layer components {
   .t-container {
-    padding-inline: 1.5rem;
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
   }
-}
-@media (min-width: 1024px) {
-  .t-container {
-    padding-inline: 2rem;
+  @media (min-width: 640px) {
+    .t-container {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .t-container {
+      padding-inline: 2rem;
+    }
+  }
+
+  .t-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    border-radius: var(--t-radius);
+    padding: 0.75rem 1.5rem;
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      transform 0.15s,
+      box-shadow 0.2s;
+    cursor: pointer;
+    line-height: 1.25;
+    /* `text-sm`/`text-base` on a button keep this leading; an explicit `leading-*` still wins */
+    --tw-leading: 1.25;
+  }
+  .t-btn:active {
+    transform: translateY(1px);
+  }
+  .t-btn-primary {
+    background: var(--t-primary);
+    color: var(--t-primary-fg);
+  }
+  .t-btn-primary:hover {
+    filter: brightness(0.92);
+  }
+  .t-btn-accent {
+    background: var(--t-accent);
+    color: var(--t-accent-fg);
+  }
+  .t-btn-accent:hover {
+    filter: brightness(0.94);
+  }
+  .t-btn-outline {
+    border: 2px solid currentColor;
+    background: transparent;
+  }
+  .t-btn-outline:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .t-btn-ghost {
+    background: transparent;
+  }
+  .t-btn-ghost:hover {
+    background: var(--t-muted);
+  }
+
+  .t-input {
+    width: 100%;
+    border: 1px solid var(--t-border);
+    background: var(--t-card);
+    color: var(--t-fg);
+    /* capped: a "full" (9999px) theme radius keeps inputs pill-shaped but must not turn textareas into ovals */
+    border-radius: min(var(--t-radius), 1.5rem);
+    padding: 0.7rem 0.9rem;
+    outline: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .t-input:focus {
+    border-color: var(--t-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-primary) 20%, transparent);
+  }
+  .t-card {
+    background: var(--t-card);
+    border: 1px solid var(--t-border);
+    /* capped: a "full" (9999px) theme radius would turn cards into ellipses */
+    border-radius: min(var(--t-radius), 1.5rem);
+  }
+  .t-eyebrow {
+    display: inline-block;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--t-primary);
   }
 }
 
-.t-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  border-radius: var(--t-radius);
-  padding: 0.75rem 1.5rem;
-  transition:
-    background-color 0.2s,
-    color 0.2s,
-    transform 0.15s,
-    box-shadow 0.2s;
-  cursor: pointer;
-  line-height: 1.25;
-}
-.t-btn:active {
-  transform: translateY(1px);
-}
-.t-btn-primary {
-  background: var(--t-primary);
-  color: var(--t-primary-fg);
-}
-.t-btn-primary:hover {
-  filter: brightness(0.92);
-}
-.t-btn-accent {
-  background: var(--t-accent);
-  color: var(--t-accent-fg);
-}
-.t-btn-accent:hover {
-  filter: brightness(0.94);
-}
-.t-btn-outline {
-  border: 2px solid currentColor;
-  background: transparent;
-}
-.t-btn-outline:hover {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-.t-btn-ghost {
-  background: transparent;
-}
-.t-btn-ghost:hover {
-  background: var(--t-muted);
-}
-
-.t-input {
-  width: 100%;
-  border: 1px solid var(--t-border);
-  background: var(--t-card);
-  color: var(--t-fg);
-  border-radius: var(--t-radius);
-  padding: 0.7rem 0.9rem;
-  outline: none;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-.t-input:focus {
-  border-color: var(--t-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-primary) 20%, transparent);
-}
-.t-card {
-  background: var(--t-card);
-  border: 1px solid var(--t-border);
-  border-radius: var(--t-radius);
-}
-.t-eyebrow {
-  display: inline-block;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--t-primary);
-}
 .t-prose :where(p) {
   margin-block: 0.75em;
 }
@@ -290,7 +323,7 @@ body {
 :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
   outline: 2px solid var(--t-primary);
   outline-offset: 2px;
-  border-radius: max(2px, var(--t-radius));
+  border-radius: max(2px, min(var(--t-radius), 1.5rem));
 }
 :where(.t-btn-primary, .t-btn-accent):focus-visible {
   outline-color: var(--t-fg);
@@ -320,8 +353,10 @@ body {
 }
 
 /* Floating action button (WhatsApp): safe-area aware; cart bars raise it with --t-fab-offset. */
-.t-fab {
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px) + var(--t-fab-offset, 0px));
+@layer components {
+  .t-fab {
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px) + var(--t-fab-offset, 0px));
+  }
 }
 
 /* Rich text: numbered lists and quotes */
@@ -346,12 +381,19 @@ body {
   /* Nastaliq has tall ascenders/descenders: give headings room too */
   --t-urdu-leading: 1.9;
 }
-[dir="rtl"] :where(h1, h2, h3, h4, .font-heading) {
+/* Real headings keep room for Nastaliq over a bare `leading-tight`/`leading-none` (set for Latin by most
+   templates); a heading that states its own Urdu leading with an `rtl:leading-*` utility is left alone.
+   `.font-heading` prices/numbers follow their `leading-*` utilities (see the base layer above). */
+[dir="rtl"] :where(h1, h2, h3, h4):not([class*="rtl:leading-"]) {
   line-height: var(--t-urdu-leading);
 }
-[dir="rtl"] .t-eyebrow {
-  letter-spacing: 0;
-  text-transform: none;
+@layer components {
+  /* Letter-spacing breaks Nastaliq joining, and 12px Nastaliq is hard to read. */
+  [dir="rtl"] .t-eyebrow {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: 0.875rem;
+  }
 }
 /* Phone numbers, e-mails, URLs and codes stay left-to-right inside RTL pages. */
 [dir="rtl"] :where(input[type="tel"], input[type="email"], input[type="url"], input[type="number"], code, kbd, .ltr) {

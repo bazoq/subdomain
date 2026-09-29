@@ -286,8 +286,9 @@ function Hours({ ctx }: TemplatePageProps) {
               <span>{addressLine(c.address, c.city)}</span>
             </p>
           ) : null}
+          {/* body font for the number: Syne's extra-wide display digits (the "6" and "7" collide) made a 13-digit phone hard to read */}
           {c.phone ? (
-            <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-4 block w-fit text-2xl font-extrabold tracking-tight hover:text-t-accent sm:text-3xl">
+            <a href={`tel:${c.phone}`} dir="ltr" className="font-body mt-4 block w-fit text-2xl font-bold tabular-nums tracking-tight hover:text-t-accent sm:text-3xl">
               {c.phone}
             </a>
           ) : null}

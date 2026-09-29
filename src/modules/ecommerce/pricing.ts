@@ -53,9 +53,14 @@ export function phoneLast4(phone: string): string {
   return digits.slice(-4);
 }
 
+/** A variant's own price, or null when it has none (null, or a non-positive value that would read as "free"). */
+function ownPrice(variant?: Pick<VariantDTO, "price"> | null): number | null {
+  return variant?.price != null && variant.price > 0 ? variant.price : null;
+}
+
 /** Price a customer pays for a product / variant combination. */
 export function effectivePrice(product: Pick<ProductDTO, "price">, variant?: Pick<VariantDTO, "price"> | null): number {
-  return variant?.price ?? product.price;
+  return ownPrice(variant) ?? product.price;
 }
 
 /** Units available for a product / variant, `Infinity` when stock is not tracked. */
@@ -72,7 +77,7 @@ export function isInStock(product: Pick<ProductDTO, "trackStock" | "stock" | "va
 
 /** Lowest price across variants (for "from Rs X" on cards). */
 export function minPrice(product: Pick<ProductDTO, "price" | "variants">): number {
-  const prices = product.variants.filter((v) => v.isActive && v.price != null).map((v) => v.price as number);
+  const prices = product.variants.filter((v) => v.isActive).flatMap((v) => ownPrice(v) ?? []);
   return prices.length ? Math.min(product.price, ...prices) : product.price;
 }
 

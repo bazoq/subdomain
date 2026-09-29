@@ -27,7 +27,19 @@ import { DEFAULT_HOURS } from "@/lib/tenant-settings";
 import { hashPassword, generatePassword, passwordPolicy } from "@/server/auth/password";
 import { buildTenantSettings } from "@/server/super/provision";
 import { provisionTenantSections } from "./seed/sections";
-import { fillDemoSectionImages, repairDemoMenuSizes, seedCategoryData } from "./seed/demo-data";
+import {
+  DEMO_DATA_VERSION,
+  DEMO_SOCIAL,
+  demoAddress,
+  demoHoursFor,
+  demoMapEmbed,
+  fillDemoSectionImages,
+  galleryAlbumsFor,
+  repairDemoMenuSizes,
+  repairDemoVariantPrices,
+  resetDemoContent,
+  seedCategoryData,
+} from "./seed/demo-data";
 import { seedInboxData } from "./seed/inbox";
 
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost").toLowerCase();
@@ -93,10 +105,6 @@ async function seedTemplateSettings(db: PrismaClient) {
 /* ---------------- 3. demo tenants ---------------- */
 const DEMO_PHONES = ["+923001234567", "+923211234567", "+923331234567", "+923451234567", "+923121234567", "+923041234567"];
 
-function mapEmbed(city: string) {
-  return `https://www.google.com/maps?q=${encodeURIComponent(`${city}, Pakistan`)}&output=embed`;
-}
-
 /** Which templates get a demo site (SEED_DEMO_TEMPLATES). */
 function selectDemoTemplates(): TemplateMeta[] {
   const raw = (process.env.SEED_DEMO_TEMPLATES ?? "all").trim().toLowerCase();
@@ -135,19 +143,26 @@ async function seedDemoTenants(db: PrismaClient) {
     const hostname = `${slug}.${ROOT_DOMAIN}`;
     const city = meta.demo.city || "Lahore";
     const phone = DEMO_PHONES[i % DEMO_PHONES.length];
-    const settings = buildTenantSettings(meta, {
-      contact: { phone, whatsapp: phone, email: `hello@${slug}.pk`, address: `Main Boulevard, ${city}`, city, mapEmbedUrl: mapEmbed(city) },
+    const built = buildTenantSettings(meta, {
+      // the address has no city: the contact block and footer append the city themselves
+      contact: { phone, whatsapp: phone, email: `hello@${slug}.pk`, address: demoAddress(city), city, mapEmbedUrl: demoMapEmbed(city) },
       urduEnabled: true,
-      hours: DEFAULT_HOURS,
+      hours: demoHoursFor(meta.id) ?? DEFAULT_HOURS,
       seo: { title: `${meta.demo.name} – ${category.name} in ${city}`, description: `${meta.demo.name}: ${category.description}` },
     });
+    const hasSocial = Object.values(built.social ?? {}).some(Boolean);
+    const settings = { ...built, social: hasSocial ? built.social : DEMO_SOCIAL };
+    // `demoDataVersion` is stored next to the settings (the app's read schema ignores unknown keys): the version of
+    // prisma/seed/demo-data.ts the tenant's content was seeded with. It is bumped only after the content is written.
+    const withVersion = (v: unknown) => (v === undefined ? settings : { ...settings, demoDataVersion: v });
 
     // tenant + hostname + owner in one transaction; content afterwards (idempotent, may be large)
-    const { tenant, existed } = await db.$transaction(async (tx) => {
-      const existing = await tx.tenant.findUnique({ where: { slug }, select: { id: true } });
+    const { tenant, existed, stale, current } = await db.$transaction(async (tx) => {
+      const existing = await tx.tenant.findUnique({ where: { slug }, select: { id: true, settings: true } });
+      const prevVersion = (existing?.settings as { demoDataVersion?: unknown } | null | undefined)?.demoDataVersion;
       const t = existing
-        ? await tx.tenant.update({ where: { id: existing.id }, data: { name: meta.demo.name, category: meta.category, templateId: meta.id, isDemo: true, status: "ACTIVE", settings: json(settings) } })
-        : await tx.tenant.create({ data: { slug, name: meta.demo.name, category: meta.category, templateId: meta.id, isDemo: true, status: "ACTIVE", settings: json(settings) } });
+        ? await tx.tenant.update({ where: { id: existing.id }, data: { name: meta.demo.name, category: meta.category, templateId: meta.id, isDemo: true, status: "ACTIVE", settings: json(withVersion(prevVersion)) } })
+        : await tx.tenant.create({ data: { slug, name: meta.demo.name, category: meta.category, templateId: meta.id, isDemo: true, status: "ACTIVE", settings: json(withVersion(prevVersion)) } });
 
       // hostname (re-point if another tenant somehow owns it)
       const domain = await tx.domain.findUnique({ where: { hostname } });
@@ -159,19 +174,23 @@ async function seedDemoTenants(db: PrismaClient) {
         create: { tenantId: t.id, username: "demo", name: "Demo Owner", email: `owner@${slug}.pk`, role: "OWNER", passwordHash: demoHash },
         update: { passwordHash: demoHash, isActive: true, failedLogins: 0, lockedUntil: null },
       });
-      return { tenant: t, existed: Boolean(existing) };
+      return { tenant: t, existed: Boolean(existing), stale: Boolean(existing) && prevVersion !== DEMO_DATA_VERSION, current: prevVersion === DEMO_DATA_VERSION };
       // The seed runs from a developer machine against a remote database: each round trip can take
       // hundreds of ms, so Prisma's 5 s default for interactive transactions is far too tight.
     }, { maxWait: 30_000, timeout: 120_000 });
     if (existed) refreshed++;
     else created++;
 
+    // demo content from an older version of prisma/seed/demo-data.ts is replaced (idempotent: once per version)
+    if (stale) await resetDemoContent(db, tenant.id);
     await provisionTenantSections(db, tenant.id, meta.id);
-    await seedCategoryData(db, tenant.id, meta.category);
-    await fillDemoSectionImages(db, tenant.id, meta.category, meta.sections, i);
+    await seedCategoryData(db, tenant.id, meta.category, { templateId: meta.id, city, albums: galleryAlbumsFor(meta.sections) });
+    await fillDemoSectionImages(db, tenant.id, meta.category, meta.sections, i, { templateId: meta.id, refresh: stale });
     await repairDemoMenuSizes(db, tenant.id);
+    await repairDemoVariantPrices(db, tenant.id);
     await seedInboxData(db, tenant.id, meta.category, meta.demo.name, { dineIn: settings.restaurant.dineIn });
-    console.log(`  • ${existed ? "refreshed" : "created "} ${hostname}  (${meta.name}, ${category.name})`);
+    if (!current) await db.tenant.update({ where: { id: tenant.id }, data: { settings: json(withVersion(DEMO_DATA_VERSION)) } });
+    console.log(`  • ${existed ? "refreshed" : "created "} ${hostname}  (${meta.name}, ${category.name})${stale ? " — demo content re-seeded" : ""}`);
   }
   console.log(`✔ Demo tenants: ${created} created, ${refreshed} refreshed. Owner username: demo`);
   if (generatedDemo) printSecret("DEMO OWNER PASSWORD (all demo sites)", demoPassword);

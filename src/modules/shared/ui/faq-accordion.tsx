@@ -22,9 +22,13 @@ export function FaqAccordion({ items, light, className, defaultOpen = 0 }: { ite
                 aria-expanded={isOpen}
                 aria-controls={pid}
                 onClick={() => setOpen(isOpen ? null : it.id)}
-                className={cn("flex w-full items-center justify-between gap-4 py-4 text-start font-semibold transition", light ? "text-t-dark-fg" : "text-t-fg hover:text-t-primary")}
+                className={cn(
+                  "flex w-full items-center justify-between gap-4 py-4 text-start font-semibold transition",
+                  // hover tints towards the brand colour, half-mixed with the text colour so light primaries (yellow, lime) stay readable on light backgrounds
+                  light ? "text-t-dark-fg" : "text-t-fg hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]",
+                )}
               >
-                <span>{it.q}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{it.q}</span>
                 <Plus className={cn("size-5 shrink-0 transition-transform", isOpen && "rotate-45", light ? "text-t-accent" : "text-t-primary")} aria-hidden="true" />
               </button>
             </h3>

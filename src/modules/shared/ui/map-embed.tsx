@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Only Google Maps embed URLs are allowed inside the iframe. */
@@ -15,15 +16,53 @@ export function safeMapUrl(url: string | undefined | null): string | null {
   }
 }
 
-export function MapEmbed({ url, className, title = "Map", aspect = "aspect-[4/3]" }: { url?: string | null; className?: string; title?: string; aspect?: string }) {
+/**
+ * Google Maps iframe. Without a valid embed URL it renders nothing, unless `fallbackQuery` (e.g. the address)
+ * is given: then it shows a "View on Google Maps" link card instead of an empty box.
+ */
+export function MapEmbed({
+  url,
+  className,
+  title = "Map",
+  aspect = "aspect-[4/3]",
+  fallbackQuery,
+  fallbackLabel = "View on Google Maps",
+}: {
+  url?: string | null;
+  className?: string;
+  title?: string;
+  aspect?: string;
+  fallbackQuery?: string | null;
+  fallbackLabel?: string;
+}) {
   const src = safeMapUrl(url);
-  if (!src) return null;
+  if (!src) {
+    if (!fallbackQuery) return null;
+    return (
+      <a
+        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackQuery)}`}
+        target="_blank"
+        rel="noreferrer"
+        className={cn(
+          "group flex flex-col items-center justify-center gap-3 rounded-[var(--t-radius)] border border-dashed border-t-border bg-t-muted p-6 text-center text-t-fg",
+          aspect,
+          className,
+        )}
+      >
+        <span className="flex size-12 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
+          <MapPin className="size-6" />
+        </span>
+        <span className="max-w-xs text-sm text-t-muted-fg">{fallbackQuery}</span>
+        <span className="text-sm font-semibold text-t-primary group-hover:underline">{fallbackLabel}</span>
+      </a>
+    );
+  }
   return (
     <div className={cn("overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted", aspect, className)}>
       <iframe
         src={src}
         title={title}
-        className="h-full w-full"
+        className="block h-full w-full"
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
         allowFullScreen

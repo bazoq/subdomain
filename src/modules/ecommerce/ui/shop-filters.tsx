@@ -3,12 +3,15 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CategoryDTO, LangCtx } from "../types";
 import { sui } from "./strings";
 
 export type ShopSort = "featured" | "newest" | "price_asc" | "price_desc";
+
+/** Singular of `sui.results` ("1 product", not "1 products"). */
+const oneResult = ls("product", "پروڈکٹ");
 
 /**
  * Search / sort / category controls. Updates the URL (`?q=&sort=` on /shop or /shop/c/[slug]),
@@ -24,7 +27,8 @@ export function ShopFilters({
 }: {
   ctx: LangCtx;
   categories: CategoryDTO[];
-  current: { q?: string; sort?: string; category?: string | null };
+  /** `tags` (e.g. the "Sale" collection's `?tags=sale`) is kept while searching / sorting */
+  current: { q?: string; sort?: string; category?: string | null; tags?: string[] };
   basePath?: string;
   /** result count to display */
   total?: number;
@@ -42,12 +46,13 @@ export function ShopFilters({
     const ss = next.sort === undefined ? sort : next.sort;
     if (qq) params.set("q", qq);
     if (ss && ss !== "featured") params.set("sort", ss);
+    if (current.tags?.length) params.set("tags", current.tags.join(","));
     const path = cat ? `${basePath}/c/${cat}` : basePath;
     const qs = params.toString();
     router.push(qs ? `${path}?${qs}` : path);
   }
 
-  const hasFilters = !!(current.q || (current.sort && current.sort !== "featured") || current.category);
+  const hasFilters = !!(current.q || (current.sort && current.sort !== "featured") || current.category || current.tags?.length);
 
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
@@ -62,18 +67,19 @@ export function ShopFilters({
         <label htmlFor="shop-search" className="sr-only">
           {t(sui.searchPlaceholder, lang)}
         </label>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg rtl:left-auto rtl:right-3" aria-hidden="true" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
         <input
           id="shop-search"
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t(sui.searchPlaceholder, lang)}
-          className="t-input pl-9 rtl:pl-3 rtl:pr-9"
+          className="t-input ps-9 pe-3"
           enterKeyHint="search"
         />
       </form>
-      <div className="flex items-center gap-2">
+      {/* wraps on phones so two selects + "Clear filters" never overflow 390px */}
+      <div className="flex flex-wrap items-center gap-2">
         {categories.length ? (
           <>
             <label htmlFor="shop-category" className="sr-only">
@@ -106,7 +112,7 @@ export function ShopFilters({
       </div>
       {typeof total === "number" ? (
         <p className="text-sm text-t-muted-fg sm:ml-auto">
-          {total} {t(sui.results, lang)}
+          {total} {t(total === 1 ? oneResult : sui.results, lang)}
         </p>
       ) : null}
     </div>

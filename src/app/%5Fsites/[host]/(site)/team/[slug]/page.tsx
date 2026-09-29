@@ -113,7 +113,7 @@ export default async function TeamMemberPage({ params }: Props) {
             ) : null}
             <div className="mt-10 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">
               <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${m.name} سے رابطہ کریں` : `Contact ${m.name.split(" ")[0]}`}</h2>
-              <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[`For ${m.name}`]} className="mt-5" />
+              <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[ctx.lang === "ur" ? `${m.name} کے لیے` : `For ${m.name}`]} className="mt-5" />
             </div>
           </div>
         </Container>

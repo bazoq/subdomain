@@ -23,8 +23,8 @@ export function PackageSearch({ ctx, destinations, className, variant = "card" }
     >
       <label className="relative flex-1">
         <span className="sr-only">{t(ts.destination, lang)}</span>
-        <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg rtl:left-auto rtl:right-3" aria-hidden="true" />
-        <input name="destination" list={destinations?.length ? listId : undefined} placeholder={t(ts.anyDestination, lang)} className="t-input h-full pl-9 rtl:pl-3 rtl:pr-9" />
+        <MapPin className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
+        <input name="destination" list={destinations?.length ? listId : undefined} placeholder={t(ts.anyDestination, lang)} className="t-input h-full ps-9 pe-3" />
         {destinations?.length ? (
           <datalist id={listId}>
             {destinations.map((d) => (

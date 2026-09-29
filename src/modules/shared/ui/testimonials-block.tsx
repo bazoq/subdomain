@@ -43,9 +43,17 @@ export async function TestimonialsBlock({
   if (variant === "carousel") body = <TestimonialsCarousel items={items} light={light} lang={ctx.lang} />;
   else if (variant === "single") {
     const it = items[0];
+    // Quote glyphs are not bidi-mirrored, so in RTL swap them (start mark on the right reads ” , end mark “)
+    // and set them in the Latin body face, vertically centred, so they do not float at Nastaliq line heights.
+    const rtl = ctx.lang === "ur";
+    const mark = "inline-block align-middle font-sans leading-none";
     body = (
       <figure className="mx-auto max-w-3xl text-center">
-        <p className={cn("font-heading text-2xl leading-snug sm:text-3xl", light ? "text-t-dark-fg" : "text-t-fg")}>“{it.text}”</p>
+        <p className={cn("font-heading text-2xl leading-snug sm:text-3xl", light ? "text-t-dark-fg" : "text-t-fg")}>
+          <span className={mark} aria-hidden="true">{rtl ? "”" : "“"}</span>
+          {it.text}
+          <span className={mark} aria-hidden="true">{rtl ? "“" : "”"}</span>
+        </p>
         <figcaption className="mt-6 flex items-center justify-center gap-3">
           {it.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -58,13 +66,30 @@ export async function TestimonialsBlock({
         </figcaption>
       </figure>
     );
-  } else if (variant === "masonry") {
+  } else if (variant === "masonry" && items.length % columns === 0) {
+    // Item spacing via `mb-5` (not `space-y-5`, whose margin-top on a column's first card breaks the top line).
     body = (
-      <div className={cn("columns-1 gap-5 space-y-5", columns === 2 ? "sm:columns-2" : columns === 4 ? "sm:columns-2 lg:columns-4" : "sm:columns-2 lg:columns-3")}>
+      <div className={cn("-mb-5 columns-1 gap-5", columns === 2 ? "sm:columns-2" : columns === 4 ? "sm:columns-2 lg:columns-4" : "sm:columns-2 lg:columns-3")}>
         {items.map((it) => (
-          <div key={it.id} className="break-inside-avoid">
+          <div key={it.id} className="mb-5 break-inside-avoid">
             <TestimonialCard item={it} light={light} />
           </div>
+        ))}
+      </div>
+    );
+  } else if (variant === "masonry") {
+    // Count not divisible by the column count: CSS columns would always leave one short column (5 in 3 → 2/2/1),
+    // so fall back to centred rows (e.g. 3 + 2 centred) with equal-height cards per row.
+    const w =
+      columns === 2
+        ? "sm:w-[calc((100%-1.25rem)/2)]"
+        : columns === 4
+          ? "sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3.75rem)/4)]"
+          : "sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]";
+    body = (
+      <div className="flex flex-wrap justify-center gap-5">
+        {items.map((it) => (
+          <TestimonialCard key={it.id} item={it} light={light} className={cn("w-full", w)} />
         ))}
       </div>
     );

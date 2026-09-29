@@ -8,6 +8,7 @@ import { t, ui } from "@/lib/i18n";
 import { cn, karachiNow, normalizePkPhone, safeImageSrc, safeLinkHref, whatsappLink } from "@/lib/utils";
 import { brand } from "@/config/brand";
 import { rootUrl } from "@/config/site";
+import { ImgPlaceholder, ImgWithFallback } from "./img";
 
 /**
  * Shared, theme-agnostic UI primitives used by every template and module kit.
@@ -236,7 +237,7 @@ export function SectionHeading({
   const H = (`h${level}`) as "h1" | "h2" | "h3";
   return (
     <div className={cn("mb-10 max-w-2xl", align === "center" ? "mx-auto text-center" : "text-start", className)}>
-      {eyebrowText ? <span className={cn("t-eyebrow", light && "text-t-accent")}>{eyebrowText}</span> : null}
+      {eyebrowText ? <span className={cn("t-eyebrow rtl:text-sm rtl:tracking-normal", light && "text-t-accent")}>{eyebrowText}</span> : null}
       {ttl ? (
         <H id={id} className={cn("font-heading mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl", light && "text-t-dark-fg")}>
           {ttl}
@@ -344,7 +345,7 @@ export function WhatsAppFloat({ ctx, message, className }: { ctx: SiteContext; m
       aria-label={label}
       title={label}
       className={cn(
-        "t-fab fixed end-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40 motion-reduce:transition-none print:hidden",
+        "t-fab fixed end-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/30 ring-2 ring-t-bg transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40 motion-reduce:transition-none print:hidden",
         className,
       )}
     >
@@ -399,24 +400,14 @@ export function Img({
   ...rest
 }: React.ImgHTMLAttributes<HTMLImageElement> & { fallback?: React.ReactNode; priority?: boolean }) {
   const safe = safeImageSrc(typeof src === "string" ? src : undefined);
-  if (!safe) {
-    return (
-      <div
-        className={cn("flex items-center justify-center bg-t-muted text-t-muted-fg", className)}
-        role={alt ? "img" : undefined}
-        aria-label={alt || undefined}
-        aria-hidden={alt ? undefined : true}
-      >
-        {fallback ?? <Icons.ImageIcon className="size-8 opacity-40" aria-hidden="true" focusable="false" />}
-      </div>
-    );
-  }
+  if (!safe) return <ImgPlaceholder alt={alt} className={className} fallback={fallback} />;
+  // Client component: swaps to the same placeholder when the URL fails to load (404 / dead CDN).
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <ImgWithFallback
       src={safe}
       alt={alt}
       className={className}
+      fallback={fallback}
       loading={loading ?? (priority ? "eager" : "lazy")}
       decoding={decoding ?? (priority ? "sync" : "async")}
       fetchPriority={priority ? "high" : undefined}
@@ -429,7 +420,7 @@ export function Img({
 export function Stars({ n, className, lang = "en" }: { n: number; className?: string; lang?: Lang }) {
   const v = Math.max(0, Math.min(5, Math.round(n)));
   return (
-    <span className={cn("inline-flex text-t-accent", className)} role="img" aria-label={lang === "ur" ? `${v} از 5 ستارے` : `${v} out of 5 stars`}>
+    <span className={cn("flex w-fit text-amber-500", className)} role="img" aria-label={lang === "ur" ? `${v} از 5 ستارے` : `${v} out of 5 stars`}>
       {Array.from({ length: 5 }).map((_, i) => (
         <Icons.Star key={i} className={cn("size-4", i < v ? "fill-current" : "opacity-30")} aria-hidden="true" focusable="false" />
       ))}

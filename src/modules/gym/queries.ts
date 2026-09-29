@@ -9,10 +9,10 @@ export const getPlans = cache(async (tenantId: string): Promise<MembershipPlan[]
   db.membershipPlan.findMany({ where: { tenantId, isActive: true }, orderBy: [{ sortOrder: "asc" }, { price: "asc" }] }),
 );
 
-/** Active classes with their trainer joined manually (no FK in schema). */
-export const getClasses = cache(async (tenantId: string, opts: { includeInactive?: boolean } = {}): Promise<ClassWithTrainer[]> => {
+/** Primitive positional args only, so React `cache()` memoises per request (an options object never matches). */
+const getClassesCached = cache(async (tenantId: string, includeInactive: boolean): Promise<ClassWithTrainer[]> => {
   const rows = await db.classSchedule.findMany({
-    where: { tenantId, ...(opts.includeInactive ? {} : { isActive: true }) },
+    where: { tenantId, ...(includeInactive ? {} : { isActive: true }) },
     orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
   });
   const trainerIds = Array.from(new Set(rows.map((r) => r.trainerId).filter((x): x is string => !!x)));
@@ -22,6 +22,11 @@ export const getClasses = cache(async (tenantId: string, opts: { includeInactive
   const byId = new Map(trainers.map((t) => [t.id, t]));
   return rows.map((r) => ({ ...r, trainer: r.trainerId ? (byId.get(r.trainerId) ?? null) : null }));
 });
+
+/** Active classes (or all, for admin) with their trainer joined manually (no FK in schema). */
+export function getClasses(tenantId: string, opts?: { includeInactive?: boolean }): Promise<ClassWithTrainer[]> {
+  return getClassesCached(tenantId, !!opts?.includeInactive);
+}
 
 /** Classes grouped by weekday (0 = Sunday … 6 = Saturday). Days without classes are still present. */
 export const getClassesByDay = cache(async (tenantId: string): Promise<Record<number, ClassWithTrainer[]>> => {

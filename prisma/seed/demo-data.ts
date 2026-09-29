@@ -1,37 +1,245 @@
 /**
- * Realistic Pakistani sample data for demo tenants, per business category.
- * `seedCategoryData` is idempotent: each block is skipped when the tenant
- * already has rows in that table. Images are Unsplash URLs (no uploads).
+ * Realistic Pakistani sample data for demo tenants, per business category (and, where a template's brief
+ * needs it, per template: a women-only gym, a yoga studio, a solo advocate, an IT recruiter …).
+ * `seedCategoryData` is idempotent: each block is skipped when the tenant already has rows in that table.
+ * `resetDemoContent` wipes the seeded content of a demo tenant so a newer version of this file can be
+ * applied on the next seed (the seed calls it when DEMO_DATA_VERSION changes).
+ * Images are Unsplash URLs (no uploads); every id below was checked to load and to show what it is used for.
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { CategoryKey } from "@/lib/categories";
+import type { OpeningHours, TenantSettings } from "@/lib/tenant-settings";
 import { ls, type LocalizedString } from "@/lib/i18n";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const J = <T,>(v: T) => v as unknown as Prisma.InputJsonValue;
 const u = (id: string, w = 800) => `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`;
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/**
+ * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
+ * (catalogue, team, reviews, FAQ, gallery, posts, seeded section photos) and seeds it again.
+ */
+export const DEMO_DATA_VERSION = 2;
+
+/* ------------------------------------------------------------------ */
+/* cities (addresses, delivery zones)                                   */
+/* ------------------------------------------------------------------ */
+
+type CityInfo = { ur: string; street: string; area: string; zones: [string, string][] };
+const CITIES: Record<string, CityInfo> = {
+  Lahore: { ur: "لاہور", street: "Plot 21, Main Boulevard", area: "Gulberg III", zones: [["DHA", "ڈی ایچ اے"], ["Gulberg", "گلبرگ"], ["Johar Town", "جوہر ٹاؤن"], ["Model Town", "ماڈل ٹاؤن"]] },
+  Karachi: { ur: "کراچی", street: "Shop 4, Khayaban-e-Ittehad", area: "DHA Phase 6", zones: [["Clifton", "کلفٹن"], ["DHA", "ڈی ایچ اے"], ["Gulshan-e-Iqbal", "گلشنِ اقبال"], ["PECHS", "پی ای سی ایچ ایس"]] },
+  Islamabad: { ur: "اسلام آباد", street: "Office 7, Jinnah Avenue", area: "Blue Area", zones: [["Blue Area", "بلیو ایریا"], ["F-7", "ایف 7"], ["F-10", "ایف 10"], ["E-11", "ای 11"]] },
+  Rawalpindi: { ur: "راولپنڈی", street: "Shop 12, Murree Road", area: "Satellite Town", zones: [["Saddar", "صدر"], ["Satellite Town", "سیٹلائٹ ٹاؤن"], ["Bahria Town", "بحریہ ٹاؤن"], ["Chaklala Scheme III", "چکلالہ اسکیم 3"]] },
+  Faisalabad: { ur: "فیصل آباد", street: "36-A, Kohinoor City", area: "Jaranwala Road", zones: [["D Ground", "ڈی گراؤنڈ"], ["Madina Town", "مدینہ ٹاؤن"], ["Susan Road", "سوسن روڈ"], ["Peoples Colony", "پیپلز کالونی"]] },
+  Multan: { ur: "ملتان", street: "Shop 8, Bosan Road", area: "Gulgasht Colony", zones: [["Gulgasht", "گلگشت"], ["Cantt", "کینٹ"], ["Bosan Road", "بوسن روڈ"], ["Shah Rukn-e-Alam", "شاہ رکنِ عالم"]] },
+  Peshawar: { ur: "پشاور", street: "Shop 3, University Road", area: "University Town", zones: [["Hayatabad", "حیات آباد"], ["University Town", "یونیورسٹی ٹاؤن"], ["Saddar", "صدر"], ["Gulbahar", "گلبہار"]] },
+  Sialkot: { ur: "سیالکوٹ", street: "Shop 15, Paris Road", area: "Cantt", zones: [["Cantt", "کینٹ"], ["Paris Road", "پیرس روڈ"], ["Model Town", "ماڈل ٹاؤن"], ["Defence Road", "ڈیفنس روڈ"]] },
+  Wazirabad: { ur: "وزیرآباد", street: "Shop 9, GT Road", area: "Nizamabad", zones: [["Nizamabad", "نظام آباد"], ["GT Road", "جی ٹی روڈ"], ["Sohdra", "سوہدرہ"], ["City Centre", "سٹی سینٹر"]] },
+  Gujranwala: { ur: "گوجرانوالہ", street: "Shop 5, GT Road", area: "Satellite Town", zones: [["Satellite Town", "سیٹلائٹ ٹاؤن"], ["Model Town", "ماڈل ٹاؤن"], ["Peoples Colony", "پیپلز کالونی"], ["DC Road", "ڈی سی روڈ"]] },
+  Gujrat: { ur: "گجرات", street: "Shop 11, Rehman Shaheed Road", area: "Shadman Colony", zones: [["Shadman Colony", "شادمان کالونی"], ["Rehman Shaheed Road", "رحمان شہید روڈ"], ["Kutchery Chowk", "کچہری چوک"], ["Jalalpur Road", "جلالپور روڈ"]] },
+};
+const cityInfo = (city: string): CityInfo => CITIES[city] ?? { ur: city, street: "Main Boulevard", area: "City Centre", zones: [["City Centre", "سٹی سینٹر"], ["Cantt", "کینٹ"], ["Model Town", "ماڈل ٹاؤن"], ["Satellite Town", "سیٹلائٹ ٹاؤن"]] };
+
+/** Street address WITHOUT the city (the contact block appends the city itself). */
+export function demoAddress(city: string): string {
+  const c = cityInfo(city);
+  return `${c.street}, ${c.area}`;
+}
+
+/** Google Maps embed centred on the demo's area rather than a whole-city search (which can land far away). */
+export function demoMapEmbed(city: string): string {
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${cityInfo(city).area}, ${city}, Pakistan`)}&output=embed`;
+}
+
+/** Social links so the icon rows of social-first templates are not empty on the demos (platform home pages). */
+export const DEMO_SOCIAL: TenantSettings["social"] = {
+  facebook: "https://www.facebook.com/",
+  instagram: "https://www.instagram.com/",
+  tiktok: "https://www.tiktok.com/",
+  youtube: "https://www.youtube.com/",
+};
+
+/** Template-specific opening hours (undefined = the platform default). */
+export function demoHoursFor(templateId: string): OpeningHours | undefined {
+  // late-night pizza joint: 4 pm to 3 am (overnight windows belong to the day they start)
+  if (templateId === "pizza-05") return [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: "16:00", close: "03:00", closed: false }));
+  return undefined;
+}
 
 /* ------------------------------------------------------------------ */
 /* image pools                                                          */
 /* ------------------------------------------------------------------ */
+
+/** Portraits by gender, so names and faces match. */
+const MEN = ["1507003211169-0a1dd7228f2d", "1649433658557-54cf58577c68", "1564490215983-296e5f56b623", "1500648767791-00dcc994a43e", "1519085360753-af0119f7cbe7", "1531339413195-cc6c17163974", "1472099645785-5658abf4ff4e", "1560250097-0b93528c311a", "1506794778202-cad84cf45f1d"];
+const WOMEN = ["1729355796906-10a9809e0864", "1573496359142-b8d87734a5a2", "1718048170732-0ef8a77fce9e", "1494790108377-be9c29b29330", "1550546094-9835463f9f71", "1438761681033-6461ffad8d80", "1580489944761-15a19d654956", "1544005313-94ddf0286df2"];
+/** mixed list for section portraits whose gender is unknown (founder, chef, trainer …) */
+const PEOPLE = MEN.flatMap((m, i) => (WOMEN[i] ? [m, WOMEN[i]] : [m]));
+
+/** Topic photo sets, reused by pools, products and topic-aware section images. */
+const T = {
+  umrah: ["1591004272853-1462c050dca8", "1591604129939-f1efa4d9f7fa", "1693590614566-1d3ea9ef32f7", "1575101261474-5cb5653bb416", "1605553378313-22d0dc541393", "1605976528013-638e49b6599f", "1589827577276-65d717348780"],
+  north: ["1514558427911-8e293bebf18c", "1709634483655-c0384d8a100f", "1602147557719-1d65f9e58a24", "1624087267589-41ea77e28b1a", "1614703185698-5bb9810638af", "1649279585660-b29ab13b93a8", "1626440847069-d8073e1a0cca", "1569173112611-52a7cd38bea9"],
+  dubai: ["1512453979798-5ea266f8880c", "1651467606797-e1c660cf3fda", "1607414851776-f2fcc379fb48"],
+  turkey: ["1524231757912-21f4fe3a7200", "1623621534850-d325a1980c7e", "1564407727371-3eece6c58961"],
+  malaysia: ["1596422846543-75c6fc197f07", "1508062878650-88b52897f298"],
+  baku: ["1596306499300-0b7b1689b9f6"],
+  beach: ["1514282401047-d79a71a590e8"],
+  visa: ["1581553673739-c4906b5d0de8", "1553697388-94e804e2f0f6", "1530469525856-cf37954301f7"],
+  flight: ["1436491865332-7a61a109cc05", "1530469525856-cf37954301f7"],
+  health: ["1516841273335-e39b37888115", "1584432810601-6c7f27d2362b", "1624727828489-a1e03b79bba8", "1551601651-2a8555f1a136", "1622253692010-333f2da6031d", "1576091160550-2173dba999ef", "1594824476967-48c8b964273f"],
+  hospitality: ["1759038085950-1234ca8f5fed", "1599640842225-85d111c60e6b", "1771812967957-2e32963cc31d", "1622021142947-da7dedc7c39a", "1769955821416-9273532bb148", "1580256081112-e49377338b7f"],
+  it: ["1629904853716-f0bc54eea481", "1515879218367-8466d910aaa4", "1534972195531-d756b9bfa9f2", "1607799279861-4dd421887fb3", "1461749280684-dccba630e2f6"],
+  labour: ["1541888946425-d81bb19240f5", "1694521787193-9293daeddbaa", "1589939705384-5185137a7f0f", "1587582423116-ec07293f0395", "1593313637552-29c2c0dacd35"],
+  interview: ["1686771416282-3888ddaf249b", "1573497620053-ea5300f94f21", "1698047682091-782b1e5c6536", "1549923746-c502d488b3ea", "1521791136064-7986c2920216"],
+  yoga: ["1599447421321-1c96150f0f6b", "1554245064-3ab88761ac5d", "1761035005546-62b8018b212a", "1730672961077-45090d35fa83", "1667061481921-b31e615ae740", "1593164842264-854604db2260", "1599447332412-6bc6830c815a"],
+  ladiesGym: ["1649884213944-52c27f2bbcc9", "1660155002587-3b0efeeec64f", "1768929096150-9a76dc1d6560", "1649888187589-552bfa7bf681", "1571019613454-1cb2f99b2d8b"],
+  gym: ["1534438327276-14e5300c3a48", "1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1571902943202-507ec2618e8f", "1540497077202-7c8a3999166f"],
+  outdoor: ["1464547323744-4edd0cd0c746", "1551632811-561732d1e306", "1504280390367-361c6d9f38f4", "1622260614153-03223fb72052", "1509762774605-f07235a08f1f", "1537905569824-f89f14cceb68", "1485809052957-5113b0ff51af", "1622260614927-208cfe3f5cfd", "1596055746427-d5f61aa5df99", "1586022045497-31fcf76fa6cc"],
+  rackets: ["1708312604109-16c0be9326cd", "1622163642998-1ea32b0bbc67", "1542144582-1ba00456b5e3", "1559309106-ed14040fd35d", "1632755898125-36cd72575dde", "1521537634581-0dced2fee2ef"],
+  forge: ["1766940973188-598a6bd59ad6", "1775403909624-1d598d64648f", "1716469801932-3b1b5494615c", "1777621285361-c99fc0b82adc"],
+  swords: ["1689493720779-f762ab7bb5ae", "1635517006593-cd753762f253", "1662826321315-c72a74f871c0", "1542403764-19e1bb75cc75", "1671015522549-e7aa41ded44f"],
+  hunting: ["1582843117210-42646734ab9e", "1588202807093-b41294df13af", "1613504113118-f2a45ece270e", "1588597575483-f4e43e191c94", "1606976467874-31e4342935f4"],
+  chefKnives: ["1717126763826-77696b14d5ca", "1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b", "1593618998160-e34014e67546", "1778233770164-2c318e80aac8"],
+  solar: ["1509391366360-2e959784a276", "1624397640148-949b1732bb0a", "1508514177221-188b1cf16e9d"],
+  gaming: ["1542751371-adc38448a05e", "1593305841991-05c297ba4575", "1600861194942-f883de0dfe96"],
+  appliances: ["1588854337115-1c67d9247e4d", "1597418048367-7dd01e4404ee", "1783700776216-cf661c778151"],
+  banner: ["1693031630369-bd429a57f115", "1770017863955-56a1501a3c93", "1502739423516-a7da6332f56f", "1693031630146-568e2f72db0e"],
+};
+
 const IMG = {
-  pizza: ["1513104890138-7c749659a591", "1565299624946-b28f40a0ae38", "1574071318508-1cdbab80d002", "1571997478779-2adcbbe9ab2f", "1548369937-47519962c11a", "1594007654729-407eedc4be65"],
-  bakery: ["1578985545062-69928b1d9587", "1509440159596-0249088772ff", "1486427944299-d1955d23e34d", "1558961363-fa8fdf82db35", "1587668178277-295251f900ce", "1555507036-ab1f4038808a"],
-  clothing: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab", "1515886657613-9f3515b0c78f", "1434389677669-e08b4cac3105", "1445205170230-053b83016050", "1539533018447-63fcce2678e3"],
+  pizza: ["1513104890138-7c749659a591", "1548369937-47519962c11a", "1628840042765-356cda07504e", "1609795829951-325b91a41471", "1594007654729-407eedc4be65", "1565299624946-b28f40a0ae38", "1574071318508-1cdbab80d002", "1571997478779-2adcbbe9ab2f"],
+  bakery: ["1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1555507036-ab1f4038808a", "1509440159596-0249088772ff", "1486427944299-d1955d23e34d", "1498099916438-d96f52d0c7ff", "1586765501019-cbe3973ef8fa", "1713152752939-07f9975301ea"],
+  clothing: ["1747847471517-952a3eb93a89", "1705920824583-0e783235394d", "1787733570933-0a19550065f7", "1701252072712-e939599623f2", "1733731402869-57e0cce24aea", "1734418040900-e964f84e8abb", "1681003564665-62848f8d481e", "1481325545291-94394fe1cf95"],
   shoes: ["1542291026-7eec264c27ff", "1549298916-b41d501d3772", "1600185365926-3a2ce3cdb9eb", "1595950653106-6c9ebd614d3a", "1560769629-975ec94e6a86", "1608231387042-66d1773070a5"],
-  kitchen: ["1556911220-bff31c812dba", "1585515320310-259814833e62", "1556910103-1c02745aae4d", "1495195134817-aeb325a55b65", "1600585152220-90363fe7e115", "1590794056226-79ef3a8147e1"],
-  electronics: ["1511707171634-5f897ff02aa9", "1496181133206-80ce9b88a853", "1505740420928-5e560c06d30e", "1523275335684-37898b6baf30", "1546868871-7041f2a55e12", "1593642632823-8f785ba67e45"],
+  kitchen: ["1556911220-bff31c812dba", "1590794056226-79ef3a8147e1", "1556910602-38f53e68e15d", "1556909212-d5b604d0c90d", "1556910096-6f5e72db6803", "1580929753603-10519c6e480a", "1518291344630-4857135fb581", "1584990347193-6bebebfeaeee"],
+  electronics: ["1511707171634-5f897ff02aa9", "1496181133206-80ce9b88a853", "1505740420928-5e560c06d30e", "1783700776216-cf661c778151", "1761494296583-99b15e9063c5", "1541807084-5c52b6b3adef", "1579586337278-3befd40fd17a", "1606220588913-b3aacb4d2f46"],
   sports: ["1531415074968-036ba1b575da", "1579952363873-27f3bade9f55", "1461896836934-ffe607ba8211", "1517649763962-0c623066013b", "1571019613454-1cb2f99b2d8b", "1534438327276-14e5300c3a48"],
-  gifts: ["1513201099705-a9746e1e201f", "1549465220-1a8b9238cd48", "1512909006721-3d6018887383", "1607344645866-009c320b63e0", "1490750967868-88aa4486c946", "1544816155-12df9643f363"],
-  blades: ["1593618998160-e34014e67546", "1566454419580-1c9d2e0e7d78", "1616628188859-7a11abb6fcc9", "1544233726-9f1d2b27be8b", "1591195853828-11db59a44f6b", "1590779033100-9f60a05a013d"],
-  medical: ["1584308666744-24d5c474f2ae", "1471864190281-a93a3070b6de", "1587854692152-cbe660dbde88", "1576602976047-174e57a47881", "1550572017-edd951b55104", "1628771065518-0d82f1938462"],
-  office: ["1521791136064-7986c2920216", "1497215728101-856f4ea42174", "1497366216548-37526070297c", "1552664730-d307ca884978", "1454165804606-c3d57bc86b40", "1556761175-b413da4baf72"],
-  travel: ["1591604129939-f1efa4d9f7fa", "1589553416260-f586c8f1514f", "1464822759023-fed622ff2c3b", "1506905925346-21bda4d32df4", "1512453979798-5ea266f8880c", "1596422846543-75c6fc197f07", "1469854523086-cc02fe5d8800", "1488646953014-85cb44e25828"],
+  gifts: ["1513201099705-a9746e1e201f", "1707944145479-12755f0434d8", "1625552187571-7ee60ac43d2b", "1625552186152-668cd2f0b707", "1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1512909006721-3d6018887383", "1781263538938-561a5e1acc51"],
+  blades: ["1766940973188-598a6bd59ad6", "1717126763826-77696b14d5ca", "1775403909624-1d598d64648f", "1593618998160-e34014e67546", "1689493720779-f762ab7bb5ae", "1762514806172-ab9f8c0a0b79", "1716469801932-3b1b5494615c", "1635517006593-cd753762f253", "1582843117210-42646734ab9e"],
+  medical: ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521", "1471864190281-a93a3070b6de", "1628771065518-0d82f1938462", "1607619056574-7b8d3ee536b2", "1584308666744-24d5c474f2ae", "1615486511484-92e172cc4fe0"],
+  office: ["1521791136064-7986c2920216", "1686771416282-3888ddaf249b", "1573497620053-ea5300f94f21", "1541888946425-d81bb19240f5", "1549923746-c502d488b3ea", "1698047682091-782b1e5c6536", "1552664730-d307ca884978", "1694521787193-9293daeddbaa"],
+  travel: ["1514558427911-8e293bebf18c", "1512453979798-5ea266f8880c", "1524231757912-21f4fe3a7200", "1602147557719-1d65f9e58a24", "1596422846543-75c6fc197f07", "1488646953014-85cb44e25828", "1709634483655-c0384d8a100f", "1514282401047-d79a71a590e8"],
   realestate: ["1564013799919-ab600027ffc6", "1568605114967-8130f3a36994", "1570129477492-45c003edd2be", "1580587771525-78b9dba3b914", "1512917774080-9991f1c4c750", "1502672260266-1c1ef2d93688", "1522708323590-d24dbb6b0267", "1600596542815-ffad4c1539a9", "1600607687939-ce8a6c25118c", "1600585154340-be6161a56a0c"],
   gym: ["1534438327276-14e5300c3a48", "1571019613454-1cb2f99b2d8b", "1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1571902943202-507ec2618e8f", "1540497077202-7c8a3999166f"],
   law: ["1589829545856-d10d557cf95f", "1505664194779-8beaceb93744", "1521791055366-0d553872125f", "1450101499163-c8848c66ca85", "1479142506502-19b3a3b7ff33", "1436450412740-6b988f486c6b"],
-  printing: ["1586953208448-b95a79798f07", "1497366216548-37526070297c", "1562654501-a0ccc0fc3fb1", "1572044162444-ad60f2d9d4a9", "1606836576983-8b458e75221d", "1503694978374-8a2fa686963a"],
-  people: ["1507003211169-0a1dd7228f2d", "1500648767791-00dcc994a43e", "1494790108377-be9c29b29330", "1573496359142-b8d87734a5a2", "1472099645785-5658abf4ff4e", "1438761681033-6461ffad8d80", "1519085360753-af0119f7cbe7", "1560250097-0b93528c311a"],
+  printing: ["1503694978374-8a2fa686963a", "1758183961426-88d64eb5f787", "1581079289196-67865ea83118", "1718670013988-c6e3edb92345", "1633037773384-27d7ac0491e7", "1556227996-370b60576b84", "1540651810471-5699df74834f", "1622223373286-4db475b3b9a7"],
+};
+
+function poolFor(key: CategoryKey): string[] {
+  return key === "recruiting" ? IMG.office : IMG[key];
+}
+
+/**
+ * Topic-aware section photos: an image field whose context (section key, field key and the texts next to
+ * it, e.g. a destination tile's name and link) matches a pattern gets a photo of that topic instead of the
+ * next photo of the pool. Checked in order, first match wins.
+ */
+const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
+  travel: [
+    [/umrah|hajj|makkah|mecca|kaaba|haram|madinah|medina|pilgrim|ziyarat/, T.umrah],
+    [/hunza|skardu|swat|naran|kalam|gilgit|northern|mountain|trek|adventure|valley|trail/, T.north],
+    [/dubai|\buae\b|emirates|desert/, T.dubai],
+    [/turkey|istanbul|cappadocia/, T.turkey],
+    [/malaysia|kuala|langkawi/, T.malaysia],
+    [/baku|azerbaijan/, T.baku],
+    [/maldives|honeymoon|beach|island|luxury/, T.beach],
+    [/visa|passport|embassy|documents?\b/, T.visa],
+    [/ticket|flight|airline|corporate|business travel/, T.flight],
+  ],
+  recruiting: [
+    [/nurse|doctor|medical|health|hospital\b|clinic|medstaff/, T.health],
+    [/hotel|hospitality|cruise|chef|restaurant|crew/, T.hospitality],
+    [/developer|software|\btech|remote|coding|devops|programmer|\bit\b/, T.it],
+    [/construction|driver|welder|electrician|labou?r|skilled|trade|worker|blue.collar|gulf|saudi/, T.labour],
+    [/interview|family|people|trust|story|stories|candidate/, T.interview],
+  ],
+  gym: [
+    [/yoga|pilates|meditation|mindful|calm|zen|breath/, T.yoga],
+    [/ladies|women|female|sisters/, T.ladiesGym],
+  ],
+  sports: [
+    [/outdoor|trek|camp|hik|summit|mountain|trail/, T.outdoor],
+    [/racket|badminton|tennis|padel|court/, T.rackets],
+    [/gym|fitness|dumbbell|strength|iron|weights/, T.gym],
+  ],
+  blades: [
+    [/sword|katana|talwar|scimitar|collect|museum|replica|heritage/, T.swords],
+    [/hunt|outdoor|camp|field|tactical|rugged|bushcraft/, T.hunting],
+    [/chef|kitchen|cleaver|cutlery|cook/, T.chefKnives],
+    [/forge|craft|workshop|blacksmith|hand.?made|artisan|story|smith/, T.forge],
+  ],
+  electronics: [
+    [/solar|inverter|\bups\b/, T.solar],
+    [/gaming|gamer|console|neon|\brgb\b|esport/, T.gaming],
+    [/appliance|fridge|refrigerator|washing|air.?condition|\bac\b/, T.appliances],
+  ],
+  kitchen: [
+    [/appliance|air fryer|kettle|blender|gadget/, ["1695089028114-ce28248f0ab9", "1748408082799-94daff13e792", "1618506408870-64d8bec48248", "1745846664210-756817e1b19c"]],
+    [/tableware|crockery|dinner|table|minimal|nordic/, ["1556910602-38f53e68e15d", "1556909212-d5b604d0c90d", "1556910096-6f5e72db6803"]],
+    [/cookware|karahi|pot|tiffin|jahez|degchi/, ["1584990347163-2b86b71390d6", "1590794056226-79ef3a8147e1", "1580929753603-10519c6e480a"]],
+  ],
+  gifts: [
+    [/flower|bouquet|florist|rose|botanical|bloom|lil(y|ies)/, ["1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1523693916903-027d144a2b7d", "1512056495345-913a0c261dc8"]],
+    [/hamper|eid|corporate|premium/, ["1773450970981-793e2d72d820", "1781263538938-561a5e1acc51", "1508899203029-1c9eb493c9bd"]],
+    [/personal|mug|frame|keepsake|stationery|engrav|name/, ["1616241673111-508b4662c707", "1611651525502-68b5e15c9195", "1569397288884-4d43d6738fbd"]],
+    [/wedding|anniversary/, ["1625552186152-668cd2f0b707", "1523693916903-027d144a2b7d"]],
+    [/birthday|surprise/, ["1549465220-1a8b9238cd48", "1647221598398-934ed5cb0e4f"]],
+  ],
+  bakery: [
+    [/bread|sourdough|loaf|artisan|rustic|wheat|savour/, ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", "1598373182308-3270495d2f58"]],
+    [/coffee|cafe|café|croissant|brunch|morning/, ["1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1713152752939-07f9975301ea"]],
+    [/cupcake/, ["1486427944299-d1955d23e34d", "1563729784474-d77dbb933a9e"]],
+    [/cookie|biscuit|mithai|sweet/, ["1558961363-fa8fdf82db35", "1499636136210-6f4ee915583e"]],
+    [/cake|custom|wedding|birthday|designer/, ["1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1602351447937-745cb720612f", "1606890737304-57a1ca8a5b62"]],
+  ],
+  clothing: [
+    [/\bmen\b|kurta|shalwar|menswear/, ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"]],
+    [/fabric|unstitched|heritage|block.?print/, ["1681003564665-62848f8d481e", "1481325545291-94394fe1cf95"]],
+    [/bridal|luxury|couture|lawn|pret|women|boutique|kurti/, ["1747847471517-952a3eb93a89", "1705920824583-0e783235394d", "1701252072712-e939599623f2", "1733731402869-57e0cce24aea"]],
+  ],
+  medical: [
+    [/pharmacist|pharmacy|trust|family|about/, ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521"]],
+    [/prescription|upload|\brx\b/, ["1562243061-204550d8a2c9", "1628771065518-0d82f1938462"]],
+    [/device|monitor|glucose|bp\b/, ["1615486511484-92e172cc4fe0", "1714642596931-2293df25c4a3"]],
+    [/vitamin|wellness|supplement|immunity/, ["1624362772755-4d5843e67047", "1707129785947-ddc627a8bab9"]],
+  ],
+  printing: [
+    [/banner|flex|sign|vehicle|large.?format|exhibition|billboard|wide/, T.banner],
+    [/wedding|invitation|kraft|letterpress|craft/, ["1632610992723-82d7c212f6d7", "1633037773384-27d7ac0491e7", "1741893043659-ca8b82a8b637"]],
+    [/business card|card|stationery|letterhead/, ["1718670013921-2f144aba173a", "1718670013988-c6e3edb92345", "1777652918753-d66882b15391"]],
+    [/packag|\bbox/, ["1626253934161-08cfea22e968", "1556227996-370b60576b84"]],
+    [/sticker|label/, ["1621252756235-7f37e5e5125e", "1540651810471-5699df74834f"]],
+    [/t.?shirt|apparel/, ["1663433567177-9f94be0bff4c", "1643216674491-33878507b402"]],
+    [/press|offset|machine|speed|fast|same.?day|quick|hour/, ["1503694978374-8a2fa686963a", "1758183961426-88d64eb5f787"]],
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* per-template profiles                                                */
+/* ------------------------------------------------------------------ */
+
+type Gender = "m" | "f";
+type Review = [en: string, ur: string, g: Gender];
+type Profile = {
+  /** preferred photos for section images (before the category pool) */
+  pool?: string[];
+  /** extra words used to choose the hero photo (e.g. "umrah") */
+  hero?: string;
+  /** section portraits (founder, trainer …) */
+  people?: "women" | "men";
+  /** replaces the category's product catalogue */
+  catalogue?: EcommerceSeed;
+  jobs?: JobSeed[];
+  reviews?: Review[];
+  gym?: "yoga" | "women";
+  law?: "solo";
 };
 
 /* ------------------------------------------------------------------ */
@@ -44,7 +252,8 @@ type ProductSeed = {
   price: number;
   compare?: number;
   cat: number; // index into categories
-  img: number; // index into image pool
+  img?: number; // index into the image pool (when `imgs` is not given)
+  imgs?: string[]; // explicit photo ids (first = main, second = hover)
   tags?: string[];
   attributes?: Record<string, unknown>;
   variants?: { options: Record<string, string>; price?: number; stock?: number }[];
@@ -57,97 +266,99 @@ type EcommerceSeed = { categories: [string, string][]; pool: string[]; products:
 const sizes = ["S", "M", "L", "XL"];
 const colours = ["Black", "Navy", "Maroon"];
 const clothingVariants = () => sizes.flatMap((s) => colours.map((c) => ({ options: { Size: s, Color: c }, stock: 8 })));
-const shoeVariants = (extra = 0) => [39, 40, 41, 42, 43, 44, 45].map((n) => ({ options: { Size: String(n) }, stock: n >= 41 && n <= 43 ? 12 : 5, ...(n >= 44 ? { price: extra } : {}) }));
+/** Shoe sizes 39–45. A variant price is only set when the big sizes cost more (`extra` > 0), as the full price. */
+const shoeVariants = (base: number, extra = 0) =>
+  [39, 40, 41, 42, 43, 44, 45].map((n) => ({ options: { Size: String(n) }, stock: n >= 41 && n <= 43 ? 12 : 5, ...(n >= 44 && extra > 0 ? { price: base + extra } : {}) }));
 
 const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
   kitchen: {
     categories: [["Cookware|برتن", "cookware"], ["Kitchen Tools|کچن ٹولز", "tools"], ["Appliances|آلات", "appliances"]],
     pool: IMG.kitchen,
     products: [
-      { name: "Non-Stick Frying Pan 28cm", ur: "نان اسٹک فرائنگ پین", price: 2450, compare: 2990, cat: 0, img: 0, tags: ["bestseller"], featured: true, attributes: { brand: "Prestige", material: "Aluminium, non-stick coating" } },
-      { name: "Pressure Cooker 7 Litre", ur: "پریشر ککر 7 لیٹر", price: 6800, compare: 7500, cat: 0, img: 1, attributes: { brand: "Sonex", material: "Aluminium" } },
-      { name: "Karahi Set (3 pcs)", ur: "کڑاہی سیٹ", price: 5200, cat: 0, img: 2, attributes: { brand: "Chef", material: "Stainless steel" } },
-      { name: "Stainless Steel Degchi 5 Ltr", ur: "اسٹیل دیگچی", price: 3300, cat: 0, img: 3 },
-      { name: "Chef Knife Set (5 pcs)", ur: "شیف چاقو سیٹ", price: 3900, compare: 4500, cat: 1, img: 4, featured: true },
-      { name: "Wooden Chopping Board", ur: "لکڑی کا چاپنگ بورڈ", price: 1250, cat: 1, img: 5 },
-      { name: "Silicone Spatula Set", ur: "سلیکون اسپیچولا سیٹ", price: 950, cat: 1, img: 0 },
-      { name: "Roti Maker Tawa", ur: "روٹی تَوا", price: 1800, cat: 1, img: 1, tags: ["new"] },
-      { name: "Electric Kettle 1.8L", ur: "الیکٹرک کیتلی", price: 4200, compare: 4800, cat: 2, img: 2, featured: true, attributes: { brand: "Westpoint", warranty: "1 year" } },
-      { name: "Hand Blender 400W", ur: "ہینڈ بلینڈر", price: 5600, cat: 2, img: 3, attributes: { brand: "Anex", warranty: "1 year" } },
-      { name: "Sandwich Maker", ur: "سینڈوچ میکر", price: 3800, cat: 2, img: 4 },
-      { name: "Air Fryer 5.5L Digital", ur: "ایئر فرائر", price: 18500, compare: 21000, cat: 2, img: 5, tags: ["bestseller"], attributes: { brand: "Dawlance", warranty: "2 years" } },
+      { name: "Non-Stick Frying Pan 28cm", ur: "نان اسٹک فرائنگ پین", price: 2450, compare: 2990, cat: 0, imgs: ["1592156328697-079f6ee0cfa5", "1518291344630-4857135fb581"], tags: ["bestseller"], featured: true, attributes: { brand: "Prestige", material: "Aluminium, non-stick coating" } },
+      { name: "Pressure Cooker 7 Litre", ur: "پریشر ککر 7 لیٹر", price: 6800, compare: 7500, cat: 0, imgs: ["1612476930934-b7ef769cbae9", "1693038603562-bb6191269ecc"], attributes: { brand: "Sonex", material: "Aluminium" } },
+      { name: "Karahi Set (3 pcs)", ur: "کڑاہی سیٹ", price: 5200, cat: 0, imgs: ["1584990347163-2b86b71390d6", "1584990347193-6bebebfeaeee"], attributes: { brand: "Chef", material: "Stainless steel" } },
+      { name: "Stainless Steel Degchi 5 Ltr", ur: "اسٹیل دیگچی", price: 3300, cat: 0, imgs: ["1693038603562-bb6191269ecc", "1580929753603-10519c6e480a"] },
+      { name: "Chef Knife Set (5 pcs)", ur: "شیف چاقو سیٹ", price: 3900, compare: 4500, cat: 1, imgs: ["1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b"], featured: true },
+      { name: "Wooden Chopping Board", ur: "لکڑی کا چاپنگ بورڈ", price: 1250, cat: 1, imgs: ["1587302108992-20648821725d", "1624811533744-f85d5325d49c"] },
+      { name: "Silicone Spatula Set", ur: "سلیکون اسپیچولا سیٹ", price: 950, cat: 1, imgs: ["1678108040468-0cc9addd984d", "1556910602-38f53e68e15d"] },
+      { name: "Roti Maker Tawa", ur: "روٹی تَوا", price: 1800, cat: 1, imgs: ["1653806347022-d40d152ca3a4", "1592824555997-fdf785dad8d4"], tags: ["new"] },
+      { name: "Electric Kettle 1.8L", ur: "الیکٹرک کیتلی", price: 4200, compare: 4800, cat: 2, imgs: ["1748408082799-94daff13e792", "1594213114663-d94db9b17125"], featured: true, attributes: { brand: "Westpoint", warranty: "1 year" } },
+      { name: "Hand Blender 400W", ur: "ہینڈ بلینڈر", price: 5600, cat: 2, imgs: ["1622818426197-d54f85b88690", "1745846664210-756817e1b19c"], attributes: { brand: "Anex", warranty: "1 year" } },
+      { name: "Sandwich Maker", ur: "سینڈوچ میکر", price: 3800, cat: 2, imgs: ["1618506408870-64d8bec48248", "1649264191931-9235c8dd03ef"] },
+      { name: "Air Fryer 5.5L Digital", ur: "ایئر فرائر", price: 18500, compare: 21000, cat: 2, imgs: ["1695089028114-ce28248f0ab9", "1774074645537-f72f70d40d12"], tags: ["bestseller"], attributes: { brand: "Dawlance", warranty: "2 years" } },
     ],
   },
   clothing: {
     categories: [["Women's Lawn|خواتین لان", "womens-lawn"], ["Men's Kurta & Shalwar|مردانہ کرتا", "mens"], ["Kids|بچے", "kids"]],
     pool: IMG.clothing,
     products: [
-      { name: "3-Piece Printed Lawn Suit – Gulbahar", ur: "3 پیس پرنٹڈ لان سوٹ", price: 4850, compare: 5500, cat: 0, img: 0, tags: ["bestseller"], featured: true, variants: [{ options: { Type: "Unstitched" } }, { options: { Type: "Stitched M" } }, { options: { Type: "Stitched L" } }] },
-      { name: "Embroidered Chiffon Dupatta Suit", ur: "کڑھائی شفون سوٹ", price: 7900, cat: 0, img: 1, featured: true },
-      { name: "Pret Kurti – Sky Blue", ur: "پریٹ کرتی", price: 2750, cat: 0, img: 2, variants: clothingVariants() },
-      { name: "Cotton Trouser – White", ur: "کاٹن ٹراؤزر", price: 1650, cat: 0, img: 3, variants: sizes.map((s) => ({ options: { Size: s }, stock: 10 })) },
-      { name: "Men's Wash & Wear Kurta – Off White", ur: "مردانہ کرتا", price: 3200, compare: 3800, cat: 1, img: 4, featured: true, variants: clothingVariants() },
-      { name: "Kameez Shalwar Boski – Black", ur: "بوسکی کمیض شلوار", price: 5500, cat: 1, img: 5, variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
-      { name: "Waistcoat – Charcoal", ur: "واسکٹ", price: 4200, cat: 1, img: 0, variants: sizes.map((s) => ({ options: { Size: s }, stock: 4 })) },
-      { name: "Men's Polo Shirt", ur: "پولو شرٹ", price: 1950, cat: 1, img: 1, tags: ["new"], variants: clothingVariants() },
-      { name: "Girls Frock – Pink Floral", ur: "بچیوں کا فراک", price: 2400, cat: 2, img: 2, variants: ["2-3Y", "4-5Y", "6-7Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
-      { name: "Boys Kurta Shalwar – Blue", ur: "لڑکوں کا کرتا شلوار", price: 2100, cat: 2, img: 3, variants: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
-      { name: "Kids Hoodie", ur: "بچوں کی ہوڈی", price: 1750, cat: 2, img: 4 },
-      { name: "Winter Shawl – Kashmiri", ur: "کشمیری شال", price: 3900, compare: 4600, cat: 0, img: 5 },
+      { name: "3-Piece Printed Lawn Suit – Gulbahar", ur: "3 پیس پرنٹڈ لان سوٹ", price: 4850, compare: 5500, cat: 0, imgs: ["1701252072712-e939599623f2", "1681003564665-62848f8d481e"], tags: ["bestseller"], featured: true, variants: [{ options: { Type: "Unstitched" } }, { options: { Type: "Stitched M" } }, { options: { Type: "Stitched L" } }] },
+      { name: "Embroidered Chiffon Dupatta Suit", ur: "کڑھائی شفون سوٹ", price: 7900, cat: 0, imgs: ["1705920824583-0e783235394d", "1733731402869-57e0cce24aea"], featured: true },
+      { name: "Pret Kurti – Sky Blue", ur: "پریٹ کرتی", price: 2750, cat: 0, imgs: ["1733731402869-57e0cce24aea", "1705920824583-0e783235394d"], variants: clothingVariants() },
+      { name: "Cotton Trouser – White", ur: "کاٹن ٹراؤزر", price: 1650, cat: 0, imgs: ["1681003564665-62848f8d481e", "1481325545291-94394fe1cf95"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 10 })) },
+      { name: "Men's Wash & Wear Kurta – Off White", ur: "مردانہ کرتا", price: 3200, compare: 3800, cat: 1, imgs: ["1734418040900-e964f84e8abb", "1787733570933-0a19550065f7"], featured: true, variants: clothingVariants() },
+      { name: "Kameez Shalwar Boski – Black", ur: "بوسکی کمیض شلوار", price: 5500, cat: 1, imgs: ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
+      { name: "Waistcoat – Charcoal", ur: "واسکٹ", price: 4200, cat: 1, imgs: ["1539533018447-63fcce2678e3", "1787733570933-0a19550065f7"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 4 })) },
+      { name: "Men's Polo Shirt", ur: "پولو شرٹ", price: 1950, cat: 1, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"], tags: ["new"], variants: clothingVariants() },
+      { name: "Girls Frock – Pink Floral", ur: "بچیوں کا فراک", price: 2400, cat: 2, imgs: ["1481325545291-94394fe1cf95", "1681003564665-62848f8d481e"], variants: ["2-3Y", "4-5Y", "6-7Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
+      { name: "Boys Kurta Shalwar – Blue", ur: "لڑکوں کا کرتا شلوار", price: 2100, cat: 2, imgs: ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"], variants: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
+      { name: "Kids Hoodie", ur: "بچوں کی ہوڈی", price: 1750, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1515886657613-9f3515b0c78f"] },
+      { name: "Winter Shawl – Kashmiri", ur: "کشمیری شال", price: 3900, compare: 4600, cat: 0, imgs: ["1434389677669-e08b4cac3105", "1481325545291-94394fe1cf95"] },
     ],
   },
   shoes: {
     categories: [["Men|مرد", "men"], ["Women|خواتین", "women"], ["Sports|اسپورٹس", "sports"]],
     pool: IMG.shoes,
     products: [
-      { name: "Leather Formal Oxford – Brown", ur: "لیدر فارمل شوز", price: 6900, compare: 7900, cat: 0, img: 0, featured: true, variants: shoeVariants() },
-      { name: "Peshawari Chappal – Tan", ur: "پشاوری چپل", price: 3800, cat: 0, img: 1, tags: ["bestseller"], variants: shoeVariants() },
-      { name: "Casual Loafers – Black", ur: "کیژول لوفرز", price: 4500, cat: 0, img: 2, variants: shoeVariants() },
-      { name: "Kolhapuri Sandals", ur: "کولہاپوری سینڈل", price: 2600, cat: 0, img: 3, variants: shoeVariants() },
+      { name: "Leather Formal Oxford – Brown", ur: "لیدر فارمل شوز", price: 6900, compare: 7900, cat: 0, img: 0, featured: true, variants: shoeVariants(6900) },
+      { name: "Peshawari Chappal – Tan", ur: "پشاوری چپل", price: 3800, cat: 0, img: 1, tags: ["bestseller"], variants: shoeVariants(3800) },
+      { name: "Casual Loafers – Black", ur: "کیژول لوفرز", price: 4500, cat: 0, img: 2, variants: shoeVariants(4500) },
+      { name: "Kolhapuri Sandals", ur: "کولہاپوری سینڈل", price: 2600, cat: 0, img: 3, variants: shoeVariants(2600) },
       { name: "Women's Khussa – Embroidered", ur: "خواتین کھسہ", price: 2950, cat: 1, img: 4, featured: true, variants: [36, 37, 38, 39, 40, 41].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
       { name: "Block Heel Sandals", ur: "بلاک ہیل سینڈل", price: 3400, cat: 1, img: 5, variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
       { name: "Flat Pumps – Nude", ur: "فلیٹ پمپس", price: 2300, cat: 1, img: 0, variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
       { name: "Women's Sneakers – White", ur: "خواتین اسنیکرز", price: 4100, cat: 1, img: 1, tags: ["new"] },
-      { name: "Running Shoes – Air Mesh", ur: "رننگ شوز", price: 7200, compare: 8500, cat: 2, img: 2, featured: true, variants: shoeVariants() },
-      { name: "Cricket Spikes", ur: "کرکٹ اسپائکس", price: 6500, cat: 2, img: 3, variants: shoeVariants() },
-      { name: "Football Boots", ur: "فٹبال بوٹس", price: 5900, cat: 2, img: 4, variants: shoeVariants() },
-      { name: "Gym Trainers", ur: "جم ٹرینرز", price: 4800, cat: 2, img: 5, variants: shoeVariants() },
+      { name: "Running Shoes – Air Mesh", ur: "رننگ شوز", price: 7200, compare: 8500, cat: 2, img: 2, featured: true, variants: shoeVariants(7200) },
+      { name: "Cricket Spikes", ur: "کرکٹ اسپائکس", price: 6500, cat: 2, img: 3, variants: shoeVariants(6500) },
+      { name: "Football Boots", ur: "فٹبال بوٹس", price: 5900, cat: 2, img: 4, variants: shoeVariants(5900) },
+      { name: "Gym Trainers", ur: "جم ٹرینرز", price: 4800, cat: 2, img: 5, variants: shoeVariants(4800) },
     ],
   },
   gifts: {
     categories: [["Gift Boxes|گفٹ باکس", "boxes"], ["Flowers|پھول", "flowers"], ["Personalised|ذاتی", "personalised"]],
     pool: IMG.gifts,
     products: [
-      { name: "Chocolate & Dry Fruit Box", ur: "چاکلیٹ اور ڈرائی فروٹ باکس", price: 3500, cat: 0, img: 0, featured: true, tags: ["bestseller"] },
-      { name: "Eid Gift Hamper – Premium", ur: "عید گفٹ ہیمپر", price: 7500, compare: 8500, cat: 0, img: 1, featured: true },
-      { name: "Birthday Surprise Box", ur: "سالگرہ سرپرائز باکس", price: 4200, cat: 0, img: 2 },
-      { name: "Corporate Gift Set", ur: "کارپوریٹ گفٹ سیٹ", price: 5900, cat: 0, img: 3 },
-      { name: "Red Roses Bouquet (24)", ur: "سرخ گلاب کا گلدستہ", price: 3200, cat: 1, img: 4, tags: ["bestseller"] },
-      { name: "Mixed Flowers Basket", ur: "ملے جلے پھولوں کی ٹوکری", price: 4500, cat: 1, img: 5 },
-      { name: "Lilies & Orchids Arrangement", ur: "للی اور آرکڈ", price: 5800, cat: 1, img: 0 },
-      { name: "Anniversary Bouquet with Cake", ur: "سالگرہ گلدستہ اور کیک", price: 6900, cat: 1, img: 1, featured: true },
-      { name: "Engraved Wooden Watch", ur: "کندہ لکڑی کی گھڑی", price: 4900, cat: 2, img: 2, variants: [{ options: { Engraving: "Name" } }, { options: { Engraving: "Name + Date" }, price: 5400 }] },
-      { name: "Custom Photo Mug", ur: "فوٹو مگ", price: 950, cat: 2, img: 3, tags: ["new"] },
-      { name: "Personalised Name Necklace", ur: "نام والا ہار", price: 2800, cat: 2, img: 4 },
-      { name: "Photo Frame Collage", ur: "فوٹو فریم کولاج", price: 2200, cat: 2, img: 5 },
+      { name: "Chocolate & Dry Fruit Box", ur: "چاکلیٹ اور ڈرائی فروٹ باکس", price: 3500, cat: 0, imgs: ["1548741487-18d363dc4469", "1481391319762-47dff72954d9"], featured: true, tags: ["bestseller", "eid", "wedding", "corporate"] },
+      { name: "Eid Gift Hamper – Premium", ur: "عید گفٹ ہیمپر", price: 7500, compare: 8500, cat: 0, imgs: ["1773450970981-793e2d72d820", "1508899203029-1c9eb493c9bd"], featured: true, tags: ["eid", "corporate"] },
+      { name: "Birthday Surprise Box", ur: "سالگرہ سرپرائز باکس", price: 4200, cat: 0, imgs: ["1549465220-1a8b9238cd48", "1647221598398-934ed5cb0e4f"], tags: ["birthday"] },
+      { name: "Corporate Gift Set", ur: "کارپوریٹ گفٹ سیٹ", price: 5900, cat: 0, imgs: ["1674620213535-9b2a2553ef40", "1607344645866-009c320b63e0"], tags: ["corporate", "eid"] },
+      { name: "Red Roses Bouquet (24)", ur: "سرخ گلاب کا گلدستہ", price: 3200, cat: 1, imgs: ["1512056495345-913a0c261dc8", "1518709779341-56cf4535e94b"], tags: ["bestseller", "anniversary", "birthday"] },
+      { name: "Mixed Flowers Basket", ur: "ملے جلے پھولوں کی ٹوکری", price: 4500, cat: 1, imgs: ["1469317835793-6d02c2392778", "1605018209684-aa1f085cac8f"], tags: ["wedding", "birthday"] },
+      { name: "Lilies & Orchids Arrangement", ur: "للی اور آرکڈ", price: 5800, cat: 1, imgs: ["1669240728303-305faaf6abf8", "1631407779166-86952be9dbd7"], tags: ["wedding", "anniversary"] },
+      { name: "Anniversary Bouquet with Cake", ur: "سالگرہ گلدستہ اور کیک", price: 6900, cat: 1, imgs: ["1523693916903-027d144a2b7d", "1623284060556-37e5ff559dd3"], featured: true, tags: ["anniversary", "wedding"] },
+      { name: "Engraved Wooden Watch", ur: "کندہ لکڑی کی گھڑی", price: 4900, cat: 2, imgs: ["1622823251669-9da2507aa52d", "1564594995086-b32b7c7f4cd6"], tags: ["birthday", "anniversary"], variants: [{ options: { Engraving: "Name" } }, { options: { Engraving: "Name + Date" }, price: 5400 }] },
+      { name: "Custom Photo Mug", ur: "فوٹو مگ", price: 950, cat: 2, imgs: ["1616241673111-508b4662c707", "1514228742587-6b1558fcca3d"], tags: ["new", "birthday"] },
+      { name: "Personalised Name Necklace", ur: "نام والا ہار", price: 2800, cat: 2, imgs: ["1569397288884-4d43d6738fbd", "1589128777073-263566ae5e4d"], tags: ["birthday", "anniversary", "wedding"] },
+      { name: "Photo Frame Collage", ur: "فوٹو فریم کولاج", price: 2200, cat: 2, imgs: ["1611651525502-68b5e15c9195", "1554907984-15263bfd63bd"], tags: ["wedding", "anniversary"] },
     ],
   },
   blades: {
     categories: [["Damascus Knives|دمشقی چاقو", "damascus"], ["Swords|تلواریں", "swords"], ["Hunting & Outdoor|شکاری", "outdoor"]],
     pool: IMG.blades,
     products: [
-      { name: "Damascus Chef Knife 8\" – Rosewood Handle", ur: "دمشقی شیف چاقو", price: 12500, compare: 14500, cat: 0, img: 0, featured: true, tags: ["bestseller"], attributes: { material: "Damascus steel 256 layers", origin: "Wazirabad" } },
-      { name: "Damascus Kitchen Set (3 pcs)", ur: "دمشقی کچن سیٹ", price: 24000, cat: 0, img: 1, featured: true },
-      { name: "Damascus Folding Pocket Knife", ur: "دمشقی جیبی چاقو", price: 6800, cat: 0, img: 2 },
-      { name: "Damascus Cleaver", ur: "دمشقی کلیور", price: 13800, cat: 0, img: 3 },
-      { name: "Handmade Katana – Carbon Steel", ur: "ہاتھ سے بنی کٹانا", price: 38000, cat: 1, img: 4, featured: true, attributes: { material: "1095 carbon steel", length: "103 cm" } },
-      { name: "Arabian Scimitar Replica", ur: "عربی شمشیر", price: 29000, cat: 1, img: 5 },
-      { name: "Talwar – Mughal Style", ur: "مغل طرز تلوار", price: 34500, cat: 1, img: 0 },
-      { name: "Decorative Wall Sword Set", ur: "ڈیکوریٹو تلوار سیٹ", price: 18500, cat: 1, img: 1 },
-      { name: "Hunting Knife – Bone Handle", ur: "شکاری چاقو", price: 7900, cat: 2, img: 2 },
-      { name: "Bowie Knife 12\"", ur: "بووی چاقو", price: 9200, cat: 2, img: 3 },
-      { name: "Camping Axe – Damascus", ur: "کیمپنگ کلہاڑی", price: 11000, cat: 2, img: 4, tags: ["new"] },
-      { name: "Leather Sheath (universal)", ur: "چمڑے کا غلاف", price: 1800, cat: 2, img: 5 },
+      { name: "Damascus Chef Knife 8\" – Rosewood Handle", ur: "دمشقی شیف چاقو", price: 12500, compare: 14500, cat: 0, imgs: ["1717126763826-77696b14d5ca", "1762514806172-ab9f8c0a0b79"], featured: true, tags: ["bestseller"], attributes: { material: "Damascus steel 256 layers", origin: "Wazirabad" } },
+      { name: "Damascus Kitchen Set (3 pcs)", ur: "دمشقی کچن سیٹ", price: 24000, cat: 0, imgs: ["1778233770164-2c318e80aac8", "1778050035291-b5c7cd519a13"], featured: true },
+      { name: "Damascus Folding Pocket Knife", ur: "دمشقی جیبی چاقو", price: 6800, cat: 0, imgs: ["1732942553411-ce0d40238aae", "1624482117299-7e03a4bcba7b"] },
+      { name: "Damascus Cleaver", ur: "دمشقی کلیور", price: 13800, cat: 0, imgs: ["1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b"] },
+      { name: "Handmade Katana – Carbon Steel", ur: "ہاتھ سے بنی کٹانا", price: 38000, cat: 1, imgs: ["1689493720779-f762ab7bb5ae", "1671015522549-e7aa41ded44f"], featured: true, attributes: { material: "1095 carbon steel", length: "103 cm" } },
+      { name: "Arabian Scimitar Replica", ur: "عربی شمشیر", price: 29000, cat: 1, imgs: ["1662826321315-c72a74f871c0", "1779167326651-474a62cecc82"] },
+      { name: "Talwar – Mughal Style", ur: "مغل طرز تلوار", price: 34500, cat: 1, imgs: ["1542403764-19e1bb75cc75", "1542403764-c26462c4697e"] },
+      { name: "Decorative Wall Sword Set", ur: "ڈیکوریٹو تلوار سیٹ", price: 18500, cat: 1, imgs: ["1635517006593-cd753762f253", "1779167326651-474a62cecc82"] },
+      { name: "Hunting Knife – Bone Handle", ur: "شکاری چاقو", price: 7900, cat: 2, imgs: ["1582843117210-42646734ab9e", "1588597575483-f4e43e191c94"] },
+      { name: "Bowie Knife 12\"", ur: "بووی چاقو", price: 9200, cat: 2, imgs: ["1606976467874-31e4342935f4", "1762514772931-42fe31cecd9d"] },
+      { name: "Camping Axe – Damascus", ur: "کیمپنگ کلہاڑی", price: 11000, cat: 2, imgs: ["1588202807093-b41294df13af", "1613504113118-f2a45ece270e"], tags: ["new"] },
+      { name: "Leather Sheath (universal)", ur: "چمڑے کا غلاف", price: 1800, cat: 2, imgs: ["1592868433588-f0aabd1174ed", "1588597575483-f4e43e191c94"] },
     ],
   },
   sports: {
@@ -172,68 +383,106 @@ const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
     categories: [["Mobiles|موبائل", "mobiles"], ["Laptops|لیپ ٹاپ", "laptops"], ["Accessories|لوازمات", "accessories"]],
     pool: IMG.electronics,
     products: [
-      { name: "Samsung Galaxy A55 8/256", ur: "سام سنگ گلیکسی A55", price: 129999, compare: 139999, cat: 0, img: 0, featured: true, tags: ["bestseller"], attributes: { brand: "Samsung", warranty: "1 year official", specs: { display: "6.6\" AMOLED", ram: "8 GB", storage: "256 GB", battery: "5000 mAh" } } },
-      { name: "Infinix Note 40 Pro", ur: "انفینکس نوٹ 40 پرو", price: 74999, cat: 0, img: 1, attributes: { brand: "Infinix", warranty: "1 year" } },
-      { name: "Xiaomi Redmi 13C", ur: "ریڈمی 13C", price: 34999, cat: 0, img: 2, attributes: { brand: "Xiaomi", warranty: "1 year" } },
-      { name: "iPhone 15 128GB (PTA approved)", ur: "آئی فون 15", price: 289999, cat: 0, img: 3, featured: true, attributes: { brand: "Apple", warranty: "1 year" } },
-      { name: "HP 15 Core i5 12th Gen 8/512", ur: "ایچ پی لیپ ٹاپ", price: 184999, compare: 199999, cat: 1, img: 4, featured: true, attributes: { brand: "HP", warranty: "1 year", specs: { cpu: "Core i5-1235U", ram: "8 GB", ssd: "512 GB" } } },
-      { name: "Lenovo IdeaPad Slim 3 Ryzen 5", ur: "لینووو آئیڈیا پیڈ", price: 159999, cat: 1, img: 5, attributes: { brand: "Lenovo", warranty: "1 year" } },
-      { name: "MacBook Air M2 13\"", ur: "میک بک ایئر M2", price: 329999, cat: 1, img: 1, attributes: { brand: "Apple", warranty: "1 year" } },
-      { name: "Dell Vostro 3520 Core i3", ur: "ڈیل ووسٹرو", price: 119999, cat: 1, img: 4, tags: ["new"] },
-      { name: "Wireless Earbuds ANC", ur: "وائرلیس ایئر بڈز", price: 6999, cat: 2, img: 2, tags: ["bestseller"] },
-      { name: "Smart Watch – AMOLED", ur: "سمارٹ واچ", price: 9499, cat: 2, img: 3 },
-      { name: "20,000 mAh Power Bank 22.5W", ur: "پاور بینک", price: 5499, cat: 2, img: 0 },
-      { name: "65W GaN Fast Charger", ur: "فاسٹ چارجر", price: 3299, cat: 2, img: 5 },
+      { name: "Samsung Galaxy A55 8/256", ur: "سام سنگ گلیکسی A55", price: 129999, compare: 139999, cat: 0, imgs: ["1598327105666-5b89351aff97", "1592890288564-76628a30a657"], featured: true, tags: ["bestseller"], attributes: { brand: "Samsung", warranty: "1 year official", specs: { display: "6.6\" AMOLED", ram: "8 GB", storage: "256 GB", battery: "5000 mAh" } } },
+      { name: "Infinix Note 40 Pro", ur: "انفینکس نوٹ 40 پرو", price: 74999, cat: 0, imgs: ["1512428559087-560fa5ceab42", "1585060544812-6b45742d762f"], attributes: { brand: "Infinix", warranty: "1 year" } },
+      { name: "Xiaomi Redmi 13C", ur: "ریڈمی 13C", price: 34999, cat: 0, imgs: ["1585060544812-6b45742d762f", "1598327105666-5b89351aff97"], attributes: { brand: "Xiaomi", warranty: "1 year" } },
+      { name: "iPhone 15 128GB (PTA approved)", ur: "آئی فون 15", price: 289999, cat: 0, imgs: ["1523206489230-c012c64b2b48", "1512941937669-90a1b58e7e9c"], featured: true, attributes: { brand: "Apple", warranty: "1 year" } },
+      { name: "HP 15 Core i5 12th Gen 8/512", ur: "ایچ پی لیپ ٹاپ", price: 184999, compare: 199999, cat: 1, imgs: ["1522199755839-a2bacb67c546", "1531297484001-80022131f5a1"], featured: true, attributes: { brand: "HP", warranty: "1 year", specs: { cpu: "Core i5-1235U", ram: "8 GB", ssd: "512 GB" } } },
+      { name: "Lenovo IdeaPad Slim 3 Ryzen 5", ur: "لینووو آئیڈیا پیڈ", price: 159999, cat: 1, imgs: ["1593642632823-8f785ba67e45", "1525547719571-a2d4ac8945e2"], attributes: { brand: "Lenovo", warranty: "1 year" } },
+      { name: "MacBook Air M2 13\"", ur: "میک بک ایئر M2", price: 329999, cat: 1, imgs: ["1541807084-5c52b6b3adef", "1611186871348-b1ce696e52c9"], attributes: { brand: "Apple", warranty: "1 year" } },
+      { name: "Dell Vostro 3520 Core i3", ur: "ڈیل ووسٹرو", price: 119999, cat: 1, imgs: ["1496181133206-80ce9b88a853", "1531297484001-80022131f5a1"], tags: ["new"] },
+      { name: "Wireless Earbuds ANC", ur: "وائرلیس ایئر بڈز", price: 6999, cat: 2, imgs: ["1606220588913-b3aacb4d2f46", "1590658268037-6bf12165a8df"], tags: ["bestseller"] },
+      { name: "Smart Watch – AMOLED", ur: "سمارٹ واچ", price: 9499, cat: 2, imgs: ["1579586337278-3befd40fd17a", "1551816230-ef5deaed4a26"] },
+      { name: "20,000 mAh Power Bank 22.5W", ur: "پاور بینک", price: 5499, cat: 2, imgs: ["1566554738544-d962991c3fee", "1613070541337-b40942ee6527"] },
+      { name: "65W GaN Fast Charger", ur: "فاسٹ چارجر", price: 3299, cat: 2, imgs: ["1586254116951-5263e2cdb44c", "1627886107121-b7daaede3974"] },
     ],
   },
   medical: {
     categories: [["Medicines|ادویات", "medicines"], ["Vitamins & Supplements|وٹامنز", "vitamins"], ["Devices & Care|آلات", "devices"]],
     pool: IMG.medical,
     products: [
-      { name: "Panadol Extra Tablets (Strip of 10)", ur: "پیناڈول ایکسٹرا", price: 65, cat: 0, img: 0, tags: ["bestseller"], medical: { requiresPrescription: false, genericName: "Paracetamol + Caffeine", manufacturer: "GSK Pakistan", dosageForm: "Tablet", strength: "500mg/65mg" } },
-      { name: "Augmentin 625mg (6 tablets)", ur: "آگمنٹن 625", price: 640, cat: 0, img: 1, medical: { requiresPrescription: true, genericName: "Amoxicillin + Clavulanic acid", manufacturer: "GSK Pakistan", dosageForm: "Tablet", strength: "625mg" } },
-      { name: "Brufen 400mg (Strip of 10)", ur: "بروفن 400", price: 120, cat: 0, img: 2, medical: { requiresPrescription: false, genericName: "Ibuprofen", manufacturer: "Abbott", dosageForm: "Tablet", strength: "400mg" } },
-      { name: "Glucophage 500mg (Strip of 10)", ur: "گلوکوفیج 500", price: 95, cat: 0, img: 3, medical: { requiresPrescription: true, genericName: "Metformin", manufacturer: "Merck", dosageForm: "Tablet", strength: "500mg" } },
-      { name: "Risek 20mg Capsules (14)", ur: "رِسک 20", price: 310, cat: 0, img: 4, medical: { requiresPrescription: false, genericName: "Omeprazole", manufacturer: "Getz Pharma", dosageForm: "Capsule", strength: "20mg" } },
-      { name: "Concor 5mg (Strip of 10)", ur: "کونکور 5", price: 260, cat: 0, img: 5, medical: { requiresPrescription: true, genericName: "Bisoprolol", manufacturer: "Merck", dosageForm: "Tablet", strength: "5mg" } },
-      { name: "Surbex-Z (30 tablets)", ur: "سربیکس زیڈ", price: 480, cat: 1, img: 0, featured: true, medical: { requiresPrescription: false, genericName: "Multivitamin + Zinc", manufacturer: "Abbott", dosageForm: "Tablet", strength: "—" } },
-      { name: "Vitamin D3 200,000 IU Injection", ur: "وٹامن ڈی 3", price: 350, cat: 1, img: 1, medical: { requiresPrescription: true, genericName: "Cholecalciferol", manufacturer: "Hilton Pharma", dosageForm: "Injection", strength: "200,000 IU" } },
-      { name: "CaC-1000 Plus (10 effervescent)", ur: "کیک 1000", price: 320, cat: 1, img: 2, medical: { requiresPrescription: false, genericName: "Calcium + Vitamin C", manufacturer: "GSK", dosageForm: "Effervescent tablet", strength: "1000mg" } },
-      { name: "Digital Blood Pressure Monitor", ur: "بلڈ پریشر مانیٹر", price: 4800, compare: 5500, cat: 2, img: 3, featured: true, attributes: { brand: "Omron", warranty: "2 years" } },
-      { name: "Glucometer Kit with 25 Strips", ur: "گلوکومیٹر کٹ", price: 2900, cat: 2, img: 4 },
-      { name: "Surgical Face Masks (Box of 50)", ur: "سرجیکل ماسک", price: 450, cat: 2, img: 5 },
+      { name: "Panadol Extra Tablets (Strip of 10)", ur: "پیناڈول ایکسٹرا", price: 65, cat: 0, imgs: ["1584308666744-24d5c474f2ae", "1631549916768-4119b2e5f926"], tags: ["bestseller"], medical: { requiresPrescription: false, genericName: "Paracetamol + Caffeine", manufacturer: "GSK Pakistan", dosageForm: "Tablet", strength: "500mg/65mg" } },
+      { name: "Augmentin 625mg (6 tablets)", ur: "آگمنٹن 625", price: 640, cat: 0, imgs: ["1631549916768-4119b2e5f926", "1512069772995-ec65ed45afd6"], medical: { requiresPrescription: true, genericName: "Amoxicillin + Clavulanic acid", manufacturer: "GSK Pakistan", dosageForm: "Tablet", strength: "625mg" } },
+      { name: "Brufen 400mg (Strip of 10)", ur: "بروفن 400", price: 120, cat: 0, imgs: ["1573883430697-4c3479aae6b9", "1588718889344-f7bd7a565d20"], medical: { requiresPrescription: false, genericName: "Ibuprofen", manufacturer: "Abbott", dosageForm: "Tablet", strength: "400mg" } },
+      { name: "Glucophage 500mg (Strip of 10)", ur: "گلوکوفیج 500", price: 95, cat: 0, imgs: ["1588718889344-f7bd7a565d20", "1584308666744-24d5c474f2ae"], medical: { requiresPrescription: true, genericName: "Metformin", manufacturer: "Merck", dosageForm: "Tablet", strength: "500mg" } },
+      { name: "Risek 20mg Capsules (14)", ur: "رِسک 20", price: 310, cat: 0, imgs: ["1562243061-204550d8a2c9", "1607874963930-2edecc67a25a"], medical: { requiresPrescription: false, genericName: "Omeprazole", manufacturer: "Getz Pharma", dosageForm: "Capsule", strength: "20mg" } },
+      { name: "Concor 5mg (Strip of 10)", ur: "کونکور 5", price: 260, cat: 0, imgs: ["1587854692152-cbe660dbde88", "1573883430697-4c3479aae6b9"], medical: { requiresPrescription: true, genericName: "Bisoprolol", manufacturer: "Merck", dosageForm: "Tablet", strength: "5mg" } },
+      { name: "Surbex-Z (30 tablets)", ur: "سربیکس زیڈ", price: 480, cat: 1, imgs: ["1624362772755-4d5843e67047", "1707129785947-ddc627a8bab9"], featured: true, medical: { requiresPrescription: false, genericName: "Multivitamin + Zinc", manufacturer: "Abbott", dosageForm: "Tablet", strength: "—" } },
+      { name: "Vitamin D3 200,000 IU Injection", ur: "وٹامن ڈی 3", price: 350, cat: 1, imgs: ["1576671081837-49000212a370", "1592323818181-f9b967ff537c"], medical: { requiresPrescription: true, genericName: "Cholecalciferol", manufacturer: "Hilton Pharma", dosageForm: "Injection", strength: "200,000 IU" } },
+      { name: "CaC-1000 Plus (10 effervescent)", ur: "کیک 1000", price: 320, cat: 1, imgs: ["1707129785947-ddc627a8bab9", "1670850757896-e1b6c3e311ea"], medical: { requiresPrescription: false, genericName: "Calcium + Vitamin C", manufacturer: "GSK", dosageForm: "Effervescent tablet", strength: "1000mg" } },
+      { name: "Digital Blood Pressure Monitor", ur: "بلڈ پریشر مانیٹر", price: 4800, compare: 5500, cat: 2, imgs: ["1615486511484-92e172cc4fe0", "1631815587646-b85a1bb027e1"], featured: true, attributes: { brand: "Omron", warranty: "2 years" } },
+      { name: "Glucometer Kit with 25 Strips", ur: "گلوکومیٹر کٹ", price: 2900, cat: 2, imgs: ["1714642596931-2293df25c4a3", "1683727186226-910f31a9da45"] },
+      { name: "Surgical Face Masks (Box of 50)", ur: "سرجیکل ماسک", price: 450, cat: 2, imgs: ["1584634731339-252c581abfc5", "1598971037244-8310c3f886b8"] },
     ],
   },
 };
 
-async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey) {
-  const seed = ECOM[key];
+/** Outdoor / trekking store (sports-04). */
+const OUTDOOR_CATALOGUE: EcommerceSeed = {
+  categories: [["Camping|کیمپنگ", "camping"], ["Trekking|ٹریکنگ", "trekking"], ["Outdoor Accessories|آؤٹ ڈور لوازمات", "accessories"]],
+  pool: T.outdoor,
+  products: [
+    { name: "4-Person Dome Tent – Waterproof", ur: "4 افراد کا واٹر پروف ڈوم ٹینٹ", price: 14500, compare: 16900, cat: 0, imgs: ["1504280390367-361c6d9f38f4", "1537905569824-f89f14cceb68"], featured: true, tags: ["bestseller"] },
+    { name: "Sleeping Bag (-5°C)", ur: "سلیپنگ بیگ (منفی 5 ڈگری)", price: 7800, cat: 0, imgs: ["1485809052957-5113b0ff51af", "1596055746427-d5f61aa5df99"] },
+    { name: "Camping Chair – Foldable", ur: "فولڈنگ کیمپنگ چیئر", price: 3200, cat: 0, imgs: ["1464547323744-4edd0cd0c746", "1504280390367-361c6d9f38f4"] },
+    { name: "Portable Gas Stove", ur: "پورٹیبل گیس چولہا", price: 2900, cat: 0, imgs: ["1596055746427-d5f61aa5df99", "1485809052957-5113b0ff51af"] },
+    { name: "Trekking Backpack 50L", ur: "ٹریکنگ بیگ 50 لیٹر", price: 9500, compare: 11000, cat: 1, imgs: ["1622260614153-03223fb72052", "1622260614927-208cfe3f5cfd"], featured: true, tags: ["bestseller"] },
+    { name: "Hiking Boots – Waterproof", ur: "واٹر پروف ہائیکنگ بوٹس", price: 12500, cat: 1, imgs: ["1485809052957-5113b0ff51af", "1551632811-561732d1e306"], featured: true, variants: shoeVariants(12500) },
+    { name: "Trekking Poles (Pair)", ur: "ٹریکنگ پولز (جوڑی)", price: 4200, cat: 1, imgs: ["1551632811-561732d1e306", "1509762774605-f07235a08f1f"] },
+    { name: "Windproof Jacket", ur: "ونڈ پروف جیکٹ", price: 8900, cat: 1, imgs: ["1551632811-561732d1e306", "1622260614927-208cfe3f5cfd"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
+    { name: "Headlamp 300 Lumens", ur: "ہیڈ لیمپ", price: 1800, cat: 2, imgs: ["1537905569824-f89f14cceb68", "1596055746427-d5f61aa5df99"], tags: ["new"] },
+    { name: "Insulated Water Bottle 1L", ur: "انسولیٹڈ پانی کی بوتل", price: 2400, cat: 2, imgs: ["1509762774605-f07235a08f1f", "1622260614153-03223fb72052"] },
+    { name: "First Aid Kit – Outdoor", ur: "آؤٹ ڈور فرسٹ ایڈ کٹ", price: 2600, cat: 2, imgs: ["1596055746427-d5f61aa5df99", "1485809052957-5113b0ff51af"] },
+    { name: "Camping Lantern – Rechargeable", ur: "ری چارج ایبل لالٹین", price: 3100, cat: 2, imgs: ["1537905569824-f89f14cceb68", "1464547323744-4edd0cd0c746"] },
+  ],
+};
+
+/** Racket sports & team kits (sports-05). */
+const RACKET_CATALOGUE: EcommerceSeed = {
+  categories: [["Badminton|بیڈمنٹن", "badminton"], ["Tennis & Padel|ٹینس اور پیڈل", "tennis"], ["Team Kits|ٹیم کٹس", "team-kits"]],
+  pool: T.rackets,
+  products: [
+    { name: "Carbon Badminton Racket", ur: "کاربن بیڈمنٹن ریکٹ", price: 8500, compare: 9900, cat: 0, imgs: ["1708312604109-16c0be9326cd", "1521537634581-0dced2fee2ef"], featured: true, tags: ["bestseller"] },
+    { name: "Feather Shuttlecocks (Tube of 12)", ur: "فیدر شٹل کاکس (12)", price: 2800, cat: 0, imgs: ["1521537634581-0dced2fee2ef", "1708312604109-16c0be9326cd"] },
+    { name: "Badminton Racket Pair Set", ur: "بیڈمنٹن ریکٹ جوڑی", price: 4500, cat: 0, imgs: ["1559309106-ed14040fd35d", "1708312604109-16c0be9326cd"] },
+    { name: "Court Shoes – Non-marking", ur: "نان مارکنگ کورٹ شوز", price: 9800, cat: 0, imgs: ["1542291026-7eec264c27ff", "1600185365926-3a2ce3cdb9eb"], variants: shoeVariants(9800) },
+    { name: "Graphite Tennis Racket", ur: "گریفائٹ ٹینس ریکٹ", price: 16500, cat: 1, imgs: ["1622163642998-1ea32b0bbc67", "1542144582-1ba00456b5e3"], featured: true },
+    { name: "Tennis Balls (Can of 3)", ur: "ٹینس بالز (3)", price: 1600, cat: 1, imgs: ["1632755898125-36cd72575dde", "1542144582-1ba00456b5e3"] },
+    { name: "Padel Racket – Pro", ur: "پیڈل ریکٹ پرو", price: 19500, cat: 1, imgs: ["1542144582-1ba00456b5e3", "1622163642998-1ea32b0bbc67"], tags: ["new"] },
+    { name: "Racket Bag – 6 Pack", ur: "ریکٹ بیگ", price: 6200, cat: 1, imgs: ["1632755898125-36cd72575dde", "1622163642998-1ea32b0bbc67"] },
+    { name: "Custom Team Jersey (Sublimated)", ur: "کسٹم ٹیم جرسی", price: 1800, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"], featured: true, variants: sizes.map((s) => ({ options: { Size: s }, stock: 20 })) },
+    { name: "Team Shorts", ur: "ٹیم شارٹس", price: 1100, cat: 2, imgs: ["1521572163474-6864f9cf17ab", "1489987707025-afc232f7ea0f"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 20 })) },
+    { name: "Sports Socks (3 Pairs)", ur: "اسپورٹس موزے (3 جوڑے)", price: 900, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"] },
+    { name: "Grip Tape (Pack of 3)", ur: "گرپ ٹیپ (3)", price: 750, cat: 2, imgs: ["1559309106-ed14040fd35d", "1521537634581-0dced2fee2ef"] },
+  ],
+};
+
+async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: string, profile: Profile) {
+  const seed = profile.catalogue ?? ECOM[key];
   if (!seed) return;
+  const imgsOf = (p: ProductSeed) => p.imgs ?? [seed.pool[(p.img ?? 0) % seed.pool.length], seed.pool[((p.img ?? 0) + 1) % seed.pool.length]];
   if ((await db.product.count({ where: { tenantId } })) === 0) {
     const cats = [];
     for (const [i, [label, slug]] of seed.categories.entries()) {
       const [en, ur] = label.split("|");
-      cats.push(await db.productCategory.create({ data: { tenantId, slug, name: J(ls(en, ur)), sortOrder: i, imageUrl: u(seed.pool[i % seed.pool.length]) } }));
+      const first = seed.products.find((p) => p.cat === i);
+      cats.push(await db.productCategory.create({ data: { tenantId, slug, name: J(ls(en, ur)), sortOrder: i, imageUrl: u(first ? imgsOf(first)[0] : seed.pool[i % seed.pool.length]) } }));
     }
     for (const [i, p] of seed.products.entries()) {
-      const slug = p.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
       const product = await db.product.create({
         data: {
           tenantId,
           categoryId: cats[p.cat].id,
-          slug,
+          slug: slugify(p.name),
           name: J(ls(p.name, p.ur)),
-          shortDesc: J(ls(`${p.name} — genuine quality, delivered anywhere in Pakistan with cash on delivery.`)),
-          description: J(ls(`${p.name}. Carefully checked before dispatch. 7-day easy exchange on unused items. Nationwide delivery in 2-4 working days.`)),
+          shortDesc: J(ls(`${p.name} — genuine quality, delivered anywhere in Pakistan with cash on delivery.`, p.ur ? `${p.ur} — اصل معیار، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔` : undefined)),
+          description: J(ls(`${p.name}. Carefully checked before dispatch. 7-day easy exchange on unused items. Nationwide delivery in 2-4 working days.`, p.ur ? `${p.ur}۔ روانگی سے پہلے اچھی طرح چیک کیا جاتا ہے۔ غیر استعمال شدہ اشیاء پر 7 دن میں آسان تبدیلی۔ پورے ملک میں 2 سے 4 ورکنگ دن میں ڈیلیوری۔` : undefined)),
           price: p.price,
           comparePrice: p.compare ?? null,
           sku: `${key.slice(0, 3).toUpperCase()}-${String(i + 1).padStart(3, "0")}`,
           stock: p.variants ? 0 : 25,
           trackStock: !p.variants,
-          images: [u(seed.pool[p.img % seed.pool.length]), u(seed.pool[(p.img + 1) % seed.pool.length])],
+          images: imgsOf(p).map((id) => u(id)),
           attributes: J(p.attributes ?? {}),
           tags: p.tags ?? [],
           isFeatured: p.featured ?? false,
@@ -248,7 +497,8 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey) {
             productId: product.id,
             name: Object.values(v.options).join(" / "),
             options: J(v.options),
-            price: v.price ?? null,
+            // a variant price is a full price; never store 0 (it would read as "free")
+            price: v.price && v.price > 0 ? v.price : null,
             stock: v.stock ?? 5,
             sku: `${product.sku}-${k + 1}`,
           })),
@@ -259,7 +509,7 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey) {
   if ((await db.shippingZone.count({ where: { tenantId } })) === 0) {
     await db.shippingZone.createMany({
       data: [
-        { tenantId, name: "Lahore", cities: ["Lahore"], fee: 150, freeAbove: 3000, etaDays: "1-2", sortOrder: 0 },
+        { tenantId, name: city, cities: [city], fee: 150, freeAbove: 3000, etaDays: "1-2", sortOrder: 0 },
         { tenantId, name: "Rest of Pakistan", cities: [], fee: 250, freeAbove: 5000, etaDays: "2-4", sortOrder: 1 },
       ],
     });
@@ -273,7 +523,9 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey) {
 /* restaurant                                                           */
 /* ------------------------------------------------------------------ */
 
-async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery") {
+type MenuSeed = { name: string; ur?: string; price: number; sizes?: { name: string; price: number }[]; tags?: string[]; featured?: boolean; desc: string; descUr: string; img: string };
+
+async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery", city: string) {
   if ((await db.menuItem.count({ where: { tenantId } })) > 0) return;
   const pool = key === "pizza" ? IMG.pizza : IMG.bakery;
   const pizzaSizes = [
@@ -292,41 +544,41 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery")
     { name: `${n * 2} pcs`, price },
   ];
 
-  const menu: { cat: [string, string, string]; items: { name: string; ur?: string; price: number; sizes?: { name: string; price: number }[]; tags?: string[]; featured?: boolean; desc: string }[] }[] =
+  const menu: { cat: [string, string, string]; items: MenuSeed[] }[] =
     key === "pizza"
       ? [
           {
             cat: ["Signature Pizzas", "خصوصی پیزا", "pizzas"],
             items: [
-              { name: "Chicken Tikka Pizza", ur: "چکن تکہ پیزا", price: 850, sizes: pizzaSizes, tags: ["bestseller", "spicy"], featured: true, desc: "Tandoori chicken tikka, onions, green chillies and mozzarella." },
-              { name: "Chicken Fajita Pizza", ur: "چکن فاجیتا پیزا", price: 850, sizes: pizzaSizes, tags: ["bestseller"], featured: true, desc: "Fajita chicken, capsicum, onions and a creamy fajita sauce." },
-              { name: "Malai Boti Pizza", ur: "ملائی بوٹی پیزا", price: 900, sizes: pizzaSizes, desc: "Creamy malai boti chunks with cheese and a hint of black pepper." },
-              { name: "Beef Pepperoni", ur: "بیف پیپرونی", price: 950, sizes: pizzaSizes, desc: "Classic beef pepperoni with double mozzarella." },
-              { name: "Veggie Supreme", ur: "ویجی سپریم", price: 750, sizes: pizzaSizes, tags: ["veg"], desc: "Mushrooms, olives, capsicum, onions, sweetcorn and tomatoes." },
-              { name: "Crown Crust Kebab Pizza", ur: "کراؤن کرسٹ پیزا", price: 1100, sizes: pizzaSizes, tags: ["new"], desc: "Cheesy crown crust filled with seekh kebab bites." },
+              { name: "Chicken Tikka Pizza", ur: "چکن تکہ پیزا", price: 850, sizes: pizzaSizes, tags: ["bestseller", "spicy"], featured: true, desc: "Tandoori chicken tikka, onions, green chillies and mozzarella.", descUr: "تندوری چکن تکہ، پیاز، ہری مرچیں اور موزریلا۔", img: "1604382354936-07c5d9983bd3" },
+              { name: "Chicken Fajita Pizza", ur: "چکن فاجیتا پیزا", price: 850, sizes: pizzaSizes, tags: ["bestseller"], featured: true, desc: "Fajita chicken, capsicum, onions and a creamy fajita sauce.", descUr: "فاجیتا چکن، شملہ مرچ، پیاز اور کریمی فاجیتا ساس۔", img: "1565299624946-b28f40a0ae38" },
+              { name: "Malai Boti Pizza", ur: "ملائی بوٹی پیزا", price: 900, sizes: pizzaSizes, featured: true, desc: "Creamy malai boti chunks with cheese and a hint of black pepper.", descUr: "کریمی ملائی بوٹی کے ٹکڑے، پنیر اور ہلکی سی کالی مرچ۔", img: "1574071318508-1cdbab80d002" },
+              { name: "Beef Pepperoni", ur: "بیف پیپرونی", price: 950, sizes: pizzaSizes, desc: "Classic beef pepperoni with double mozzarella.", descUr: "کلاسک بیف پیپرونی اور ڈبل موزریلا۔", img: "1534308983496-4fabb1a015ee" },
+              { name: "Veggie Supreme", ur: "ویجی سپریم", price: 750, sizes: pizzaSizes, tags: ["veg"], desc: "Mushrooms, olives, capsicum, onions, sweetcorn and tomatoes.", descUr: "مشروم، زیتون، شملہ مرچ، پیاز، سویٹ کارن اور ٹماٹر۔", img: "1571997478779-2adcbbe9ab2f" },
+              { name: "Crown Crust Kebab Pizza", ur: "کراؤن کرسٹ پیزا", price: 1100, sizes: pizzaSizes, tags: ["new"], desc: "Cheesy crown crust filled with seekh kebab bites.", descUr: "سیخ کباب کے ٹکڑوں سے بھرا چیزی کراؤن کرسٹ۔", img: "1541745537411-b8046dc6d66c" },
             ],
           },
           {
             cat: ["Sides & Starters", "سائیڈز", "sides"],
             items: [
-              { name: "Garlic Bread with Cheese", ur: "گارلک بریڈ", price: 350, sizes: piece(4, 300), desc: "Toasted garlic bread topped with mozzarella." },
-              { name: "Chicken Wings (Hot)", ur: "چکن ونگز", price: 550, sizes: piece(6, 480), tags: ["spicy"], desc: "Crispy wings tossed in our house hot sauce." },
-              { name: "Cheesy Fries", ur: "چیزی فرائز", price: 300, desc: "Golden fries with cheese sauce and jalapeños." },
-              { name: "Chicken Nuggets", ur: "چکن نگٹس", price: 420, sizes: piece(6, 380), desc: "Crunchy nuggets with garlic mayo dip." },
+              { name: "Garlic Bread with Cheese", ur: "گارلک بریڈ", price: 350, sizes: piece(4, 300), desc: "Toasted garlic bread topped with mozzarella.", descUr: "موزریلا سے ڈھکی ٹوسٹ کی ہوئی گارلک بریڈ۔", img: "1556008531-57e6eefc7be4" },
+              { name: "Chicken Wings (Hot)", ur: "چکن ونگز", price: 550, sizes: piece(6, 480), tags: ["spicy"], desc: "Crispy wings tossed in our house hot sauce.", descUr: "ہماری خاص ہاٹ ساس میں لپٹے کرسپی ونگز۔", img: "1567620832903-9fc6debc209f" },
+              { name: "Cheesy Fries", ur: "چیزی فرائز", price: 300, desc: "Golden fries with cheese sauce and jalapeños.", descUr: "چیز ساس اور ہالاپینو کے ساتھ سنہری فرائز۔", img: "1639744210631-209fce3e256c" },
+              { name: "Chicken Nuggets", ur: "چکن نگٹس", price: 420, sizes: piece(6, 380), desc: "Crunchy nuggets with garlic mayo dip.", descUr: "گارلک مایو ڈِپ کے ساتھ کرنچی نگٹس۔", img: "1627662055487-551888db3aa8" },
             ],
           },
           {
             cat: ["Pasta & Calzone", "پاستا", "pasta"],
             items: [
-              { name: "Chicken Alfredo Pasta", ur: "چکن الفریڈو", price: 750, desc: "Fettuccine in a rich creamy white sauce with grilled chicken." },
-              { name: "Tikka Calzone", ur: "تکہ کالزون", price: 650, desc: "Folded pizza stuffed with chicken tikka and cheese." },
+              { name: "Chicken Alfredo Pasta", ur: "چکن الفریڈو", price: 750, desc: "Fettuccine in a rich creamy white sauce with grilled chicken.", descUr: "گرلڈ چکن کے ساتھ گاڑھی کریمی وائٹ ساس میں فیٹوچینی۔", img: "1588013273468-315fd88ea34c" },
+              { name: "Tikka Calzone", ur: "تکہ کالزون", price: 650, desc: "Folded pizza stuffed with chicken tikka and cheese.", descUr: "چکن تکہ اور پنیر سے بھرا فولڈ کیا ہوا پیزا۔", img: "1594007654729-407eedc4be65" },
             ],
           },
           {
             cat: ["Drinks & Desserts", "مشروبات", "drinks"],
             items: [
-              { name: "Soft Drink 1.5 Ltr", ur: "کولڈ ڈرنک", price: 180, desc: "Pepsi / 7UP / Mirinda." },
-              { name: "Molten Lava Cake", ur: "لاوا کیک", price: 380, tags: ["new"], desc: "Warm chocolate cake with a gooey centre." },
+              { name: "Soft Drink 1.5 Ltr", ur: "کولڈ ڈرنک", price: 180, desc: "Pepsi / 7UP / Mirinda.", descUr: "پیپسی / سیون اپ / مرنڈا۔", img: "1506354666786-959d6d497f1a" },
+              { name: "Molten Lava Cake", ur: "لاوا کیک", price: 380, tags: ["new"], desc: "Warm chocolate cake with a gooey centre.", descUr: "درمیان سے پگھلتی چاکلیٹ والا گرم کیک۔", img: "1762631176731-42672d735b85" },
             ],
           },
         ]
@@ -334,35 +586,35 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery")
           {
             cat: ["Cakes", "کیک", "cakes"],
             items: [
-              { name: "Chocolate Fudge Cake", ur: "چاکلیٹ فج کیک", price: 1800, sizes: pound(1800), tags: ["bestseller"], featured: true, desc: "Moist chocolate sponge layered with rich fudge." },
-              { name: "Red Velvet Cake", ur: "ریڈ ویلویٹ کیک", price: 2000, sizes: pound(2000), featured: true, desc: "Classic red velvet with cream cheese frosting." },
-              { name: "Pineapple Cream Cake", ur: "پائن ایپل کیک", price: 1600, sizes: pound(1600), desc: "Light vanilla sponge with fresh pineapple and cream." },
-              { name: "Black Forest Cake", ur: "بلیک فاریسٹ", price: 1900, sizes: pound(1900), desc: "Chocolate sponge, cherries and whipped cream." },
-              { name: "Lotus Biscoff Cake", ur: "لوٹس کیک", price: 2400, sizes: pound(2400), tags: ["new"], desc: "Biscoff cream layers with caramelised biscuit crumb." },
+              { name: "Chocolate Fudge Cake", ur: "چاکلیٹ فج کیک", price: 1800, sizes: pound(1800), tags: ["bestseller"], featured: true, desc: "Moist chocolate sponge layered with rich fudge.", descUr: "گاڑھے فج کی تہوں والا نرم چاکلیٹ اسپنج۔", img: "1578985545062-69928b1d9587" },
+              { name: "Red Velvet Cake", ur: "ریڈ ویلویٹ کیک", price: 2000, sizes: pound(2000), featured: true, desc: "Classic red velvet with cream cheese frosting.", descUr: "کریم چیز فروسٹنگ کے ساتھ کلاسک ریڈ ویلویٹ۔", img: "1560172797-c656dbab1a39" },
+              { name: "Pineapple Cream Cake", ur: "پائن ایپل کیک", price: 1600, sizes: pound(1600), desc: "Light vanilla sponge with fresh pineapple and cream.", descUr: "تازہ انناس اور کریم کے ساتھ ہلکا ونیلا اسپنج۔", img: "1602351447937-745cb720612f" },
+              { name: "Black Forest Cake", ur: "بلیک فاریسٹ", price: 1900, sizes: pound(1900), featured: true, desc: "Chocolate sponge, cherries and whipped cream.", descUr: "چاکلیٹ اسپنج، چیریز اور وہپڈ کریم۔", img: "1606890737304-57a1ca8a5b62" },
+              { name: "Lotus Biscoff Cake", ur: "لوٹس کیک", price: 2400, sizes: pound(2400), tags: ["new"], desc: "Biscoff cream layers with caramelised biscuit crumb.", descUr: "بسکوف کریم کی تہیں اور کیریمل بسکٹ کا چورا۔", img: "1586985289906-406988974504" },
             ],
           },
           {
             cat: ["Pastries & Cupcakes", "پیسٹری", "pastries"],
             items: [
-              { name: "Chocolate Pastry", ur: "چاکلیٹ پیسٹری", price: 180, sizes: piece(1, 170), desc: "Single-serve chocolate slice." },
-              { name: "Vanilla Cupcakes", ur: "ونیلا کپ کیک", price: 600, sizes: piece(6, 550), desc: "Box of buttercream cupcakes." },
-              { name: "Cheesecake Slice", ur: "چیز کیک", price: 350, desc: "New York style baked cheesecake." },
+              { name: "Chocolate Pastry", ur: "چاکلیٹ پیسٹری", price: 180, sizes: piece(1, 170), desc: "Single-serve chocolate slice.", descUr: "ایک فرد کے لیے چاکلیٹ کا ٹکڑا۔", img: "1517427294546-5aa121f68e8a" },
+              { name: "Vanilla Cupcakes", ur: "ونیلا کپ کیک", price: 600, sizes: piece(6, 550), featured: true, desc: "Box of buttercream cupcakes.", descUr: "بٹر کریم کپ کیکس کا ڈبہ۔", img: "1563729784474-d77dbb933a9e" },
+              { name: "Cheesecake Slice", ur: "چیز کیک", price: 350, desc: "New York style baked cheesecake.", descUr: "نیویارک اسٹائل بیکڈ چیز کیک۔", img: "1524351199678-941a58a3df50" },
             ],
           },
           {
             cat: ["Breads & Savouries", "بریڈ", "breads"],
             items: [
-              { name: "Chicken Patties", ur: "چکن پیٹیز", price: 120, sizes: piece(1, 110), tags: ["bestseller"], desc: "Flaky puff pastry with spicy chicken filling." },
-              { name: "Garlic Bread Loaf", ur: "گارلک بریڈ", price: 250, desc: "Freshly baked with garlic butter." },
-              { name: "Whole Wheat Bread", ur: "براؤن بریڈ", price: 200, desc: "Baked daily, no preservatives." },
-              { name: "Pizza Bun", ur: "پیزا بن", price: 150, sizes: piece(1, 140), desc: "Soft bun topped with chicken and cheese." },
+              { name: "Chicken Patties", ur: "چکن پیٹیز", price: 120, sizes: piece(1, 110), tags: ["bestseller"], featured: true, desc: "Flaky puff pastry with spicy chicken filling.", descUr: "مصالحے دار چکن سے بھری خستہ پف پیسٹری۔", img: "1608582037152-adefa9decb70" },
+              { name: "Garlic Bread Loaf", ur: "گارلک بریڈ", price: 250, desc: "Freshly baked with garlic butter.", descUr: "گارلک بٹر کے ساتھ تازہ بیک کی گئی۔", img: "1556008531-57e6eefc7be4" },
+              { name: "Whole Wheat Bread", ur: "براؤن بریڈ", price: 200, desc: "Baked daily, no preservatives.", descUr: "روزانہ تازہ بیک، کوئی پریزرویٹو نہیں۔", img: "1598373182308-3270495d2f58" },
+              { name: "Pizza Bun", ur: "پیزا بن", price: 150, sizes: piece(1, 140), desc: "Soft bun topped with chicken and cheese.", descUr: "چکن اور پنیر سے سجا نرم بن۔", img: "1713152752939-07f9975301ea" },
             ],
           },
           {
             cat: ["Cookies & Sweets", "بسکٹ", "cookies"],
             items: [
-              { name: "Chocolate Chip Cookies (250g)", ur: "چاکلیٹ چپ کوکیز", price: 450, desc: "Crunchy outside, chewy inside." },
-              { name: "Nan Khatai (500g)", ur: "نان خطائی", price: 550, desc: "Traditional buttery cardamom biscuits." },
+              { name: "Chocolate Chip Cookies (250g)", ur: "چاکلیٹ چپ کوکیز", price: 450, desc: "Crunchy outside, chewy inside.", descUr: "باہر سے کرنچی، اندر سے نرم۔", img: "1499636136210-6f4ee915583e" },
+              { name: "Nan Khatai (500g)", ur: "نان خطائی", price: 550, desc: "Traditional buttery cardamom biscuits.", descUr: "الائچی والے روایتی مکھنی بسکٹ۔", img: "1558961363-fa8fdf82db35" },
             ],
           },
         ];
@@ -370,38 +622,34 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery")
   const groups = await Promise.all(
     (key === "pizza"
       ? [
-          { name: ls("Extra toppings", "اضافی ٹاپنگز"), min: 0, max: 4, mods: [["Extra cheese", 150], ["Chicken", 200], ["Olives", 80], ["Jalapeños", 60], ["Mushrooms", 90]] },
-          { name: ls("Crust", "کرسٹ"), min: 1, max: 1, required: true, mods: [["Classic hand-tossed", 0], ["Thin crust", 0], ["Cheese-stuffed crust", 250]] },
+          { name: ls("Extra toppings", "اضافی ٹاپنگز"), min: 0, max: 4, mods: [["Extra cheese", "اضافی پنیر", 150], ["Chicken", "چکن", 200], ["Olives", "زیتون", 80], ["Jalapeños", "ہالاپینو", 60], ["Mushrooms", "مشروم", 90]] as const },
+          { name: ls("Crust", "کرسٹ"), min: 1, max: 1, required: true, mods: [["Classic hand-tossed", "کلاسک ہینڈ ٹاسڈ", 0], ["Thin crust", "پتلا کرسٹ", 0], ["Cheese-stuffed crust", "چیز اسٹفڈ کرسٹ", 250]] as const },
         ]
       : [
-          { name: ls("Cake message", "کیک پیغام"), min: 0, max: 1, mods: [["Happy Birthday", 0], ["Happy Anniversary", 0], ["Custom message", 100]] },
-          { name: ls("Add-ons", "ایڈ آنز"), min: 0, max: 3, mods: [["Candles", 50], ["Extra cream", 150], ["Gift box", 200]] },
+          { name: ls("Cake message", "کیک پیغام"), min: 0, max: 1, mods: [["Happy Birthday", "ہیپی برتھ ڈے", 0], ["Happy Anniversary", "ہیپی اینیورسری", 0], ["Custom message", "اپنا پیغام", 100]] as const },
+          { name: ls("Add-ons", "ایڈ آنز"), min: 0, max: 3, mods: [["Candles", "موم بتیاں", 50], ["Extra cream", "اضافی کریم", 150], ["Gift box", "گفٹ باکس", 200]] as const },
         ]
     ).map(async (g, i) => {
-      const group = await db.modifierGroup.create({ data: { tenantId, name: J(g.name), minSelect: g.min, maxSelect: g.max, required: g.required ?? false, sortOrder: i } });
-      await db.modifier.createMany({ data: g.mods.map(([n, p], k) => ({ tenantId, groupId: group.id, name: J(ls(String(n))), price: Number(p), sortOrder: k })) });
+      const group = await db.modifierGroup.create({ data: { tenantId, name: J(g.name), minSelect: g.min, maxSelect: g.max, required: "required" in g ? g.required : false, sortOrder: i } });
+      await db.modifier.createMany({ data: g.mods.map(([n, nu, p], k) => ({ tenantId, groupId: group.id, name: J(ls(n, nu)), price: p, sortOrder: k })) });
       return group;
     }),
   );
 
-  let img = 0;
   for (const [ci, section] of menu.entries()) {
-    const cat = await db.menuCategory.create({ data: { tenantId, slug: section.cat[2], name: J(ls(section.cat[0], section.cat[1])), sortOrder: ci, imageUrl: u(pool[ci % pool.length]) } });
+    const cat = await db.menuCategory.create({ data: { tenantId, slug: section.cat[2], name: J(ls(section.cat[0], section.cat[1])), sortOrder: ci, imageUrl: u(section.items[0]?.img ?? pool[ci % pool.length]) } });
     for (const [ii, it] of section.items.entries()) {
       const item = await db.menuItem.create({
         data: {
           tenantId,
           categoryId: cat.id,
-          slug: it.name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, ""),
+          slug: slugify(it.name),
           name: J(ls(it.name, it.ur)),
-          description: J(ls(it.desc)),
+          description: J(ls(it.desc, it.descUr)),
           price: it.price,
           // Seed sizes are written as add-ons to the base price; the app stores each size's full price.
           sizes: J((it.sizes ?? []).map((s) => ({ name: s.name, price: Math.round(it.price + s.price) }))),
-          imageUrl: u(pool[img++ % pool.length]),
+          imageUrl: u(it.img),
           tags: it.tags ?? [],
           isFeatured: it.featured ?? false,
           sortOrder: ii,
@@ -412,13 +660,10 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery")
     }
   }
 
+  // delivery zones in the demo's own city
+  const zones = cityInfo(city).zones;
   await db.deliveryZone.createMany({
-    data: [
-      { tenantId, name: "DHA", fee: 100, minOrder: 500, etaMins: 35, sortOrder: 0 },
-      { tenantId, name: "Gulberg", fee: 100, minOrder: 500, etaMins: 40, sortOrder: 1 },
-      { tenantId, name: "Johar Town", fee: 150, minOrder: 800, etaMins: 45, sortOrder: 2 },
-      { tenantId, name: "Model Town", fee: 150, minOrder: 800, etaMins: 45, sortOrder: 3 },
-    ],
+    data: zones.map(([name], i) => ({ tenantId, name, fee: i < 2 ? 100 : 150, minOrder: i < 2 ? 500 : 800, etaMins: i < 2 ? 35 + i * 5 : 45, sortOrder: i })),
   });
 }
 
@@ -426,24 +671,21 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery")
 /* services + team (shared helpers)                                     */
 /* ------------------------------------------------------------------ */
 
-type ServiceSeed = { name: string; ur?: string; summary: string; priceFrom?: number; priceNote?: string; icon?: string; features?: unknown[]; featured?: boolean; img?: string };
+type ServiceSeed = { name: string; ur?: string; summary: string; summaryUr?: string; priceFrom?: number; priceNote?: string; icon?: string; features?: unknown[]; featured?: boolean; img?: string };
 async function seedServices(db: Db, tenantId: string, list: ServiceSeed[]) {
   if ((await db.service.count({ where: { tenantId } })) > 0) return;
   for (const [i, s] of list.entries()) {
     await db.service.create({
       data: {
         tenantId,
-        slug: s.name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, ""),
+        slug: slugify(s.name),
         name: J(ls(s.name, s.ur)),
-        summary: J(ls(s.summary)),
-        description: J(ls(`${s.summary} Contact us on WhatsApp for a quick quote and turnaround time.`)),
+        summary: J(ls(s.summary, s.summaryUr)),
+        description: J(ls(`${s.summary} Contact us on WhatsApp for a quick quote and turnaround time.`, s.summaryUr ? `${s.summaryUr} فوری کوٹ اور وقت جاننے کے لیے واٹس ایپ پر رابطہ کریں۔` : undefined)),
         priceFrom: s.priceFrom ?? null,
         priceNote: s.priceNote ?? null,
         icon: s.icon ?? null,
-        imageUrl: s.img ?? null,
+        imageUrl: s.img ? u(s.img) : null,
         features: J(s.features ?? []),
         isFeatured: s.featured ?? i < 3,
         sortOrder: i,
@@ -452,7 +694,7 @@ async function seedServices(db: Db, tenantId: string, list: ServiceSeed[]) {
   }
 }
 
-type TeamSeed = { name: string; role: string; roleUr?: string; bio: string; specialties?: string[]; img: number; phone?: string };
+type TeamSeed = { name: string; role: string; roleUr: string; bio: string; bioUr: string; specialties?: string[]; img: string; phone?: string };
 async function seedTeam(db: Db, tenantId: string, list: TeamSeed[]) {
   if ((await db.teamMember.count({ where: { tenantId } })) > 0) return [];
   const rows = [];
@@ -461,14 +703,11 @@ async function seedTeam(db: Db, tenantId: string, list: TeamSeed[]) {
       await db.teamMember.create({
         data: {
           tenantId,
-          slug: m.name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, ""),
+          slug: slugify(m.name),
           name: m.name,
           role: J(ls(m.role, m.roleUr)),
-          bio: J(ls(m.bio)),
-          imageUrl: u(IMG.people[m.img % IMG.people.length], 600),
+          bio: J(ls(m.bio, m.bioUr)),
+          imageUrl: u(m.img, 600),
           phone: m.phone ?? null,
           specialties: m.specialties ?? [],
           sortOrder: i,
@@ -479,30 +718,79 @@ async function seedTeam(db: Db, tenantId: string, list: TeamSeed[]) {
   return rows;
 }
 
+/** Localized list item for Json lists rendered through asLocalizedList (plan features, service checklists). */
+const li = (en: string, ur: string) => ls(en, ur);
+
 /* ------------------------------------------------------------------ */
 /* recruiting                                                           */
 /* ------------------------------------------------------------------ */
 
-async function seedRecruiting(db: Db, tenantId: string) {
+type JobSeed = { title: string; ur: string; company: string; location: string; country: string; type: string; min: number; max: number; exp: string; vac: number; feat?: boolean };
+
+const JOBS: JobSeed[] = [
+  { title: "Heavy Duty Driver (HTV)", ur: "ہیوی ڈیوٹی ڈرائیور (ایچ ٹی وی)", company: "Al Futtaim Logistics", location: "Dubai", country: "UAE", type: "Overseas", min: 180000, max: 220000, exp: "3+ years GCC licence", vac: 15, feat: true },
+  { title: "Electrician – Industrial", ur: "صنعتی الیکٹریشن", company: "Saudi Binladin Group", location: "Riyadh", country: "Saudi Arabia", type: "Overseas", min: 150000, max: 190000, exp: "2+ years", vac: 30, feat: true },
+  { title: "Registered Nurse (Female)", ur: "رجسٹرڈ نرس (خاتون)", company: "Hamad Medical Corporation", location: "Doha", country: "Qatar", type: "Overseas", min: 350000, max: 450000, exp: "BSN + 2 years", vac: 10 },
+  { title: "Welder 6G", ur: "ویلڈر 6G", company: "Petrofac", location: "Muscat", country: "Oman", type: "Overseas", min: 140000, max: 170000, exp: "Trade test required", vac: 20 },
+  { title: "Accountant", ur: "اکاؤنٹنٹ", company: "Packages Ltd", location: "Lahore", country: "Pakistan", type: "Full-time", min: 80000, max: 120000, exp: "ACCA/CA Inter, 2 years", vac: 2 },
+  { title: "Sales Executive – FMCG", ur: "سیلز ایگزیکٹو – ایف ایم سی جی", company: "National Foods", location: "Karachi", country: "Pakistan", type: "Full-time", min: 55000, max: 75000, exp: "1-3 years", vac: 5 },
+  { title: "Customer Support Representative (Night)", ur: "کسٹمر سپورٹ نمائندہ (نائٹ)", company: "ibex.", location: "Islamabad", country: "Pakistan", type: "Full-time", min: 60000, max: 90000, exp: "Fluent English", vac: 25, feat: true },
+  { title: "Security Guard", ur: "سیکیورٹی گارڈ", company: "Emirates Group Security", location: "Abu Dhabi", country: "UAE", type: "Overseas", min: 120000, max: 140000, exp: "Ex-army preferred", vac: 50 },
+];
+
+const MEDICAL_JOBS: JobSeed[] = [
+  { title: "Staff Nurse (ICU)", ur: "اسٹاف نرس (آئی سی یو)", company: "King Faisal Specialist Hospital", location: "Riyadh", country: "Saudi Arabia", type: "Overseas", min: 320000, max: 420000, exp: "BSN + 2 years ICU, Prometric", vac: 20, feat: true },
+  { title: "Registered Nurse (Female)", ur: "رجسٹرڈ نرس (خاتون)", company: "Hamad Medical Corporation", location: "Doha", country: "Qatar", type: "Overseas", min: 350000, max: 450000, exp: "BSN + 2 years", vac: 10, feat: true },
+  { title: "Medical Officer", ur: "میڈیکل آفیسر", company: "Aster DM Healthcare", location: "Dubai", country: "UAE", type: "Overseas", min: 450000, max: 600000, exp: "MBBS + DHA licence eligible", vac: 6, feat: true },
+  { title: "Lab Technologist", ur: "لیب ٹیکنالوجسٹ", company: "Mediclinic", location: "Abu Dhabi", country: "UAE", type: "Overseas", min: 220000, max: 280000, exp: "BS MLT + 3 years", vac: 8 },
+  { title: "Physiotherapist", ur: "فزیو تھراپسٹ", company: "UK Care Homes Group", location: "Manchester", country: "United Kingdom", type: "Overseas", min: 750000, max: 900000, exp: "DPT + HCPC registration", vac: 4 },
+  { title: "Clinical Pharmacist", ur: "کلینیکل فارماسسٹ", company: "Shifa International Hospital", location: "Islamabad", country: "Pakistan", type: "Full-time", min: 150000, max: 200000, exp: "Pharm-D, PCP registered", vac: 3 },
+];
+
+const HOSPITALITY_JOBS: JobSeed[] = [
+  { title: "Cruise Ship Waiter", ur: "کروز شپ ویٹر", company: "Oceanic Cruise Lines", location: "Miami", country: "USA", type: "Overseas", min: 280000, max: 350000, exp: "1+ year fine dining", vac: 25, feat: true },
+  { title: "Front Desk Agent", ur: "فرنٹ ڈیسک ایجنٹ", company: "Marina Bay Hotel", location: "Dubai", country: "UAE", type: "Overseas", min: 150000, max: 190000, exp: "Hotel diploma + 1 year", vac: 10, feat: true },
+  { title: "Commis Chef", ur: "کومی شیف", company: "Al Nakheel Restaurants", location: "Riyadh", country: "Saudi Arabia", type: "Overseas", min: 140000, max: 180000, exp: "Culinary diploma, 2 years", vac: 12, feat: true },
+  { title: "Housekeeping Attendant", ur: "ہاؤس کیپنگ اٹینڈنٹ", company: "Pearl Resorts", location: "Doha", country: "Qatar", type: "Overseas", min: 110000, max: 130000, exp: "Hotel experience preferred", vac: 30 },
+  { title: "Barista", ur: "باریسٹا", company: "Brew Lane Cafés", location: "Muscat", country: "Oman", type: "Overseas", min: 120000, max: 150000, exp: "1 year café experience", vac: 8 },
+  { title: "Banquet Supervisor", ur: "بینکوئٹ سپروائزر", company: "Grand Heritage Hotel", location: "Lahore", country: "Pakistan", type: "Full-time", min: 90000, max: 120000, exp: "3 years banquet operations", vac: 2 },
+];
+
+const IT_JOBS: JobSeed[] = [
+  { title: "Senior React Developer (Remote)", ur: "سینئر ری ایکٹ ڈیولپر (ریموٹ)", company: "Northwind Labs", location: "Remote", country: "United Kingdom", type: "Remote", min: 450000, max: 650000, exp: "4+ years React/TypeScript", vac: 3, feat: true },
+  { title: "DevOps Engineer", ur: "ڈیو اوپس انجینئر", company: "Systems Hub", location: "Islamabad", country: "Pakistan", type: "Full-time", min: 350000, max: 500000, exp: "AWS, Kubernetes, 3+ years", vac: 2, feat: true },
+  { title: "Python Backend Developer (Remote)", ur: "پائتھن بیک اینڈ ڈیولپر (ریموٹ)", company: "DataBridge GmbH", location: "Remote", country: "Germany", type: "Remote", min: 500000, max: 700000, exp: "Django/FastAPI, 3+ years", vac: 2, feat: true },
+  { title: "QA Automation Engineer", ur: "کیو اے آٹومیشن انجینئر", company: "CodeCraft Technologies", location: "Lahore", country: "Pakistan", type: "Full-time", min: 200000, max: 300000, exp: "Cypress/Playwright, 2+ years", vac: 4 },
+  { title: "IT Support Engineer", ur: "آئی ٹی سپورٹ انجینئر", company: "Gulf Tech Services", location: "Dubai", country: "UAE", type: "Overseas", min: 180000, max: 230000, exp: "CCNA/MCSA, 2 years", vac: 5 },
+  { title: "UI/UX Designer", ur: "یو آئی / یو ایکس ڈیزائنر", company: "Pixel Studio", location: "Karachi", country: "Pakistan", type: "Full-time", min: 180000, max: 260000, exp: "Figma portfolio, 2+ years", vac: 2 },
+];
+
+function jobTexts(j: JobSeed, city: string): { desc: LocalizedString; req: LocalizedString } {
+  const cu = cityInfo(city).ur;
+  if (j.type === "Remote")
+    return {
+      desc: ls(`${j.company} is hiring a ${j.title} to work remotely from Pakistan. Salary paid monthly in PKR equivalent; interviews are held online.`, `${j.company} کو پاکستان سے ریموٹ کام کے لیے ${j.ur} درکار ہے۔ تنخواہ ماہانہ پاکستانی روپے کے برابر ادا کی جائے گی؛ انٹرویو آن لائن ہوں گے۔`),
+      req: ls("Relevant degree or equivalent experience. A portfolio or GitHub profile. Reliable internet and a quiet workspace.", "متعلقہ ڈگری یا اس کے برابر تجربہ۔ پورٹ فولیو یا گِٹ ہب پروفائل۔ قابلِ اعتماد انٹرنیٹ اور پُرسکون جگہ۔"),
+    };
+  if (j.country === "Pakistan")
+    return {
+      desc: ls(`${j.company} is hiring a ${j.title} in ${j.location}. Interviews are held at our ${city} office.`, `${j.company} کو ${j.location} میں ${j.ur} کی ضرورت ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
+      req: ls("Relevant degree or diploma. Experience as listed. Two professional references.", "متعلقہ ڈگری یا ڈپلومہ۔ درج کردہ تجربہ۔ دو پیشہ ورانہ حوالہ جات۔"),
+    };
+  return {
+    desc: ls(`${j.company} is hiring ${j.title} staff for ${j.location}, ${j.country}. Accommodation and transport are provided. Interviews are held at our ${city} office.`, `${j.company} کو ${j.location} (${j.country}) کے لیے ${j.ur} درکار ہیں۔ رہائش اور ٹرانسپورٹ فراہم کی جاتی ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
+    req: ls("Valid passport with 2+ years validity. Relevant experience. Medical fitness (GAMCA for Gulf). Police character certificate.", "کم از کم 2 سال کی میعاد والا پاسپورٹ۔ متعلقہ تجربہ۔ طبی فٹنس (خلیجی ممالک کے لیے گامکا)۔ پولیس کریکٹر سرٹیفکیٹ۔"),
+  };
+}
+
+async function seedRecruiting(db: Db, tenantId: string, city: string, profile: Profile) {
   if ((await db.job.count({ where: { tenantId } })) === 0) {
-    const jobs = [
-      { title: "Heavy Duty Driver (HTV)", ur: "ہیوی ڈرائیور", company: "Al Futtaim Logistics", location: "Dubai", country: "UAE", type: "Overseas", min: 180000, max: 220000, exp: "3+ years GCC licence", vac: 15, feat: true },
-      { title: "Electrician – Industrial", ur: "الیکٹریشن", company: "Saudi Binladin Group", location: "Riyadh", country: "Saudi Arabia", type: "Overseas", min: 150000, max: 190000, exp: "2+ years", vac: 30, feat: true },
-      { title: "Registered Nurse (Female)", ur: "نرس", company: "Hamad Medical Corporation", location: "Doha", country: "Qatar", type: "Overseas", min: 350000, max: 450000, exp: "BSN + 2 years", vac: 10 },
-      { title: "Welder 6G", ur: "ویلڈر", company: "Petrofac", location: "Muscat", country: "Oman", type: "Overseas", min: 140000, max: 170000, exp: "Trade test required", vac: 20 },
-      { title: "Accountant", ur: "اکاؤنٹنٹ", company: "Packages Ltd", location: "Lahore", country: "Pakistan", type: "Full-time", min: 80000, max: 120000, exp: "ACCA/CA Inter, 2 years", vac: 2 },
-      { title: "Sales Executive – FMCG", ur: "سیلز ایگزیکٹو", company: "National Foods", location: "Karachi", country: "Pakistan", type: "Full-time", min: 55000, max: 75000, exp: "1-3 years", vac: 5 },
-      { title: "Customer Support Representative (Night)", ur: "کسٹمر سپورٹ", company: "ibex.", location: "Islamabad", country: "Pakistan", type: "Full-time", min: 60000, max: 90000, exp: "Fluent English", vac: 25, feat: true },
-      { title: "Security Guard", ur: "سیکیورٹی گارڈ", company: "Emirates Group Security", location: "Abu Dhabi", country: "UAE", type: "Overseas", min: 120000, max: 140000, exp: "Ex-army preferred", vac: 50 },
-    ];
-    for (const [i, j] of jobs.entries()) {
+    for (const [i, j] of (profile.jobs ?? JOBS).entries()) {
+      const { desc, req } = jobTexts(j, city);
       await db.job.create({
         data: {
           tenantId,
-          slug: `${j.title}-${j.location}`
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, ""),
+          slug: slugify(`${j.title}-${j.location}`),
           title: J(ls(j.title, j.ur)),
           company: j.company,
           location: j.location,
@@ -510,10 +798,11 @@ async function seedRecruiting(db: Db, tenantId: string) {
           type: j.type,
           salaryMin: j.min,
           salaryMax: j.max,
-          salaryText: `PKR ${j.min.toLocaleString("en-PK")} – ${j.max.toLocaleString("en-PK")} equivalent / month`,
+          // no free-text salary: the app formats min–max itself, in both languages
+          salaryText: null,
           experience: j.exp,
-          description: J(ls(`${j.company} is hiring ${j.title} for ${j.location}. Accommodation and transport provided for overseas positions. Interviews held at our ${j.country === "Pakistan" ? "office" : "Lahore and Karachi offices"}.`)),
-          requirements: J(ls("Valid passport with 2+ years validity. Relevant experience. Medical fitness (GAMCA for Gulf). Police character certificate.")),
+          description: J(desc),
+          requirements: J(req),
           vacancies: j.vac,
           deadline: new Date(Date.now() + (30 + i * 5) * 86_400_000),
           isFeatured: j.feat ?? false,
@@ -522,14 +811,14 @@ async function seedRecruiting(db: Db, tenantId: string) {
     }
   }
   await seedServices(db, tenantId, [
-    { name: "Professional CV Writing", ur: "سی وی رائٹنگ", summary: "ATS-friendly CVs written by HR professionals, delivered in 48 hours.", priceFrom: 2500, icon: "FileText" },
-    { name: "Visa Processing (Gulf)", ur: "ویزا پروسیسنگ", summary: "Work visa stamping, GAMCA medical, protector and document attestation.", priceFrom: 15000, icon: "Stamp" },
-    { name: "Overseas Placement", ur: "بیرون ملک ملازمت", summary: "Licensed OEP (Bureau of Emigration) placement in UAE, KSA, Qatar and Oman.", priceNote: "Fee per demand letter", icon: "Plane" },
+    { name: "Professional CV Writing", ur: "پروفیشنل سی وی رائٹنگ", summary: "ATS-friendly CVs written by HR professionals, delivered in 48 hours.", summaryUr: "ایچ آر ماہرین کے لکھے ATS کے مطابق سی وی، 48 گھنٹوں میں۔", priceFrom: 2500, icon: "FileText", img: T.interview[2] },
+    { name: "Visa Processing (Gulf)", ur: "ویزا پروسیسنگ (خلیج)", summary: "Work visa stamping, GAMCA medical, protector and document attestation.", summaryUr: "ورک ویزا اسٹیمپنگ، گامکا میڈیکل، پروٹیکٹر اور دستاویزات کی تصدیق۔", priceFrom: 15000, icon: "Stamp", img: T.visa[0] },
+    { name: "Overseas Placement", ur: "بیرون ملک ملازمت", summary: "Licensed OEP (Bureau of Emigration) placement in UAE, KSA, Qatar and Oman.", summaryUr: "یو اے ای، سعودی عرب، قطر اور عمان میں لائسنس یافتہ او ای پی (بیورو آف امیگریشن) کے ذریعے تعیناتی۔", priceNote: "Fee per demand letter", icon: "Plane", img: (profile.pool ?? T.labour)[0] },
   ]);
   await seedTeam(db, tenantId, [
-    { name: "Muhammad Asif Chaudhry", role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "20 years in overseas manpower with 12,000+ placements across the Gulf.", img: 7 },
-    { name: "Sana Malik", role: "HR & Placement Manager", roleUr: "ایچ آر منیجر", bio: "Screens and shortlists candidates for healthcare and corporate clients.", img: 2 },
-    { name: "Bilal Ahmed", role: "Visa & Documentation Officer", roleUr: "ویزا آفیسر", bio: "Handles protector, attestation and GAMCA medical coordination.", img: 0 },
+    { name: "Muhammad Asif Chaudhry", role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "20 years in overseas manpower with 12,000+ placements across the Gulf.", bioUr: "بیرون ملک افرادی قوت کے شعبے میں 20 سال، خلیجی ممالک میں 12,000 سے زائد تعیناتیاں۔", img: MEN[7] },
+    { name: "Sana Malik", role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for healthcare and corporate clients.", bioUr: "صحت اور کارپوریٹ کلائنٹس کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
+    { name: "Bilal Ahmed", role: "Visa & Documentation Officer", roleUr: "ویزا اور دستاویزات آفیسر", bio: "Handles protector, attestation and GAMCA medical coordination.", bioUr: "پروٹیکٹر، دستاویزات کی تصدیق اور گامکا میڈیکل کی ذمہ داری سنبھالتے ہیں۔", img: MEN[1] },
   ]);
 }
 
@@ -541,23 +830,22 @@ async function seedTravel(db: Db, tenantId: string) {
   if ((await db.travelPackage.count({ where: { tenantId } })) === 0) {
     const it = (days: string[]) => days.map((t, i) => ({ day: i + 1, title: t.split(":")[0], description: t.split(":").slice(1).join(":").trim() }));
     const pk = [
-      { title: "Umrah Economy – 14 Days", ur: "عمرہ اکانومی", dest: "Makkah & Madinah", kind: "UMRAH", days: 14, nights: 13, price: 245000, note: "per person, quad sharing", img: [0], feat: true, it: it(["Departure: Fly Lahore → Jeddah, transfer to Makkah hotel (800m from Haram).", "Makkah: Perform Umrah with our guide.", "Makkah: Ziyarat of Jabal-e-Noor, Jabal-e-Thawr, Mina, Arafat.", "Madinah: Bus transfer, hotel 300m from Masjid-e-Nabwi.", "Madinah: Ziyarat of Quba, Uhud, Qiblatain.", "Return: Fly Madinah → Lahore."]), inc: ["Return airfare", "Visa", "Hotels", "Transport", "Ziyarat"], exc: ["Meals", "Personal expenses"] },
-      { title: "Umrah Premium – 10 Days (5★)", ur: "عمرہ پریمیم", dest: "Makkah & Madinah", kind: "UMRAH", days: 10, nights: 9, price: 465000, note: "per person, double sharing", img: [0], feat: true, it: it(["Departure: Direct flight, VIP transfer to Swissotel Makkah.", "Makkah: Umrah and Haram visits.", "Madinah: Anwar Al Madinah Mövenpick, 5 nights.", "Return: Direct flight home."]), inc: ["Return airfare", "Visa", "5-star hotels with breakfast", "Private transport"], exc: ["Lunch & dinner"] },
-      { title: "Hunza Valley – 5 Days", ur: "ہنزہ 5 دن", dest: "Hunza, Gilgit-Baltistan", kind: "TOUR", days: 5, nights: 4, price: 38000, note: "per person, from Islamabad", img: [1, 2], feat: true, it: it(["Islamabad → Naran: Drive via Kaghan valley, night in Naran.", "Naran → Hunza: Babusar Top, Rakaposhi view point, night in Karimabad.", "Hunza: Baltit Fort, Altit Fort, Eagle's Nest sunset.", "Attabad Lake & Passu Cones: Boating, Hussaini bridge, Khunjerab optional.", "Return: Hunza → Islamabad via KKH."]), inc: ["Transport (coaster/AC)", "Hotels", "Breakfast", "Tour guide"], exc: ["Lunch, dinner", "Entry tickets"] },
-      { title: "Skardu & Deosai – 7 Days", ur: "اسکردو 7 دن", dest: "Skardu, Gilgit-Baltistan", kind: "TOUR", days: 7, nights: 6, price: 62000, note: "per person, by air", img: [2, 3], it: it(["Fly Islamabad → Skardu: Check in, Shangrila Resort visit.", "Shigar: Shigar Fort, cold desert.", "Deosai Plains: Sheosar Lake, wildlife.", "Khaplu: Khaplu Palace, Chaqchan mosque.", "Upper Kachura Lake: Boating and lunch.", "Free day: Skardu bazaar.", "Return flight."]), inc: ["Airfare", "Hotels", "Jeep", "Breakfast"], exc: ["Meals", "Personal expenses"] },
-      { title: "Swat & Kalam – 3 Days", ur: "سوات 3 دن", dest: "Swat, KPK", kind: "TOUR", days: 3, nights: 2, price: 18500, note: "per person, from Lahore", img: [3, 1], it: it(["Lahore → Malam Jabba: Chair lift, zip line.", "Kalam: Ushu forest, Mahodand lake jeep ride.", "Return: Fizagat park, Mingora bazaar."]), inc: ["Transport", "Hotels", "Breakfast"], exc: ["Lunch, dinner", "Jeep to Mahodand"] },
-      { title: "Dubai City Break – 4 Days", ur: "دبئی 4 دن", dest: "Dubai, UAE", kind: "TOUR", days: 4, nights: 3, price: 145000, note: "per person, double sharing, incl. visa", img: [4], feat: true, it: it(["Arrival: Airport transfer, Dubai Marina dhow cruise dinner.", "City tour: Burj Khalifa (124th floor), Dubai Mall, Jumeirah mosque.", "Desert safari: Dune bashing, BBQ dinner, belly dance show.", "Departure: Shopping at Deira gold souk, airport transfer."]), inc: ["Airfare", "Visa", "4-star hotel", "Tours"], exc: ["Lunches", "Optional tours"] },
-      { title: "Malaysia – Kuala Lumpur & Langkawi 6 Days", ur: "ملائیشیا 6 دن", dest: "Malaysia", kind: "HONEYMOON", days: 6, nights: 5, price: 198000, note: "per person, double sharing", img: [5], it: it(["Kuala Lumpur: Petronas Towers, KL Tower.", "Genting Highlands: Cable car & theme park.", "Fly to Langkawi: Beach hotel.", "Langkawi: Island hopping, Sky Bridge.", "Free day: Duty-free shopping.", "Return via KL."]), inc: ["Airfare", "Hotels", "Breakfast", "Transfers"], exc: ["Visa fee", "Meals"] },
-      { title: "Baku, Azerbaijan – 5 Days", ur: "باکو 5 دن", dest: "Baku, Azerbaijan", kind: "TOUR", days: 5, nights: 4, price: 172000, note: "per person, double sharing, e-visa included", img: [6, 7], it: it(["Arrival: Old City walking tour, Maiden Tower.", "Gobustan: Mud volcanoes, rock art.", "Absheron: Ateshgah fire temple, Yanar Dag.", "Gabala day trip: Tufandag cable car.", "Departure."]), inc: ["Airfare", "E-visa", "Hotel", "Tours"], exc: ["Lunch, dinner"] },
+      { title: "Umrah Economy – 14 Days", ur: "عمرہ اکانومی – 14 دن", dest: "Makkah & Madinah", destUr: "مکہ اور مدینہ", kind: "UMRAH", days: 14, nights: 13, price: 245000, note: "per person, quad sharing", img: [T.umrah[0], T.umrah[1]], feat: true, it: it(["Departure: Fly Lahore → Jeddah, transfer to Makkah hotel (800m from Haram).", "Makkah: Perform Umrah with our guide.", "Makkah: Ziyarat of Jabal-e-Noor, Jabal-e-Thawr, Mina, Arafat.", "Madinah: Bus transfer, hotel 300m from Masjid-e-Nabwi.", "Madinah: Ziyarat of Quba, Uhud, Qiblatain.", "Return: Fly Madinah → Lahore."]), inc: ["Return airfare", "Visa", "Hotels", "Transport", "Ziyarat"], exc: ["Meals", "Personal expenses"] },
+      { title: "Umrah Premium – 10 Days (5★)", ur: "عمرہ پریمیم – 10 دن (5 اسٹار)", dest: "Makkah & Madinah", destUr: "مکہ اور مدینہ", kind: "UMRAH", days: 10, nights: 9, price: 465000, note: "per person, double sharing", img: [T.umrah[2], T.umrah[3]], feat: true, it: it(["Departure: Direct flight, VIP transfer to Swissotel Makkah.", "Makkah: Umrah and Haram visits.", "Madinah: Anwar Al Madinah Mövenpick, 5 nights.", "Return: Direct flight home."]), inc: ["Return airfare", "Visa", "5-star hotels with breakfast", "Private transport"], exc: ["Lunch & dinner"] },
+      { title: "Hunza Valley – 5 Days", ur: "وادی ہنزہ – 5 دن", dest: "Hunza, Gilgit-Baltistan", destUr: "ہنزہ، گلگت بلتستان", kind: "TOUR", days: 5, nights: 4, price: 38000, note: "per person, from Islamabad", img: [T.north[0], T.north[6]], feat: true, it: it(["Islamabad → Naran: Drive via Kaghan valley, night in Naran.", "Naran → Hunza: Babusar Top, Rakaposhi view point, night in Karimabad.", "Hunza: Baltit Fort, Altit Fort, Eagle's Nest sunset.", "Attabad Lake & Passu Cones: Boating, Hussaini bridge, Khunjerab optional.", "Return: Hunza → Islamabad via KKH."]), inc: ["Transport (coaster/AC)", "Hotels", "Breakfast", "Tour guide"], exc: ["Lunch, dinner", "Entry tickets"] },
+      { title: "Skardu & Deosai – 7 Days", ur: "اسکردو اور دیوسائی – 7 دن", dest: "Skardu, Gilgit-Baltistan", destUr: "اسکردو، گلگت بلتستان", kind: "TOUR", days: 7, nights: 6, price: 62000, note: "per person, by air", img: [T.north[1], T.north[4]], it: it(["Fly Islamabad → Skardu: Check in, Shangrila Resort visit.", "Shigar: Shigar Fort, cold desert.", "Deosai Plains: Sheosar Lake, wildlife.", "Khaplu: Khaplu Palace, Chaqchan mosque.", "Upper Kachura Lake: Boating and lunch.", "Free day: Skardu bazaar.", "Return flight."]), inc: ["Airfare", "Hotels", "Jeep", "Breakfast"], exc: ["Meals", "Personal expenses"] },
+      { title: "Swat & Kalam – 3 Days", ur: "سوات اور کالام – 3 دن", dest: "Swat, KPK", destUr: "سوات، خیبر پختونخوا", kind: "TOUR", days: 3, nights: 2, price: 18500, note: "per person, from Lahore", img: [T.north[3], T.north[5]], it: it(["Lahore → Malam Jabba: Chair lift, zip line.", "Kalam: Ushu forest, Mahodand lake jeep ride.", "Return: Fizagat park, Mingora bazaar."]), inc: ["Transport", "Hotels", "Breakfast"], exc: ["Lunch, dinner", "Jeep to Mahodand"] },
+      { title: "Dubai City Break – 4 Days", ur: "دبئی سٹی بریک – 4 دن", dest: "Dubai, UAE", destUr: "دبئی، متحدہ عرب امارات", kind: "TOUR", days: 4, nights: 3, price: 145000, note: "per person, double sharing, incl. visa", img: [T.dubai[0], T.dubai[1]], feat: true, it: it(["Arrival: Airport transfer, Dubai Marina dhow cruise dinner.", "City tour: Burj Khalifa (124th floor), Dubai Mall, Jumeirah mosque.", "Desert safari: Dune bashing, BBQ dinner, belly dance show.", "Departure: Shopping at Deira gold souk, airport transfer."]), inc: ["Airfare", "Visa", "4-star hotel", "Tours"], exc: ["Lunches", "Optional tours"] },
+      { title: "Istanbul & Cappadocia – 7 Days", ur: "استنبول اور کپاڈوکیہ – 7 دن", dest: "Istanbul, Turkey", destUr: "استنبول، ترکی", kind: "TOUR", days: 7, nights: 6, price: 265000, note: "per person, double sharing", img: [T.turkey[0], T.turkey[1]], feat: true, it: it(["Arrival: Istanbul, Sultanahmet walk.", "Old city: Blue Mosque, Hagia Sophia, Grand Bazaar.", "Bosphorus: Cruise and Dolmabahçe Palace.", "Fly to Cappadocia: Göreme open-air museum.", "Cappadocia: Sunrise balloon ride (optional), underground city.", "Return to Istanbul: Taksim and Istiklal Street.", "Departure."]), inc: ["Airfare", "Hotels with breakfast", "Domestic flight", "Guided tours"], exc: ["Visa fee", "Balloon ride"] },
+      { title: "Malaysia – Kuala Lumpur & Langkawi 6 Days", ur: "ملائیشیا – کوالالمپور اور لنکاوی 6 دن", dest: "Malaysia", destUr: "ملائیشیا", kind: "HONEYMOON", days: 6, nights: 5, price: 198000, note: "per person, double sharing", img: [T.malaysia[0], T.malaysia[1]], it: it(["Kuala Lumpur: Petronas Towers, KL Tower.", "Genting Highlands: Cable car & theme park.", "Fly to Langkawi: Beach hotel.", "Langkawi: Island hopping, Sky Bridge.", "Free day: Duty-free shopping.", "Return via KL."]), inc: ["Airfare", "Hotels", "Breakfast", "Transfers"], exc: ["Visa fee", "Meals"] },
+      { title: "Maldives Honeymoon – 5 Days", ur: "مالدیپ ہنی مون – 5 دن", dest: "Maldives", destUr: "مالدیپ", kind: "HONEYMOON", days: 5, nights: 4, price: 325000, note: "per person, water villa, half board", img: [T.beach[0], T.flight[0]], it: it(["Arrival: Speedboat to the resort.", "Island day: Snorkelling and sunset cruise.", "Spa day: Couple's massage and beach dinner.", "Free day: Water sports.", "Departure."]), inc: ["Airfare", "Water villa", "Breakfast & dinner", "Speedboat transfers"], exc: ["Lunch", "Excursions"] },
+      { title: "Baku, Azerbaijan – 5 Days", ur: "باکو، آذربائیجان – 5 دن", dest: "Baku, Azerbaijan", destUr: "باکو، آذربائیجان", kind: "TOUR", days: 5, nights: 4, price: 172000, note: "per person, double sharing, e-visa included", img: [T.baku[0], T.flight[0]], it: it(["Arrival: Old City walking tour, Maiden Tower.", "Gobustan: Mud volcanoes, rock art.", "Absheron: Ateshgah fire temple, Yanar Dag.", "Gabala day trip: Tufandag cable car.", "Departure."]), inc: ["Airfare", "E-visa", "Hotel", "Tours"], exc: ["Lunch, dinner"] },
     ];
     for (const [i, p] of pk.entries()) {
       await db.travelPackage.create({
         data: {
           tenantId,
-          slug: p.title
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, ""),
+          slug: slugify(p.title),
           title: J(ls(p.title, p.ur)),
           destination: p.dest,
           kind: p.kind,
@@ -565,8 +853,8 @@ async function seedTravel(db: Db, tenantId: string) {
           nights: p.nights,
           price: p.price,
           priceNote: p.note,
-          images: p.img.map((k) => u(IMG.travel[k])),
-          summary: J(ls(`${p.days} days / ${p.nights} nights in ${p.dest}. Hassle-free, fully guided, with 24/7 WhatsApp support.`)),
+          images: p.img.map((k) => u(k)),
+          summary: J(ls(`${p.days} days / ${p.nights} nights in ${p.dest}. Hassle-free, fully guided, with 24/7 WhatsApp support.`, `${p.destUr} میں ${p.days} دن اور ${p.nights} راتیں۔ بے فکر، مکمل رہنمائی کے ساتھ، اور 24/7 واٹس ایپ سپورٹ۔`)),
           itinerary: J(p.it),
           inclusions: J(p.inc),
           exclusions: J(p.exc),
@@ -578,14 +866,50 @@ async function seedTravel(db: Db, tenantId: string) {
     }
   }
   await seedServices(db, tenantId, [
-    { name: "Visa Consultancy", ur: "ویزا کنسلٹنسی", summary: "Visit visas for UAE, Turkey, Malaysia, Schengen and UK with document guidance.", priceFrom: 5000, priceNote: "service fee, excl. embassy fee", icon: "Stamp" },
-    { name: "Air Ticketing", ur: "ایئر ٹکٹنگ", summary: "Domestic and international tickets on PIA, Emirates, Qatar, Saudi and more at best fares.", icon: "Plane", priceNote: "Best fare guarantee" },
-    { name: "Hotel Booking", ur: "ہوٹل بکنگ", summary: "Hotels in Makkah, Madinah, Dubai and across Pakistan with confirmed vouchers.", icon: "Hotel" },
-    { name: "Travel Insurance", ur: "ٹریول انشورنس", summary: "Schengen-compliant travel insurance issued within an hour.", priceFrom: 3500, icon: "ShieldCheck" },
+    {
+      name: "Visa Consultancy",
+      ur: "ویزا کنسلٹنسی",
+      summary: "Visit visas for UAE, Turkey, Malaysia, Schengen and UK with document guidance.",
+      summaryUr: "یو اے ای، ترکی، ملائیشیا، شینگن اور یو کے کے وزٹ ویزے، دستاویزات کی مکمل رہنمائی کے ساتھ۔",
+      priceFrom: 5000,
+      priceNote: "service fee, excl. embassy fee",
+      icon: "Stamp",
+      img: T.visa[0],
+      features: [li("Passport valid for 6+ months", "کم از کم 6 ماہ کی میعاد والا پاسپورٹ"), li("Bank statement (last 6 months)", "بینک اسٹیٹمنٹ (پچھلے 6 ماہ)"), li("Two photos, white background", "سفید پس منظر کے ساتھ دو تصاویر"), li("Hotel and ticket reservation", "ہوٹل اور ٹکٹ کی ریزرویشن")],
+    },
+    {
+      name: "Air Ticketing",
+      ur: "ایئر ٹکٹنگ",
+      summary: "Domestic and international tickets on PIA, Emirates, Qatar, Saudi and more at best fares.",
+      summaryUr: "پی آئی اے، ایمریٹس، قطر، سعودیہ اور دیگر ایئرلائنز کے اندرون و بیرون ملک ٹکٹ بہترین کرایوں پر۔",
+      icon: "Plane",
+      priceNote: "Best fare guarantee",
+      img: T.flight[0],
+      features: [li("All major airlines", "تمام بڑی ایئرلائنز"), li("Group and Umrah fares", "گروپ اور عمرہ کرائے"), li("Date changes handled", "تاریخ کی تبدیلی کی سہولت"), li("E-ticket on WhatsApp", "واٹس ایپ پر ای ٹکٹ")],
+    },
+    {
+      name: "Hotel Booking",
+      ur: "ہوٹل بکنگ",
+      summary: "Hotels in Makkah, Madinah, Dubai and across Pakistan with confirmed vouchers.",
+      summaryUr: "مکہ، مدینہ، دبئی اور پورے پاکستان میں کنفرم واؤچر کے ساتھ ہوٹل بکنگ۔",
+      icon: "Hotel",
+      img: T.hospitality[0],
+      features: [li("Hotels near the Haram", "حرم کے قریب ہوٹل"), li("Confirmed vouchers", "کنفرم واؤچر"), li("Family rooms", "فیملی رومز"), li("Pay in PKR", "پاکستانی روپے میں ادائیگی")],
+    },
+    {
+      name: "Travel Insurance",
+      ur: "ٹریول انشورنس",
+      summary: "Schengen-compliant travel insurance issued within an hour.",
+      summaryUr: "شینگن کے مطابق ٹریول انشورنس، ایک گھنٹے میں جاری۔",
+      priceFrom: 3500,
+      icon: "ShieldCheck",
+      img: T.visa[1],
+      features: [li("Schengen compliant", "شینگن کے مطابق"), li("Issued within an hour", "ایک گھنٹے میں جاری"), li("Medical and trip cover", "میڈیکل اور سفر کی کوریج"), li("Family plans", "فیملی پلانز")],
+    },
   ]);
   await seedTeam(db, tenantId, [
-    { name: "Hafiz Naveed Iqbal", role: "Umrah Group Leader", roleUr: "عمرہ گروپ لیڈر", bio: "Has led 60+ Umrah groups and guides pilgrims through every ritual.", img: 4 },
-    { name: "Ayesha Rehman", role: "Tour Consultant", roleUr: "ٹور کنسلٹنٹ", bio: "Plans northern-areas and international holidays tailored to families.", img: 2 },
+    { name: "Hafiz Naveed Iqbal", role: "Umrah Group Leader", roleUr: "عمرہ گروپ لیڈر", bio: "Has led 60+ Umrah groups and guides pilgrims through every ritual.", bioUr: "60 سے زائد عمرہ گروپس کی قیادت کر چکے ہیں اور ہر رکن میں زائرین کی رہنمائی کرتے ہیں۔", img: MEN[2] },
+    { name: "Ayesha Rehman", role: "Tour Consultant", roleUr: "ٹور کنسلٹنٹ", bio: "Plans northern-areas and international holidays tailored to families.", bioUr: "خاندانوں کے لیے شمالی علاقوں اور بین الاقوامی چھٹیوں کی منصوبہ بندی کرتی ہیں۔", img: WOMEN[0] },
   ]);
 }
 
@@ -593,35 +917,45 @@ async function seedTravel(db: Db, tenantId: string) {
 /* real estate                                                          */
 /* ------------------------------------------------------------------ */
 
-async function seedRealEstate(db: Db, tenantId: string) {
+async function seedRealEstate(db: Db, tenantId: string, city: string) {
+  const cu = cityInfo(city).ur;
+  await seedServices(db, tenantId, [
+    { name: "Buying & Selling", ur: "خرید و فروخت", summary: "Verified houses, plots and apartments with document checks and price negotiation.", summaryUr: "دستاویزات کی جانچ اور قیمت پر بات چیت کے ساتھ تصدیق شدہ گھر، پلاٹ اور اپارٹمنٹس۔", icon: "Home", img: IMG.realestate[0] },
+    { name: "Rentals & Property Management", ur: "کرایہ داری اور پراپرٹی مینجمنٹ", summary: "Tenant screening, rent agreements and upkeep for owners in Pakistan and abroad.", summaryUr: "پاکستان اور بیرون ملک مالکان کے لیے کرایہ دار کی جانچ، کرایہ نامہ اور دیکھ بھال۔", icon: "KeyRound", img: IMG.realestate[5] },
+    { name: "Property Valuation", ur: "پراپرٹی ویلیوایشن", summary: "Market-based valuation reports for sale, bank finance and inheritance.", summaryUr: "فروخت، بینک فنانس اور وراثت کے لیے مارکیٹ کے مطابق ویلیوایشن رپورٹس۔", priceFrom: 10000, icon: "Calculator", img: IMG.realestate[2] },
+    { name: "Transfer & Legal Support", ur: "ٹرانسفر اور قانونی معاونت", summary: "Society transfer, FBR taxes, stamp duty and power of attorney handled end to end.", summaryUr: "سوسائٹی ٹرانسفر، ایف بی آر ٹیکس، اسٹامپ ڈیوٹی اور مختار نامہ شروع سے آخر تک۔", icon: "FileCheck", img: IMG.law[3] },
+  ]);
   const agents = await seedTeam(db, tenantId, [
-    { name: "Raja Tanveer Ahmed", role: "Senior Property Consultant", roleUr: "سینئر پراپرٹی کنسلٹنٹ", bio: "Specialises in DHA Lahore and Bahria Town plots and houses.", specialties: ["DHA Lahore", "Bahria Town", "Plots"], img: 7, phone: "+923001234567" },
-    { name: "Farah Siddiqui", role: "Rental & Apartments Specialist", roleUr: "رینٹل اسپیشلسٹ", bio: "Helps families find apartments and rentals in Karachi and Islamabad.", specialties: ["Apartments", "Rentals", "Karachi"], img: 5, phone: "+923011234567" },
-    { name: "Usman Khattak", role: "Commercial Property Advisor", roleUr: "کمرشل ایڈوائزر", bio: "Offices, shops and plazas in Islamabad Blue Area and F-sectors.", specialties: ["Commercial", "Islamabad"], img: 0, phone: "+923021234567" },
+    { name: "Raja Tanveer Ahmed", role: "Senior Property Consultant", roleUr: "سینئر پراپرٹی کنسلٹنٹ", bio: `Specialises in houses and plots in ${city}'s DHA and Bahria Town.`, bioUr: `${cu} کے ڈی ایچ اے اور بحریہ ٹاؤن میں گھروں اور پلاٹوں کے ماہر۔`, specialties: ["DHA", "Bahria Town", "Plots"], img: MEN[7], phone: "+923001234567" },
+    { name: "Farah Siddiqui", role: "Rental & Apartments Specialist", roleUr: "کرایہ اور اپارٹمنٹس اسپیشلسٹ", bio: "Helps families find apartments and rentals near schools and offices.", bioUr: "خاندانوں کو اسکولوں اور دفاتر کے قریب اپارٹمنٹس اور کرائے کے گھر تلاش کرنے میں مدد دیتی ہیں۔", specialties: ["Apartments", "Rentals"], img: WOMEN[5], phone: "+923011234567" },
+    { name: "Usman Khattak", role: "Commercial Property Advisor", roleUr: "کمرشل پراپرٹی ایڈوائزر", bio: "Offices, shops and plazas in prime commercial areas.", bioUr: "اہم کمرشل علاقوں میں دفاتر، دکانیں اور پلازے۔", specialties: ["Commercial", "Offices"], img: MEN[0], phone: "+923021234567" },
   ]);
   if ((await db.property.count({ where: { tenantId } })) > 0) return;
   const existingAgents = agents.length ? agents : await db.teamMember.findMany({ where: { tenantId } });
   const agentId = (i: number) => existingAgents[i % existingAgents.length]?.id ?? null;
-  const props = [
-    { title: "1 Kanal Brand New House – DHA Phase 6", ur: "ایک کنال گھر ڈی ایچ اے فیز 6", purpose: "SALE", type: "HOUSE", price: 95_000_000, area: 20, unit: "MARLA", bed: 5, bath: 6, city: "Lahore", loc: "DHA Phase 6, Lahore", feat: true, a: 0 },
-    { title: "10 Marla House – Bahria Town Sector C", ur: "10 مرلہ گھر بحریہ ٹاؤن", purpose: "SALE", type: "HOUSE", price: 42_500_000, area: 10, unit: "MARLA", bed: 4, bath: 5, city: "Lahore", loc: "Bahria Town Sector C, Lahore", feat: true, a: 0 },
-    { title: "5 Marla Plot – DHA Phase 9 Prism", ur: "5 مرلہ پلاٹ", purpose: "SALE", type: "PLOT", price: 13_500_000, area: 5, unit: "MARLA", city: "Lahore", loc: "DHA Phase 9 Prism, Block K", a: 0 },
-    { title: "2-Bed Apartment for Rent – Gulberg Heights", ur: "2 بیڈ اپارٹمنٹ کرایہ", purpose: "RENT", type: "FLAT", price: 85_000, priceUnit: "MONTHLY", area: 1250, unit: "SQFT", bed: 2, bath: 2, city: "Lahore", loc: "Gulberg III, Lahore", a: 1 },
-    { title: "3-Bed Apartment – Creek Vista, DHA Phase 8", ur: "3 بیڈ اپارٹمنٹ کریک وسٹا", purpose: "SALE", type: "FLAT", price: 68_000_000, area: 2400, unit: "SQFT", bed: 3, bath: 4, city: "Karachi", loc: "Creek Vista, DHA Phase 8, Karachi", feat: true, a: 1 },
-    { title: "500 Sq Yd Bungalow – Clifton Block 5", ur: "500 گز بنگلہ کلفٹن", purpose: "SALE", type: "HOUSE", price: 185_000_000, area: 500, unit: "SQYD", bed: 6, bath: 7, city: "Karachi", loc: "Clifton Block 5, Karachi", a: 1 },
-    { title: "Bahria Town Karachi Precinct 12 – 250 Sq Yd Plot", ur: "بحریہ ٹاؤن کراچی پلاٹ", purpose: "SALE", type: "PLOT", price: 9_800_000, area: 250, unit: "SQYD", city: "Karachi", loc: "Precinct 12, Bahria Town Karachi", a: 1 },
-    { title: "1 Kanal House for Rent – F-10/3", ur: "ایک کنال گھر کرایہ ایف 10", purpose: "RENT", type: "HOUSE", price: 350_000, priceUnit: "MONTHLY", area: 20, unit: "MARLA", bed: 6, bath: 6, city: "Islamabad", loc: "F-10/3, Islamabad", a: 2 },
-    { title: "Office Space 2,000 Sq Ft – Blue Area", ur: "آفس بلیو ایریا", purpose: "RENT", type: "COMMERCIAL", price: 400_000, priceUnit: "MONTHLY", area: 2000, unit: "SQFT", city: "Islamabad", loc: "Jinnah Avenue, Blue Area, Islamabad", feat: true, a: 2 },
-    { title: "4 Kanal Farmhouse – Bedian Road", ur: "فارم ہاؤس بیدیاں روڈ", purpose: "SALE", type: "FARMHOUSE", price: 120_000_000, area: 4, unit: "KANAL", bed: 4, bath: 4, city: "Lahore", loc: "Bedian Road, Lahore", a: 0 },
+  const all = [
+    { title: "1 Kanal Brand New House – DHA Phase 6", ur: "ایک کنال نیا گھر – ڈی ایچ اے فیز 6", purpose: "SALE", type: "HOUSE", price: 95_000_000, area: 20, unit: "MARLA", bed: 5, bath: 6, city: "Lahore", loc: "DHA Phase 6, Lahore", feat: true, a: 0 },
+    { title: "10 Marla House – Bahria Town Sector C", ur: "10 مرلہ گھر – بحریہ ٹاؤن سیکٹر سی", purpose: "SALE", type: "HOUSE", price: 42_500_000, area: 10, unit: "MARLA", bed: 4, bath: 5, city: "Lahore", loc: "Bahria Town Sector C, Lahore", feat: true, a: 0 },
+    { title: "5 Marla Plot – DHA Phase 9 Prism", ur: "5 مرلہ پلاٹ – ڈی ایچ اے فیز 9 پرزم", purpose: "SALE", type: "PLOT", price: 13_500_000, area: 5, unit: "MARLA", city: "Lahore", loc: "DHA Phase 9 Prism, Block K", a: 0 },
+    { title: "2-Bed Apartment for Rent – Gulberg Heights", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – گلبرگ", purpose: "RENT", type: "FLAT", price: 85_000, priceUnit: "MONTHLY", area: 1250, unit: "SQFT", bed: 2, bath: 2, city: "Lahore", loc: "Gulberg III, Lahore", a: 1 },
+    { title: "3-Bed Apartment – Creek Vista, DHA Phase 8", ur: "3 بیڈ اپارٹمنٹ – کریک وسٹا، ڈی ایچ اے فیز 8", purpose: "SALE", type: "FLAT", price: 68_000_000, area: 2400, unit: "SQFT", bed: 3, bath: 4, city: "Karachi", loc: "Creek Vista, DHA Phase 8, Karachi", feat: true, a: 1 },
+    { title: "500 Sq Yd Bungalow – Clifton Block 5", ur: "500 گز بنگلہ – کلفٹن بلاک 5", purpose: "SALE", type: "HOUSE", price: 185_000_000, area: 500, unit: "SQYD", bed: 6, bath: 7, city: "Karachi", loc: "Clifton Block 5, Karachi", a: 1 },
+    { title: "Bahria Town Karachi Precinct 12 – 250 Sq Yd Plot", ur: "بحریہ ٹاؤن کراچی پریسنکٹ 12 – 250 گز پلاٹ", purpose: "SALE", type: "PLOT", price: 9_800_000, area: 250, unit: "SQYD", city: "Karachi", loc: "Precinct 12, Bahria Town Karachi", a: 1 },
+    { title: "10 Marla House – DHA Phase 2", ur: "10 مرلہ گھر – ڈی ایچ اے فیز 2", purpose: "SALE", type: "HOUSE", price: 52_000_000, area: 10, unit: "MARLA", bed: 5, bath: 5, city: "Islamabad", loc: "DHA Phase 2, Islamabad", feat: true, a: 0 },
+    { title: "1 Kanal Plot – Bahria Enclave Sector H", ur: "ایک کنال پلاٹ – بحریہ انکلیو سیکٹر ایچ", purpose: "SALE", type: "PLOT", price: 21_000_000, area: 1, unit: "KANAL", city: "Islamabad", loc: "Bahria Enclave, Islamabad", a: 0 },
+    { title: "2-Bed Apartment for Rent – Gulberg Greens", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – گلبرگ گرینز", purpose: "RENT", type: "FLAT", price: 95_000, priceUnit: "MONTHLY", area: 1100, unit: "SQFT", bed: 2, bath: 2, city: "Islamabad", loc: "Gulberg Greens, Islamabad", a: 1 },
+    { title: "1 Kanal House for Rent – F-10/3", ur: "ایک کنال گھر کرایہ پر – ایف 10/3", purpose: "RENT", type: "HOUSE", price: 350_000, priceUnit: "MONTHLY", area: 20, unit: "MARLA", bed: 6, bath: 6, city: "Islamabad", loc: "F-10/3, Islamabad", a: 2 },
+    { title: "Office Space 2,000 Sq Ft – Blue Area", ur: "آفس اسپیس 2,000 مربع فٹ – بلیو ایریا", purpose: "RENT", type: "COMMERCIAL", price: 400_000, priceUnit: "MONTHLY", area: 2000, unit: "SQFT", city: "Islamabad", loc: "Jinnah Avenue, Blue Area, Islamabad", feat: true, a: 2 },
+    { title: "4 Kanal Farmhouse – Bedian Road", ur: "4 کنال فارم ہاؤس – بیدیاں روڈ", purpose: "SALE", type: "FARMHOUSE", price: 120_000_000, area: 4, unit: "KANAL", bed: 4, bath: 4, city: "Lahore", loc: "Bedian Road, Lahore", a: 0 },
   ];
+  // the demo's own city first (and featured), then the rest
+  const local = all.filter((p) => p.city === city);
+  const props = local.length ? [...local.map((p) => ({ ...p, feat: true })), ...all.filter((p) => p.city !== city).map((p) => ({ ...p, feat: false }))] : all;
   for (const [i, p] of props.entries()) {
     await db.property.create({
       data: {
         tenantId,
-        slug: p.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, ""),
+        slug: slugify(p.title),
         title: J(ls(p.title, p.ur)),
         purpose: p.purpose,
         type: p.type,
@@ -633,7 +967,12 @@ async function seedRealEstate(db: Db, tenantId: string) {
         bathrooms: p.bath ?? null,
         city: p.city,
         location: p.loc,
-        description: J(ls(`${p.title}. Prime location in ${p.loc}. ${p.type === "PLOT" ? "Possession available, all dues clear, ideal for investment." : "Well-maintained with modern fittings, gas, electricity and water available. Contact us to arrange a visit."}`)),
+        description: J(
+          ls(
+            `${p.title}. Prime location in ${p.loc}. ${p.type === "PLOT" ? "Possession available, all dues clear, ideal for investment." : "Well-maintained with modern fittings, gas, electricity and water available. Contact us to arrange a visit."}`,
+            `${p.ur}۔ بہترین لوکیشن۔ ${p.type === "PLOT" ? "قبضہ دستیاب، تمام واجبات ادا، سرمایہ کاری کے لیے بہترین۔" : "اچھی حالت، جدید فٹنگز، گیس، بجلی اور پانی دستیاب۔ وزٹ کے لیے ہم سے رابطہ کریں۔"}`,
+          ),
+        ),
         features: p.type === "PLOT" ? ["Corner", "Possession", "Near park"] : ["Parking", "Servant quarter", "Backup generator", "Near mosque & school"],
         images: [u(IMG.realestate[i % IMG.realestate.length]), u(IMG.realestate[(i + 3) % IMG.realestate.length]), u(IMG.realestate[(i + 6) % IMG.realestate.length])],
         agentId: agentId(p.a),
@@ -648,68 +987,140 @@ async function seedRealEstate(db: Db, tenantId: string) {
 /* gym                                                                  */
 /* ------------------------------------------------------------------ */
 
-async function seedGym(db: Db, tenantId: string) {
+async function seedGym(db: Db, tenantId: string, profile: Profile) {
+  const yoga = profile.gym === "yoga";
+  const women = profile.gym === "women";
   if ((await db.membershipPlan.count({ where: { tenantId } })) === 0) {
     await db.membershipPlan.createMany({
-      data: [
-        { tenantId, name: J(ls("Monthly", "ماہانہ")), price: 6000, period: "MONTH", features: J(["Gym floor access", "Locker", "1 free PT session"]), sortOrder: 0 },
-        { tenantId, name: J(ls("Quarterly", "سہ ماہی")), price: 15000, period: "QUARTER", features: J(["Everything in Monthly", "All group classes", "Diet plan"]), isPopular: true, sortOrder: 1 },
-        { tenantId, name: J(ls("Annual", "سالانہ")), price: 48000, period: "YEAR", features: J(["Everything in Quarterly", "4 PT sessions / month", "Free gym T-shirt", "Freeze up to 30 days"]), sortOrder: 2 },
-      ],
+      data: yoga
+        ? [
+            { tenantId, name: J(ls("Monthly", "ماہانہ")), price: 7000, period: "MONTH", features: J([li("8 classes a month", "ماہانہ 8 کلاسز"), li("Mats and props provided", "میٹ اور سامان فراہم"), li("Any class style", "کوئی بھی کلاس")]), sortOrder: 0 },
+            { tenantId, name: J(ls("Quarterly", "سہ ماہی")), price: 18000, period: "QUARTER", features: J([li("Unlimited classes", "لامحدود کلاسز"), li("1 private session", "ایک پرائیویٹ سیشن"), li("Meditation workshops", "مراقبہ ورکشاپس")]), isPopular: true, sortOrder: 1 },
+            { tenantId, name: J(ls("Annual", "سالانہ")), price: 60000, period: "YEAR", features: J([li("Everything in Quarterly", "سہ ماہی پلان کی ہر سہولت"), li("1 private session a month", "ہر ماہ ایک پرائیویٹ سیشن"), li("Free studio mat", "مفت اسٹوڈیو میٹ"), li("Freeze up to 30 days", "30 دن تک ممبرشپ روکنے کی سہولت")]), sortOrder: 2 },
+          ]
+        : [
+            { tenantId, name: J(ls("Monthly", "ماہانہ")), price: 6000, period: "MONTH", features: J([li("Gym floor access", "جم فلور تک رسائی"), li("Locker", "لاکر"), li("1 free PT session", "ایک مفت پی ٹی سیشن")]), sortOrder: 0 },
+            { tenantId, name: J(ls("Quarterly", "سہ ماہی")), price: 15000, period: "QUARTER", features: J([li("Everything in Monthly", "ماہانہ پلان کی ہر سہولت"), li("All group classes", "تمام گروپ کلاسز"), li("Diet plan", "ڈائٹ پلان")]), isPopular: true, sortOrder: 1 },
+            { tenantId, name: J(ls("Annual", "سالانہ")), price: 48000, period: "YEAR", features: J([li("Everything in Quarterly", "سہ ماہی پلان کی ہر سہولت"), li("4 PT sessions / month", "ہر ماہ 4 پی ٹی سیشن"), li("Free gym T-shirt", "مفت جم ٹی شرٹ"), li("Freeze up to 30 days", "30 دن تک ممبرشپ روکنے کی سہولت")]), sortOrder: 2 },
+          ],
     });
   }
-  const trainers = await seedTeam(db, tenantId, [
-    { name: "Coach Shahzaib Khan", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر", bio: "Certified S&C coach, former national-level powerlifter.", specialties: ["Powerlifting", "Hypertrophy"], img: 0 },
-    { name: "Hira Baig", role: "Ladies Fitness & Zumba", roleUr: "لیڈیز فٹنس", bio: "Zumba and HIIT instructor with 6 years of experience in ladies-only sessions.", specialties: ["Zumba", "HIIT", "Weight loss"], img: 2 },
-    { name: "Danish Ali", role: "CrossFit & Conditioning", roleUr: "کراس فٹ", bio: "CrossFit L2 trainer, runs the morning conditioning classes.", specialties: ["CrossFit", "Conditioning"], img: 4 },
-    { name: "Dr. Maria Qureshi", role: "Nutritionist", roleUr: "نیوٹریشنسٹ", bio: "Clinical nutritionist designing desi diet plans that actually work.", specialties: ["Nutrition", "Diet plans"], img: 3 },
-  ]);
+  const nutritionist: TeamSeed = { name: "Dr. Maria Qureshi", role: "Nutritionist", roleUr: "نیوٹریشنسٹ", bio: "Clinical nutritionist designing desi diet plans that actually work.", bioUr: "کلینیکل نیوٹریشنسٹ جو ایسے دیسی ڈائٹ پلان بناتی ہیں جو واقعی کام کرتے ہیں۔", specialties: ["Nutrition", "Diet plans"], img: WOMEN[1] };
+  const hira: TeamSeed = { name: "Hira Baig", role: "Ladies Fitness & Zumba", roleUr: "لیڈیز فٹنس اور زومبا", bio: "Zumba and HIIT instructor with 6 years of experience in ladies-only sessions.", bioUr: "زومبا اور ہٹ انسٹرکٹر، خواتین کے سیشنز میں 6 سال کا تجربہ۔", specialties: ["Zumba", "HIIT", "Weight loss"], img: WOMEN[3] };
+  const sadia: TeamSeed = { name: "Sadia Rauf", role: yoga ? "Prenatal & Gentle Yoga" : "Yoga & Pilates", roleUr: yoga ? "پری نیٹل اور ہلکی یوگا" : "یوگا اور پیلاٹیز", bio: yoga ? "Leads prenatal and gentle yoga for beginners." : "Yoga Alliance certified teacher running the morning mobility classes.", bioUr: yoga ? "حاملہ خواتین اور نئے سیکھنے والوں کے لیے ہلکی یوگا کرواتی ہیں۔" : "یوگا الائنس سے سند یافتہ استاد، صبح کی موبلٹی کلاسز کرواتی ہیں۔", specialties: yoga ? ["Prenatal yoga", "Beginners"] : ["Yoga", "Pilates", "Mobility"], img: WOMEN[0] };
+  const team: TeamSeed[] = yoga
+    ? [
+        { name: "Ayesha Siddiqui", role: "Lead Yoga Teacher", roleUr: "لیڈ یوگا ٹیچر", bio: "500-hour certified Hatha and Vinyasa teacher with 10 years of practice.", bioUr: "500 گھنٹے کی سند یافتہ ہٹھا اور وِنیاسا ٹیچر، 10 سال کی مشق۔", specialties: ["Hatha", "Vinyasa"], img: WOMEN[2] },
+        { name: "Omar Farooq", role: "Pilates & Mobility", roleUr: "پیلاٹیز اور موبلٹی", bio: "Physiotherapist-turned-Pilates coach focused on posture and back care.", bioUr: "فزیو تھراپسٹ سے پیلاٹیز کوچ بنے، پوسچر اور کمر کی دیکھ بھال پر توجہ۔", specialties: ["Pilates", "Back care"], img: MEN[1] },
+        sadia,
+        nutritionist,
+      ]
+    : women
+      ? [
+          { name: "Coach Amna Tariq", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified strength coach specialising in women's strength and post-natal fitness.", bioUr: "خواتین کی اسٹرینتھ اور زچگی کے بعد فٹنس کی ماہر سرٹیفائیڈ کوچ۔", specialties: ["Strength", "Post-natal"], img: WOMEN[4] },
+          hira,
+          sadia,
+          nutritionist,
+        ]
+      : [
+          { name: "Coach Shahzaib Khan", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified S&C coach, former national-level powerlifter.", bioUr: "سرٹیفائیڈ اسٹرینتھ اینڈ کنڈیشننگ کوچ، سابق قومی سطح کے پاور لفٹر۔", specialties: ["Powerlifting", "Hypertrophy"], img: MEN[2] },
+          hira,
+          { name: "Danish Ali", role: "CrossFit & Conditioning", roleUr: "کراس فٹ اور کنڈیشننگ", bio: "CrossFit L2 trainer, runs the morning conditioning classes.", bioUr: "کراس فٹ لیول 2 ٹرینر، صبح کی کنڈیشننگ کلاسز کرواتے ہیں۔", specialties: ["CrossFit", "Conditioning"], img: MEN[0] },
+          nutritionist,
+        ];
+  const trainers = await seedTeam(db, tenantId, team);
   if ((await db.classSchedule.count({ where: { tenantId } })) === 0) {
-    const t = trainers.length ? trainers : await db.teamMember.findMany({ where: { tenantId } });
+    const t = trainers.length ? trainers : await db.teamMember.findMany({ where: { tenantId }, orderBy: { sortOrder: "asc" } });
     const tid = (i: number) => t[i % Math.max(1, t.length)]?.id ?? null;
-    const classes: [string, string, number, string, string, number, string][] = [
-      ["Morning CrossFit", "صبح کراس فٹ", 1, "07:00", "08:00", 2, "Intermediate"],
-      ["Ladies Zumba", "لیڈیز زومبا", 1, "11:00", "12:00", 1, "Beginner"],
-      ["Strength Basics", "اسٹرینتھ بیسکس", 1, "18:00", "19:00", 0, "Beginner"],
-      ["HIIT Burn", "ہٹ برن", 2, "07:00", "07:45", 2, "Advanced"],
-      ["Ladies HIIT", "لیڈیز ہٹ", 2, "11:00", "12:00", 1, "Intermediate"],
-      ["Powerlifting Club", "پاور لفٹنگ", 3, "18:00", "19:30", 0, "Advanced"],
-      ["Morning CrossFit", "صبح کراس فٹ", 3, "07:00", "08:00", 2, "Intermediate"],
-      ["Ladies Zumba", "لیڈیز زومبا", 4, "11:00", "12:00", 1, "Beginner"],
-      ["Boxing Conditioning", "باکسنگ", 4, "19:00", "20:00", 2, "Intermediate"],
-      ["Strength Basics", "اسٹرینتھ بیسکس", 5, "18:00", "19:00", 0, "Beginner"],
-      ["Weekend Bootcamp", "ویک اینڈ بوٹ کیمپ", 6, "08:00", "09:30", 2, "Intermediate"],
-      ["Yoga & Mobility", "یوگا", 0, "09:00", "10:00", 3, "Beginner"],
-    ];
+    type ClassRow = [string, string, number, string, string, number, string];
+    const classes: ClassRow[] = yoga
+      ? [
+          ["Morning Hatha", "صبح کی ہٹھا یوگا", 1, "07:00", "08:00", 0, "Beginner"],
+          ["Pilates Mat", "پیلاٹیز میٹ", 1, "18:00", "19:00", 1, "Intermediate"],
+          ["Vinyasa Flow", "وِنیاسا فلو", 2, "07:00", "08:00", 0, "Intermediate"],
+          ["Prenatal Yoga", "پری نیٹل یوگا", 2, "11:00", "12:00", 2, "Beginner"],
+          ["Morning Hatha", "صبح کی ہٹھا یوگا", 3, "07:00", "08:00", 0, "Beginner"],
+          ["Back Care Pilates", "کمر کی دیکھ بھال – پیلاٹیز", 3, "18:00", "19:00", 1, "Beginner"],
+          ["Vinyasa Flow", "وِنیاسا فلو", 4, "07:00", "08:00", 0, "Intermediate"],
+          ["Prenatal Yoga", "پری نیٹل یوگا", 4, "11:00", "12:00", 2, "Beginner"],
+          ["Meditation & Breathwork", "مراقبہ اور سانس کی مشق", 5, "19:00", "19:45", 0, "Beginner"],
+          ["Weekend Yin Yoga", "ویک اینڈ ین یوگا", 6, "09:00", "10:15", 2, "Beginner"],
+        ]
+      : women
+        ? [
+            ["Morning Strength", "صبح کی اسٹرینتھ", 1, "08:00", "09:00", 0, "Beginner"],
+            ["Ladies Zumba", "لیڈیز زومبا", 1, "11:00", "12:00", 1, "Beginner"],
+            ["HIIT Burn", "ہٹ برن", 2, "08:00", "08:45", 1, "Intermediate"],
+            ["Yoga & Mobility", "یوگا اور موبلٹی", 2, "11:00", "12:00", 2, "Beginner"],
+            ["Strength Basics", "اسٹرینتھ بیسکس", 3, "18:00", "19:00", 0, "Beginner"],
+            ["Ladies Zumba", "لیڈیز زومبا", 4, "11:00", "12:00", 1, "Beginner"],
+            ["Aerobics", "ایروبکس", 4, "18:00", "19:00", 1, "Intermediate"],
+            ["Yoga & Mobility", "یوگا اور موبلٹی", 5, "11:00", "12:00", 2, "Beginner"],
+            ["Weekend Bootcamp", "ویک اینڈ بوٹ کیمپ", 6, "09:00", "10:30", 0, "Intermediate"],
+          ]
+        : [
+            ["Morning CrossFit", "صبح کراس فٹ", 1, "07:00", "08:00", 2, "Intermediate"],
+            ["Ladies Zumba", "لیڈیز زومبا", 1, "11:00", "12:00", 1, "Beginner"],
+            ["Strength Basics", "اسٹرینتھ بیسکس", 1, "18:00", "19:00", 0, "Beginner"],
+            ["HIIT Burn", "ہٹ برن", 2, "07:00", "07:45", 2, "Advanced"],
+            ["Ladies HIIT", "لیڈیز ہٹ", 2, "11:00", "12:00", 1, "Intermediate"],
+            ["Powerlifting Club", "پاور لفٹنگ", 3, "18:00", "19:30", 0, "Advanced"],
+            ["Morning CrossFit", "صبح کراس فٹ", 3, "07:00", "08:00", 2, "Intermediate"],
+            ["Ladies Zumba", "لیڈیز زومبا", 4, "11:00", "12:00", 1, "Beginner"],
+            ["Boxing Conditioning", "باکسنگ کنڈیشننگ", 4, "19:00", "20:00", 2, "Intermediate"],
+            ["Strength Basics", "اسٹرینتھ بیسکس", 5, "18:00", "19:00", 0, "Beginner"],
+            ["Weekend Bootcamp", "ویک اینڈ بوٹ کیمپ", 6, "08:00", "09:30", 2, "Intermediate"],
+            ["Yoga & Mobility", "یوگا اور موبلٹی", 0, "09:00", "10:00", 1, "Beginner"],
+          ];
     await db.classSchedule.createMany({
-      data: classes.map(([n, ur, day, s, e, tr, lvl]) => ({ tenantId, name: J(ls(n, ur)), dayOfWeek: day, startTime: s, endTime: e, trainerId: tid(tr), capacity: 20, level: lvl })),
+      data: classes.map(([n, ur, day, s, e, tr, lvl]) => ({ tenantId, name: J(ls(n, ur)), dayOfWeek: day, startTime: s, endTime: e, trainerId: tid(tr), capacity: yoga ? 14 : 20, level: lvl })),
     });
   }
-  await seedServices(db, tenantId, [
-    { name: "Personal Training", ur: "پرسنل ٹریننگ", summary: "1-on-1 sessions with a certified coach, customised to your goal.", priceFrom: 12000, priceNote: "per month (12 sessions)", icon: "Dumbbell" },
-    { name: "Diet & Nutrition Plan", ur: "ڈائٹ پلان", summary: "Desi-friendly meal plans with monthly follow-ups from our nutritionist.", priceFrom: 4000, icon: "Apple" },
-    { name: "Body Composition Analysis", ur: "باڈی اینالسس", summary: "InBody scan with a printed report and coach consultation.", priceFrom: 1500, icon: "Activity" },
-  ]);
+  await seedServices(
+    db,
+    tenantId,
+    yoga
+      ? [
+          { name: "Private Yoga Session", ur: "پرائیویٹ یوگا سیشن", summary: "One-on-one session planned around your body, goals and schedule.", summaryUr: "آپ کے جسم، اہداف اور وقت کے مطابق ون آن ون سیشن۔", priceFrom: 4000, priceNote: "per session", icon: "Flower2", img: T.yoga[3] },
+          { name: "Prenatal Yoga", ur: "پری نیٹل یوگا", summary: "Gentle, doctor-approved sessions for every trimester.", summaryUr: "حمل کے ہر مرحلے کے لیے ڈاکٹر سے منظور شدہ ہلکے سیشنز۔", priceFrom: 9000, priceNote: "per month (8 classes)", icon: "HeartPulse", img: T.yoga[0] },
+          { name: "Meditation Workshop", ur: "مراقبہ ورکشاپ", summary: "Weekend breathwork and meditation to manage stress and sleep better.", summaryUr: "ذہنی دباؤ کم کرنے اور بہتر نیند کے لیے ویک اینڈ پر سانس اور مراقبہ کی مشق۔", priceFrom: 3000, icon: "Sparkles", img: T.yoga[2] },
+        ]
+      : [
+          { name: "Personal Training", ur: "پرسنل ٹریننگ", summary: "1-on-1 sessions with a certified coach, customised to your goal.", summaryUr: "سرٹیفائیڈ کوچ کے ساتھ ون آن ون سیشنز، آپ کے ہدف کے مطابق۔", priceFrom: 12000, priceNote: "per month (12 sessions)", icon: "Dumbbell", img: (women ? T.ladiesGym : T.gym)[1] },
+          { name: "Diet & Nutrition Plan", ur: "ڈائٹ اور نیوٹریشن پلان", summary: "Desi-friendly meal plans with monthly follow-ups from our nutritionist.", summaryUr: "دیسی کھانوں کے مطابق میل پلان، نیوٹریشنسٹ کے ماہانہ فالو اپ کے ساتھ۔", priceFrom: 4000, icon: "Apple" },
+          { name: "Body Composition Analysis", ur: "باڈی کمپوزیشن اینالسس", summary: "InBody scan with a printed report and coach consultation.", summaryUr: "ان باڈی اسکین، پرنٹ شدہ رپورٹ اور کوچ سے مشاورت۔", priceFrom: 1500, icon: "Activity" },
+        ],
+  );
 }
 
 /* ------------------------------------------------------------------ */
 /* law                                                                  */
 /* ------------------------------------------------------------------ */
 
-async function seedLaw(db: Db, tenantId: string) {
+async function seedLaw(db: Db, tenantId: string, profile: Profile) {
   await seedServices(db, tenantId, [
-    { name: "Family Law", ur: "خاندانی قانون", summary: "Khula, divorce, child custody, maintenance and dower cases in family courts.", icon: "Users", featured: true },
-    { name: "Property & Civil Litigation", ur: "پراپرٹی اور دیوانی مقدمات", summary: "Title disputes, illegal possession, partition suits and injunctions.", icon: "Building2", featured: true },
-    { name: "Criminal Defence", ur: "فوجداری دفاع", summary: "Bail (pre-arrest and post-arrest), FIR quashing, trial defence in sessions and high court.", icon: "Gavel", featured: true },
-    { name: "Corporate & SECP Compliance", ur: "کارپوریٹ", summary: "Company registration, shareholder agreements, contracts and annual filings.", icon: "Briefcase" },
-    { name: "Overseas Pakistanis Services", ur: "بیرون ملک پاکستانی", summary: "Power of attorney, inheritance (wirasat) certificates and property matters handled remotely.", icon: "Globe" },
-    { name: "Taxation & FBR Matters", ur: "ٹیکس", summary: "Income tax returns, notices, appeals before Commissioner and ATIR.", icon: "Receipt" },
+    { name: "Family Law", ur: "خاندانی قانون", summary: "Khula, divorce, child custody, maintenance and dower cases in family courts.", summaryUr: "خلع، طلاق، بچوں کی حوالگی، نان نفقہ اور حق مہر کے مقدمات فیملی عدالتوں میں۔", icon: "Users", featured: true },
+    { name: "Property & Civil Litigation", ur: "پراپرٹی اور دیوانی مقدمات", summary: "Title disputes, illegal possession, partition suits and injunctions.", summaryUr: "ملکیت کے تنازعات، ناجائز قبضہ، تقسیم کے دعوے اور حکم امتناعی۔", icon: "Building2", featured: true },
+    { name: "Criminal Defence", ur: "فوجداری دفاع", summary: "Bail (pre-arrest and post-arrest), FIR quashing, trial defence in sessions and high court.", summaryUr: "ضمانت (قبل از گرفتاری اور بعد از گرفتاری)، ایف آئی آر کا اخراج، سیشن اور ہائی کورٹ میں ٹرائل کا دفاع۔", icon: "Gavel", featured: true },
+    { name: "Corporate & SECP Compliance", ur: "کارپوریٹ اور ایس ای سی پی کمپلائنس", summary: "Company registration, shareholder agreements, contracts and annual filings.", summaryUr: "کمپنی رجسٹریشن، شیئر ہولڈر معاہدے، کنٹریکٹس اور سالانہ فائلنگ۔", icon: "Briefcase" },
+    { name: "Overseas Pakistanis Services", ur: "بیرون ملک پاکستانیوں کے لیے خدمات", summary: "Power of attorney, inheritance (wirasat) certificates and property matters handled remotely.", summaryUr: "مختار نامہ، وراثت سرٹیفکیٹ اور جائیداد کے معاملات دور رہتے ہوئے نمٹائے جاتے ہیں۔", icon: "Globe" },
+    { name: "Taxation & FBR Matters", ur: "ٹیکس اور ایف بی آر معاملات", summary: "Income tax returns, notices, appeals before Commissioner and ATIR.", summaryUr: "انکم ٹیکس ریٹرن، نوٹسز، کمشنر اور اے ٹی آئی آر کے سامنے اپیلیں۔", icon: "Receipt" },
   ]);
+  if (profile.law === "solo") {
+    // single-advocate practice (law-06): one lawyer, matching the "Advocate High Court" hero
+    await seedTeam(db, tenantId, [
+      { name: "Adv. Ahmed Raza", role: "Advocate High Court", roleUr: "ایڈووکیٹ ہائی کورٹ", bio: "LLB (Punjab University), 15 years of practice in civil, family and criminal matters before the Lahore High Court and the Faisalabad district courts.", bioUr: "ایل ایل بی (پنجاب یونیورسٹی)، لاہور ہائی کورٹ اور فیصل آباد کی ضلعی عدالتوں میں دیوانی، خاندانی اور فوجداری مقدمات میں 15 سالہ پریکٹس۔", specialties: ["Civil", "Family", "Criminal", "Property"], img: MEN[1] },
+    ]);
+    return;
+  }
+  // six advocates, matching the "6 Advocates" stat of the law pack
   await seedTeam(db, tenantId, [
-    { name: "Barrister Ahmed Raza Kasuri", role: "Senior Partner, Advocate Supreme Court", roleUr: "سینئر پارٹنر", bio: "Barrister-at-Law (Lincoln's Inn), 25 years of constitutional and civil practice.", specialties: ["Constitutional", "Civil", "Supreme Court"], img: 7 },
-    { name: "Advocate Sadia Nawaz", role: "Partner – Family Law", roleUr: "پارٹنر فیملی لاء", bio: "Leads the family law practice; known for sensitive handling of custody matters.", specialties: ["Family law", "Custody", "Khula"], img: 2 },
-    { name: "Advocate Kamran Sheikh", role: "Criminal Litigation", roleUr: "فوجداری", bio: "Handles bail and trial matters in Lahore High Court and sessions courts.", specialties: ["Criminal", "Bail", "Trial"], img: 0 },
-    { name: "Advocate Zainab Mir", role: "Corporate & Tax", roleUr: "کارپوریٹ اور ٹیکس", bio: "LLM (Corporate Law), advises startups and SMEs on compliance and tax.", specialties: ["Corporate", "SECP", "Tax"], img: 3 },
+    { name: "Barrister Ahmed Raza Kasuri", role: "Senior Partner, Advocate Supreme Court", roleUr: "سینئر پارٹنر، ایڈووکیٹ سپریم کورٹ", bio: "Barrister-at-Law (Lincoln's Inn), 25 years of constitutional and civil practice.", bioUr: "بیرسٹر ایٹ لاء (لنکنز اِن)، آئینی اور دیوانی مقدمات میں 25 سالہ تجربہ۔", specialties: ["Constitutional", "Civil", "Supreme Court"], img: MEN[7] },
+    { name: "Advocate Sadia Nawaz", role: "Partner – Family Law", roleUr: "پارٹنر – فیملی لاء", bio: "Leads the family law practice; known for sensitive handling of custody matters.", bioUr: "فیملی لاء شعبے کی سربراہ؛ حوالگی کے مقدمات میں حساس اور ہمدردانہ طریقہ کار کے لیے مشہور۔", specialties: ["Family law", "Custody", "Khula"], img: WOMEN[1] },
+    { name: "Advocate Kamran Sheikh", role: "Criminal Litigation", roleUr: "فوجداری مقدمات", bio: "Handles bail and trial matters in the High Court and sessions courts.", bioUr: "ہائی کورٹ اور سیشن عدالتوں میں ضمانت اور ٹرائل کے مقدمات دیکھتے ہیں۔", specialties: ["Criminal", "Bail", "Trial"], img: MEN[4] },
+    { name: "Advocate Zainab Mir", role: "Corporate & Tax", roleUr: "کارپوریٹ اور ٹیکس", bio: "LLM (Corporate Law), advises startups and SMEs on compliance and tax.", bioUr: "ایل ایل ایم (کارپوریٹ لاء)، اسٹارٹ اپس اور چھوٹے کاروباروں کو کمپلائنس اور ٹیکس پر مشورہ دیتی ہیں۔", specialties: ["Corporate", "SECP", "Tax"], img: WOMEN[3] },
+    { name: "Advocate Hamza Butt", role: "Associate – Property & Civil", roleUr: "ایسوسی ایٹ – پراپرٹی اور دیوانی", bio: "Drafts and argues partition, possession and injunction suits.", bioUr: "تقسیم، قبضے اور حکم امتناعی کے دعوے تیار کرتے اور ان کی پیروی کرتے ہیں۔", specialties: ["Property", "Civil"], img: MEN[1] },
+    { name: "Advocate Mehwish Anjum", role: "Associate – Overseas & Inheritance", roleUr: "ایسوسی ایٹ – اوورسیز اور وراثت", bio: "Handles succession certificates and powers of attorney for overseas clients.", bioUr: "بیرون ملک موکلین کے لیے وراثت سرٹیفکیٹ اور مختار نامے کے معاملات دیکھتی ہیں۔", specialties: ["Inheritance", "Overseas"], img: WOMEN[0] },
   ]);
 }
 
@@ -724,154 +1135,375 @@ async function seedPrinting(db: Db, tenantId: string) {
     { qty: 1000, price: Math.round(base * 6) },
   ];
   await seedServices(db, tenantId, [
-    { name: "Business Cards", ur: "بزنس کارڈز", summary: "Matte, glossy, spot-UV and textured cards on 300–400gsm art card.", priceFrom: 1200, priceNote: "per 100 cards", features: tiers(1200), icon: "CreditCard", img: u(IMG.printing[4]) },
-    { name: "Flyers & Brochures", ur: "فلائرز", summary: "A5/A4 flyers and tri-fold brochures, single or double sided, full colour.", priceFrom: 2500, priceNote: "per 100 A5", features: tiers(2500), icon: "FileText", img: u(IMG.printing[0]) },
-    { name: "Banners & Standees", ur: "بینرز", summary: "Flex and vinyl banners, roll-up standees and backdrops for events and shops.", priceFrom: 60, priceNote: "per sq ft", features: [{ qty: 1, price: 60 }, { qty: 50, price: 55 }, { qty: 200, price: 48 }], icon: "Flag", img: u(IMG.printing[1]) },
-    { name: "Packaging & Boxes", ur: "پیکیجنگ", summary: "Custom printed boxes, mailer boxes and food packaging with die-cutting.", priceFrom: 45, priceNote: "per box (min 500)", features: [{ qty: 500, price: 45 }, { qty: 1000, price: 38 }, { qty: 5000, price: 29 }], icon: "Package", img: u(IMG.printing[2]) },
-    { name: "Stickers & Labels", ur: "اسٹیکرز", summary: "Die-cut vinyl stickers, product labels and roll labels, waterproof options.", priceFrom: 800, priceNote: "per 100 (3\" round)", features: tiers(800), icon: "Tag", img: u(IMG.printing[3]) },
-    { name: "Wedding Cards", ur: "شادی کارڈز", summary: "Elegant wedding invitations with foil, laser-cut and embossed finishes.", priceFrom: 120, priceNote: "per card (min 100)", features: [{ qty: 100, price: 12000 }, { qty: 300, price: 33000 }, { qty: 500, price: 50000 }], icon: "Heart", img: u(IMG.printing[5]) },
-    { name: "Letterheads & Envelopes", ur: "لیٹر ہیڈ", summary: "Corporate stationery on premium bond paper with matching envelopes.", priceFrom: 1800, priceNote: "per 100 letterheads", features: tiers(1800), icon: "Mail", img: u(IMG.printing[0]) },
-    { name: "T-Shirt Printing", ur: "ٹی شرٹ پرنٹنگ", summary: "DTF, screen and sublimation printing on cotton and dri-fit shirts, from 1 piece.", priceFrom: 950, priceNote: "per shirt", features: [{ qty: 1, price: 950 }, { qty: 25, price: 21000 }, { qty: 100, price: 75000 }], icon: "Shirt", img: u(IMG.printing[1]) },
+    { name: "Business Cards", ur: "بزنس کارڈز", summary: "Matte, glossy, spot-UV and textured cards on 300–400gsm art card.", summaryUr: "300 سے 400 جی ایس ایم آرٹ کارڈ پر میٹ، گلوسی، اسپاٹ یو وی اور ٹیکسچرڈ کارڈز۔", priceFrom: 1200, priceNote: "per 100 cards", features: tiers(1200), icon: "CreditCard", img: "1718670013921-2f144aba173a" },
+    { name: "Flyers & Brochures", ur: "فلائرز اور بروشرز", summary: "A5/A4 flyers and tri-fold brochures, single or double sided, full colour.", summaryUr: "A5/A4 فلائرز اور ٹرائی فولڈ بروشرز، یک طرفہ یا دو طرفہ، مکمل رنگین۔", priceFrom: 2500, priceNote: "per 100 A5", features: tiers(2500), icon: "FileText", img: "1695634621121-691d54259d37" },
+    { name: "Banners & Standees", ur: "بینرز اور اسٹینڈیز", summary: "Flex and vinyl banners, roll-up standees and backdrops for events and shops.", summaryUr: "دکانوں اور تقریبات کے لیے فلیکس اور وینائل بینرز، رول اپ اسٹینڈیز اور بیک ڈراپس۔", priceFrom: 60, priceNote: "per sq ft", features: [{ qty: 1, price: 60 }, { qty: 50, price: 55 }, { qty: 200, price: 48 }], icon: "Flag", img: T.banner[0] },
+    { name: "Packaging & Boxes", ur: "پیکیجنگ اور ڈبے", summary: "Custom printed boxes, mailer boxes and food packaging with die-cutting.", summaryUr: "ڈائی کٹنگ کے ساتھ کسٹم پرنٹڈ ڈبے، میلر باکس اور فوڈ پیکیجنگ۔", priceFrom: 45, priceNote: "per box (min 500)", features: [{ qty: 500, price: 45 }, { qty: 1000, price: 38 }, { qty: 5000, price: 29 }], icon: "Package", img: "1626253934161-08cfea22e968" },
+    { name: "Stickers & Labels", ur: "اسٹیکرز اور لیبلز", summary: "Die-cut vinyl stickers, product labels and roll labels, waterproof options.", summaryUr: "ڈائی کٹ وینائل اسٹیکرز، پروڈکٹ لیبلز اور رول لیبلز، واٹر پروف آپشن کے ساتھ۔", priceFrom: 800, priceNote: "per 100 (3\" round)", features: tiers(800), icon: "Tag", img: "1621252756235-7f37e5e5125e" },
+    { name: "Wedding Cards", ur: "شادی کارڈز", summary: "Elegant wedding invitations with foil, laser-cut and embossed finishes.", summaryUr: "فوائل، لیزر کٹ اور ابھرے ہوئے ڈیزائن کے ساتھ خوبصورت شادی کارڈز۔", priceFrom: 120, priceNote: "per card (min 100)", features: [{ qty: 100, price: 12000 }, { qty: 300, price: 33000 }, { qty: 500, price: 50000 }], icon: "Heart", img: "1632610992723-82d7c212f6d7" },
+    { name: "Letterheads & Envelopes", ur: "لیٹر ہیڈ اور لفافے", summary: "Corporate stationery on premium bond paper with matching envelopes.", summaryUr: "پریمیم بانڈ پیپر پر کارپوریٹ اسٹیشنری اور میچنگ لفافے۔", priceFrom: 1800, priceNote: "per 100 letterheads", features: tiers(1800), icon: "Mail", img: "1658863025658-4a259cc68fc9" },
+    { name: "T-Shirt Printing", ur: "ٹی شرٹ پرنٹنگ", summary: "DTF, screen and sublimation printing on cotton and dri-fit shirts, from 1 piece.", summaryUr: "کاٹن اور ڈرائی فٹ شرٹس پر ڈی ٹی ایف، اسکرین اور سبلیمیشن پرنٹنگ، ایک پیس سے بھی۔", priceFrom: 950, priceNote: "per shirt", features: [{ qty: 1, price: 950 }, { qty: 25, price: 21000 }, { qty: 100, price: 75000 }], icon: "Shirt", img: "1663433567177-9f94be0bff4c" },
   ]);
 }
+
+/* ------------------------------------------------------------------ */
+/* testimonials + FAQ                                                   */
+/* ------------------------------------------------------------------ */
+
+const REVIEWERS: Record<Gender, { names: string[]; photos: string[] }> = {
+  m: { names: ["Bilal Hussain", "Usman Tariq", "Hamza Sheikh", "Imran Qureshi", "Ahmed Raza"], photos: [MEN[2], MEN[3], MEN[8], MEN[4], MEN[5]] },
+  f: { names: ["Fatima Noor", "Ayesha Khan", "Sana Javed", "Maryam Iqbal", "Hina Aslam"], photos: [WOMEN[2], WOMEN[5], WOMEN[6], WOMEN[4], WOMEN[7]] },
+};
+
+const REVIEWS: Record<CategoryKey, Review[]> = {
+  kitchen: [
+    ["The non-stick pan heats evenly and the coating is still perfect after three months. Delivered in two days.", "نان اسٹک پین یکساں گرم ہوتا ہے اور تین ماہ بعد بھی کوٹنگ بالکل ٹھیک ہے۔ دو دن میں ڈیلیوری ہو گئی۔", "m"],
+    ["Ordered a complete karahi and degchi set for my daughter's jahez. Everything arrived well packed, not a single dent.", "بیٹی کے جہیز کے لیے کڑاہی اور دیگچی کا پورا سیٹ منگوایا۔ سب کچھ اچھی طرح پیک ہو کر آیا، ایک بھی ڈینٹ نہیں تھا۔", "f"],
+    ["WhatsApp support helped me compare two air fryers and pick the right capacity for a family of six.", "واٹس ایپ سپورٹ نے دو ایئر فرائرز کا موازنہ کرنے اور چھ افراد کی فیملی کے لیے صحیح گنجائش چننے میں مدد کی۔", "m"],
+    ["Genuine brands with official warranty cards. The kettle is excellent, I will order again.", "اصلی برانڈز، آفیشل وارنٹی کارڈ کے ساتھ۔ کیتلی بہترین ہے، دوبارہ ضرور آرڈر کروں گی۔", "f"],
+    ["Cash on delivery, and the rider waited while I checked the box. Very honest service.", "کیش آن ڈیلیوری تھی اور رائیڈر نے ڈبہ چیک کرنے تک انتظار کیا۔ بہت ایماندار سروس۔", "m"],
+  ],
+  clothing: [
+    ["The lawn fabric is soft and the print is exactly like the pictures. The stitching on the pret kurti is neat.", "لان کا کپڑا نرم ہے اور پرنٹ بالکل تصویروں جیسا ہے۔ پریٹ کرتی کی سلائی بہت صاف ہے۔", "f"],
+    ["Bought a kurta shalwar for Eid; the fit was perfect and it arrived two days before Chand Raat.", "عید کے لیے کرتا شلوار خریدا، فٹنگ بالکل ٹھیک تھی اور چاند رات سے دو دن پہلے مل گیا۔", "m"],
+    ["WhatsApp support helped me choose the right size from the size chart.", "واٹس ایپ سپورٹ نے سائز چارٹ سے صحیح سائز چننے میں میری مدد کی۔", "f"],
+    ["Exchanged a kurti for a bigger size without any hassle.", "کرتی بغیر کسی پریشانی کے بڑے سائز سے تبدیل ہو گئی۔", "f"],
+    ["Quality is far better than other online stores, and cash on delivery made it easy.", "کوالٹی دوسرے آن لائن اسٹورز سے کہیں بہتر ہے، اور کیش آن ڈیلیوری سے آسانی رہی۔", "m"],
+  ],
+  shoes: [
+    ["The leather is genuine and the shoes were comfortable from the first day. Size 42 fit perfectly.", "چمڑا اصلی ہے اور جوتے پہلے دن سے آرام دہ تھے۔ 42 سائز بالکل فٹ آیا۔", "m"],
+    ["My khussa arrived beautifully boxed and the embroidery is even better in person.", "میرا کھسہ خوبصورت ڈبے میں آیا اور کڑھائی حقیقت میں تصویر سے بھی اچھی ہے۔", "f"],
+    ["Exchanged my running shoes for half a size up; the new pair came in two days.", "رننگ شوز آدھا سائز بڑا کروانے کے لیے تبدیل کیے، نئی جوڑی دو دن میں آ گئی۔", "m"],
+    ["Comfortable heels for a wedding. I was on my feet all night without any pain.", "شادی کے لیے آرام دہ ہیلز۔ ساری رات کھڑے رہنے کے باوجود کوئی درد نہیں ہوا۔", "f"],
+    ["Fair prices and cash on delivery anywhere in Pakistan. I will order again.", "مناسب قیمتیں اور پورے پاکستان میں کیش آن ڈیلیوری۔ دوبارہ آرڈر کروں گا۔", "m"],
+  ],
+  gifts: [
+    ["Sent an Eid hamper to my parents from Dubai; it arrived on time with a handwritten card.", "دبئی سے والدین کو عید ہیمپر بھیجا، وقت پر ہاتھ سے لکھے کارڈ کے ساتھ پہنچ گیا۔", "f"],
+    ["The roses were fresh and the bouquet looked exactly like the photo. My wife loved it.", "گلاب تازہ تھے اور گلدستہ بالکل تصویر جیسا تھا۔ میری بیوی کو بہت پسند آیا۔", "m"],
+    ["The name necklace was engraved perfectly and came gift-wrapped.", "نام والا ہار بالکل ٹھیک کندہ تھا اور گفٹ پیک ہو کر آیا۔", "f"],
+    ["We ordered 50 corporate gift sets for clients; every box was consistent and on time.", "ہم نے کلائنٹس کے لیے 50 کارپوریٹ گفٹ سیٹ منگوائے، ہر ڈبہ یکساں اور وقت پر تھا۔", "m"],
+    ["Same-day delivery of a birthday surprise saved my day. Thank you!", "سالگرہ کے سرپرائز کی اسی دن ڈیلیوری نے میرا دن بچا لیا۔ شکریہ!", "f"],
+  ],
+  blades: [
+    ["The Damascus pattern is stunning and the edge is razor sharp out of the box.", "دمشقی پیٹرن شاندار ہے اور ڈبے سے نکلتے ہی دھار استرے جیسی تیز ہے۔", "m"],
+    ["Bought a hunting knife for a trip to Kaghan. Solid build, and the leather sheath is well stitched.", "کاغان کے سفر کے لیے شکاری چاقو خریدا۔ مضبوط بناوٹ، اور چمڑے کے غلاف کی سلائی عمدہ ہے۔", "m"],
+    ["Gifted a chef knife set to my husband; he says it is the best knife in our kitchen.", "شوہر کو شیف چاقو سیٹ تحفے میں دیا، وہ کہتے ہیں یہ ہمارے کچن کا بہترین چاقو ہے۔", "f"],
+    ["The katana is well balanced and the finish is museum quality. Packed very safely.", "کٹانا اچھی طرح متوازن ہے اور فنشنگ عجائب گھر کے معیار کی ہے۔ بہت محفوظ طریقے سے پیک تھی۔", "m"],
+    ["Real Wazirabad craftsmanship at a fair price, with cash on delivery.", "مناسب قیمت پر وزیرآباد کی اصلی کاریگری، کیش آن ڈیلیوری کے ساتھ۔", "f"],
+  ],
+  sports: [
+    ["The English willow bat has a great ping and came knocked-in, ready to play.", "انگلش ولو بیٹ کی آواز شاندار ہے اور یہ نوکنگ کے بعد کھیلنے کے لیے تیار آیا۔", "m"],
+    ["A match football from Sialkot, the same quality as the big brands at half the price.", "سیالکوٹ کا میچ فٹبال، بڑے برانڈز جیسا معیار آدھی قیمت میں۔", "m"],
+    ["Ordered a yoga mat and resistance bands, both excellent quality and delivered in two days.", "یوگا میٹ اور ریزسٹنس بینڈز منگوائے، دونوں بہترین معیار کے اور دو دن میں مل گئے۔", "f"],
+    ["The staff on WhatsApp helped me pick the right bat weight for my son.", "واٹس ایپ پر عملے نے بیٹے کے لیے صحیح وزن کا بیٹ چننے میں مدد کی۔", "m"],
+    ["Genuine gear, fair prices and cash on delivery. Recommended.", "اصلی سامان، مناسب قیمتیں اور کیش آن ڈیلیوری۔ ضرور آزمائیں۔", "f"],
+  ],
+  electronics: [
+    ["Got a PTA-approved phone with official warranty, a sealed box and an invoice. Delivered in two days.", "پی ٹی اے منظور شدہ فون آفیشل وارنٹی، سیل بند ڈبے اور انوائس کے ساتھ ملا۔ دو دن میں ڈیلیوری ہو گئی۔", "m"],
+    ["The laptop was exactly the listed spec and the team set it up for free.", "لیپ ٹاپ بالکل بتائی گئی اسپیک کا تھا اور ٹیم نے مفت سیٹ اپ کر دیا۔", "f"],
+    ["WhatsApp support compared three phones for me and helped me choose within my budget.", "واٹس ایپ سپورٹ نے میرے لیے تین فونز کا موازنہ کیا اور بجٹ کے اندر انتخاب میں مدد کی۔", "m"],
+    ["The earbuds are genuine and the battery lasts all day. Fair price too.", "ایئر بڈز اصلی ہیں اور بیٹری سارا دن چلتی ہے۔ قیمت بھی مناسب ہے۔", "f"],
+    ["Claimed warranty on a charger and they replaced it within a week.", "چارجر کی وارنٹی کلیم کی اور انہوں نے ایک ہفتے میں بدل دیا۔", "m"],
+  ],
+  medical: [
+    ["Uploaded my mother's prescription and all the medicines were delivered the same evening.", "والدہ کا نسخہ اپ لوڈ کیا اور ساری دوائیں اسی شام گھر پہنچ گئیں۔", "f"],
+    ["Genuine medicines with proper batch numbers and expiry dates. Prices match the printed MRP.", "اصلی دوائیں، درست بیچ نمبر اور ایکسپائری کے ساتھ۔ قیمتیں چھپی ہوئی قیمت کے مطابق ہیں۔", "m"],
+    ["The pharmacist called to confirm the dosage before dispatching. Very professional.", "فارماسسٹ نے روانگی سے پہلے خوراک کی تصدیق کے لیے فون کیا۔ بہت پیشہ ورانہ۔", "f"],
+    ["Bought a BP monitor and a glucometer for my father, both genuine with warranty.", "والد کے لیے بی پی مانیٹر اور گلوکومیٹر خریدا، دونوں اصلی اور وارنٹی کے ساتھ۔", "m"],
+    ["The monthly refill of my diabetes medicines is now just one WhatsApp message.", "شوگر کی ماہانہ دواؤں کی ری فِل اب صرف ایک واٹس ایپ میسج ہے۔", "f"],
+  ],
+  pizza: [
+    ["The best chicken tikka pizza in town, delivered hot within 30 minutes.", "شہر کا بہترین چکن تکہ پیزا، 30 منٹ میں گرم گرم ڈیلیور ہوا۔", "m"],
+    ["Ordered the family deal for my son's birthday party; the kids loved the crown crust.", "بیٹے کی سالگرہ پارٹی کے لیے فیملی ڈیل منگوائی، بچوں کو کراؤن کرسٹ بہت پسند آیا۔", "f"],
+    ["Online ordering is so convenient and the order status updates are accurate.", "آن لائن آرڈرنگ بہت آسان ہے اور آرڈر کی اپڈیٹس درست آتی ہیں۔", "m"],
+    ["Generous toppings and a crispy base every single time.", "ہر بار بھرپور ٹاپنگز اور کرسپی بیس۔", "f"],
+    ["Friendly riders, and the pizza always arrives well packed and hot.", "خوش اخلاق رائیڈرز، اور پیزا ہمیشہ اچھی طرح پیک اور گرم پہنچتا ہے۔", "m"],
+  ],
+  bakery: [
+    ["Ordered a custom cake for my daughter's birthday; it was beautiful and delicious.", "بیٹی کی سالگرہ کے لیے کسٹم کیک بنوایا، بہت خوبصورت اور مزیدار تھا۔", "f"],
+    ["Their chicken patties and fresh bread are part of our breakfast every Sunday.", "ان کی چکن پیٹیز اور تازہ بریڈ ہر اتوار ہمارے ناشتے کا حصہ ہیں۔", "m"],
+    ["The red velvet cake was moist and not too sweet. Delivered right on time.", "ریڈ ویلویٹ کیک نرم تھا اور زیادہ میٹھا نہیں تھا۔ بالکل وقت پر ڈیلیور ہوا۔", "f"],
+    ["Ordered two kilos of nan khatai for Eid guests and everyone asked where it was from.", "عید کے مہمانوں کے لیے دو کلو نان خطائی منگوائی، سب نے پوچھا کہاں سے لی۔", "m"],
+    ["Everything is baked fresh daily, and you can taste the difference.", "سب کچھ روزانہ تازہ بیک ہوتا ہے، اور ذائقے میں فرق صاف محسوس ہوتا ہے۔", "f"],
+  ],
+  gym: [
+    ["Lost 12 kg in four months on the coaches' plan. The trainers actually track your progress.", "کوچز کے پلان سے چار مہینے میں 12 کلو وزن کم کیا۔ ٹرینرز واقعی آپ کی پیش رفت پر نظر رکھتے ہیں۔", "m"],
+    ["The ladies timings and female trainers made me comfortable from day one.", "خواتین کے الگ اوقات اور خاتون ٹرینرز کی وجہ سے پہلے دن سے سکون محسوس ہوا۔", "f"],
+    ["Clean equipment, working AC and no crowding in the evening slot.", "صاف ستھرا سامان، چلتا ہوا اے سی اور شام کے وقت رش نہیں۔", "m"],
+    ["The nutritionist's desi diet plan is easy to follow with family meals.", "نیوٹریشنسٹ کا دیسی ڈائٹ پلان گھر کے کھانوں کے ساتھ آسانی سے چلتا ہے۔", "f"],
+    ["Booked a free trial through the website and joined the same week.", "ویب سائٹ سے مفت ٹرائل بک کیا اور اسی ہفتے جوائن کر لیا۔", "m"],
+  ],
+  law: [
+    ["They handled my khula case with sensitivity and kept me informed at every hearing.", "انہوں نے میرا خلع کا مقدمہ حساسیت سے نمٹایا اور ہر پیشی پر مجھے باخبر رکھا۔", "f"],
+    ["Got pre-arrest bail within a week. Clear advice and honest fees.", "ایک ہفتے میں ضمانت قبل از گرفتاری مل گئی۔ واضح مشورہ اور ایماندارانہ فیس۔", "m"],
+    ["As an overseas Pakistani I sorted out my inheritance matter without flying home.", "بیرون ملک پاکستانی ہوتے ہوئے میں نے وطن آئے بغیر وراثت کا معاملہ حل کر لیا۔", "m"],
+    ["Our company registration and SECP filings were done quickly and correctly.", "ہماری کمپنی کی رجسٹریشن اور ایس ای سی پی فائلنگ جلد اور درست ہوئی۔", "f"],
+    ["Every option was explained in plain language before the suit was filed.", "مقدمہ دائر کرنے سے پہلے ہر راستہ آسان الفاظ میں سمجھایا گیا۔", "m"],
+  ],
+  printing: [
+    ["500 business cards with spot UV, delivered in three days, and the colours were spot on.", "اسپاٹ یو وی والے 500 بزنس کارڈز تین دن میں ملے اور رنگ بالکل درست تھے۔", "m"],
+    ["Our gold-foil wedding cards looked stunning; every guest asked about them.", "گولڈ فوائل والے ہمارے شادی کارڈز شاندار لگ رہے تھے، ہر مہمان نے ان کے بارے میں پوچھا۔", "f"],
+    ["They printed the flex banner for our shop opening overnight.", "انہوں نے ہماری دکان کے افتتاح کا فلیکس بینر راتوں رات پرنٹ کر دیا۔", "m"],
+    ["Custom boxes for my home bakery: great quality at a fair price per piece.", "میری ہوم بیکری کے لیے کسٹم ڈبے، فی پیس مناسب قیمت پر بہترین معیار۔", "f"],
+    ["They sent a free digital proof before printing, so there were no surprises.", "پرنٹنگ سے پہلے مفت ڈیجیٹل پروف بھیجا، اس لیے کوئی حیرانی نہیں ہوئی۔", "m"],
+  ],
+  realestate: [
+    ["Found a 10 marla house within our budget in three weeks. They checked every document.", "تین ہفتوں میں بجٹ کے اندر 10 مرلہ گھر مل گیا۔ انہوں نے ہر دستاویز کی جانچ کی۔", "m"],
+    ["Honest guidance and no hidden charges. They also handled the transfer at the society office.", "ایماندارانہ رہنمائی اور کوئی چھپی فیس نہیں۔ سوسائٹی دفتر میں ٹرانسفر بھی انہوں نے کروایا۔", "f"],
+    ["As an overseas buyer I bought a plot through video calls and verified documents.", "بیرون ملک خریدار کے طور پر میں نے ویڈیو کالز اور تصدیق شدہ دستاویزات کے ذریعے پلاٹ خریدا۔", "m"],
+    ["Rented a family apartment near my children's school; the agent was very patient.", "بچوں کے اسکول کے قریب فیملی اپارٹمنٹ کرائے پر لیا، ایجنٹ بہت صابر تھیں۔", "f"],
+    ["Quick WhatsApp replies and real photos, no fake listings.", "واٹس ایپ پر فوری جواب اور اصلی تصاویر، کوئی جعلی لسٹنگ نہیں۔", "m"],
+  ],
+  recruiting: [
+    ["My Saudi work visa and protector were done in five weeks. Transparent fees with receipts.", "پانچ ہفتوں میں سعودی ورک ویزا اور پروٹیکٹر ہو گیا۔ رسیدوں کے ساتھ شفاف فیس۔", "m"],
+    ["They prepared me for the hospital interview and I now work as a nurse in Doha.", "انہوں نے ہسپتال کے انٹرویو کی تیاری کروائی اور اب میں دوحہ میں نرس ہوں۔", "f"],
+    ["Genuine demand letters and a licensed office. My brother and I both flew to Dubai.", "اصلی ڈیمانڈ لیٹرز اور لائسنس یافتہ دفتر۔ میں اور میرا بھائی دونوں دبئی گئے۔", "m"],
+    ["Their CV writing service got me three interview calls within a month.", "ان کی سی وی رائٹنگ سروس سے ایک مہینے میں تین انٹرویو کالز آئیں۔", "f"],
+    ["We hire all our site staff through them. Candidates arrive screened and trade-tested.", "ہم اپنا سارا سائٹ اسٹاف انہی کے ذریعے رکھتے ہیں۔ امیدوار جانچے ہوئے اور ٹریڈ ٹیسٹ شدہ آتے ہیں۔", "m"],
+  ],
+  travel: [
+    ["Our Umrah group was perfectly managed: a hotel five minutes from the Haram and on-time transport.", "ہمارا عمرہ گروپ بہترین انداز میں سنبھالا گیا، حرم سے پانچ منٹ پر ہوٹل اور وقت پر ٹرانسپورٹ۔", "m"],
+    ["The Hunza family trip was the best holiday we have had. The guide was wonderful with the kids.", "ہنزہ کا فیملی ٹرپ ہماری بہترین چھٹی تھی۔ گائیڈ بچوں کے ساتھ بہت اچھے تھے۔", "f"],
+    ["The Dubai visa came in four working days and the hotel was exactly as promised.", "دبئی کا ویزا چار ورکنگ دنوں میں آ گیا اور ہوٹل بالکل وعدے کے مطابق تھا۔", "m"],
+    ["They took my elderly parents for Umrah with wheelchair assistance at every step.", "انہوں نے میرے بزرگ والدین کو ہر قدم پر وہیل چیئر کی سہولت کے ساتھ عمرہ کروایا۔", "f"],
+    ["The best fares on tickets and quick WhatsApp replies, even at midnight.", "ٹکٹوں کے بہترین کرائے اور آدھی رات کو بھی واٹس ایپ پر فوری جواب۔", "m"],
+  ],
+};
+
+const WOMEN_GYM_REVIEWS: Review[] = [
+  ["A women-only floor with female trainers: I finally feel comfortable working out.", "صرف خواتین کا فلور اور خاتون ٹرینرز، آخرکار ورزش کرتے ہوئے سکون محسوس ہوتا ہے۔", "f"],
+  ["Lost 9 kg after my second baby with the Zumba and strength classes.", "دوسرے بچے کے بعد زومبا اور اسٹرینتھ کلاسز سے 9 کلو وزن کم کیا۔", "f"],
+  ["The morning batch fits perfectly after the school run.", "صبح کا بیچ بچوں کو اسکول چھوڑنے کے بعد بالکل مناسب ہے۔", "f"],
+  ["The nutritionist's desi diet plan is easy to follow with family meals.", "نیوٹریشنسٹ کا دیسی ڈائٹ پلان گھر کے کھانوں کے ساتھ آسانی سے چلتا ہے۔", "f"],
+  ["Clean changing rooms and a friendly, respectful environment.", "صاف چینجنگ رومز اور دوستانہ، باعزت ماحول۔", "f"],
+];
+const YOGA_REVIEWS: Review[] = [
+  ["The morning Hatha class has helped my back pain more than any medicine.", "صبح کی ہٹھا یوگا کلاس نے میری کمر کے درد میں کسی دوا سے زیادہ فائدہ دیا۔", "f"],
+  ["A calm studio, patient teachers and small batches. Perfect after long office days.", "پُرسکون اسٹوڈیو، صابر اساتذہ اور چھوٹے بیچ۔ دفتر کے لمبے دنوں کے بعد بہترین۔", "m"],
+  ["The prenatal yoga sessions kept me active and relaxed throughout my pregnancy.", "پری نیٹل یوگا سیشنز نے حمل کے دوران مجھے متحرک اور پُرسکون رکھا۔", "f"],
+  ["The Pilates classes improved my posture in just six weeks.", "پیلاٹیز کلاسز سے صرف چھ ہفتوں میں میرا پوسچر بہتر ہو گیا۔", "f"],
+  ["Booked a trial class online and was welcomed like family.", "آن لائن ٹرائل کلاس بک کی اور گھر جیسا استقبال ہوا۔", "m"],
+];
+const OUTDOOR_REVIEWS: Review[] = [
+  ["The dome tent survived a windy night at Fairy Meadows without a single leak.", "ڈوم ٹینٹ فیری میڈوز کی تیز ہوا والی رات میں بھی بالکل نہیں ٹپکا۔", "m"],
+  ["The 50L backpack is comfortable even on long treks. Great value for money.", "50 لیٹر بیگ لمبے ٹریک پر بھی آرام دہ ہے۔ قیمت کے لحاظ سے بہترین۔", "f"],
+  ["They helped me choose the right sleeping bag for Deosai in August.", "انہوں نے اگست میں دیوسائی کے لیے صحیح سلیپنگ بیگ چننے میں مدد کی۔", "m"],
+  ["The hiking boots were waterproof and comfortable straight out of the box.", "ہائیکنگ بوٹس واٹر پروف تھے اور پہلے دن سے آرام دہ۔", "f"],
+  ["Fast delivery to Gilgit and genuine gear. Recommended for every trekker.", "گلگت تک تیز ڈیلیوری اور اصلی سامان۔ ہر ٹریکر کے لیے تجویز کرتا ہوں۔", "m"],
+];
+const RACKET_REVIEWS: Review[] = [
+  ["The carbon badminton racket is light and well balanced. My smashes have never been better.", "کاربن بیڈمنٹن ریکٹ ہلکا اور متوازن ہے۔ میرے اسمیش پہلے کبھی اتنے اچھے نہیں تھے۔", "m"],
+  ["Ordered custom jerseys for our club; the sublimation print and names were perfect.", "اپنے کلب کے لیے کسٹم جرسیاں منگوائیں، سبلیمیشن پرنٹ اور نام بالکل درست تھے۔", "f"],
+  ["They restrung my tennis racket in a day at the right tension.", "انہوں نے ایک دن میں صحیح ٹینشن پر میرا ٹینس ریکٹ دوبارہ اسٹرنگ کر دیا۔", "m"],
+  ["Genuine feather shuttles that last much longer than the cheap ones.", "اصلی فیدر شٹلز جو سستی شٹلز سے کہیں زیادہ چلتی ہیں۔", "f"],
+  ["Great advice on my first padel racket and delivery in two days.", "میرے پہلے پیڈل ریکٹ کے لیے بہترین مشورہ اور دو دن میں ڈیلیوری۔", "m"],
+];
+const MEDICAL_RECRUIT_REVIEWS: Review[] = [
+  ["I cleared the Prometric exam with their guidance and joined a hospital in Riyadh.", "ان کی رہنمائی سے پرومیٹرک امتحان پاس کیا اور ریاض کے ہسپتال میں ملازمت شروع کی۔", "f"],
+  ["They handled my DataFlow verification and licence paperwork from start to finish.", "انہوں نے میری ڈیٹا فلو تصدیق اور لائسنس کی کاغذی کارروائی شروع سے آخر تک سنبھالی۔", "f"],
+  ["Placed as a medical officer in Doha with family status. A very professional team.", "دوحہ میں فیملی اسٹیٹس کے ساتھ میڈیکل آفیسر کی تعیناتی ہوئی۔ بہت پیشہ ور ٹیم۔", "m"],
+  ["Our hospital recruits staff nurses through them every year.", "ہمارا ہسپتال ہر سال اسٹاف نرسیں انہی کے ذریعے بھرتی کرتا ہے۔", "m"],
+  ["Honest advice about UK registration requirements, with no false promises.", "یو کے رجسٹریشن کی شرائط کے بارے میں ایماندارانہ مشورہ، کوئی جھوٹے وعدے نہیں۔", "f"],
+];
+const HOSPITALITY_REVIEWS: Review[] = [
+  ["Got a waiter job on a cruise ship after their interview training.", "ان کی انٹرویو ٹریننگ کے بعد کروز شپ پر ویٹر کی نوکری ملی۔", "m"],
+  ["Placed as a front-desk agent at a Dubai hotel with accommodation included.", "دبئی کے ایک ہوٹل میں رہائش سمیت فرنٹ ڈیسک ایجنٹ کی نوکری ملی۔", "f"],
+  ["As a chef I was placed in a Riyadh restaurant within six weeks.", "بطور شیف چھ ہفتوں میں ریاض کے ایک ریسٹورنٹ میں تعیناتی ہو گئی۔", "m"],
+  ["Our hotel hires housekeeping staff through them every season.", "ہمارا ہوٹل ہر سیزن انہی کے ذریعے ہاؤس کیپنگ اسٹاف رکھتا ہے۔", "f"],
+  ["Transparent fees and genuine offer letters.", "شفاف فیس اور اصلی آفر لیٹرز۔", "m"],
+];
+const IT_REVIEWS: Review[] = [
+  ["Landed a remote React developer role with a UK company through their placement.", "ان کی پلیسمنٹ کے ذریعے برطانوی کمپنی میں ریموٹ ری ایکٹ ڈیولپر کی نوکری ملی۔", "m"],
+  ["The technical interview prep was spot on and I cleared all three rounds.", "تکنیکی انٹرویو کی تیاری بالکل درست تھی اور میں نے تینوں راؤنڈ پاس کیے۔", "f"],
+  ["We hired two DevOps engineers in three weeks, both pre-screened with coding tests.", "ہم نے تین ہفتوں میں دو ڈیو اوپس انجینئر رکھے، دونوں کوڈنگ ٹیسٹ سے پہلے جانچے ہوئے تھے۔", "m"],
+  ["Honest salary guidance and no fees charged to candidates.", "تنخواہ کے بارے میں ایماندارانہ رہنمائی اور امیدواروں سے کوئی فیس نہیں۔", "f"],
+  ["Quick replies on WhatsApp and regular updates after every interview.", "واٹس ایپ پر فوری جواب اور ہر انٹرویو کے بعد باقاعدہ اپڈیٹس۔", "m"],
+];
+
+type Faq = [q: string, qUr: string, a: string, aUr: string];
+
+function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
+  const c = cityInfo(city);
+  const cu = c.ur;
+  const ecom = (last: Faq): Faq[] => [
+    ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", "Yes, cash on delivery is available across Pakistan. You can also pay by bank transfer, JazzCash or EasyPaisa.", "جی ہاں، پورے پاکستان میں کیش آن ڈیلیوری دستیاب ہے۔ آپ بینک ٹرانسفر، جاز کیش یا ایزی پیسہ سے بھی ادائیگی کر سکتے ہیں۔"],
+    ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `1-2 working days within ${city} and 2-4 working days for the rest of Pakistan.`, `${cu} میں 1 سے 2 ورکنگ دن اور باقی پاکستان میں 2 سے 4 ورکنگ دن۔`],
+    key === "medical"
+      ? ["Can I return medicines?", "کیا دوائیں واپس ہو سکتی ہیں؟", "Sealed devices can be exchanged within 7 days. For safety, medicines cannot be returned once delivered unless we sent the wrong item.", "سیل بند آلات 7 دن کے اندر تبدیل ہو سکتے ہیں۔ حفاظت کی خاطر ڈیلیور شدہ دوائیں واپس نہیں ہوتیں، سوائے اس کے کہ ہم نے غلط چیز بھیجی ہو۔"]
+      : ["Can I exchange or return an item?", "کیا میں کوئی چیز تبدیل یا واپس کر سکتا ہوں؟", "Unused items in their original packaging can be exchanged within 7 days of delivery.", "غیر استعمال شدہ اشیاء اصل پیکنگ میں ڈیلیوری کے 7 دن کے اندر تبدیل کی جا سکتی ہیں۔"],
+    ["How do I track my order?", "آرڈر کیسے ٹریک کروں؟", "Enter the order number from your confirmation message and your phone number on the Track Order page.", "ٹریک آرڈر پیج پر تصدیقی میسج والا آرڈر نمبر اور اپنا فون نمبر درج کریں۔"],
+    last,
+  ];
+  const genuine: Faq = ["Are the products genuine?", "کیا مصنوعات اصلی ہیں؟", "Yes. We source directly from brands and authorised distributors, and every item is checked before dispatch.", "جی ہاں۔ ہم براہ راست برانڈز اور مجاز ڈسٹری بیوٹرز سے خریدتے ہیں، اور ہر چیز روانگی سے پہلے چیک کی جاتی ہے۔"];
+  const restaurant = (special: Faq): Faq[] => [
+    ["Which areas do you deliver to?", "آپ کن علاقوں میں ڈیلیوری کرتے ہیں؟", `${c.zones.map(([n]) => n).join(", ")} and nearby areas of ${city}. The delivery fee depends on the zone.`, `${c.zones.map(([, n]) => n).join("، ")} اور ${cu} کے قریبی علاقے۔ ڈیلیوری فیس علاقے کے حساب سے ہے۔`],
+    ["What is the minimum order for delivery?", "ڈیلیوری کے لیے کم از کم آرڈر کتنا ہے؟", "Rs 500 for nearby zones and Rs 800 for farther zones.", "قریبی علاقوں کے لیے کم از کم آرڈر 500 روپے اور دور کے علاقوں کے لیے 800 روپے ہے۔"],
+    ["Can I pay online?", "کیا آن لائن ادائیگی ممکن ہے؟", "We accept cash on delivery, and card or cash at the counter for pickup orders.", "ہم کیش آن ڈیلیوری قبول کرتے ہیں، اور پک اپ آرڈرز کے لیے کاؤنٹر پر کارڈ یا نقد ادائیگی۔"],
+    special,
+    ["Is everything halal?", "کیا سب کچھ حلال ہے؟", "Yes, all our ingredients are 100% halal and come from trusted suppliers.", "جی ہاں، ہمارے تمام اجزاء 100% حلال ہیں اور قابلِ اعتماد سپلائرز سے آتے ہیں۔"],
+  ];
+  switch (key) {
+    case "medical":
+      return ecom(["Do I need a prescription?", "کیا نسخہ ضروری ہے؟", "Prescription medicines are dispatched only after our pharmacist checks a valid prescription. Upload a clear photo on the Upload Prescription page.", "نسخے والی دوائیں ہمارا فارماسسٹ درست نسخہ چیک کرنے کے بعد ہی بھیجتا ہے۔ نسخہ اپ لوڈ کرنے والے صفحے پر صاف تصویر اپ لوڈ کریں۔"]);
+    case "gifts":
+      return ecom(["Can you deliver on a specific date?", "کیا آپ کسی خاص تاریخ پر ڈیلیوری کر سکتے ہیں؟", `Yes, choose your date at checkout. Same-day delivery is available in ${city} for orders placed before 3pm.`, `جی ہاں، چیک آؤٹ پر تاریخ منتخب کریں۔ ${cu} میں دوپہر 3 بجے سے پہلے کے آرڈرز کی اسی دن ڈیلیوری ہو سکتی ہے۔`]);
+    case "blades":
+      return ecom(["How do I care for Damascus steel?", "دمشقی اسٹیل کی دیکھ بھال کیسے کریں؟", "Hand-wash, dry immediately and apply a few drops of oil every few weeks. Never put Damascus blades in a dishwasher.", "ہاتھ سے دھوئیں، فوراً خشک کریں اور ہر چند ہفتے بعد تیل کے چند قطرے لگائیں۔ دمشقی بلیڈ کبھی ڈش واشر میں نہ ڈالیں۔"]);
+    case "electronics":
+      return ecom(["Do products come with a warranty?", "کیا مصنوعات کے ساتھ وارنٹی ملتی ہے؟", "Yes. Every product lists its official or shop warranty, and we help you claim it.", "جی ہاں۔ ہر پروڈکٹ کے ساتھ اس کی آفیشل یا دکان کی وارنٹی درج ہے، اور کلیم میں ہم مدد کرتے ہیں۔"]);
+    case "clothing":
+    case "shoes":
+      return ecom(["How do I find my size?", "اپنا سائز کیسے معلوم کروں؟", "Each product has a size chart. Send us your measurements on WhatsApp and we will suggest the best size.", "ہر پروڈکٹ کے ساتھ سائز چارٹ موجود ہے۔ واٹس ایپ پر اپنی پیمائش بھیجیں، ہم بہترین سائز تجویز کریں گے۔"]);
+    case "kitchen":
+    case "sports":
+      return ecom(genuine);
+    case "pizza":
+      return restaurant(["Do you cater for parties and events?", "کیا آپ پارٹیوں اور تقریبات کے لیے آرڈر لیتے ہیں؟", "Yes. WhatsApp us the date and headcount and we will share our party deals.", "جی ہاں۔ تاریخ اور مہمانوں کی تعداد کے ساتھ واٹس ایپ کریں، ہم اپنی پارٹی ڈیلز بھیج دیں گے۔"]);
+    case "bakery":
+      return restaurant(["How early should I order a custom cake?", "کسٹم کیک کتنے دن پہلے آرڈر کروں؟", "At least 24 hours ahead, or 3 days ahead for tiered and theme cakes.", "کم از کم 24 گھنٹے پہلے، اور ٹائرڈ یا تھیم کیک کے لیے 3 دن پہلے۔"]);
+    case "gym":
+      if (profile.gym === "yoga")
+        return [
+          ["Do I need experience to join?", "کیا شامل ہونے کے لیے تجربہ ضروری ہے؟", "No. Beginner classes start every week and our teachers offer modifications for every level.", "نہیں۔ ہر ہفتے بیگنر کلاسز شروع ہوتی ہیں اور ہمارے اساتذہ ہر سطح کے لیے آسان متبادل بتاتے ہیں۔"],
+          ["What should I bring?", "مجھے ساتھ کیا لانا ہوگا؟", "Comfortable clothes and a water bottle. Mats and props are provided at the studio.", "آرام دہ کپڑے اور پانی کی بوتل۔ میٹس اور دیگر سامان اسٹوڈیو میں موجود ہے۔"],
+          ["Can I try a class first?", "کیا پہلے ایک کلاس آزما سکتا ہوں؟", "Yes, book a free trial class online or on WhatsApp.", "جی ہاں، آن لائن یا واٹس ایپ پر مفت ٹرائل کلاس بک کریں۔"],
+          ["Is prenatal yoga safe?", "کیا حمل کے دوران یوگا محفوظ ہے؟", "Our prenatal classes are gentle and designed for every trimester. Please bring your doctor's approval before joining.", "ہماری پری نیٹل کلاسز ہلکی پھلکی ہیں اور حمل کے ہر مرحلے کے لیے بنائی گئی ہیں۔ شامل ہونے سے پہلے اپنے ڈاکٹر کی اجازت ضرور لائیں۔"],
+          ["Can I freeze my membership?", "کیا ممبرشپ روکی جا سکتی ہے؟", "Annual members can freeze their membership for up to 30 days for travel or illness.", "سالانہ ممبرز سفر یا بیماری کی صورت میں 30 دن تک ممبرشپ روک سکتے ہیں۔"],
+        ];
+      return [
+        ["Can I try the gym before joining?", "کیا جوائن کرنے سے پہلے جم آزما سکتے ہیں؟", "Yes, book a free trial session online or on WhatsApp and a coach will show you around.", "جی ہاں، آن لائن یا واٹس ایپ پر مفت ٹرائل سیشن بک کریں، کوچ آپ کو پورا جم دکھائیں گے۔"],
+        profile.gym === "women"
+          ? ["What are the timings?", "اوقات کیا ہیں؟", "We are a women-only gym, open Monday to Saturday from 7am to 9pm, with female trainers on the floor at all times.", "یہ جم صرف خواتین کے لیے ہے، پیر تا ہفتہ صبح 7 سے رات 9 بجے تک کھلا رہتا ہے، اور فلور پر ہر وقت خاتون ٹرینرز موجود ہوتی ہیں۔"]
+          : ["What are the timings?", "اوقات کیا ہیں؟", "Monday to Saturday 6am to 11pm, Sunday 8am to 2pm. Ladies have separate timings every day.", "پیر تا ہفتہ صبح 6 سے رات 11 بجے، اتوار صبح 8 سے دوپہر 2 بجے۔ خواتین کے لیے روزانہ الگ اوقات ہیں۔"],
+        ["Is personal training included?", "کیا پرسنل ٹریننگ شامل ہے؟", "The Monthly plan includes one free PT session and the Annual plan four a month. Extra sessions can be added anytime.", "ماہانہ پلان میں ایک مفت پی ٹی سیشن اور سالانہ پلان میں ہر ماہ چار سیشن شامل ہیں۔ اضافی سیشن کسی بھی وقت لیے جا سکتے ہیں۔"],
+        ["Can I freeze my membership?", "کیا ممبرشپ روکی جا سکتی ہے؟", "Annual members can freeze their membership for up to 30 days for travel or illness.", "سالانہ ممبرز سفر یا بیماری کی صورت میں 30 دن تک ممبرشپ روک سکتے ہیں۔"],
+        ["Do you offer diet plans?", "کیا آپ ڈائٹ پلان دیتے ہیں؟", "Yes, our nutritionist prepares desi-friendly diet plans with monthly follow-ups.", "جی ہاں، ہماری نیوٹریشنسٹ دیسی کھانوں کے مطابق ڈائٹ پلان بناتی ہیں اور ہر مہینے فالو اپ کرتی ہیں۔"],
+      ];
+    case "law":
+      return [
+        ["How do I book a consultation?", "مشاورت کیسے بک کروں؟", "Use the consultation form or WhatsApp us. We confirm a time within one working day, at the office or by video call.", "مشاورت فارم استعمال کریں یا واٹس ایپ کریں۔ ہم ایک ورکنگ دن کے اندر دفتر یا ویڈیو کال پر وقت طے کر دیتے ہیں۔"],
+        ["What are your consultation fees?", "مشاورت کی فیس کتنی ہے؟", "The first 15-minute call is free. Detailed consultations and case fees are quoted in writing before any work starts.", "پہلی 15 منٹ کی کال مفت ہے۔ تفصیلی مشاورت اور مقدمے کی فیس کام شروع ہونے سے پہلے تحریری طور پر بتائی جاتی ہے۔"],
+        ["Is my information kept confidential?", "کیا میری معلومات راز میں رہیں گی؟", "Yes. Everything you share is protected by advocate–client privilege.", "جی ہاں۔ آپ کی ہر بات وکیل اور موکل کے درمیان رازداری کے اصول کے تحت محفوظ رہتی ہے۔"],
+        ["Do you help overseas Pakistanis?", "کیا آپ بیرون ملک پاکستانیوں کی مدد کرتے ہیں؟", "Yes. Powers of attorney, inheritance and property matters are handled remotely, with updates on WhatsApp and email.", "جی ہاں۔ مختار نامہ، وراثت اور جائیداد کے معاملات دور رہتے ہوئے نمٹائے جاتے ہیں اور واٹس ایپ و ای میل پر اپڈیٹس دی جاتی ہیں۔"],
+        ["Which courts do you appear in?", "آپ کن عدالتوں میں پیش ہوتے ہیں؟", "Family, civil and sessions courts, the High Court, and tax tribunals such as the ATIR.", "فیملی، سول اور سیشن عدالتیں، ہائی کورٹ، اور اے ٹی آئی آر جیسے ٹیکس ٹربیونلز۔"],
+      ];
+    case "printing":
+      return [
+        ["How long does printing take?", "پرنٹنگ میں کتنا وقت لگتا ہے؟", "Digital jobs such as business cards and flyers are ready in 1–2 working days. Offset, packaging and wedding cards take 5–7 days.", "بزنس کارڈز اور فلائرز جیسے ڈیجیٹل کام 1 سے 2 ورکنگ دن میں تیار ہو جاتے ہیں۔ آفسیٹ، پیکیجنگ اور شادی کارڈز میں 5 سے 7 دن لگتے ہیں۔"],
+        ["Which file formats do you accept?", "آپ کون سے فائل فارمیٹ قبول کرتے ہیں؟", "Print-ready PDF, AI, CDR or high-resolution PNG/JPG (300 dpi, CMYK). No design yet? Our designers can make one.", "پرنٹ کے لیے تیار PDF، AI، CDR یا ہائی ریزولوشن PNG/JPG (300 ڈی پی آئی، CMYK)۔ ڈیزائن نہیں ہے؟ ہمارے ڈیزائنر بنا دیں گے۔"],
+        ["Is there a minimum order quantity?", "کیا کم از کم آرڈر کی کوئی حد ہے؟", "Business cards and flyers start at 100 and custom boxes at 500. Banners and T-shirts can be printed from a single piece.", "بزنس کارڈز اور فلائرز کم از کم 100 اور کسٹم ڈبے 500 سے شروع ہوتے ہیں۔ بینرز اور ٹی شرٹس ایک پیس سے بھی پرنٹ ہو سکتی ہیں۔"],
+        ["Will I see a proof before printing?", "کیا پرنٹنگ سے پہلے پروف ملے گا؟", "Yes. We send a free digital proof on WhatsApp and print only after you approve it.", "جی ہاں۔ ہم واٹس ایپ پر مفت ڈیجیٹل پروف بھیجتے ہیں اور آپ کی منظوری کے بعد ہی پرنٹ کرتے ہیں۔"],
+        ["Do you deliver?", "کیا آپ ڈیلیوری کرتے ہیں؟", `Free pickup from our ${city} shop, or courier delivery anywhere in Pakistan in 1–3 days.`, `${cu} کی دکان سے مفت پک اپ، یا پورے پاکستان میں 1 سے 3 دن میں کوریئر ڈیلیوری۔`],
+      ];
+    case "travel":
+      return [
+        ["How long does a visit visa take?", "وزٹ ویزا میں کتنا وقت لگتا ہے؟", "UAE visas usually take 3–5 working days, Turkey e-visas 1–2 days, and Schengen or UK visas 15–30 days after the appointment.", "یو اے ای ویزا عموماً 3 سے 5 ورکنگ دن، ترکی کا ای ویزا 1 سے 2 دن، اور شینگن یا یو کے ویزا اپائنٹمنٹ کے بعد 15 سے 30 دن لیتا ہے۔"],
+        ["What documents are needed for Umrah?", "عمرہ کے لیے کون سی دستاویزات چاہییں؟", "A passport valid for at least 6 months, a CNIC copy, two passport-size photos and your vaccination record. We handle the Umrah visa and Nusuk registration.", "کم از کم 6 ماہ کی میعاد والا پاسپورٹ، شناختی کارڈ کی کاپی، دو پاسپورٹ سائز تصاویر اور ویکسینیشن ریکارڈ۔ عمرہ ویزا اور نسک رجسٹریشن ہم کرواتے ہیں۔"],
+        ["How do I pay, and can I get a refund?", "ادائیگی کیسے ہوگی اور کیا رقم واپس ہو سکتی ہے؟", "Pay a 30% deposit to confirm and the balance 15 days before departure. Cancellations are refunded minus airline and visa charges already paid.", "بکنگ کی تصدیق کے لیے 30% ایڈوانس اور باقی رقم روانگی سے 15 دن پہلے ادا کریں۔ منسوخی پر ایئرلائن اور ویزا کے ادا شدہ چارجز کاٹ کر رقم واپس کی جاتی ہے۔"],
+        ["Do you run group departures?", "کیا آپ گروپ ٹورز کرواتے ہیں؟", "Yes. Umrah groups leave every week, and northern-areas tours leave every Friday from April to October.", "جی ہاں۔ عمرہ گروپس ہر ہفتے، اور شمالی علاقوں کے ٹورز اپریل سے اکتوبر تک ہر جمعہ کو روانہ ہوتے ہیں۔"],
+        ["Can you plan a custom trip?", "کیا آپ مرضی کا سفر ترتیب دے سکتے ہیں؟", "Tell us your dates, budget and number of travellers and we will send a tailor-made itinerary within an hour.", "اپنی تاریخیں، بجٹ اور مسافروں کی تعداد بتائیں، ہم ایک گھنٹے میں آپ کی مرضی کا سفری پروگرام بھیج دیں گے۔"],
+      ];
+    case "realestate":
+      return [
+        ["How do I arrange a property visit?", "پراپرٹی دیکھنے کا وقت کیسے طے کروں؟", "Open the listing and send an enquiry, or WhatsApp the agent. Visits are arranged 7 days a week, usually within 24 hours.", "لسٹنگ کھولیں اور انکوائری بھیجیں یا ایجنٹ کو واٹس ایپ کریں۔ وزٹ ہفتے کے ساتوں دن، عموماً 24 گھنٹے کے اندر طے ہو جاتا ہے۔"],
+        ["Do you verify property documents?", "کیا آپ پراپرٹی کی دستاویزات کی تصدیق کرتے ہیں؟", "Yes. We check the title, society NOC, dues clearance and approved map before any token payment.", "جی ہاں۔ کسی بھی ٹوکن ادائیگی سے پہلے ہم ملکیت، سوسائٹی این او سی، واجبات کی ادائیگی اور منظور شدہ نقشہ چیک کرتے ہیں۔"],
+        ["What is your commission?", "آپ کا کمیشن کتنا ہے؟", "The standard commission is 1% of the sale price, or one month's rent for rentals, agreed in writing.", "معیاری کمیشن فروخت کی قیمت کا 1% یا کرائے کی صورت میں ایک ماہ کا کرایہ ہے، جو تحریری طور پر طے ہوتا ہے۔"],
+        ["Can overseas Pakistanis buy through you?", "کیا بیرون ملک پاکستانی آپ کے ذریعے خرید سکتے ہیں؟", "Yes. We share video walkthroughs and verified documents, and complete the transfer through a power of attorney.", "جی ہاں۔ ہم ویڈیو وزٹ اور تصدیق شدہ دستاویزات بھیجتے ہیں اور مختار نامے کے ذریعے ٹرانسفر مکمل کرواتے ہیں۔"],
+        ["Do you help with the transfer and taxes?", "کیا آپ ٹرانسفر اور ٹیکس میں مدد کرتے ہیں؟", "Our team guides you through the society transfer, FBR withholding taxes and stamp duty, step by step.", "ہماری ٹیم سوسائٹی ٹرانسفر، ایف بی آر ود ہولڈنگ ٹیکس اور اسٹامپ ڈیوٹی میں قدم بہ قدم رہنمائی کرتی ہے۔"],
+      ];
+    case "recruiting":
+      return [
+        ["How do I apply for a job?", "نوکری کے لیے درخواست کیسے دوں؟", "Open any vacancy and submit your CV with the form. Shortlisted candidates get a call within 3 working days.", "کسی بھی آسامی کو کھولیں اور فارم کے ساتھ اپنا سی وی جمع کریں۔ شارٹ لسٹ امیدواروں کو 3 ورکنگ دن کے اندر کال آتی ہے۔"],
+        ["Is your agency licensed?", "کیا آپ کی ایجنسی لائسنس یافتہ ہے؟", "Yes, we are a licensed Overseas Employment Promoter registered with the Bureau of Emigration & Overseas Employment.", "جی ہاں، ہم بیورو آف امیگریشن اینڈ اوورسیز ایمپلائمنٹ سے رجسٹرڈ لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہیں۔"],
+        ["What documents do I need?", "کون سی دستاویزات درکار ہیں؟", "A passport valid for 2+ years, your CNIC, education and experience certificates, and a police character certificate. We guide you through the medical.", "کم از کم 2 سال کی میعاد والا پاسپورٹ، شناختی کارڈ، تعلیمی اور تجربے کی اسناد، اور پولیس کریکٹر سرٹیفکیٹ۔ میڈیکل کے بارے میں ہم رہنمائی کرتے ہیں۔"],
+        ["Do you charge candidates?", "کیا آپ امیدواروں سے فیس لیتے ہیں؟", "Registration is free. Government-approved processing fees are charged only after you receive an offer, always against a receipt.", "رجسٹریشن مفت ہے۔ حکومت سے منظور شدہ پروسیسنگ فیس صرف آفر ملنے کے بعد اور ہمیشہ رسید کے ساتھ لی جاتی ہے۔"],
+        ["How long does the process take?", "پورے عمل میں کتنا وقت لگتا ہے؟", "Usually 4–8 weeks from the interview, depending on the country and the employer.", "انٹرویو کے بعد عموماً 4 سے 8 ہفتے، ملک اور آجر کے حساب سے۔"],
+      ];
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* profiles                                                             */
+/* ------------------------------------------------------------------ */
+
+const PROFILES: Record<string, Profile> = {
+  "bakery-02": { pool: ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", "1598373182308-3270495d2f58", "1555507036-ab1f4038808a"] },
+  "bakery-03": { pool: ["1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1602351447937-745cb720612f", "1606890737304-57a1ca8a5b62", "1486427944299-d1955d23e34d"] },
+  "bakery-05": { pool: ["1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1713152752939-07f9975301ea", "1486427944299-d1955d23e34d"] },
+  "clothing-02": { pool: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab", "1515886657613-9f3515b0c78f", "1539533018447-63fcce2678e3"] },
+  "blades-02": { pool: T.swords },
+  "blades-03": { pool: [...T.hunting, ...T.forge] },
+  "blades-04": { pool: T.chefKnives },
+  "electronics-02": { pool: [...T.gaming, "1505740420928-5e560c06d30e", "1606220588913-b3aacb4d2f46", "1525547719571-a2d4ac8945e2"] },
+  "electronics-03": { pool: [...T.appliances, ...T.solar] },
+  "sports-02": { pool: T.gym },
+  "sports-04": { pool: [...T.outdoor, ...T.north.slice(0, 3)], catalogue: OUTDOOR_CATALOGUE, reviews: OUTDOOR_REVIEWS },
+  "sports-05": { pool: [...T.rackets, "1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab", "1600185365926-3a2ce3cdb9eb", "1542291026-7eec264c27ff"], catalogue: RACKET_CATALOGUE, reviews: RACKET_REVIEWS },
+  "gym-03": { pool: T.yoga, gym: "yoga", reviews: YOGA_REVIEWS, people: "women" },
+  "gym-04": { pool: ["1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1534438327276-14e5300c3a48"] },
+  "gym-05": { pool: T.ladiesGym, gym: "women", reviews: WOMEN_GYM_REVIEWS, people: "women" },
+  "law-06": { law: "solo", people: "men" },
+  "printing-04": { pool: T.banner },
+  "recruiting-04": { pool: T.labour },
+  "recruiting-05": { pool: T.health, jobs: MEDICAL_JOBS, reviews: MEDICAL_RECRUIT_REVIEWS },
+  "recruiting-06": { pool: [T.interview[3], T.interview[4], "1552664730-d307ca884978"] },
+  "recruiting-08": { pool: T.hospitality, jobs: HOSPITALITY_JOBS, reviews: HOSPITALITY_REVIEWS },
+  "recruiting-09": { pool: T.it, jobs: IT_JOBS, reviews: IT_REVIEWS },
+  "recruiting-10": { pool: T.interview },
+  "travel-01": { hero: "hunza" },
+  "travel-02": { hero: "umrah", pool: T.umrah },
+  "travel-03": { hero: "hunza", pool: T.north },
+  "travel-04": { hero: "flight" },
+  "travel-05": { hero: "maldives", pool: [...T.beach, ...T.turkey, ...T.dubai, ...T.malaysia] },
+  "travel-06": { hero: "hunza" },
+  "travel-07": { hero: "dubai", pool: [...T.dubai, ...T.turkey, ...T.baku] },
+  "travel-08": { hero: "visa passport", pool: [...T.visa, ...T.flight] },
+  "travel-09": { hero: "istanbul" },
+  "travel-10": { hero: "flight corporate", pool: [...T.flight, ...T.dubai] },
+};
+const profileFor = (templateId?: string): Profile => (templateId ? (PROFILES[templateId] ?? {}) : {});
 
 /* ------------------------------------------------------------------ */
 /* shared content for every category                                    */
 /* ------------------------------------------------------------------ */
 
-const NAMES = ["Ahmed Raza", "Fatima Noor", "Bilal Hussain", "Ayesha Khan", "Usman Tariq", "Sana Javed", "Hamza Sheikh", "Maryam Iqbal"];
-const CITIES = ["Lahore", "Karachi", "Islamabad", "Faisalabad", "Rawalpindi", "Multan", "Peshawar", "Sialkot"];
+const CITY_ROTATION = ["Lahore", "Karachi", "Islamabad", "Faisalabad", "Rawalpindi", "Multan", "Peshawar", "Sialkot"];
 
-const REVIEW_TEXT: Record<string, [string, string][]> = {
-  ecommerce: [
-    ["Ordered on Monday, received on Wednesday in Multan. Packaging was excellent and product exactly as shown.", "پیر کو آرڈر کیا، بدھ کو ملتان میں مل گیا۔ پیکنگ بہترین تھی۔"],
-    ["Quality is far better than what I got from other online stores. Cash on delivery made it easy.", "کوالٹی دوسرے آن لائن اسٹورز سے کہیں بہتر ہے۔"],
-    ["WhatsApp support replied within minutes and helped me choose the right size.", "واٹس ایپ سپورٹ نے منٹوں میں جواب دیا۔"],
-    ["Genuine product, fair price. Will definitely order again.", "اصلی پروڈکٹ، مناسب قیمت۔ دوبارہ ضرور آرڈر کروں گا۔"],
-    ["Exchange process was smooth when I needed a different size.", "سائز تبدیل کرنے کا عمل بہت آسان تھا۔"],
-  ],
-  restaurant: [
-    ["Best tikka pizza in town. Delivered hot within 30 minutes to DHA.", "شہر کا بہترین تکہ پیزا۔ 30 منٹ میں گرم ڈیلیور ہوا۔"],
-    ["Ordered a custom cake for my daughter's birthday, it was beautiful and delicious.", "بیٹی کی سالگرہ کے لیے کیک بنوایا، بہت خوبصورت اور مزیدار تھا۔"],
-    ["The online ordering is so convenient. Tracked my order live.", "آن لائن آرڈرنگ بہت آسان ہے۔"],
-    ["Fresh every single time. Their family deal is great value.", "ہر بار تازہ۔ فیملی ڈیل بہترین ہے۔"],
-    ["Friendly riders and the food is always packed properly.", "رائیڈرز خوش اخلاق اور کھانا ہمیشہ اچھی طرح پیک ہوتا ہے۔"],
-  ],
-  service: [
-    ["Professional team, transparent pricing and they delivered on time.", "پروفیشنل ٹیم، شفاف قیمتیں اور وقت پر کام۔"],
-    ["They explained everything clearly and kept me updated at every step.", "انہوں نے ہر بات واضح طور پر سمجھائی۔"],
-    ["Highly recommended. Results exceeded my expectations.", "بہت سفارش کرتا ہوں۔ نتائج توقع سے بڑھ کر تھے۔"],
-    ["Booked through the website and got a call back within an hour.", "ویب سائٹ سے بکنگ کی اور ایک گھنٹے میں کال آ گئی۔"],
-    ["Great experience from start to finish.", "شروع سے آخر تک شاندار تجربہ۔"],
-  ],
-  listing: [
-    ["Found exactly what I was looking for and the process was hassle-free.", "جو چاہیے تھا وہی ملا اور عمل بہت آسان تھا۔"],
-    ["Honest guidance, no hidden charges. Their team handled all the paperwork.", "ایماندارانہ رہنمائی، کوئی چھپے ہوئے چارجز نہیں۔"],
-    ["Quick response on WhatsApp and very knowledgeable staff.", "واٹس ایپ پر فوری جواب اور باخبر عملہ۔"],
-    ["Trusted them for my family and would recommend to anyone.", "اپنی فیملی کے لیے ان پر بھروسہ کیا۔"],
-    ["Excellent service and follow-up even after the deal was done.", "بہترین سروس اور بعد میں بھی فالو اپ۔"],
-  ],
-};
-
-const FAQS: Record<string, [string, string, string, string][]> = {
-  ecommerce: [
-    ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری دیتے ہیں؟", "Yes, cash on delivery is available across Pakistan.", "جی ہاں، پورے پاکستان میں کیش آن ڈیلیوری دستیاب ہے۔"],
-    ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", "1-2 days within Lahore and 2-4 working days for the rest of Pakistan.", "لاہور میں 1-2 دن اور باقی پاکستان میں 2-4 دن۔"],
-    ["Can I exchange or return an item?", "کیا میں واپس یا تبدیل کر سکتا ہوں؟", "Unused items can be exchanged within 7 days of delivery.", "غیر استعمال شدہ اشیاء 7 دن کے اندر تبدیل کی جا سکتی ہیں۔"],
-    ["How do I track my order?", "آرڈر کیسے ٹریک کروں؟", "Use the order number from your confirmation message on the Track Order page.", "ٹریک آرڈر پیج پر اپنا آرڈر نمبر درج کریں۔"],
-    ["Are the products genuine?", "کیا مصنوعات اصلی ہیں؟", "Absolutely. We source directly from brands and authorised distributors.", "بالکل۔ ہم براہ راست برانڈز سے خریدتے ہیں۔"],
-  ],
-  restaurant: [
-    ["Which areas do you deliver to?", "آپ کہاں ڈیلیور کرتے ہیں؟", "DHA, Gulberg, Johar Town and Model Town. Delivery fee depends on the zone.", "ڈی ایچ اے، گلبرگ، جوہر ٹاؤن اور ماڈل ٹاؤن۔"],
-    ["What is the minimum order for delivery?", "کم از کم آرڈر کتنا ہے؟", "Rs 500 for nearby zones and Rs 800 for farther zones.", "قریبی علاقوں کے لیے 500 روپے۔"],
-    ["Can I pay online?", "کیا آن لائن ادائیگی ممکن ہے؟", "Currently we accept cash on delivery and pickup payments at the counter.", "فی الحال کیش آن ڈیلیوری قبول کرتے ہیں۔"],
-    ["Do you cater for events?", "کیا آپ ایونٹس کے لیے کیٹرنگ کرتے ہیں؟", "Yes, message us on WhatsApp with the date and headcount.", "جی ہاں، واٹس ایپ پر رابطہ کریں۔"],
-    ["Is the food halal?", "کیا کھانا حلال ہے؟", "All our ingredients are 100% halal.", "تمام اجزاء 100% حلال ہیں۔"],
-  ],
-  service: [
-    ["How do I book a consultation?", "مشاورت کیسے بک کروں؟", "Use the contact form or WhatsApp us. We confirm within one working day.", "رابطہ فارم یا واٹس ایپ استعمال کریں۔"],
-    ["What are your working hours?", "اوقات کار کیا ہیں؟", "Monday to Saturday, 10am to 7pm.", "پیر تا ہفتہ، صبح 10 سے شام 7 بجے۔"],
-    ["Is the first consultation free?", "کیا پہلی مشاورت مفت ہے؟", "The initial 15-minute call is free; detailed consultations are charged.", "ابتدائی 15 منٹ کی کال مفت ہے۔"],
-    ["Do you offer services outside the city?", "کیا آپ شہر سے باہر بھی خدمات دیتے ہیں؟", "Yes, most services are available nationwide and online.", "جی ہاں، زیادہ تر خدمات ملک بھر میں دستیاب ہیں۔"],
-    ["How do I pay?", "ادائیگی کیسے کروں؟", "Bank transfer, JazzCash/EasyPaisa or cash at the office.", "بینک ٹرانسفر، جاز کیش/ایزی پیسہ یا نقد۔"],
-  ],
-  listing: [
-    ["How do I apply / enquire?", "درخواست کیسے دوں؟", "Open any listing and use the form; our team calls you back within 24 hours.", "کسی بھی لسٹنگ پر فارم بھریں۔"],
-    ["Are your services licensed?", "کیا آپ لائسنس یافتہ ہیں؟", "Yes, we are fully registered with the relevant government authorities.", "جی ہاں، ہم متعلقہ اداروں سے رجسٹرڈ ہیں۔"],
-    ["What documents do I need?", "کون سے دستاویزات درکار ہیں؟", "A valid CNIC, and for overseas matters a passport. We guide you on the rest.", "شناختی کارڈ اور بیرون ملک کے لیے پاسپورٹ۔"],
-    ["Do you charge for consultation?", "کیا مشاورت کی فیس ہے؟", "Initial consultation is free of charge.", "ابتدائی مشاورت مفت ہے۔"],
-    ["Can I visit your office?", "کیا میں دفتر آ سکتا ہوں؟", "Yes, Monday to Saturday 10am–6pm. Address is in the footer.", "جی ہاں، پیر تا ہفتہ 10 سے 6 بجے۔"],
-  ],
-};
-
-function poolFor(key: CategoryKey): string[] {
-  switch (key) {
-    case "pizza":
-      return IMG.pizza;
-    case "bakery":
-      return IMG.bakery;
-    case "clothing":
-      return IMG.clothing;
-    case "shoes":
-      return IMG.shoes;
-    case "kitchen":
-      return IMG.kitchen;
-    case "electronics":
-      return IMG.electronics;
-    case "sports":
-      return IMG.sports;
-    case "gifts":
-      return IMG.gifts;
-    case "blades":
-      return IMG.blades;
-    case "medical":
-      return IMG.medical;
-    case "recruiting":
-      return IMG.office;
-    case "travel":
-      return IMG.travel;
-    case "realestate":
-      return IMG.realestate;
-    case "gym":
-      return IMG.gym;
-    case "law":
-      return IMG.law;
-    case "printing":
-      return IMG.printing;
-  }
-}
-
-async function seedShared(db: Db, tenantId: string, key: CategoryKey, kind: "ecommerce" | "restaurant" | "service" | "listing") {
-  const pool = poolFor(key);
+async function seedShared(db: Db, tenantId: string, key: CategoryKey, city: string, profile: Profile, albums: string[]) {
+  const pool = [...new Set([...(profile.pool ?? []), ...poolFor(key)])];
   if ((await db.testimonial.count({ where: { tenantId } })) === 0) {
+    const cities = [city, ...CITY_ROTATION.filter((c) => c !== city)];
+    const used: Record<Gender, number> = { m: 0, f: 0 };
     await db.testimonial.createMany({
-      data: REVIEW_TEXT[kind].map(([en, ur], i) => ({ tenantId, name: NAMES[i], role: CITIES[i], text: J(ls(en, ur)), rating: i === 3 ? 4 : 5, imageUrl: u(IMG.people[i], 300), sortOrder: i })),
+      data: (profile.reviews ?? REVIEWS[key]).map(([en, ur, g], i) => {
+        const k = used[g]++;
+        return { tenantId, name: REVIEWERS[g].names[k % 5], role: cities[i % cities.length], text: J(ls(en, ur)), rating: i === 3 ? 4 : 5, imageUrl: u(REVIEWERS[g].photos[k % 5], 300), sortOrder: i };
+      }),
     });
   }
   if ((await db.faqItem.count({ where: { tenantId } })) === 0) {
-    await db.faqItem.createMany({ data: FAQS[kind].map(([q, qu, a, au], i) => ({ tenantId, question: J(ls(q, qu)), answer: J(ls(a, au)), sortOrder: i })) });
+    await db.faqItem.createMany({ data: faqsFor(key, city, profile).map(([q, qu, a, au], i) => ({ tenantId, question: J(ls(q, qu)), answer: J(ls(a, au)), sortOrder: i })) });
   }
   if ((await db.galleryItem.count({ where: { tenantId } })) === 0) {
+    // eight distinct photos in every album the template's sections read (e.g. "general" and "portfolio")
+    const photos = pool.slice(0, 8);
     await db.galleryItem.createMany({
-      data: Array.from({ length: 8 }, (_, i) => ({ tenantId, imageUrl: u(pool[i % pool.length], 1200), caption: J(ls(`Gallery ${i + 1}`)), album: "general", sortOrder: i })),
+      data: albums.flatMap((album, a) => photos.map((_, i) => ({ tenantId, imageUrl: u(photos[(i + a * 3) % photos.length], 1200), caption: J(ls(`Gallery ${i + 1}`, `گیلری ${i + 1}`)), album, sortOrder: i }))),
     });
   }
   if ((await db.tenantPost.count({ where: { tenantId } })) === 0) {
-    const posts: [string, string, string][] = [
-      ["We are now online — order from anywhere in Pakistan", "ہم اب آن لائن ہیں", "Our new website lets you browse everything we offer, place orders or enquiries in a minute and reach us on WhatsApp instantly. Cash on delivery and nationwide service available."],
-      ["Ramadan & Eid offers announced", "رمضان اور عید آفرز", "Enjoy special discounts and bundles this season. Use code WELCOME10 on your first order. Offers valid while stocks last."],
+    const posts: [string, string, string, string][] = [
+      ["We are now online — order from anywhere in Pakistan", "ہم اب آن لائن ہیں — پاکستان میں کہیں سے بھی آرڈر کریں", "Our new website lets you browse everything we offer, place orders or enquiries in a minute and reach us on WhatsApp instantly. Cash on delivery and nationwide service available.", "ہماری نئی ویب سائٹ پر آپ ہماری تمام خدمات دیکھ سکتے ہیں، ایک منٹ میں آرڈر یا انکوائری کر سکتے ہیں اور فوراً واٹس ایپ پر رابطہ کر سکتے ہیں۔ کیش آن ڈیلیوری اور ملک بھر میں سروس دستیاب ہے۔"],
+      ["Ramadan & Eid offers announced", "رمضان اور عید آفرز کا اعلان", "Enjoy special discounts and bundles this season. Use code WELCOME10 on your first order. Offers valid while stocks last.", "اس سیزن خصوصی رعایتوں اور بنڈلز سے فائدہ اٹھائیں۔ پہلے آرڈر پر کوڈ WELCOME10 استعمال کریں۔ آفرز اسٹاک رہنے تک۔"],
     ];
-    for (const [i, [t, tu, body]] of posts.entries()) {
+    for (const [i, [t, tu, body, bodyUr]] of posts.entries()) {
       await db.tenantPost.create({
         data: {
           tenantId,
-          slug: t
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, ""),
+          slug: slugify(t),
           title: J(ls(t, tu)),
-          excerpt: J(ls(body.slice(0, 120))),
-          content: J(ls(body)),
+          excerpt: J(ls(body.slice(0, 120), bodyUr.slice(0, 120))),
+          content: J(ls(body, bodyUr)),
           coverUrl: u(pool[(i + 2) % pool.length], 1200),
           published: true,
           publishedAt: new Date(Date.now() - (i + 1) * 7 * 86_400_000),
@@ -887,8 +1519,31 @@ async function seedShared(db: Db, tenantId: string, key: CategoryKey, kind: "eco
 
 export type LocalizedSeed = LocalizedString;
 
+export type SeedOptions = {
+  /** template id, for per-template demo content (e.g. "gym-05") */
+  templateId?: string;
+  /** the demo's city (delivery zones, FAQ, local listings) */
+  city?: string;
+  /** gallery albums the template's sections read; "general" is always seeded */
+  albums?: string[];
+};
+
+/** Gallery albums a template's sections ask for (section defaults with an `album` field). */
+export function galleryAlbumsFor(sections: { key: string; defaults?: unknown }[]): string[] {
+  const albums = new Set(["general"]);
+  for (const s of sections) {
+    const album = (s.defaults as { album?: unknown } | undefined)?.album;
+    // "transformations" (gym before/after) must stay empty until the gym uploads real photos
+    if (typeof album === "string" && album && album !== "all" && album !== "transformations") albums.add(album);
+  }
+  return [...albums];
+}
+
 /** Seed category-specific + shared sample data for a tenant. Idempotent per table. */
-export async function seedCategoryData(db: Db, tenantId: string, categoryKey: CategoryKey): Promise<void> {
+export async function seedCategoryData(db: Db, tenantId: string, categoryKey: CategoryKey, opts: SeedOptions = {}): Promise<void> {
+  const city = opts.city || "Lahore";
+  const profile = profileFor(opts.templateId);
+  const albums = opts.albums?.length ? opts.albums : ["general"];
   switch (categoryKey) {
     case "kitchen":
     case "clothing":
@@ -898,39 +1553,64 @@ export async function seedCategoryData(db: Db, tenantId: string, categoryKey: Ca
     case "sports":
     case "electronics":
     case "medical":
-      await seedEcommerce(db, tenantId, categoryKey);
-      await seedShared(db, tenantId, categoryKey, "ecommerce");
-      return;
+      await seedEcommerce(db, tenantId, categoryKey, city, profile);
+      break;
     case "pizza":
     case "bakery":
-      await seedRestaurant(db, tenantId, categoryKey);
-      await seedShared(db, tenantId, categoryKey, "restaurant");
-      return;
+      await seedRestaurant(db, tenantId, categoryKey, city);
+      break;
     case "recruiting":
-      await seedRecruiting(db, tenantId);
-      await seedShared(db, tenantId, categoryKey, "listing");
-      return;
+      await seedRecruiting(db, tenantId, city, profile);
+      break;
     case "travel":
       await seedTravel(db, tenantId);
-      await seedShared(db, tenantId, categoryKey, "listing");
-      return;
+      break;
     case "realestate":
-      await seedRealEstate(db, tenantId);
-      await seedShared(db, tenantId, categoryKey, "listing");
-      return;
+      await seedRealEstate(db, tenantId, city);
+      break;
     case "gym":
-      await seedGym(db, tenantId);
-      await seedShared(db, tenantId, categoryKey, "service");
-      return;
+      await seedGym(db, tenantId, profile);
+      break;
     case "law":
-      await seedLaw(db, tenantId);
-      await seedShared(db, tenantId, categoryKey, "service");
-      return;
+      await seedLaw(db, tenantId, profile);
+      break;
     case "printing":
       await seedPrinting(db, tenantId);
-      await seedShared(db, tenantId, categoryKey, "service");
-      return;
+      break;
   }
+  await seedShared(db, tenantId, categoryKey, city, profile, albums);
+}
+
+/**
+ * Demo tenants only: delete everything `seedCategoryData` (and the inbox seed's orders / bookings /
+ * applications, which point at that content) created, so the next seed writes the current version.
+ * Leads, reservations, customers, pages, prescriptions and settings are kept.
+ */
+export async function resetDemoContent(db: Db, tenantId: string): Promise<void> {
+  const where = { tenantId };
+  await db.order.deleteMany({ where });
+  await db.foodOrder.deleteMany({ where });
+  await db.application.deleteMany({ where });
+  await db.booking.deleteMany({ where });
+  await db.product.deleteMany({ where });
+  await db.productCategory.deleteMany({ where });
+  await db.shippingZone.deleteMany({ where });
+  await db.coupon.deleteMany({ where });
+  await db.menuItem.deleteMany({ where });
+  await db.menuCategory.deleteMany({ where });
+  await db.modifierGroup.deleteMany({ where });
+  await db.deliveryZone.deleteMany({ where });
+  await db.job.deleteMany({ where });
+  await db.travelPackage.deleteMany({ where });
+  await db.property.deleteMany({ where });
+  await db.classSchedule.deleteMany({ where });
+  await db.membershipPlan.deleteMany({ where });
+  await db.teamMember.deleteMany({ where });
+  await db.service.deleteMany({ where });
+  await db.testimonial.deleteMany({ where });
+  await db.faqItem.deleteMany({ where });
+  await db.galleryItem.deleteMany({ where });
+  await db.tenantPost.deleteMany({ where });
 }
 
 /* ------------------------------------------------------------------ */
@@ -941,43 +1621,101 @@ type SectionField = { type: string; key: string; fields?: SectionField[]; max?: 
 
 /** Field keys that show a person (team member, testimonial avatar …) rather than the business. */
 const PERSON_KEY = /(avatar|photo|portrait|person|author|founder|owner|chef|trainer|agent|lawyer|doctor|member)/i;
+/** Photos this seed wrote into sections (templates ship no Unsplash URLs of their own). */
+const isSeedPhoto = (v: unknown) => typeof v === "string" && v.startsWith("https://images.unsplash.com/photo-");
+
+/** Short identifying texts of a section / repeater item (not body copy, which mentions everything). */
+const CONTEXT_KEYS = new Set(["name", "title", "label", "href", "cta", "caption", "alt", "tag"]);
+
+/** English name / title / link of a section or repeater item, used to match image topics. */
+function contextOf(data: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(data)) {
+    if (!CONTEXT_KEYS.has(k)) continue;
+    if (typeof v === "string" && !v.startsWith("http")) parts.push(v);
+    else if (v && typeof v === "object" && !Array.isArray(v)) {
+      const o = v as { en?: unknown; href?: unknown; label?: { en?: unknown } };
+      for (const x of [o.en, o.href, o.label?.en]) if (typeof x === "string") parts.push(x);
+    }
+  }
+  return parts.join(" ").toLowerCase();
+}
 
 /**
  * Demo sites only: fill every EMPTY image field of the tenant's sections (hero, about, CTA, slides,
- * nested list items …) with photos from the category's pool, so the live demos and the gallery
- * screenshots show a finished website instead of placeholders. Values somebody already set are never
- * touched, so re-running the seed is safe. `offset` varies the photos between templates of a category.
+ * nested list items …) with photos, so the live demos and the gallery screenshots show a finished website
+ * instead of placeholders. Photos are chosen by topic first (an Umrah band gets the Kaaba, a "Dubai" tile
+ * the Dubai skyline, a yoga studio's hero a yoga class), then from the template's / category's pool, and
+ * a photo is not repeated within the site while unused ones remain. Values somebody already set are never
+ * touched, so re-running the seed is safe; with `refresh` the photos a previous seed wrote are chosen again.
+ * `offset` varies the photos between templates of a category.
  */
-export async function fillDemoSectionImages(db: Db, tenantId: string, categoryKey: CategoryKey, sections: { key: string; fields: SectionField[] }[], offset = 0): Promise<number> {
-  const pool = poolFor(categoryKey);
-  let n = offset * 2;
+export async function fillDemoSectionImages(
+  db: Db,
+  tenantId: string,
+  categoryKey: CategoryKey,
+  sections: { key: string; fields: SectionField[] }[],
+  offset = 0,
+  opts: { templateId?: string; refresh?: boolean } = {},
+): Promise<number> {
+  const profile = profileFor(opts.templateId);
+  const pool = [...new Set([...(profile.pool ?? []), ...poolFor(categoryKey)])];
+  const people = profile.people === "women" ? WOMEN : profile.people === "men" ? MEN : PEOPLE;
+  const topics = TOPICS[categoryKey] ?? [];
+  const used = new Set<string>();
+  let n = profile.pool ? 0 : offset * 2;
+  let p = offset;
   let filled = 0;
-  const pick = (key: string, wide: boolean) => {
-    const list = PERSON_KEY.test(key) ? IMG.people : pool;
-    return u(list[n++ % list.length], wide ? 1600 : 900);
+
+  const unused = (list: string[], start: number) => {
+    for (let k = 0; k < list.length; k++) {
+      const id = list[(start + k) % list.length];
+      if (!used.has(id)) return id;
+    }
+    return undefined;
   };
-  const walk = (fields: SectionField[], data: Record<string, unknown>, top: boolean) => {
+  const pick = (sectionKey: string, fieldKey: string, context: string, wide: boolean) => {
+    if (PERSON_KEY.test(fieldKey)) return u(people[p++ % people.length], wide ? 1600 : 900);
+    // The hero follows the template's own topic (profile) or pool: its copy is pack-wide and names every
+    // service ("Umrah, tours and tickets"), so matching it would give every template of a category the same hero.
+    const hero = sectionKey === "hero";
+    const ctx = hero ? (profile.hero ?? "") : `${sectionKey} ${fieldKey} ${context}`;
+    const topic = ctx ? topics.find(([re]) => re.test(ctx))?.[1] : undefined;
+    // an unused topic photo, else an unused pool photo, else (everything shown once) repeat
+    const start = n++;
+    const id = (topic && unused(topic, 0)) ?? unused(pool, start) ?? (topic ?? pool)[start % (topic ?? pool).length];
+    used.add(id);
+    return u(id, wide ? 1600 : 900);
+  };
+  const empty = (v: unknown) => typeof v !== "string" || !v.trim() || (opts.refresh === true && isSeedPhoto(v));
+  const walk = (sectionKey: string, fields: SectionField[], data: Record<string, unknown>, top: boolean) => {
+    const context = contextOf(data);
     for (const f of fields) {
       const v = data[f.key];
-      if (f.type === "image" && (typeof v !== "string" || !v.trim())) {
-        data[f.key] = pick(f.key, top);
+      if (f.type === "image" && empty(v)) {
+        data[f.key] = pick(sectionKey, f.key, context, top);
         filled++;
-      } else if (f.type === "images" && (!Array.isArray(v) || v.length === 0)) {
-        data[f.key] = Array.from({ length: Math.min(f.max ?? 3, 3) }, () => pick(f.key, top));
+      } else if (f.type === "images" && (!Array.isArray(v) || v.length === 0 || (opts.refresh === true && v.every(isSeedPhoto)))) {
+        data[f.key] = Array.from({ length: Math.min(f.max ?? 3, 3) }, () => pick(sectionKey, f.key, context, top));
         filled++;
-      } else if (f.fields && Array.isArray(v)) {
-        for (const item of v) if (item && typeof item === "object") walk(f.fields, item as Record<string, unknown>, false);
+      } else if (f.fields && Array.isArray(v) && !/logo/i.test(f.key)) {
+        // (brand logo slots stay empty: the brands strip then shows the brand names instead of random photos)
+        for (const item of v) if (item && typeof item === "object") walk(sectionKey, f.fields, item as Record<string, unknown>, false);
       }
     }
   };
 
   const rows = await db.siteSection.findMany({ where: { tenantId }, select: { id: true, key: true, data: true } });
+  // hero first, so it gets the best topic photo and later sections avoid repeating it
+  rows.sort((a, b) => Number(b.key === "hero") - Number(a.key === "hero"));
+  // photos already in the sections stay, and are not repeated (on a refresh they are all re-chosen)
+  if (!opts.refresh) for (const row of rows) for (const m of JSON.stringify(row.data ?? {}).matchAll(/images\.unsplash\.com\/photo-([0-9a-f-]+)/g)) used.add(m[1]);
   for (const row of rows) {
     const def = sections.find((s) => s.key === row.key);
     if (!def || !row.data || typeof row.data !== "object" || Array.isArray(row.data)) continue;
     const data = structuredClone(row.data) as Record<string, unknown>;
     const before = filled;
-    walk(def.fields, data, true);
+    walk(row.key, def.fields, data, true);
     if (filled > before) await db.siteSection.update({ where: { id: row.id }, data: { data: J(data) } });
   }
   return filled;
@@ -998,4 +1736,10 @@ export async function repairDemoMenuSizes(db: Db, tenantId: string): Promise<num
     fixed++;
   }
   return fixed;
+}
+
+/** Repair: a product variant priced 0 (older shoe seed) means "no own price". Idempotent. */
+export async function repairDemoVariantPrices(db: Db, tenantId: string): Promise<number> {
+  const { count } = await db.productVariant.updateMany({ where: { tenantId, price: { lte: 0 } }, data: { price: null } });
+  return count;
 }

@@ -42,9 +42,11 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
   if (!usable.length) return null;
 
   return (
-    <div className={cn("t-card p-6 sm:p-8", light && "border-white/10 bg-white/5 text-t-dark-fg", className)}>
+    // own text colour: inside a dark band the card would otherwise inherit light text on its white background.
+    // `light` is the translucent on-dark variant (.t-card is in @layer components, so bg-white/5 wins).
+    <div className={cn("t-card p-6 sm:p-8", light ? "border-white/10 bg-white/5 text-t-dark-fg" : "text-t-fg", className)}>
       <h3 className="font-heading flex items-center gap-2 text-xl font-bold">
-        <Calculator className="size-5 text-t-primary" /> {ur ? "فوری قیمت کا اندازہ" : "Instant price estimate"}
+        <Calculator className="size-5 text-t-primary" aria-hidden /> {ur ? "فوری قیمت کا اندازہ" : "Instant price estimate"}
       </h3>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label htmlFor={`${id}-s`} className="block text-sm font-medium">

@@ -8,7 +8,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Phone, UserRound } from "lucide-react";
-import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
+import type { NavItem, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { aboutSection, heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
@@ -49,6 +49,18 @@ function badgeText(text: string, lang: Lang) {
   return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
+/** The law pack's nav has no Urdu for "Home" (it stayed English in the Urdu header and drawer); fill it in. */
+const NAV_UR: Record<string, string> = { home: "ہوم" };
+function localizeNav(nav: NavItem[]): NavItem[] {
+  return nav.map((n) => {
+    const key = n.label?.en?.trim().toLowerCase() ?? "";
+    const label = n.label && !n.label.ur && NAV_UR[key] ? { ...n.label, ur: NAV_UR[key] } : n.label;
+    return { ...n, label, children: n.children ? localizeNav(n.children) : n.children };
+  });
+}
+
+const CALL_LABEL: LocalizedString = { en: "Call", ur: "کال کریں" };
+
 /*
  * Header: the shared light header has `backdrop-blur`, which makes it the containing block of the fixed mobile drawer
  * (the off-canvas panel added ~330px of horizontal scroll on phones). Opaque background, no blur; the closed drawer's
@@ -57,7 +69,12 @@ function badgeText(text: string, lang: Lang) {
 const HEADER_CLS = [
   "bg-t-bg backdrop-blur-none",
   "[&>div>a>span]:font-medium [&>div>a>span]:text-t-primary",
-  "[&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
+  // the brand keeps its full width next to the desktop nav; on phones it may truncate (its span has `truncate`) so
+  // the call icon and the menu button always fit, even at 320px
+  "lg:[&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
+  // the name is Latin: in Urdu it truncated from the wrong end ("…rrister Ahmed"); resolve its own direction instead
+  // one step smaller on phones so the full name still fits beside the call icon (the Urdu page's Latin fallback is wider)
+  "[&>div>a:first-child>span]:[unicode-bidi:plaintext] max-sm:[&>div>a:first-child>span]:text-lg",
   "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
 ].join(" ");
 
@@ -92,7 +109,12 @@ const TEAM_CLS = [
  * ProcessBlock "timeline": the numbered markers sat off the line (centre ~9px right of it) and poked past the phone
  * gutter. Centre them on the 2px line and indent the list on phones so they stay inside the container.
  */
-const PROCESS_CLS = "[&_ol>li>span:first-child]:-start-[calc(3.125rem+1px)] max-sm:[&_ol]:ms-[1.125rem]";
+const PROCESS_CLS = [
+  "[&_ol>li>span:first-child]:-start-[calc(3.125rem+1px)] max-sm:[&_ol]:ms-[1.125rem]",
+  // the line (the ol's start border) ran on below the last marker, down past the last step's text; mask that tail
+  // with the section background so the line ends at the final marker
+  "[&_ol>li:last-child]:before:absolute [&_ol>li:last-child]:before:-start-[calc(2rem+2px)] [&_ol>li:last-child]:before:top-9 [&_ol>li:last-child]:before:bottom-0 [&_ol>li:last-child]:before:w-0.5 [&_ol>li:last-child]:before:bg-t-bg",
+].join(" ");
 
 /*
  * CtaBlock "card": the shared black/60 scrim let the bookshelf photo's spine lettering show through the heading
@@ -111,7 +133,8 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
   const adv = await advocateFor(ctx.tenant.id);
   const name = adv?.name ?? ctx.tenant.name;
   const phone = adv?.phone || ctx.settings.contact.phone;
-  const brandedCtx = adv && !ctx.settings.branding.logoUrl ? { ...ctx, tenant: { ...ctx.tenant, name } } : ctx;
+  const navCtx = { ...ctx, nav: localizeNav(ctx.nav) };
+  const brandedCtx = adv && !ctx.settings.branding.logoUrl ? { ...navCtx, tenant: { ...ctx.tenant, name } } : navCtx;
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="dark" />
@@ -122,9 +145,15 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
         className={HEADER_CLS}
         rightSlot={
           phone ? (
-            <a href={`tel:${phone}`} className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-2 text-sm font-semibold text-t-fg transition hover:border-t-primary hover:text-t-primary md:inline-flex" dir="ltr">
-              <Phone className="size-4 text-t-primary" aria-hidden="true" /> {phone}
-            </a>
+            <>
+              {/* phones: the full number does not fit next to the name, so a call icon keeps the phone in the header */}
+              <a href={`tel:${phone}`} aria-label={`${t(CALL_LABEL, ctx.lang)} ${phone}`} className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)] text-t-primary transition hover:bg-t-muted md:hidden">
+                <Phone className="size-5" aria-hidden="true" />
+              </a>
+              <a href={`tel:${phone}`} className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-2 text-sm font-semibold text-t-fg transition hover:border-t-primary hover:text-t-primary md:inline-flex" dir="ltr">
+                <Phone className="size-4 text-t-primary" aria-hidden="true" /> {phone}
+              </a>
+            </>
           ) : null
         }
       />
@@ -207,10 +236,12 @@ function CredentialsTimeline({ ctx }: TemplatePageProps) {
         <div>
           {/* ms-[1.125rem] keeps the 2.25rem markers (centred on the 2px line) inside the container on phones */}
           {d.highlights?.length ? (
-            <ol className="relative ms-[1.125rem] border-s-2 border-t-primary/30 ps-8">
+            // the line is drawn per item (start border), transparent on the last one, so it ends at the last marker
+            // instead of running on past the last credential's text
+            <ol className="relative ms-[1.125rem]">
               {d.highlights.map((hl, i) => (
-                <li key={i} className="relative pb-8 last:pb-0">
-                  <span className="absolute -start-[calc(3.125rem+1px)] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg ring-4 ring-t-muted [&_svg]:size-4" aria-hidden="true">
+                <li key={i} className="relative border-s-2 border-t-primary/30 pb-8 ps-8 last:border-transparent last:pb-0">
+                  <span className="absolute -start-[calc(1.125rem+1px)] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg ring-4 ring-t-muted [&_svg]:size-4" aria-hidden="true">
                     <Icon name={hl.icon} />
                   </span>
                   <p className="font-heading pt-1 text-xl leading-snug text-t-fg">{t(hl.text, ctx.lang)}</p>

@@ -20,7 +20,8 @@ export const ts = {
   days: ls("Days", "دن"),
   nights: ls("Nights", "راتیں"),
   daysNights: ls("days / nights", "دن / راتیں"),
-  from: ls("From", "صرف"),
+  /** Urdu is a suffix ("Rs 150,000 سے شروع"): render it after the amount */
+  from: ls("From", "سے شروع"),
   perPerson: ls("per person", "فی کس"),
   viewPackage: ls("View package", "پیکج دیکھیں"),
   overview: ls("Overview", "جائزہ"),
@@ -53,6 +54,7 @@ export const ts = {
   forTravellers: ls("travellers", "مسافروں کے لیے"),
   priceOnRequest: ls("Price on request", "قیمت درخواست پر"),
   // umrah highlights
+  umrah: ls("Umrah", "عمرہ"),
   umrahTitle: ls("Umrah with peace of mind", "اطمینان کے ساتھ عمرہ"),
   umrahSubtitle: ls("Complete Umrah packages from Pakistan — visa, flights, hotels near Haram and ziyarat, all handled by us.", "پاکستان سے مکمل عمرہ پیکجز — ویزا، فلائٹس، حرم کے قریب ہوٹل اور زیارات، سب ہماری ذمہ داری۔"),
 } as const;

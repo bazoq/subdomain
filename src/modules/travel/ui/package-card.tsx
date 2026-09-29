@@ -1,12 +1,23 @@
 import Link from "next/link";
-import { CalendarDays, MapPin, Moon } from "lucide-react";
+import { ArrowRight, CalendarDays, MapPin, Moon } from "lucide-react";
 import type { TravelPackage } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
 import { Img } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
-import { kindLabel, parseDepartures } from "../helpers";
+import { durationText, kindLabel, parseDepartures } from "../helpers";
 import { ts } from "../strings";
+
+/** Format an ISO departure date ("2026-10-28") in the site language; UTC so the day never shifts. */
+export function formatDeparture(iso: string, lang: Lang, weekday = false): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "ur" ? "ur-PK" : "en-PK", {
+    ...(weekday ? { weekday: "short" as const } : {}),
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: SiteContext; className?: string }) {
   const lang = ctx.lang;
@@ -23,13 +34,13 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
         </div>
         <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur rtl:left-3 rtl:right-auto">
           <Moon className="size-3" aria-hidden="true" />
-          {pkg.days}D / {pkg.nights}N
+          <bdi>{lang === "ur" ? durationText(pkg, lang) : `${pkg.days}D / ${pkg.nights}N`}</bdi>
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="inline-flex items-center gap-1 text-xs text-t-muted-fg">
-          <MapPin className="size-3.5" aria-hidden="true" />
-          {pkg.destination}
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+          <bdi>{pkg.destination}</bdi>
         </p>
         <h3 className="font-heading text-lg font-bold leading-snug">
           <Link href={href} className="after:absolute after:inset-0 hover:text-t-primary">
@@ -38,17 +49,28 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
         </h3>
         {next ? (
           <p className="inline-flex items-center gap-1 text-xs text-t-muted-fg">
-            <CalendarDays className="size-3.5" aria-hidden="true" />
-            {new Date(next).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+            <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+            <bdi>{formatDeparture(next, lang)}</bdi>
           </p>
         ) : null}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-          <div>
-            <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>
-            <p className="font-heading text-xl font-bold text-t-primary">{formatPKR(pkg.price)}</p>
-            {pkg.priceNote ? <p className="text-[11px] text-t-muted-fg">{pkg.priceNote}</p> : null}
+          <div className="min-w-0">
+            {/* Urdu "سے شروع" reads after the amount; English "From" sits above it */}
+            {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
+            <p className="font-heading text-xl font-bold text-t-primary">
+              <bdi>{formatPKR(pkg.price)}</bdi>
+              {lang === "ur" ? <span className="ms-1.5 font-sans text-xs font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
+            </p>
+            {pkg.priceNote ? (
+              <p className="text-[11px] text-t-muted-fg">
+                <bdi>{pkg.priceNote}</bdi>
+              </p>
+            ) : null}
           </div>
-          <span className="text-sm font-semibold text-t-primary group-hover:underline">{t(ts.viewPackage, lang)} →</span>
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary group-hover:underline">
+            {t(ts.viewPackage, lang)}
+            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+          </span>
         </div>
       </div>
     </article>

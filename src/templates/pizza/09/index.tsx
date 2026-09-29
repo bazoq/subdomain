@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, Clock, MapPin, Phone, Pizza, ShoppingBag, Timer } from "lucide-react";
+import { ArrowRight, Building2, Clock, MapPin, MessageCircle, Phone, Pizza, ShoppingBag, Timer } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
@@ -14,7 +14,7 @@ import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templ
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
@@ -34,6 +34,9 @@ const L = {
   readyIn: ls("Ready in {n} mins", "{n} منٹ میں تیار"),
   areas: ls("{n} delivery areas", "{n} ڈیلیوری ایریاز"),
   onlineOrdering: ls("Order online, pay on delivery", "آن لائن آرڈر، ڈیلیوری پر ادائیگی"),
+  findUs: ls("Visit or call us", "تشریف لائیں یا کال کریں"),
+  prep: ls("Ready in", "تیاری کا وقت"),
+  from: ls("From {p}", "{p} سے شروع"),
 };
 
 /* Header fixes:
@@ -72,6 +75,18 @@ function displayPhone(phone: string) {
   const d = phone.replace(/\D/g, "");
   const local = d.startsWith("92") && d.length === 12 ? `0${d.slice(2)}` : d;
   return local.length === 11 && local.startsWith("03") ? `${local.slice(0, 4)} ${local.slice(4)}` : phone;
+}
+
+/** "From {p}" / "{p} سے شروع" with only the price isolated, so the Urdu words keep their RTL order around it. */
+function fromPrice(pattern: string, price: string) {
+  const [before, after = ""] = pattern.split("{p}");
+  return (
+    <>
+      {before}
+      <bdi>{price}</bdi>
+      {after}
+    </>
+  );
 }
 
 /** "22:00" → "10:00 PM" / "شام 10:00", matching the 12h format of the hours table. */
@@ -229,7 +244,8 @@ async function Hero({ ctx }: TemplatePageProps) {
           <span className={cn("inline-flex w-full items-center gap-2 whitespace-nowrap font-bold uppercase tracking-wide text-t-primary sm:w-auto", RTL_TRACK)}>
             <Building2 className="size-4" aria-hidden="true" /> {t(L.branches, lang)}
           </span>
-          <ul className="flex flex-1 flex-wrap gap-x-4 gap-y-2">
+          {/* full width on phones: squeezed beside the badge, the zones stacked one per line with the badge floating mid-row */}
+          <ul className="flex min-w-0 flex-1 basis-full flex-wrap gap-x-4 gap-y-2 sm:basis-0">
             {zones.length ? (
               zones.slice(0, 6).map((z) => (
                 <li key={z.id} className="inline-flex items-center gap-1.5 whitespace-nowrap text-t-muted-fg">
@@ -398,20 +414,25 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Hours ---------- */
-function Hours({ ctx }: TemplatePageProps) {
+async function Hours({ ctx }: TemplatePageProps) {
   const hs = section(ctx, hoursSection);
   if (!hs) return null;
   const lang = ctx.lang;
   const c = ctx.settings.contact;
+  const r = ctx.settings.restaurant;
+  // zones set their own fees, so the lowest one is the honest "from" price; the default applies without zones
+  const zones = await getDeliveryZones(ctx.tenant.id);
+  const minFee = zones.length ? Math.min(...zones.map((z) => z.fee)) : r.defaultDeliveryFee;
   return (
     <section id="hours" className="scroll-mt-24 border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container className="grid gap-8 lg:grid-cols-2">
         <div className="t-card bg-t-bg p-6 sm:p-8">
           <HoursTable ctx={ctx} title={t(hs.title, lang)} />
         </div>
+        {/* the table beside it already shows the open/closed pill and the times, so this card carries the branch contact
+            and delivery facts instead of a second pill above a large empty gap */}
         <div className="t-card flex flex-col items-start gap-4 bg-t-bg p-6 sm:p-8">
-          {/* the table beside it already lists the times */}
-          <OpenBadge ctx={ctx} showHours={false} />
+          <h3 className="font-heading text-xl font-bold">{t(L.findUs, lang)}</h3>
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
@@ -423,6 +444,23 @@ function Hours({ ctx }: TemplatePageProps) {
               <Phone className="size-5" aria-hidden="true" /> {displayPhone(c.phone)}
             </a>
           ) : null}
+          {c.whatsapp ? (
+            <a href={whatsappLink(c.whatsapp)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-t-fg hover:text-t-primary">
+              <MessageCircle className="size-4 text-t-primary" aria-hidden="true" /> {t(ui.whatsapp, lang)} <bdi dir="ltr">{displayPhone(c.whatsapp)}</bdi>
+            </a>
+          ) : null}
+          <dl className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-border text-sm">
+            <div className="bg-t-muted px-4 py-3">
+              <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
+              <dd className="mt-0.5 font-bold">{minFee === 0 ? t(L.freeDelivery, lang) : zones.length > 1 ? fromPrice(t(L.from, lang), formatPKR(minFee)) : <bdi>{formatPKR(minFee)}</bdi>}</dd>
+            </div>
+            <div className="bg-t-muted px-4 py-3">
+              <dt className="text-t-muted-fg">{t(L.prep, lang)}</dt>
+              <dd className="mt-0.5 font-bold">
+                {r.prepTimeMins} {t(rs.mins, lang)}
+              </dd>
+            </div>
+          </dl>
           <Link href="/menu" className="t-btn t-btn-primary mt-auto whitespace-nowrap px-6">
             {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </Link>

@@ -32,13 +32,13 @@ export function JobSearchBar({
     >
       <label className="relative flex-1">
         <span className="sr-only">{t(rs.keyword, lang)}</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg rtl:left-auto rtl:right-3" aria-hidden="true" />
-        <input name="q" placeholder={t(rs.keyword, lang)} className="t-input h-full pl-9 rtl:pl-3 rtl:pr-9" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
+        <input name="q" placeholder={t(rs.keyword, lang)} className="t-input h-full ps-9 pe-3" />
       </label>
       <label className="relative flex-1 sm:max-w-[240px]">
         <span className="sr-only">{t(rs.location, lang)}</span>
-        <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg rtl:left-auto rtl:right-3" aria-hidden="true" />
-        <input name="location" list={locations?.length ? listId : undefined} placeholder={t(rs.location, lang)} className="t-input h-full pl-9 rtl:pl-3 rtl:pr-9" />
+        <MapPin className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
+        <input name="location" list={locations?.length ? listId : undefined} placeholder={t(rs.location, lang)} className="t-input h-full ps-9 pe-3" />
         {locations?.length ? (
           <datalist id={listId}>
             {locations.map((l) => (

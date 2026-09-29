@@ -7,12 +7,45 @@ import { breadcrumbJsonLd, tenantPageMetadata, type BreadcrumbItem } from "@/ser
 import { JsonLd } from "@/components/site/json-ld";
 import { hasModule, requireModulePage } from "@/modules/shared/module-gate";
 import { RichText } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { getProduct, getRelatedProducts } from "@/modules/ecommerce/queries";
 import { productJsonLd } from "@/modules/ecommerce/seo";
 import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, sui, toStoreCtx } from "@/modules/ecommerce/ui";
 
 type Params = { slug: string };
+
+/** Labels for the attribute / spec keys the seed and admin commonly use (stored as lowercase keys). */
+const SPEC_LABELS: Record<string, ReturnType<typeof ls>> = {
+  brand: ls("Brand", "برانڈ"),
+  warranty: ls("Warranty", "وارنٹی"),
+  material: ls("Material", "میٹیریل"),
+  origin: ls("Origin", "ماخذ"),
+  length: ls("Length", "لمبائی"),
+  size: ls("Size", "سائز"),
+  color: ls("Colour", "رنگ"),
+  colour: ls("Colour", "رنگ"),
+  weight: ls("Weight", "وزن"),
+  model: ls("Model", "ماڈل"),
+  display: ls("Display", "ڈسپلے"),
+  ram: ls("RAM", "ریم"),
+  storage: ls("Storage", "اسٹوریج"),
+  ssd: ls("SSD", "SSD اسٹوریج"),
+  cpu: ls("Processor", "پروسیسر"),
+  battery: ls("Battery", "بیٹری"),
+  camera: ls("Camera", "کیمرہ"),
+};
+
+const ACRONYMS = new Set(["gpu", "os", "sim", "usb", "led", "lcd", "hdd", "spf", "mah", "nfc", "hdmi"]);
+
+/** "warranty" → "Warranty" / "وارنٹی"; unknown keys: "blade_type" → "Blade type", acronyms ("gpu") upper-cased. Admin-cased keys are kept. */
+function specLabel(key: string, lang: Lang): string {
+  const known = SPEC_LABELS[key.trim().toLowerCase()];
+  if (known) return t(known, lang);
+  if (/[A-Z]/.test(key)) return key;
+  const words = key.replace(/[_-]+/g, " ").trim();
+  if (ACRONYMS.has(words)) return words.toUpperCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const [ctx, tc, { slug }] = await Promise.all([getSiteContext(), requireTenant(), params]);
@@ -96,8 +129,11 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
               <dl className="mt-8 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-t-border pt-5 text-sm">
                 {product.attributes.map((a) => (
                   <div key={a.key} className="contents">
-                    <dt className="text-t-muted-fg">{a.key}</dt>
-                    <dd className="font-medium">{a.value}</dd>
+                    <dt className="text-t-muted-fg">{specLabel(a.key, lang)}</dt>
+                    {/* <bdi> keeps English values like "8 GB" / "1 year" in order on Urdu pages */}
+                    <dd className="font-medium">
+                      <bdi>{a.value}</bdi>
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -143,9 +179,11 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                     {product.specs.map((s) => (
                       <tr key={s.key}>
                         <th scope="row" className="w-2/5 px-5 py-2 text-left font-normal text-t-muted-fg rtl:text-right">
-                          {s.key}
+                          {specLabel(s.key, lang)}
                         </th>
-                        <td className="px-5 py-2 font-medium">{s.value}</td>
+                        <td className="px-5 py-2 font-medium">
+                          <bdi>{s.value}</bdi>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

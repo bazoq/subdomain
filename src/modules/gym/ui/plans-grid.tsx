@@ -48,9 +48,9 @@ export function PlanCard({ ctx, plan, ctaHref = "/join", light, className }: { c
           {features.map((f, i) => (
             <li key={i} className="flex items-start gap-2.5">
               <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
-                <Check className="size-3.5" />
+                <Check className="size-3.5" aria-hidden="true" />
               </span>
-              {t(f, ctx.lang)}
+              <bdi className="min-w-0">{t(f, ctx.lang)}</bdi>
             </li>
           ))}
         </ul>

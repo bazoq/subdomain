@@ -32,9 +32,12 @@ export function usePrefersReducedMotion(): boolean {
 
 export function TestimonialCard({ item, light, lang = "en", className }: { item: TestimonialItem; light?: boolean; lang?: Lang; className?: string }) {
   return (
-    <figure className={cn("t-card flex h-full flex-col p-6", light && "border-white/10 bg-white/5 text-t-dark-fg", className)}>
-      <Quote className={cn("size-7", light ? "text-t-accent" : "text-t-primary/40")} aria-hidden="true" />
-      <span className="mt-3 inline-flex text-t-accent" role="img" aria-label={`${item.rating} ${t(cs.rating, lang)}`}>
+    // `self-stretch` (not `h-full`): a percentage height cannot resolve in a flex row and would block
+    // equal-height rows; grid cells and the carousel's flex slide stretch the card instead.
+    <figure className={cn("t-card flex flex-col self-stretch p-6", light && "border-white/10 bg-white/5 text-t-dark-fg", className)}>
+      <Quote className={cn("size-7 rtl:-scale-x-100", light ? "text-t-accent" : "text-t-primary/40")} aria-hidden="true" />
+      {/* Stars: primary on normal cards (a pastel / neutral accent has no contrast on white); accent on dark `light` bands. */}
+      <span className={cn("mt-3 inline-flex", light ? "text-t-accent" : "text-t-primary")} role="img" aria-label={`${item.rating} ${t(cs.rating, lang)}`}>
         {Array.from({ length: 5 }).map((_, i) => (
           <Star key={i} className={cn("size-4", i < item.rating ? "fill-current" : "opacity-30")} aria-hidden="true" />
         ))}
@@ -79,7 +82,13 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
       const n = items.length;
       const next = ((i % n) + n) % n;
       const child = el.children[next] as HTMLElement | undefined;
-      if (child) el.scrollTo({ left: child.offsetLeft - el.offsetLeft, behavior: reducedMotion ? "auto" : "smooth" });
+      if (child) {
+        // Centre the slide via rect deltas: works in LTR and RTL (RTL scrollLeft runs 0 → negative and
+        // offsetLeft is not mirrored, so the old offsetLeft maths scrolled the wrong way in Urdu).
+        const c = child.getBoundingClientRect();
+        const b = el.getBoundingClientRect();
+        el.scrollBy({ left: c.left + c.width / 2 - (b.left + b.width / 2), behavior: reducedMotion ? "auto" : "smooth" });
+      }
       setIndex(next);
     },
     [items.length, reducedMotion],
@@ -89,10 +98,20 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
     const el = ref.current;
     if (!el) return;
     const onScroll = () => {
-      const kids = Array.from(el.children) as HTMLElement[];
-      const pos = el.scrollLeft + el.clientWidth / 2;
-      const i = kids.findIndex((k) => k.offsetLeft - el.offsetLeft <= pos && k.offsetLeft - el.offsetLeft + k.offsetWidth > pos);
-      if (i >= 0) setIndex(i);
+      // Active slide = the one whose centre is nearest the track centre (direction-agnostic, so RTL dots follow).
+      const b = el.getBoundingClientRect();
+      const mid = b.left + b.width / 2;
+      let best = -1;
+      let dist = Infinity;
+      Array.from(el.children).forEach((k, i) => {
+        const r = k.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - mid);
+        if (d < dist) {
+          dist = d;
+          best = i;
+        }
+      });
+      if (best >= 0) setIndex(best);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
@@ -126,12 +145,12 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
         {items.map((it, i) => (
           <div
             key={it.id}
-            className="w-[88%] shrink-0 snap-center sm:w-[60%] lg:w-[calc((100%-2.5rem)/3)]"
+            className="flex w-[88%] shrink-0 snap-center sm:w-[60%] lg:w-[calc((100%-2.5rem)/3)]"
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} ${t(cs.ofN, lang)} ${items.length}`}
           >
-            <TestimonialCard item={it} light={light} lang={lang} />
+            <TestimonialCard item={it} light={light} lang={lang} className="w-full" />
           </div>
         ))}
       </div>
@@ -149,7 +168,7 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
                 aria-selected={i === index}
                 aria-label={`${t(cs.goTo, lang)} ${i + 1}`}
                 onClick={() => goTo(i)}
-                className={cn("flex h-6 items-center", "before:block before:h-2 before:rounded-full before:transition-all", i === index ? "before:w-6 before:bg-t-primary" : cn("before:w-2", light ? "before:bg-white/30" : "before:bg-t-border"))}
+                className={cn("flex h-6 items-center", "before:block before:h-2 before:rounded-full before:transition-all", i === index ? cn("before:w-6", light ? "before:bg-t-accent" : "before:bg-t-primary") : cn("before:w-2", light ? "before:bg-white/30" : "before:bg-t-border"))}
               />
             ))}
           </div>

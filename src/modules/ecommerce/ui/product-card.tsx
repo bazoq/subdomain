@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FileHeart, Sparkles } from "lucide-react";
 import { Img } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { isInStock, minPrice, salePercent } from "../pricing";
 import type { LangCtx, ProductDTO } from "../types";
@@ -10,6 +10,10 @@ import { QuickAddButton } from "./quick-add";
 import { sui } from "./strings";
 
 export type ProductCardLayout = "grid" | "list" | "minimal";
+
+const rxLabel = ls("Rx", "نسخہ");
+/** Card button label for products with variants (they open the detail page to pick one). */
+const chooseOptions = ls("Choose options", "آپشن منتخب کریں");
 
 /**
  * Server-safe product card. `showQuickAdd` renders a client button for simple products
@@ -26,8 +30,14 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   const from = hasVariants && lowest < product.price ? t(sui.from, lang) : undefined;
 
   const badges = (
-    <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1 rtl:left-auto rtl:right-2">
-      {pct ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase text-t-accent-fg">-{pct}%</span> : null}
+    // one wrapping row (not a stack), so "-12%" and "Featured" sit side by side instead of covering the photo
+    <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
+      {/* dir="ltr" keeps "-12%" from being reordered to "12%-" in Urdu */}
+      {pct ? (
+        <span dir="ltr" className="rounded-full bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase text-t-accent-fg">
+          -{pct}%
+        </span>
+      ) : null}
       {product.isFeatured ? (
         <span className="inline-flex items-center gap-1 rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg">
           <Sparkles className="size-3" /> {t(ui.featured, lang)}
@@ -35,7 +45,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
       ) : null}
       {product.requiresPrescription ? (
         <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white">
-          <FileHeart className="size-3" /> Rx
+          <FileHeart className="size-3" /> {t(rxLabel, lang)}
         </span>
       ) : null}
     </div>
@@ -56,7 +66,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
           {soldOut}
         </Link>
         <div className="flex min-w-0 flex-1 flex-col">
-          {product.category ? <span className="text-xs text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
+          {product.category ? <span className="text-xs text-t-muted-fg rtl:mb-1 rtl:leading-6">{t(product.category.name, lang)}</span> : null}
           <h3 className="font-heading line-clamp-2 text-base font-semibold leading-snug">
             <Link href={href} className="hover:text-t-primary">
               {name}
@@ -64,7 +74,8 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
           </h3>
           {t(product.shortDesc, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(product.shortDesc, lang)}</p> : null}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} />
+            {/* the discount already shows as the image badge */}
+            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} />
             {showQuickAdd && inStock && !hasVariants ? (
               <QuickAddButton product={product} lang={lang} />
             ) : (
@@ -107,20 +118,22 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
         {soldOut}
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        {product.category ? <span className="text-xs text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-xs text-t-muted-fg rtl:mb-1 rtl:leading-6">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading line-clamp-2 text-sm font-semibold leading-snug sm:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} />
+        {/* never wraps, so the button stays pinned bottom-end on every card; a long price wraps inside the PriceTag */}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          {/* the discount already shows as the image badge */}
+          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} className="min-w-0" />
           {showQuickAdd ? (
             inStock && !hasVariants ? (
-              <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" />
+              <QuickAddButton product={product} lang={lang} className="hidden shrink-0 sm:inline-flex" />
             ) : inStock ? (
-              <Link href={href} className="t-btn t-btn-outline hidden px-3 py-2 text-sm sm:inline-flex">
-                {t(ui.viewDetails, lang)}
+              <Link href={href} className="t-btn t-btn-outline hidden shrink-0 px-3 py-2 text-sm sm:inline-flex">
+                {t(chooseOptions, lang)}
               </Link>
             ) : null
           ) : null}

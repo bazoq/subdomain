@@ -10,11 +10,53 @@ import { asLocalizedList } from "@/modules/shared/content-types";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
 
+/**
+ * Plain-text "From Rs 2,500 · per 100" label. Urdu reads "2,500 روپے سے" (amount formatted in Urdu so no
+ * Latin "Rs" is stranded in the RTL run). The free-text priceNote is usually English; in JSX prefer
+ * <ServicePrice>, which bidi-isolates the amount and the note.
+ */
 export function servicePriceLabel(s: Pick<Service, "priceFrom" | "priceNote">, lang: "en" | "ur"): string {
   if (s.priceFrom == null) return s.priceNote ?? "";
-  const from = lang === "ur" ? `${formatPKR(s.priceFrom)} سے` : `From ${formatPKR(s.priceFrom)}`;
+  const amount = formatPKR(s.priceFrom, { lang });
+  const from = lang === "ur" ? `${amount} سے` : `From ${amount}`;
   return s.priceNote ? `${from} · ${s.priceNote}` : from;
 }
+
+/** Same text as servicePriceLabel, with the amount and the (often English) note each in a <bdi>. */
+export function ServicePrice({
+  service: s,
+  lang,
+  className,
+  stacked = false,
+}: {
+  service: Pick<Service, "priceFrom" | "priceNote">;
+  lang: "en" | "ur";
+  className?: string;
+  /** Put the note on its own smaller line under the amount (large price displays). */
+  stacked?: boolean;
+}) {
+  if (s.priceFrom == null && !s.priceNote) return null;
+  const amount = s.priceFrom != null ? <bdi>{formatPKR(s.priceFrom, { lang })}</bdi> : null;
+  return (
+    <span className={className}>
+      {amount ? lang === "ur" ? <>{amount} سے</> : <>From {amount}</> : null}
+      {stacked ? (
+        s.priceNote ? (
+          <span className={cn("block", amount && "mt-1 text-sm font-medium opacity-75")}>
+            <bdi>{s.priceNote}</bdi>
+          </span>
+        ) : null
+      ) : (
+        <>
+          {amount && s.priceNote ? " · " : null}
+          {s.priceNote ? <bdi>{s.priceNote}</bdi> : null}
+        </>
+      )}
+    </span>
+  );
+}
+
+const ARROW_MOTION = "transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1";
 
 export function ServiceCard({
   ctx,
@@ -24,6 +66,7 @@ export function ServiceCard({
   className,
   showFeatures = false,
   showPrice = true,
+  compact = false,
 }: {
   ctx: SiteContext;
   service: Service;
@@ -32,11 +75,13 @@ export function ServiceCard({
   className?: string;
   showFeatures?: boolean;
   showPrice?: boolean;
+  /** list variant only: price always stacked under the title and no summary (narrow sidebars). */
+  compact?: boolean;
 }) {
   const href = `/services/${service.slug}`;
   const name = t(service.name as LocalizedString, ctx.lang);
   const summary = t(service.summary as LocalizedString, ctx.lang);
-  const price = showPrice ? servicePriceLabel(service, ctx.lang) : "";
+  const price = showPrice && (service.priceFrom != null || service.priceNote) ? <ServicePrice service={service} lang={ctx.lang} /> : null;
   const features = showFeatures ? asLocalizedList(service.features).slice(0, 4) : [];
 
   if (variant === "list") {
@@ -46,21 +91,27 @@ export function ServiceCard({
           <Icon name={service.icon ?? undefined} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn("font-heading block text-lg font-bold group-hover:text-t-primary", light && "text-t-dark-fg")}>{name}</span>
-          {summary ? <span className={cn("mt-1 line-clamp-2 block text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{summary}</span> : null}
+          <span className={cn("font-heading block font-bold group-hover:text-t-primary", compact ? "text-base leading-snug" : "text-lg", light && "text-t-dark-fg")}>{name}</span>
+          {summary && !compact ? (
+            <span dir="auto" className={cn("mt-1 line-clamp-2 block text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+              {summary}
+            </span>
+          ) : null}
+          {price ? <span className={cn("mt-1 block text-sm font-semibold text-t-primary", !compact && "sm:hidden")}>{price}</span> : null}
         </span>
-        <span className="hidden shrink-0 items-center gap-3 sm:flex">
-          {price ? <span className="text-sm font-semibold text-t-primary">{price}</span> : null}
-          <ArrowRight className="size-5 text-t-muted-fg transition group-hover:translate-x-1 group-hover:text-t-primary rtl:rotate-180" />
+        <span className="flex shrink-0 items-center gap-3 self-center">
+          {price && !compact ? <span className="hidden text-sm font-semibold text-t-primary sm:inline">{price}</span> : null}
+          <ArrowRight aria-hidden className={cn("size-5 text-t-muted-fg group-hover:text-t-primary", ARROW_MOTION)} />
         </span>
       </Link>
     );
   }
-  if (variant === "image") {
+  // Without a photo the 4:3 placeholder box looks broken, so such services fall back to the icon card.
+  if (variant === "image" && service.imageUrl) {
     return (
       <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
         <Link href={href} className="relative block overflow-hidden">
-          <Img src={service.imageUrl ?? ""} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
+          <Img src={service.imageUrl} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
           {service.isFeatured ? <span className="absolute start-3 top-3 rounded-full bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{t(ui.featured, ctx.lang)}</span> : null}
         </Link>
         <div className="flex flex-1 flex-col p-5">
@@ -69,7 +120,11 @@ export function ServiceCard({
               {name}
             </Link>
           </h3>
-          {summary ? <p className={cn("mt-1.5 line-clamp-2 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{summary}</p> : null}
+          {summary ? (
+            <p dir="auto" className={cn("mt-1.5 line-clamp-2 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+              {summary}
+            </p>
+          ) : null}
           {features.length ? (
             <ul className="mt-3 space-y-1 text-sm">
               {features.map((f, i) => (
@@ -79,10 +134,10 @@ export function ServiceCard({
               ))}
             </ul>
           ) : null}
-          <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-            {price ? <span className="text-sm font-bold text-t-primary">{price}</span> : <span />}
-            <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-t-primary hover:underline">
-              {t(ui.viewDetails, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" />
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
+            {price ? <span className="min-w-0 text-sm font-bold text-t-primary">{price}</span> : null}
+            <Link href={href} className="ms-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline">
+              {t(ui.viewDetails, ctx.lang)} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
             </Link>
           </div>
         </div>
@@ -95,7 +150,11 @@ export function ServiceCard({
         <Icon name={service.icon ?? undefined} />
       </span>
       <h3 className={cn("font-heading mt-4 text-lg font-bold group-hover:text-t-primary", light ? "text-t-dark-fg" : "text-t-fg")}>{name}</h3>
-      {summary ? <p className={cn("mt-2 line-clamp-3 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{summary}</p> : null}
+      {summary ? (
+        <p dir="auto" className={cn("mt-2 line-clamp-3 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+          {summary}
+        </p>
+      ) : null}
       {features.length ? (
         <ul className="mt-3 space-y-1 text-sm">
           {features.map((f, i) => (
@@ -105,12 +164,27 @@ export function ServiceCard({
           ))}
         </ul>
       ) : null}
-      <span className="mt-auto flex items-center justify-between pt-4 text-sm font-semibold text-t-primary">
-        {price || t(ui.readMore, ctx.lang)}
-        <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180" />
+      <span className="mt-auto flex items-center justify-between gap-3 pt-4 text-sm font-semibold text-t-primary">
+        {price ?? t(ui.readMore, ctx.lang)}
+        <ArrowRight aria-hidden className={cn("size-4 shrink-0", ARROW_MOTION)} />
       </span>
     </Link>
   );
+}
+
+/**
+ * Grid classes that avoid a lone orphan card: 4 items → 2×2, other counts that don't fill whole rows of 3
+ * are centred with flex-wrap. Pair with `serviceGridItemClass` on each child.
+ */
+export function serviceGridClass(count: number): string {
+  if (count === 1) return "mx-auto grid max-w-md gap-6";
+  if (count === 2 || count === 4) return "mx-auto grid max-w-4xl gap-6 sm:grid-cols-2";
+  if (count % 3 === 0) return "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
+  return "flex flex-wrap justify-center gap-6";
+}
+export function serviceGridItemClass(count: number): string | undefined {
+  if (count === 1 || count === 2 || count === 4 || count % 3 === 0) return undefined;
+  return "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 }
 
 export async function ServicesBlock({

@@ -53,7 +53,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
         <span className="t-eyebrow">{ctx.tenant.name}</span>
         <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(rs.allListings, ctx.lang)}</h1>
       </header>
-      <PropertySearch ctx={ctx} cities={result.facets.cities} current={current} className="mb-8" />
+      <PropertySearch ctx={ctx} cities={result.facets.cities} current={current} defaultPurpose="" className="mb-8" />
       <PropertyGrid result={result} ctx={ctx} params={current} />
     </Container>
   );

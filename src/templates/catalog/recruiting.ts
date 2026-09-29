@@ -309,6 +309,37 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Large type, high contrast, accessible spacing.",
     },
     defaultSettings: { languages: { urduEnabled: true, defaultLang: "ur" } },
+    overrides: {
+      // community job-centre copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "Apna Rozgar Centre is a licensed job placement and skills centre in Sialkot. We help workers from Sialkot and nearby towns find verified jobs in Pakistan and the Gulf, and guide every candidate through CV, trade test, medical, visa and departure, in Urdu and in person.",
+          ur: "اپنا روزگار سینٹر سیالکوٹ کا ایک لائسنس یافتہ روزگار اور ہنر مرکز ہے۔ ہم سیالکوٹ اور آس پاس کے قصبوں کے محنت کشوں کو پاکستان اور خلیجی ممالک میں تصدیق شدہ نوکریاں تلاش کرنے میں مدد دیتے ہیں، اور سی وی، ٹریڈ ٹیسٹ، میڈیکل، ویزا اور روانگی تک ہر مرحلے میں اردو میں اور خود مل کر رہنمائی کرتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Government-licensed OEP", ur: "حکومت سے لائسنس یافتہ ادارہ" }, icon: "BadgeCheck" },
+          { text: { en: "Free registration for workers", ur: "کارکنوں کے لیے مفت رجسٹریشن" }, icon: "HandCoins" },
+          { text: { en: "Help in Urdu, face to face", ur: "اردو میں، آمنے سامنے رہنمائی" }, icon: "Languages" },
+          { text: { en: "Skills & trade test training", ur: "ہنر اور ٹریڈ ٹیسٹ کی تربیت" }, icon: "Wrench" },
+        ],
+        cta: { label: { en: "Visit or call us", ur: "ہم سے ملیں یا کال کریں" }, href: "/contact" },
+      },
+      // the generic footer had no Jobs link and its "#about" link did nothing off the home page
+      footer: {
+        about: { en: "Licensed job placement and skills centre in Sialkot: verified jobs in Pakistan and the Gulf, with help in Urdu.", ur: "سیالکوٹ کا لائسنس یافتہ روزگار اور ہنر مرکز: پاکستان اور خلیج میں تصدیق شدہ نوکریاں، اردو میں رہنمائی کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Apna Rozgar Centre", city: "Sialkot" },
   },
   {
@@ -318,12 +349,65 @@ export const recruitingBlueprints: Blueprint[] = [
     tagline: "Hospitality & cruise staffing, coral",
     description: "Coral and navy with lively photography for hotel, restaurant and cruise-ship staffing agencies.",
     style: ["hospitality", "lively", "coral"],
-    theme: theme({ primary: "#f43f5e", primaryFg: "#fff", secondary: "#0f172a", accent: "#0ea5e9", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#fff1f2", mutedFg: "#64748b", heading: "Outfit", body: "Outfit", radius: "xl", dark: "#0f172a" }),
+    // accent was sky #0ea5e9: white text on the employers band and the "Submit your CV" link had 2.8:1 contrast;
+    // #0270ad keeps the sea-blue feel at 5.3:1
+    theme: theme({ primary: "#f43f5e", primaryFg: "#fff", secondary: "#0f172a", accent: "#0270ad", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#fff1f2", mutedFg: "#64748b", heading: "Outfit", body: "Outfit", radius: "xl", dark: "#0f172a" }),
     brief: {
       header: "White header, coral logo, rounded nav, 'Apply' pill.",
       hero: "Collage of hospitality photos, headline, search bar.",
       signature: "Industries as photo tiles (Hotels, Cruise, Restaurants, Airlines); stats in coral.",
       layout: "Rounded, lively, photo-rich.",
+    },
+    overrides: {
+      // hospitality & cruise staffing copy instead of the generic "Your next job starts here" hero
+      hero: {
+        eyebrow: { en: "Hotels · Cruise ships · Restaurants · Airlines", ur: "ہوٹل · کروز شپ · ریسٹورنٹ · ایئرلائنز" },
+        title: { en: "Hospitality careers in Pakistan, the Gulf and at sea", ur: "پاکستان، خلیج اور سمندر پر ہاسپیٹیلیٹی کیریئر" },
+        subtitle: {
+          en: "Verified jobs for chefs, waiters, housekeeping, front-desk and cabin crew. Free registration and help with visa, medical and documents.",
+          ur: "شیف، ویٹر، ہاؤس کیپنگ، فرنٹ ڈیسک اور کیبن کریو کے لیے تصدیق شدہ نوکریاں۔ مفت رجسٹریشن، اور ویزا، میڈیکل اور دستاویزات میں مدد۔",
+        },
+      },
+      // the brief's four hospitality tiles (Hotels, Cruise, Restaurants, Airlines) instead of the 6 generic sectors
+      industries: {
+        eyebrow: { en: "Sectors", ur: "شعبے" },
+        title: { en: "Where our crews work", ur: "ہمارا عملہ کہاں کام کرتا ہے" },
+        items: [
+          { icon: "Hotel", title: { en: "Hotels & resorts", ur: "ہوٹل اور ریزورٹس" }, href: "/jobs?q=hotel" },
+          { icon: "Ship", title: { en: "Cruise ships", ur: "کروز شپ" }, href: "/jobs?q=cruise" },
+          { icon: "UtensilsCrossed", title: { en: "Restaurants & catering", ur: "ریسٹورنٹ اور کیٹرنگ" }, href: "/jobs?q=chef" },
+          { icon: "Plane", title: { en: "Airlines & airports", ur: "ایئرلائنز اور ایئرپورٹس" }, href: "/jobs?q=airline" },
+        ],
+      },
+      // hospitality-agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "Crew Connect is a Lahore staffing agency for the hospitality trade. We place chefs, waiters, housekeeping staff, front-desk teams and cabin crew with hotels, restaurants, cruise lines and airlines in Pakistan and the Gulf, and we prepare every candidate for interview and travel.",
+          ur: "کریو کنیکٹ لاہور کی ایک ہاسپیٹیلیٹی اسٹافنگ ایجنسی ہے۔ ہم شیف، ویٹرز، ہاؤس کیپنگ، فرنٹ ڈیسک اور کیبن کریو کو پاکستان اور خلیج کے ہوٹلوں، ریسٹورنٹس، کروز لائنز اور ایئرلائنز میں تعینات کرتے ہیں، اور ہر امیدوار کو انٹرویو اور سفر کے لیے تیار کرتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Licensed OEP agency", ur: "لائسنس یافتہ او ای پی ایجنسی" }, icon: "ShieldCheck" },
+          { text: { en: "Hotel, cruise & airline employers", ur: "ہوٹل، کروز اور ایئرلائن آجر" }, icon: "Ship" },
+          { text: { en: "Interview & grooming prep", ur: "انٹرویو اور گرومنگ کی تیاری" }, icon: "BadgeCheck" },
+          { text: { en: "Visa, medical & ticketing", ur: "ویزا، میڈیکل اور ٹکٹنگ" }, icon: "Plane" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Hospitality and cruise-ship staffing for hotels, restaurants and airlines in Pakistan and the Gulf.", ur: "پاکستان اور خلیج کے ہوٹلوں، ریسٹورنٹس اور ایئرلائنز کے لیے ہاسپیٹیلیٹی اور کروز شپ اسٹافنگ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "Crew Connect", city: "Lahore" },
   },
@@ -341,6 +425,45 @@ export const recruitingBlueprints: Blueprint[] = [
       signature: "Jobs as cards with tech-stack chips in monospace; process as pipeline.",
       layout: "Dark tech, green accents, mono labels.",
     },
+    overrides: {
+      // IT / remote recruiting copy instead of the generic overseas-placement hero
+      hero: {
+        eyebrow: { en: "IT & remote recruiting", ur: "آئی ٹی اور ریموٹ بھرتی" },
+        title: { en: "Your next tech role starts here", ur: "آپ کی اگلی ٹیک نوکری یہیں سے شروع" },
+        subtitle: {
+          en: "Developer, QA, DevOps and IT support roles with software houses in Pakistan, remote teams abroad and Gulf employers. Free registration, transparent process.",
+          ur: "پاکستان کے سافٹ ویئر ہاؤسز، بیرونِ ملک ریموٹ ٹیموں اور خلیجی آجروں کے ساتھ ڈویلپر، کیو اے، ڈیو اوپس اور آئی ٹی سپورٹ کی نوکریاں۔ مفت رجسٹریشن، شفاف طریقۂ کار۔",
+        },
+      },
+      // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "TechTalent is an Islamabad recruiting agency for IT and remote work. We match developers, testers, DevOps engineers and IT support staff with software houses, startups and international remote teams, and we screen every candidate with a practical technical interview first.",
+          ur: "ٹیک ٹیلنٹ اسلام آباد کی آئی ٹی اور ریموٹ کام کی بھرتی ایجنسی ہے۔ ہم ڈویلپرز، ٹیسٹرز، ڈیو اوپس انجینئرز اور آئی ٹی سپورٹ عملے کو سافٹ ویئر ہاؤسز، اسٹارٹ اپس اور بین الاقوامی ریموٹ ٹیموں سے ملاتے ہیں، اور ہر امیدوار کا پہلے عملی تکنیکی انٹرویو لیتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Technically screened candidates", ur: "تکنیکی جانچ شدہ امیدوار" }, icon: "BadgeCheck" },
+          { text: { en: "Remote & on-site roles", ur: "ریموٹ اور دفتری نوکریاں" }, icon: "Globe" },
+          { text: { en: "No fee for candidates", ur: "امیدواروں سے کوئی فیس نہیں" }, icon: "ShieldCheck" },
+        ],
+        cta: { label: { en: "Talk to a recruiter", ur: "ریکروٹر سے بات کریں" }, href: "/contact" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "IT and remote-job recruiting for developers, testers and IT support staff across Pakistan.", ur: "پاکستان بھر میں ڈویلپرز، ٹیسٹرز اور آئی ٹی سپورٹ عملے کے لیے آئی ٹی اور ریموٹ نوکریوں کی بھرتی۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "TechTalent", city: "Islamabad" },
   },
   {
@@ -356,6 +479,42 @@ export const recruitingBlueprints: Blueprint[] = [
       hero: "Large portrait photo with quote overlay, headline, CTAs.",
       signature: "Testimonials as story cards with photos; team section warm.",
       layout: "Warm rounded, serif headings, human tone.",
+    },
+    overrides: {
+      // the signature section is "family stories", not generic "What our customers say" reviews
+      testimonials: {
+        eyebrow: { en: "Stories", ur: "کہانیاں" },
+        title: { en: "Stories from the families we placed", ur: "ان خاندانوں کی کہانیاں جن کے پیاروں کو ہم نے روزگار دلایا" },
+      },
+      // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "Bridgeway Overseas is a Bureau of Emigration licensed overseas employment promoter in Faisalabad. For fifteen years we have helped workers from Faisalabad and the surrounding districts find honest jobs in Saudi Arabia, the UAE, Qatar and at home, and we keep their families informed at every step, from the interview to the day they land.",
+          ur: "برج وے اوورسیز فیصل آباد میں بیورو آف امیگریشن سے لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہے۔ پندرہ سال سے ہم فیصل آباد اور گرد و نواح کے کارکنوں کو سعودی عرب، یو اے ای، قطر اور پاکستان میں ایمان دارانہ روزگار دلانے میں مدد کر رہے ہیں، اور انٹرویو سے لے کر منزل پر پہنچنے تک ان کے گھر والوں کو ہر مرحلے سے باخبر رکھتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Govt. licensed OEP", ur: "حکومت سے لائسنس یافتہ او ای پی" }, icon: "BadgeCheck" },
+          { text: { en: "Verified employers only", ur: "صرف تصدیق شدہ آجر" }, icon: "ShieldCheck" },
+          { text: { en: "Fees explained in writing", ur: "فیس تحریری طور پر واضح" }, icon: "FileText" },
+          { text: { en: "Families kept informed", ur: "گھر والوں کو مسلسل اطلاع" }, icon: "HeartHandshake" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Licensed overseas employment promoter in Faisalabad, placing Pakistani workers in the Gulf and at home.", ur: "فیصل آباد میں لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، پاکستانی کارکنوں کو خلیج اور ملک میں روزگار دلاتے ہیں۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "Bridgeway Overseas", city: "Faisalabad" },
   },

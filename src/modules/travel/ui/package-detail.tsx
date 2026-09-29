@@ -10,6 +10,7 @@ import { ts } from "../strings";
 import { PackageGallery } from "./gallery";
 import { ItineraryAccordion } from "./itinerary-accordion";
 import { BookingForm } from "./booking-form";
+import { formatDeparture } from "./package-card";
 
 export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx: SiteContext; className?: string }) {
   const lang = ctx.lang;
@@ -38,7 +39,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-t-muted-fg">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4" aria-hidden="true" />
-              {pkg.destination}
+              <bdi>{pkg.destination}</bdi>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Sun className="size-4" aria-hidden="true" />
@@ -105,7 +106,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
               {departures.map((d) => (
                 <li key={d} className="inline-flex items-center gap-1.5 rounded-full border border-t-border bg-t-card px-3 py-1.5 text-sm">
                   <CalendarDays className="size-3.5 text-t-primary" aria-hidden="true" />
-                  {new Date(d).toLocaleDateString("en-PK", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+                  <bdi>{formatDeparture(d, lang, true)}</bdi>
                 </li>
               ))}
             </ul>
@@ -117,9 +118,14 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
         <div id="book" className="t-card scroll-mt-24 p-5 shadow-lg">
-          <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>
-          <p className="font-heading text-3xl font-bold text-t-primary">{formatPKR(pkg.price)}</p>
-          <p className="text-xs text-t-muted-fg">{pkg.priceNote || t(ts.perPerson, lang)}</p>
+          {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
+          <p className="font-heading text-3xl font-bold text-t-primary">
+            <bdi>{formatPKR(pkg.price)}</bdi>
+            {lang === "ur" ? <span className="ms-2 font-sans text-sm font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
+          </p>
+          <p className="text-xs text-t-muted-fg">
+            <bdi>{pkg.priceNote || t(ts.perPerson, lang)}</bdi>
+          </p>
           <h2 className="font-heading mt-5 text-lg font-bold">{t(ts.bookThis, lang)}</h2>
           <BookingForm packageId={pkg.id} ctx={ctx} departures={departures} pricePerPerson={pkg.price} className="mt-3" />
           {wa ? (

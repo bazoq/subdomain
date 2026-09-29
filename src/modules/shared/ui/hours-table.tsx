@@ -4,19 +4,38 @@ import { dayName, isOpenNow } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-function to12h(hhmm: string, lang: "en" | "ur") {
+/** "22:00" -> "10:00 PM" / "10:00 شام". Unparseable values are returned unchanged. */
+export function formatTime12h(hhmm: string, lang: "en" | "ur") {
   const [h, m] = hhmm.split(":").map(Number);
   if (Number.isNaN(h)) return hhmm;
   const suffix = h >= 12 ? (lang === "ur" ? "شام" : "PM") : lang === "ur" ? "صبح" : "AM";
   const hh = h % 12 === 0 ? 12 : h % 12;
-  return `${hh}:${String(m ?? 0).padStart(2, "0")} ${suffix}`;
+  return `${hh}:${String(m || 0).padStart(2, "0")} ${suffix}`;
+}
+
+/**
+ * "10:00 AM – 10:00 PM" as one bidi-isolated unit. In Urdu each time is its own `<bdi>` and the
+ * range runs right-to-left, so it reads "10:00 صبح – 10:00 شام" instead of a scrambled mix.
+ */
+export function TimeRange({ open, close, lang, className }: { open: string; close: string; lang: "en" | "ur"; className?: string }) {
+  return (
+    <span dir={lang === "ur" ? "rtl" : "ltr"} className={cn("inline-block whitespace-nowrap [unicode-bidi:isolate]", className)}>
+      <bdi>{formatTime12h(open, lang)}</bdi>
+      {" – "}
+      <bdi>{formatTime12h(close, lang)}</bdi>
+    </span>
+  );
 }
 
 function todayIndex() {
   return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })).getDay();
 }
 
-/** Opening hours from Settings > Opening hours; highlights today and shows open/closed. */
+/**
+ * Opening hours from Settings > Opening hours; highlights today and shows open/closed.
+ * `showStatus` (default true) renders an "Open now / Closed" pill in the header row. Pass
+ * `showStatus={false}` when the same block already shows a restaurant `OpenBadge`, or the status appears twice.
+ */
 export function HoursTable({
   ctx,
   className,
@@ -36,6 +55,7 @@ export function HoursTable({
   if (!hours.length) return null;
   const today = todayIndex();
   const open = isOpenNow(hours);
+  const ur = ctx.lang === "ur";
   const note = ctx.sections.hours?.enabled ? (ctx.sections.hours.data as { note?: { en: string; ur?: string } }).note : undefined;
   return (
     <div className={cn(className)}>
@@ -51,7 +71,7 @@ export function HoursTable({
           {showStatus && open !== null ? (
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
                 open ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600",
               )}
             >
@@ -75,11 +95,23 @@ export function HoursTable({
                 )}
               >
                 <td className={cn("py-2", compact ? "py-1.5" : "")}>
-                  {dayName(h.day, ctx.lang)}
-                  {isToday ? <span className="ms-2 rounded-full bg-t-primary/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide">{ctx.lang === "ur" ? "آج" : "Today"}</span> : null}
+                  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{dayName(h.day, ctx.lang)}</span>
+                    {isToday ? (
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 leading-normal",
+                          light ? "bg-white/15" : "bg-t-primary/15",
+                          ur ? "text-[11px] normal-case tracking-normal" : "text-[10px] uppercase tracking-wide",
+                        )}
+                      >
+                        {ur ? "آج" : "Today"}
+                      </span>
+                    ) : null}
+                  </span>
                 </td>
-                <td className={cn("py-2 text-end", compact ? "py-1.5" : "", light ? "text-t-dark-fg/80" : "text-t-muted-fg")} dir="ltr">
-                  {h.closed ? (ctx.lang === "ur" ? "بند" : "Closed") : `${to12h(h.open, ctx.lang)} – ${to12h(h.close, ctx.lang)}`}
+                <td className={cn("py-2 text-end", compact ? "py-1.5" : "", light ? "text-t-dark-fg/80" : "text-t-muted-fg")}>
+                  {h.closed ? (ur ? "بند" : "Closed") : <TimeRange open={h.open} close={h.close} lang={ctx.lang} />}
                 </td>
               </tr>
             );

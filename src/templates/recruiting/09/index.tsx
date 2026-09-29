@@ -22,12 +22,44 @@ import { TerminalHeader } from "./header";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
 
-const TYPING_CSS = `
-.tt-type{display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-inline-end:.12em solid var(--t-primary);animation:tt-typing 2.4s steps(42,end) both,tt-blink .8s step-end infinite}
-@keyframes tt-typing{from{width:0}to{width:100%}}
+/*
+ * Template-wide CSS (scoped to .tt-root):
+ * - typed headline: revealed with clip-path so long titles wrap instead of being cut off, cursor after the last word
+ * - mono labels: Courier New draws Urdu as disjointed Naskh, so the stack skips it and Urdu falls back to Nastaliq
+ *   while Latin stays mono; Urdu-only buttons and eyebrows put Nastaliq first (normal word spacing)
+ * - shared blocks: eyebrows become "// label" mono comments and buttons use mono, matching the template's own sections
+ * - icon inputs (hero + /jobs search): the unlayered .t-input padding beat pl-9, so the icon sat on the placeholder
+ */
+const TT_CSS = `
+.tt-type{padding-inline-end:.08em;border-inline-end:.12em solid var(--t-primary);animation:tt-typing 2.4s steps(36,end) both,tt-blink .8s step-end infinite}
+[dir=rtl] .tt-type{animation-name:tt-typing-rtl,tt-blink}
+@keyframes tt-typing{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tt-typing-rtl{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
 @keyframes tt-blink{50%{border-color:transparent}}
-@media (max-width:767px),(prefers-reduced-motion:reduce){.tt-type{white-space:normal;animation:none;border-inline-end:0}}
+@media (max-width:767px),(prefers-reduced-motion:reduce){.tt-type{animation:none;border-inline-end:0;padding:0}}
+.tt-root .font-mono,.tt-root .t-btn,.tt-root .t-eyebrow,.tt-root .tt-search .t-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",var(--t-font-urdu),monospace}
+[dir=rtl] .tt-root .t-btn,[dir=rtl] .tt-root .t-eyebrow,[dir=rtl] .tt-root .tt-search .t-input{font-family:var(--t-font-urdu),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.tt-root .t-eyebrow{font-size:.875rem;font-weight:400;letter-spacing:0;text-transform:lowercase}
+.tt-root .t-eyebrow::before{content:"// "}
+.tt-root .t-input:is(.pl-9,.ps-9){padding-inline:2.25rem .75rem}
 `;
+
+/** Job types are stored as English keys (JOB_TYPES); show them in Urdu too. */
+const JOB_TYPE_UR: Record<string, string> = {
+  "Full-time": "کل وقتی",
+  "Part-time": "جز وقتی",
+  Contract: "کنٹریکٹ",
+  Remote: "ریموٹ",
+  Overseas: "بیرونِ ملک",
+};
+const jobType = (type: string, lang: "en" | "ur") => (lang === "ur" ? (JOB_TYPE_UR[type] ?? type) : type);
+
+/** "Packages Ltd." -> "packages-ltd", "Overseas & Local" -> "overseas-local" (code-style slugs). */
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
 
 /** Mono label like "// heading" used above every section. */
 function MonoHeading({ eyebrow, title, subtitle, lang, className }: { eyebrow?: LocalizedString | string; title?: LocalizedString | string; subtitle?: LocalizedString | string; lang: "en" | "ur"; className?: string }) {
@@ -43,12 +75,16 @@ function MonoHeading({ eyebrow, title, subtitle, lang, className }: { eyebrow?: 
   );
 }
 
-const Chip = ({ children }: { children: React.ReactNode }) => <span className="rounded-[var(--t-radius)] border border-t-border bg-t-muted px-2 py-0.5 font-mono text-[11px] text-t-primary">{children}</span>;
+// bdi keeps English chip values ("2+ years") in order inside Urdu pages
+const Chip = ({ children }: { children: React.ReactNode }) => (
+  <bdi className="block rounded-[var(--t-radius)] border border-t-border bg-t-muted px-2 py-0.5 font-mono text-[11px] text-t-primary">{children}</bdi>
+);
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+    <div className="tt-root flex min-h-screen flex-col bg-t-bg text-t-fg">
+      <style>{TT_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="primary" className="font-mono text-sm" />
       <TerminalHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "سی وی جمع کریں" : "submit_cv()", href: "/jobs" }} />
       <main id="main" className="flex-1">{children}</main>
@@ -65,7 +101,6 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     <section className="relative overflow-hidden bg-t-bg">
-      <style>{TYPING_CSS}</style>
       <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--t-primary)_1px,transparent_1px),linear-gradient(90deg,var(--t-primary)_1px,transparent_1px)] [background-size:40px_40px]" aria-hidden="true" />
       <Container className="relative py-16 lg:py-24">
         <div className="mx-auto max-w-4xl overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card shadow-2xl shadow-t-primary/10">
@@ -73,29 +108,37 @@ function Hero({ ctx }: TemplatePageProps) {
             <span className="size-3 rounded-full bg-t-primary/60" aria-hidden="true" />
             <span className="size-3 rounded-full bg-t-accent/60" aria-hidden="true" />
             <span className="size-3 rounded-full bg-t-muted-fg/40" aria-hidden="true" />
-            <span className="ms-3 font-mono text-xs text-t-muted-fg">{t(h.eyebrow, lang) ? t(h.eyebrow, lang).toLowerCase().replace(/\s+/g, "-") : "hero"}.tsx</span>
+            <span className="ms-3 min-w-0 truncate font-mono text-xs text-t-muted-fg">{slug(t(h.eyebrow, lang)) || "hero"}.tsx</span>
           </div>
           <div className="p-6 sm:p-10">
-            <p className="font-mono text-sm text-t-muted-fg">
-              <span className="text-t-accent">const</span> <span className="text-t-primary">nextRole</span> = {"{"}
+            {/* code decoration stays left-to-right in Urdu ("const nextRole = {" not "} = const nextRole") */}
+            <p className="font-mono text-sm text-t-muted-fg" aria-hidden="true">
+              <bdi dir="ltr">
+                <span className="text-t-accent">const</span> <span className="text-t-primary">nextRole</span> = {"{"}
+              </bdi>
             </p>
             <h1 className="font-heading my-4 text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
               <span className="tt-type">{t(h.title, lang)}</span>
             </h1>
             <p className="max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-            <p className="mt-4 font-mono text-sm text-t-muted-fg">{"}"};</p>
+            <p className="mt-4 font-mono text-sm text-t-muted-fg" aria-hidden="true">
+              <bdi dir="ltr">{"};"}</bdi>
+            </p>
             <div className="mt-8 flex items-center gap-3">
-              <span className="hidden font-mono text-t-primary sm:block">$</span>
-              <JobSearchBar ctx={ctx} variant="plain" className="max-w-none [&_.t-input]:font-mono [&_.t-input]:text-sm" />
+              <span className="hidden font-mono text-t-primary sm:block" aria-hidden="true">$</span>
+              <JobSearchBar ctx={ctx} variant="plain" className="tt-search min-w-0 max-w-none flex-1 [&_.t-input]:text-sm" />
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-accent" />
               {h.badges?.length ? (
                 <ul className="flex flex-wrap gap-2 sm:ms-auto">
                   {h.badges.map((b, i) => (
                     <li key={i} className="flex items-center gap-1.5 font-mono text-xs text-t-muted-fg [&_svg]:size-3.5 [&_svg]:text-t-primary">
-                      <Icon name={b.icon} /> {b.text}
+                      <span aria-hidden="true">
+                        <Icon name={b.icon} />
+                      </span>
+                      <bdi>{b.text}</bdi>
                     </li>
                   ))}
                 </ul>
@@ -103,7 +146,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </div>
           </div>
         </div>
-        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mx-auto mt-10 max-w-4xl rounded-[var(--t-radius)] border border-t-border object-cover" /> : null}
+        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mx-auto mt-10 aspect-[4/3] w-full max-w-4xl rounded-[var(--t-radius)] border border-t-border object-cover sm:aspect-[21/9]" /> : null}
       </Container>
     </section>
   );
@@ -113,11 +156,12 @@ function Hero({ ctx }: TemplatePageProps) {
 function JobCardMono({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
   const lang = ctx.lang;
   const title = t(job.title as LocalizedString, lang);
+  const handle = job.company ? slug(job.company) : "";
   return (
     <article className="group relative flex flex-col gap-3 rounded-[var(--t-radius)] border border-t-border bg-t-card p-5 transition hover:border-t-primary hover:shadow-lg hover:shadow-t-primary/10">
-      <div className="flex items-center justify-between font-mono text-xs text-t-muted-fg">
-        <span>{job.company ? `@${job.company.replace(/\s+/g, "-").toLowerCase()}` : jobPlace(job)}</span>
-        {job.isFeatured ? <span className="text-t-accent">★ {t(ui.featured, lang).toLowerCase()}</span> : isNewJob(job.createdAt) ? <span className="text-t-primary">+ {t(ui.new, lang).toLowerCase()}</span> : null}
+      <div className="flex items-center justify-between gap-3 font-mono text-xs text-t-muted-fg">
+        <bdi className="min-w-0 truncate" dir={handle ? "ltr" : undefined}>{handle ? `@${handle}` : jobPlace(job)}</bdi>
+        {job.isFeatured ? <span className="shrink-0 text-t-accent">★ {t(ui.featured, lang).toLowerCase()}</span> : isNewJob(job.createdAt) ? <span className="shrink-0 text-t-primary">+ {t(ui.new, lang).toLowerCase()}</span> : null}
       </div>
       <h3 className="font-heading text-lg font-bold leading-snug">
         <Link href={`/jobs/${job.slug}`} className="after:absolute after:inset-0 group-hover:text-t-primary">
@@ -126,13 +170,16 @@ function JobCardMono({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] 
       </h3>
       <ul className="flex flex-wrap gap-1.5">
         {job.department ? <li><Chip>{job.department}</Chip></li> : null}
-        <li><Chip>{job.type}</Chip></li>
+        <li><Chip>{jobType(job.type, lang)}</Chip></li>
         {job.experience ? <li><Chip>{job.experience}</Chip></li> : null}
         <li><Chip>{jobPlace(job)}</Chip></li>
       </ul>
-      <div className="mt-auto flex items-center justify-between pt-2 font-mono text-sm">
-        <span className="text-t-primary">{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</span>
-        <span className="text-t-muted-fg transition group-hover:text-t-fg">{t(rs.applyNow, lang).toLowerCase()} →</span>
+      {/* salary and "apply now" wrap as whole units instead of breaking into two ragged columns */}
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-1 pt-2 font-mono text-sm">
+        <bdi className="text-t-primary">{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</bdi>
+        <span className="ms-auto whitespace-nowrap text-t-muted-fg transition group-hover:text-t-fg">
+          {t(rs.applyNow, lang).toLowerCase()} <span aria-hidden="true">{lang === "ur" ? "←" : "→"}</span>
+        </span>
       </div>
     </article>
   );
@@ -153,7 +200,7 @@ async function JobsGrid({ ctx }: TemplatePageProps) {
           ))}
         </div>
         <div className="mt-8">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -170,19 +217,19 @@ function Pipeline({ ctx }: TemplatePageProps) {
         <MonoHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <ol className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-0">
           {d.steps.map((s, i) => (
-            <li key={i} className="flex flex-1 items-stretch">
+            <li key={i} className="flex flex-1 flex-col items-stretch lg:flex-row">
               <div className="flex-1 rounded-[var(--t-radius)] border border-t-border bg-t-card p-6">
                 <p className="font-mono text-xs text-t-primary">
-                  [{i + 1}/{d.steps.length}] <span className="text-t-muted-fg">stage</span>
+                  <bdi dir="ltr">[{i + 1}/{d.steps.length}]</bdi> <span className="text-t-muted-fg">{ctx.lang === "ur" ? "مرحلہ" : "stage"}</span>
                 </p>
-                <span className="mt-4 flex size-11 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5">
+                <span className="mt-4 flex size-11 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5" aria-hidden="true">
                   <Icon name={s.icon} />
                 </span>
                 <h3 className="font-heading mt-4 text-lg font-bold">{t(s.title, ctx.lang)}</h3>
                 <p className="mt-1.5 text-sm leading-6 text-t-muted-fg">{t(s.text, ctx.lang)}</p>
               </div>
               {i < d.steps.length - 1 ? (
-                <span className="flex items-center justify-center self-center px-1 text-t-primary lg:px-2" aria-hidden="true">
+                <span className="flex items-center justify-center self-center pt-2 text-t-primary lg:px-2 lg:pt-0" aria-hidden="true">
                   <ChevronRight className="size-6 rotate-90 lg:rotate-0 rtl:lg:rotate-180" />
                 </span>
               ) : null}
@@ -200,11 +247,20 @@ function MonoStats({ ctx }: TemplatePageProps) {
   return (
     <section id="stats" className="border-y border-t-border">
       <Container className="px-0 sm:px-0 lg:px-0">
-        <dl className={cn("grid divide-y divide-t-border sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse", d.items.length >= 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
+        {/* 2x2 on phones when there are 4 items; borders per item (divide-x misplaces lines on wrapped rows and in RTL) */}
+        <dl className={cn("grid", d.items.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3")}>
           {d.items.map((it, i) => (
-            <div key={i} className="px-6 py-8">
-              <dd className="font-mono text-3xl font-bold text-t-primary sm:text-4xl">{it.value}</dd>
-              <dt className="mt-1 font-mono text-xs uppercase tracking-wider text-t-muted-fg">{t(it.label, ctx.lang)}</dt>
+            <div
+              key={i}
+              className={cn(
+                "flex flex-col-reverse border-t-border px-6 py-8",
+                d.items.length === 4 ? cn(i % 2 === 1 && "border-s", i >= 2 && "border-t sm:border-t-0", i === 2 && "sm:border-s") : cn(i > 0 && "border-t sm:border-s sm:border-t-0"),
+              )}
+            >
+              <dt className="mt-1 font-mono text-xs uppercase tracking-wider text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(it.label, ctx.lang)}</dt>
+              <dd className="font-mono text-3xl font-bold text-t-primary sm:text-4xl">
+                <bdi dir="ltr">{it.value}</bdi>
+              </dd>
             </div>
           ))}
         </dl>
@@ -224,10 +280,10 @@ function Industries({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/jobs"} ctx={ctx} className="group flex h-full flex-col gap-3 rounded-[var(--t-radius)] border border-t-border bg-t-card p-4 transition hover:border-t-primary">
-                <span className="text-t-primary [&_svg]:size-6">
+                <span className="text-t-primary [&_svg]:size-6" aria-hidden="true">
                   <Icon name={it.icon} />
                 </span>
-                <span className="font-mono text-xs text-t-muted-fg group-hover:text-t-primary">./{t(it.title, ctx.lang).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}</span>
+                <span className="font-mono text-xs text-t-muted-fg group-hover:text-t-primary">./{slug(t(it.title, ctx.lang))}</span>
                 <span className="font-heading text-sm font-bold">{t(it.title, ctx.lang)}</span>
               </SmartLink>
             </li>
@@ -247,12 +303,12 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         <div className="grid overflow-hidden rounded-[var(--t-radius)] border border-t-primary/40 bg-t-card lg:grid-cols-[1.2fr_1fr]">
           <div className="p-8 sm:p-12">
             <p className="flex items-center gap-2 font-mono text-sm text-t-primary">
-              <Terminal className="size-4" /> {ctx.lang === "ur" ? "آجروں کے لیے" : "hire --remote --fast"}
+              <Terminal className="size-4" aria-hidden="true" /> {ctx.lang === "ur" ? "آجروں کے لیے" : "hire --remote --fast"}
             </p>
             <h2 className="font-heading mt-4 text-3xl font-bold sm:text-4xl">{t(d.title, ctx.lang)}</h2>
             <p className="mt-4 max-w-lg leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
           {d.image ? <Img src={d.image} alt="" className="min-h-56 w-full object-cover" /> : <div className="hidden border-s border-t-border bg-t-muted lg:block" />}
@@ -281,6 +337,13 @@ function CodeCta({ ctx }: TemplatePageProps) {
   );
 }
 
+/**
+ * Testimonials grid: 5 reviews in 3 columns left an orphan card with two empty slots.
+ * From sm up the cards wrap in centred rows (2 per row on tablets, 3 on desktop).
+ */
+const TESTIMONIALS_CLS =
+  "sm:[&_.grid.gap-5]:flex sm:[&_.grid.gap-5]:flex-wrap sm:[&_.grid.gap-5]:justify-center sm:[&_.grid.gap-5>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid.gap-5>*]:w-[calc((100%-2.5rem)/3)]";
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -290,15 +353,15 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <MonoStats ctx={ctx} />,
         featuredJobs: () => <JobsGrid ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="border-y border-t-border bg-t-muted [&_.t-eyebrow]:font-mono" />,
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="border-y border-t-border bg-t-muted" />,
         process: () => <Pipeline ctx={ctx} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_.t-eyebrow]:font-mono" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className="border-y border-t-border bg-t-muted [&_.t-eyebrow]:font-mono" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" className="[&_.t-eyebrow]:font-mono" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_.t-eyebrow]:font-mono" />,
+        about: () => <AboutBlock ctx={ctx} variant="split" />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className="border-y border-t-border bg-t-muted" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" className={TESTIMONIALS_CLS} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted" />,
         cta: () => <CodeCta ctx={ctx} />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className="[&_.t-eyebrow]:font-mono" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" />,
       })}
     </>
   );

@@ -3,7 +3,7 @@ import { Container, SectionHeading } from "@/templates/ui";
 import type { LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
-import { ContactInfo } from "@/modules/shared/ui/contact-info";
+import { ContactInfo, formatAddress } from "@/modules/shared/ui/contact-info";
 import { MapEmbed } from "@/modules/shared/ui/map-embed";
 import { HoursTable } from "@/modules/shared/ui/hours-table";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
@@ -52,13 +52,24 @@ export function ContactBlock({
       <ContactForm lang={ctx.lang} formKey={formKey} subjectOptions={subjectOptions} />
     </div>
   ) : null;
-  const map = showMap ? <MapEmbed url={mapUrl} title={`${ctx.tenant.name} map`} aspect={layout === "split" ? "aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-64" : "aspect-[21/9]"} /> : null;
+  const address = formatAddress(ctx.settings.contact.address, ctx.settings.contact.city);
+  // Split layout: the right column is a flex column, so the map takes only the height left under the form
+  // (never the full column height, which overflowed into the next section).
+  const map = showMap ? (
+    <MapEmbed
+      url={mapUrl}
+      title={`${ctx.tenant.name} map`}
+      aspect={layout === "split" ? "aspect-[4/3] lg:aspect-auto lg:min-h-64 lg:flex-1" : "aspect-[21/9]"}
+      fallbackQuery={address || null}
+      fallbackLabel={ctx.lang === "ur" ? "گوگل میپس پر دیکھیں" : "View on Google Maps"}
+    />
+  ) : null;
 
   const body =
     layout === "split" ? (
       <div className="grid gap-10 lg:grid-cols-5">
         <div className="lg:col-span-2">{info}</div>
-        <div className="space-y-6 lg:col-span-3">
+        <div className="flex flex-col gap-6 lg:col-span-3">
           {form}
           {map}
         </div>
