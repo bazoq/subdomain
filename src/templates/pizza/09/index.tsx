@@ -69,7 +69,7 @@ function addressLine(address: string, city?: string) {
 
 /** "+923121234567" → "0312 1234567" for display (the tel: link keeps the raw number). */
 function displayPhone(phone: string) {
-  const d = phone.replace(/[^d]/g, "");
+  const d = phone.replace(/\D/g, "");
   const local = d.startsWith("92") && d.length === 12 ? `0${d.slice(2)}` : d;
   return local.length === 11 && local.startsWith("03") ? `${local.slice(0, 4)} ${local.slice(4)}` : phone;
 }
