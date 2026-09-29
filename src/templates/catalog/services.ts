@@ -629,7 +629,8 @@ export const serviceBlueprints: Blueprint[] = [
       stats: {
         items: [
           { value: "1,200+", label: { en: "Cases handled", ur: "مقدمات نمٹائے" } },
-          { value: "25 yrs", label: { en: "At the bar", ur: "وکالت کا تجربہ" } },
+          // stat values are plain strings: no English unit ("yrs") that would stay English in Urdu
+          { value: "25+", label: { en: "Years at the bar", ur: "سال وکالت کا تجربہ" } },
           { value: "94%", label: { en: "Success rate", ur: "کامیابی کی شرح" } },
           { value: "1:1", label: { en: "Advocate on your case", ur: "آپ کے مقدمے پر خود ایڈووکیٹ" } },
         ],

@@ -26,6 +26,36 @@ import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 
+/* Uppercase + letter-spacing is the monochrome signature, but letter-spacing breaks the joins of
+ * Nastaliq script, so Urdu gets normal case and tracking. */
+const CAPS = "uppercase rtl:normal-case rtl:tracking-normal";
+
+/* Header fixes:
+ * - opaque white bar without backdrop-blur: the blur made <header> the containing block of the fixed
+ *   mobile drawer, which then added ~330px of horizontal scroll on phones (shared issue, worked around here).
+ * - the unlayered `.t-btn{display:inline-flex}` beats `hidden md:inline-flex`, so "Order Now" leaked onto
+ *   phones; it is re-hidden below md (the drawer keeps its own CTA).
+ * - the tiny uppercase nav applies to the desktop nav only (not the drawer, where 11px links were too small),
+ *   and not in Urdu. Brand, nav links and the CTA never shrink or wrap. */
+const HEADER_CLS = cn(
+  "bg-t-bg backdrop-blur-none",
+  "[&>div>nav_a]:whitespace-nowrap [&>div>nav_a]:text-[11px] [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.2em]",
+  "rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
+  "[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.2em]",
+  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
+  // phones: the letter-spaced wordmark + "CART" pushed the hamburger past the right edge (clipped at 390px)
+  "max-sm:[&>div>a:first-child>span.font-heading]:tracking-[0.1em]",
+  // Latin wordmark in RTL: the trailing period jumped to the front (".CRUST & CO"); take direction from the text
+  "[&_span.font-heading]:[unicode-bidi:plaintext]",
+  // the closed drawer's shadow-2xl bled a grey band onto the right edge of every phone screen
+  "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
+);
+
+/** "Main Boulevard, Karachi" + city "Karachi" must not become "Main Boulevard, Karachi, Karachi". */
+function addressLine(address: string, city?: string) {
+  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
+}
+
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   zone: ls("Zone", "ایریا"),
@@ -60,20 +90,21 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={{ label: ui.orderNow, href: "/menu" }}
-          className="[&_nav_a]:text-[11px] [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em] [&_a>span.font-heading]:text-lg [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.2em]"
+          className={HEADER_CLS}
           rightSlot={
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               {phone ? (
-                <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] md:inline-flex">
-                  <Phone className="size-3.5" /> {phone}
+                <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold tracking-[0.15em] md:inline-flex lg:hidden xl:inline-flex">
+                  <Phone className="size-3.5" aria-hidden="true" /> {phone}
                 </a>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="border border-t-fg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] hover:bg-t-fg hover:text-t-bg" />
+              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className={cn("whitespace-nowrap border border-t-fg px-3 py-1.5 text-[11px] font-semibold tracking-[0.15em] hover:bg-t-fg hover:text-t-bg max-sm:px-2 max-sm:[&>span:not(.absolute)]:sr-only", CAPS)} />
             </div>
           }
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" showHours />
+        {/* footer wordmark: same RTL bidi fix as the header (".Crust & Co" in Urdu) */}
+        <SiteFooter ctx={ctx} variant="dark" showHours className="[&_a>span.font-heading]:[unicode-bidi:plaintext]" />
         <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -90,26 +121,26 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="border-b border-t-border">
       <Container className="py-16 lg:py-24">
-        {t(h.eyebrow, lang) ? <span className="block text-[11px] font-semibold uppercase tracking-[0.35em] text-t-muted-fg">{t(h.eyebrow, lang)}</span> : null}
+        {t(h.eyebrow, lang) ? <span className={cn("block text-[11px] font-semibold tracking-[0.35em] text-t-muted-fg rtl:text-sm", CAPS)}>{t(h.eyebrow, lang)}</span> : null}
         <AccentHeadline value={h.title} lang={lang} className="font-heading t-fade-up mt-6 max-w-5xl text-5xl font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.5rem]" />
-        <div className="mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
           <div>
             <p className="max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-fg px-8 text-t-fg hover:bg-t-muted" />
             </div>
             {h.badges?.length ? (
               <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-2">
                 {h.badges.map((b, i) => (
-                  <li key={i} className="text-[11px] font-semibold uppercase tracking-[0.2em] text-t-muted-fg">
-                    {b.text}
+                  <li key={i} className={cn("text-[11px] font-semibold tracking-[0.2em] text-t-muted-fg rtl:text-sm", CAPS)}>
+                    <bdi>{b.text}</bdi>
                   </li>
                 ))}
               </ul>
             ) : null}
           </div>
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full object-cover" fallback={<Pizza className="size-12 opacity-20" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full object-cover" fallback={<Pizza className="size-12 opacity-20" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -122,19 +153,21 @@ function Deals({ ctx }: TemplatePageProps) {
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
   return (
-    <section id="deals" className="border-b border-t-border py-16 sm:py-20">
+    <section id="deals" className="scroll-mt-20 border-b border-t-border py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={lang} className="[&_h2]:text-3xl" />
-        <ul className="grid gap-px bg-t-border sm:grid-cols-3">
+        {/* hairline grid (gap-px over bg-t-border): pick a column count that fills every row, so no grey empty cell shows */}
+        <ul className={cn("grid gap-px bg-t-border", d.items.length % 3 !== 0 && d.items.length % 2 === 0 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
           {d.items.map((it, i) => (
             <li key={i} className="flex flex-col bg-t-bg p-6 transition hover:bg-t-muted">
-              <span className="font-heading text-5xl font-extrabold text-t-muted">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="font-heading mt-4 text-xl font-bold uppercase tracking-tight">{t(it.title, lang)}</h3>
+              {/* the big number was text-t-muted (#f5f5f5) on white: invisible, and fully gone on hover */}
+              <span aria-hidden="true" className="font-heading text-5xl font-extrabold text-t-fg/15">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="font-heading mt-4 text-xl font-bold uppercase tracking-tight rtl:normal-case rtl:tracking-normal">{t(it.title, lang)}</h3>
               <p className="mt-2 text-sm text-t-muted-fg">{t(it.description, lang)}</p>
-              {it.badge ? <span className="mt-4 self-start border border-t-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-t-accent">{it.badge}</span> : null}
+              {it.badge ? <bdi className={cn("mt-4 self-start border border-t-accent px-2 py-0.5 text-[10px] font-bold tracking-[0.2em] text-t-accent", CAPS)}>{it.badge}</bdi> : null}
               <div className="mt-auto flex items-baseline justify-between gap-3 pt-6">
-                <span className="font-heading text-2xl font-extrabold text-t-accent">{formatPKR(it.price)}</span>
-                <Link href="/menu" className="text-[11px] font-semibold uppercase tracking-[0.2em] underline underline-offset-4 hover:text-t-accent">
+                <bdi className="font-heading text-2xl font-extrabold text-t-accent">{formatPKR(it.price)}</bdi>
+                <Link href="/menu" className={cn("whitespace-nowrap text-[11px] font-semibold tracking-[0.2em] underline underline-offset-4 hover:text-t-accent rtl:text-sm", CAPS)}>
                   {t(ui.orderNow, lang)}
                 </Link>
               </div>
@@ -154,11 +187,11 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
   const items = await getFeaturedItems(ctx.tenant.id, fm.count || 6);
   if (!items.length) return null;
   return (
-    <section id="menu" className="border-b border-t-border py-16 sm:py-20">
+    <section id="menu" className="scroll-mt-20 border-b border-t-border py-16 sm:py-20">
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={fm.eyebrow} title={fm.title} align="left" lang={lang} className="mb-0 [&_h2]:text-3xl" />
-          <CtaButton value={fm.cta} ctx={ctx} className="text-[11px] font-semibold uppercase tracking-[0.2em] underline underline-offset-4 hover:text-t-accent" />
+          <CtaButton value={fm.cta} ctx={ctx} className={cn("text-[11px] font-semibold tracking-[0.2em] underline underline-offset-4 hover:text-t-accent rtl:text-sm", CAPS)} />
         </div>
         <ul className="border-t border-t-border">
           {items.map((item, i) => {
@@ -166,20 +199,21 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
             const desc = t(item.description, lang);
             return (
               <li key={item.id} className="group border-b border-t-border">
-                <Link href={`/menu#item-${item.slug}`} className="flex items-start gap-4 py-5 sm:gap-8">
-                  <span className="w-8 shrink-0 pt-1 text-xs font-semibold tabular-nums text-t-muted-fg">{String(i + 1).padStart(2, "0")}</span>
+                <Link href={`/menu#item-${item.slug}`} className="flex items-start gap-3 py-5 sm:gap-8">
+                  <span aria-hidden="true" className="w-6 shrink-0 pt-1 text-xs font-semibold tabular-nums text-t-muted-fg sm:w-8">{String(i + 1).padStart(2, "0")}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="font-heading block text-xl font-bold uppercase tracking-tight group-hover:text-t-accent sm:text-2xl">{name}</span>
+                    <span className="font-heading block text-lg font-bold uppercase tracking-tight group-hover:text-t-accent rtl:normal-case rtl:tracking-normal sm:text-2xl">{name}</span>
                     {desc ? <span className="mt-1 block max-w-2xl text-sm text-t-muted-fg">{desc}</span> : null}
                     <TagBadges tags={item.tags} lang={lang} className="mt-2" />
                   </span>
                   <span className="shrink-0 text-end">
                     <span className="font-heading block text-xl font-extrabold tabular-nums sm:text-2xl">
-                      {item.sizes.length > 1 ? <span className="me-1 text-[10px] font-normal uppercase tracking-[0.15em] text-t-muted-fg">{t(rs.from, lang)}</span> : null}
-                      {formatPKR(itemStartingPrice(item))}
+                      {/* phones: "FROM" sits above the price, so the price column stays narrow and item names do not wrap word by word */}
+                      {item.sizes.length > 1 ? <span className={cn("block text-[10px] font-normal tracking-[0.15em] text-t-muted-fg rtl:text-xs sm:me-1 sm:inline", CAPS)}>{t(rs.from, lang)}</span> : null}
+                      <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
                     </span>
-                    <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-muted-fg group-hover:text-t-fg">
-                      <Plus className="size-3" /> {t(rs.add, lang)}
+                    <span className={cn("mt-2 inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.2em] text-t-muted-fg group-hover:text-t-fg rtl:text-xs", CAPS)}>
+                      <Plus className="size-3" aria-hidden="true" /> {t(rs.add, lang)}
                     </span>
                   </span>
                 </Link>
@@ -200,13 +234,13 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
   return (
-    <section id="delivery" className="border-b border-t-border bg-t-muted py-16 sm:py-20">
+    <section id="delivery" className="scroll-mt-20 border-b border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} align="left" lang={lang} className="[&_h2]:text-3xl" />
         {zones.length ? (
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-y border-t-border text-[10px] font-semibold uppercase tracking-[0.2em] text-t-muted-fg">
+              <tr className={cn("border-y border-t-border text-[10px] font-semibold tracking-[0.2em] text-t-muted-fg rtl:text-xs", CAPS)}>
                 <th className="py-3 text-start">{t(L.zone, lang)}</th>
                 <th className="py-3 text-end">{t(L.fee, lang)}</th>
                 <th className="hidden py-3 text-end sm:table-cell">{t(rs.minOrder, lang)}</th>
@@ -217,16 +251,16 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
               {zones.map((z) => (
                 <tr key={z.id} className="border-b border-t-border">
                   <td className="py-3 font-semibold">{z.name}</td>
-                  <td className={cn("py-3 text-end tabular-nums", z.fee === 0 && "font-semibold text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</td>
-                  <td className="hidden py-3 text-end tabular-nums text-t-muted-fg sm:table-cell">{z.minOrder > 0 ? formatPKR(z.minOrder) : "—"}</td>
-                  <td className="py-3 text-end tabular-nums text-t-muted-fg">{z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : "—"}</td>
+                  <td className={cn("py-3 text-end tabular-nums", z.fee === 0 && "font-semibold text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</td>
+                  <td className="hidden py-3 text-end tabular-nums text-t-muted-fg sm:table-cell">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder)}</bdi> : "—"}</td>
+                  <td className="whitespace-nowrap py-3 text-end tabular-nums text-t-muted-fg">{z.etaMins ? <bdi>{`${z.etaMins} ${t(rs.mins, lang)}`}</bdi> : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
           <p className="text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)} · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>
@@ -241,27 +275,24 @@ function Hours({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const c = ctx.settings.contact;
   return (
-    <section id="hours" className="border-b border-t-border py-16 sm:py-20">
+    <section id="hours" className="scroll-mt-20 border-b border-t-border py-16 sm:py-20">
       <Container className="grid gap-10 lg:grid-cols-2">
         <div>
-          <h2 className="font-heading text-3xl font-extrabold uppercase tracking-tight sm:text-4xl">{t(hs.title, lang)}</h2>
+          <h2 className="font-heading text-3xl font-extrabold uppercase tracking-tight rtl:normal-case rtl:tracking-normal sm:text-4xl">{t(hs.title, lang)}</h2>
           <OpenBadge ctx={ctx} className="mt-5" />
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
-              <MapPin className="mt-0.5 size-4 shrink-0" />
-              <span>
-                {c.address}
-                {c.city ? `, ${c.city}` : ""}
-              </span>
+              <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{addressLine(c.address, c.city)}</span>
             </p>
           ) : null}
           {c.phone ? (
-            <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-4 inline-block text-3xl font-extrabold tracking-tight hover:text-t-accent">
+            <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-4 block w-fit text-2xl font-extrabold tracking-tight hover:text-t-accent sm:text-3xl">
               {c.phone}
             </a>
           ) : null}
         </div>
-        <HoursTable ctx={ctx} showStatus={false} className="[&_td]:py-3 [&_td:first-child]:text-[11px] [&_td:first-child]:font-semibold [&_td:first-child]:uppercase [&_td:first-child]:tracking-[0.2em] [&_td:last-child]:tabular-nums" />
+        <HoursTable ctx={ctx} showStatus={false} className="[&_td]:py-3 [&_td:first-child]:text-[11px] [&_td:first-child]:font-semibold [&_td:first-child]:uppercase [&_td:first-child]:tracking-[0.2em] rtl:[&_td:first-child]:text-sm rtl:[&_td:first-child]:normal-case rtl:[&_td:first-child]:tracking-normal [&_td:last-child]:tabular-nums" />
       </Container>
     </section>
   );
@@ -282,8 +313,9 @@ function Home({ ctx }: TemplatePageProps) {
             className="border-b border-t-border [&_ol]:border-t-fg/20 [&_ol>li>span:first-child]:rounded-none [&_ol>li>span:first-child]:bg-t-fg"
           />
         ),
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="border-b border-t-border bg-t-muted [&_img]:rounded-none" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} take={3} className="border-b border-t-border [&_button]:rounded-none [&_img]:aspect-square" />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 border-b border-t-border bg-t-muted [&_img]:rounded-none" />,
+        // 3 squares: on phones (2 columns) the first spans both, so the third is not an orphan in a half-empty row
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} take={3} className="border-b border-t-border [&_button]:rounded-none [&_img]:aspect-square max-md:[&_.grid>button:first-child]:col-span-2" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-b border-t-border bg-t-muted" />,

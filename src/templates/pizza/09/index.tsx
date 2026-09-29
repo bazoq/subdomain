@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, Clock, MapPin, Phone, Pizza, Timer } from "lucide-react";
+import { ArrowRight, Building2, Clock, MapPin, Phone, Pizza, ShoppingBag, Timer } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
@@ -16,21 +16,73 @@ import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { FeaturedItems, OpenBadge } from "@/modules/restaurant/ui";
+import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
+import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
-import { getDeliveryZones } from "@/modules/restaurant/queries";
+import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   branches: ls("Branches & zones", "برانچز اور ایریاز"),
   slide: ls("Slide", "سلائیڈ"),
   callBranch: ls("Call branch", "برانچ کو کال کریں"),
+  readyIn: ls("Ready in {n} mins", "{n} منٹ میں تیار"),
+  areas: ls("{n} delivery areas", "{n} ڈیلیوری ایریاز"),
+  onlineOrdering: ls("Order online, pay on delivery", "آن لائن آرڈر، ڈیلیوری پر ادائیگی"),
 };
+
+/* Header fixes:
+ * - the shared light header has backdrop-blur, which makes <header> the containing block of the fixed mobile drawer:
+ *   the off-screen drawer added ~330px of horizontal scroll on phones. The header is opaque instead.
+ * - the unlayered `.t-btn{display:inline-flex}` beat the shared `hidden md:inline-flex`, so "Order Now" leaked onto
+ *   phones, wrapped onto 2 lines and cut the brand to "Slice Rep…"; it is re-hidden below md (the drawer keeps it).
+ * - brand, nav links and the CTA never shrink or wrap; the closed drawer's shadow no longer bleeds onto the edge. */
+const HEADER_CLS = cn(
+  "bg-t-bg backdrop-blur-none [&_nav_a]:text-sm [&_nav_a]:font-semibold [&>div>nav_a]:whitespace-nowrap [&>div>a:first-child]:shrink-0",
+  "[&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wide rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
+  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
+  "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
+);
+
+/* Centred wrapping rows (gap-6), so 2/4/5 cards do not leave an empty column hugging one side of the grid. */
+const ROW = "flex flex-wrap justify-center gap-6";
+const THIRD = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
+const ZONE = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] xl:w-[calc((100%-4.5rem)/4)]";
+
+/* Same centred rows for the shared testimonials grid (gap-5): 5 reviews were 3 + an orphan 2. Cards are h-full,
+ * which cannot resolve in a flex row, so h-auto lets them stretch evenly. */
+const TESTIMONIAL_ROWS =
+  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:h-auto [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
+/* Uppercase + letter-spacing pull Nastaliq apart; Urdu keeps normal case and tracking. */
+const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
+
+/** "Main Boulevard, Islamabad" + city "Islamabad" must not become "Main Boulevard, Islamabad, Islamabad". */
+function addressLine(address: string, city?: string) {
+  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
+}
+
+/** "+923121234567" → "0312 1234567" for display (the tel: link keeps the raw number). */
+function displayPhone(phone: string) {
+  const d = phone.replace(/[^d]/g, "");
+  const local = d.startsWith("92") && d.length === 12 ? `0${d.slice(2)}` : d;
+  return local.length === 11 && local.startsWith("03") ? `${local.slice(0, 4)} ${local.slice(4)}` : phone;
+}
+
+/** "22:00" → "10:00 PM" / "شام 10:00", matching the 12h format of the hours table. */
+function to12h(hhmm: string, lang: "en" | "ur") {
+  const [hs, ms = "00"] = hhmm.split(":");
+  const h = Number(hs);
+  if (!Number.isFinite(h)) return hhmm;
+  const time = `${h % 12 || 12}:${ms}`;
+  if (lang === "ur") return `${h >= 12 ? "شام" : "صبح"} ${time}`;
+  return `${time} ${h >= 12 ? "PM" : "AM"}`;
+}
 
 /* ---------- Layout: red utility bar + white corporate header ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -48,23 +100,24 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {c.phone ? (
                 <a href={`tel:${c.phone}`} dir="ltr" className="inline-flex items-center gap-1.5 hover:underline">
-                  <Phone className="size-3.5" /> {c.phone}
+                  <Phone className="size-3.5" aria-hidden="true" /> {displayPhone(c.phone)}
                 </a>
               ) : null}
               {c.city ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-3.5" /> {c.city}
+                  <MapPin className="size-3.5" aria-hidden="true" /> {c.city}
                 </span>
               ) : null}
             </span>
             {today ? (
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="size-3.5" />
+                <Clock className="size-3.5" aria-hidden="true" />
                 {today.closed ? (
                   t(ui.closedNow, lang)
                 ) : (
-                  <span dir="ltr">
-                    {today.open} – {today.close}
+                  // each time is isolated so the RTL page keeps "open – close" order
+                  <span className="whitespace-nowrap">
+                    <bdi>{to12h(today.open, lang)}</bdi> – <bdi>{to12h(today.close, lang)}</bdi>
                   </span>
                 )}
               </span>
@@ -75,9 +128,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={{ label: ui.orderNow, href: "/menu" }}
-          className="[&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
+          className={HEADER_CLS}
           rightSlot={
-            <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="rounded-[var(--t-radius)] border border-t-border px-3 py-1.5 text-sm font-semibold hover:bg-t-muted" />
+            <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-1.5 text-sm font-semibold hover:bg-t-muted" />
           }
         />
         <main id="main" className="flex-1">{children}</main>
@@ -100,34 +153,58 @@ async function Hero({ ctx }: TemplatePageProps) {
   const images = [h.image, ...(h.slides ?? [])].filter(Boolean).slice(0, 4);
   const slides = images.length > 1 ? images : [h.image, h.image];
   const r = ctx.settings.restaurant;
+  // brief: "features as 4 icon tiles". The hero usually carries 2 badges, which left 2 empty grey cells, so the row
+  // is topped up with tiles built from real settings (prep time, delivery areas, online ordering).
+  const tiles: { key: string; icon: React.ReactNode; text: React.ReactNode }[] = (h.badges ?? []).map((b, i) => ({
+    key: `b${i}`,
+    icon: <Icon name={b.icon} />,
+    // plain seed strings have no Urdu; isolate them so RTL does not flip "30-min delivery" into "min delivery-30"
+    text: <bdi>{b.text}</bdi>,
+  }));
+  const extra = [
+    r.prepTimeMins ? { key: "prep", icon: <Timer aria-hidden="true" />, text: t(L.readyIn, lang).replace("{n}", String(r.prepTimeMins)) } : null,
+    zones.length ? { key: "zones", icon: <Building2 aria-hidden="true" />, text: t(L.areas, lang).replace("{n}", String(zones.length)) } : null,
+    { key: "online", icon: <ShoppingBag aria-hidden="true" />, text: t(L.onlineOrdering, lang) },
+  ].filter((x): x is NonNullable<typeof x> => x !== null);
+  while (tiles.length < 4 && extra.length) tiles.push(extra.shift()!);
+  const tileCols = tiles.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : tiles.length === 3 ? "sm:grid-cols-3" : tiles.length === 2 ? "sm:grid-cols-2" : "";
   return (
     <>
-      <section className="relative bg-t-dark text-t-dark-fg">
-        <div className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth">
+      <section className="relative bg-t-dark text-t-dark-fg" aria-roledescription="carousel" aria-label={t(h.title, lang)}>
+        {/* the slider scrolls sideways; its scrollbar is hidden (the dots navigate) */}
+        <div className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {slides.map((src, i) => {
             const deal = i > 0 ? deals?.items?.[i - 1] : undefined;
             return (
-              <div key={i} id={`slide-${i + 1}`} className="relative min-w-full snap-center">
-                <Img src={src} alt="" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} className="absolute inset-0 h-full w-full object-cover opacity-55" fallback={<Pizza className="size-20 opacity-20" />} />
+              <div key={i} id={`slide-${i + 1}`} className="relative min-w-full snap-center" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`}>
+                <Img src={src} alt="" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} className="absolute inset-0 h-full w-full object-cover opacity-55" fallback={<Pizza className="size-20 opacity-20" aria-hidden="true" />} />
                 <Container className="relative py-20 lg:py-28">
                   <div className="t-fade-up max-w-2xl">
                     {i === 0 ? (
                       <>
-                        {t(h.eyebrow, lang) ? <span className="inline-flex bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
+                        {t(h.eyebrow, lang) ? <span className={cn("inline-flex bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg", RTL_TRACK)}>{t(h.eyebrow, lang)}</span> : null}
                         <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
                         <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
                       </>
                     ) : (
                       <>
-                        {deal?.badge ? <span className="inline-flex bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg">{deal.badge}</span> : null}
+                        {deal?.badge ? (
+                          <span className={cn("inline-flex bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg", RTL_TRACK)}>
+                            <bdi>{deal.badge}</bdi>
+                          </span>
+                        ) : null}
                         <h2 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] sm:text-5xl">{deal ? t(deal.title, lang) : t(h.title, lang)}</h2>
                         <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{deal ? t(deal.description, lang) : t(h.subtitle, lang)}</p>
-                        {deal ? <p className="font-heading mt-4 text-3xl text-t-accent">{formatPKR(deal.price)}</p> : null}
+                        {deal ? (
+                          <p className="font-heading mt-4 text-3xl text-t-accent">
+                            <bdi>{formatPKR(deal.price)}</bdi>
+                          </p>
+                        ) : null}
                       </>
                     )}
                     <div className="mt-8 flex flex-wrap gap-3">
-                      <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-                      <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-dark-fg/50 px-7 text-t-dark-fg hover:bg-t-dark-fg/10" />
+                      <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+                      <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn whitespace-nowrap border border-t-dark-fg/50 px-7 text-t-dark-fg hover:bg-t-dark-fg/10" />
                     </div>
                   </div>
                 </Container>
@@ -149,15 +226,15 @@ async function Hero({ ctx }: TemplatePageProps) {
       {/* branch / hours strip */}
       <div className="border-b border-t-border bg-t-muted">
         <Container className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4 text-sm">
-          <span className="inline-flex items-center gap-2 font-bold uppercase tracking-wide text-t-primary">
-            <Building2 className="size-4" /> {t(L.branches, lang)}
+          <span className={cn("inline-flex w-full items-center gap-2 whitespace-nowrap font-bold uppercase tracking-wide text-t-primary sm:w-auto", RTL_TRACK)}>
+            <Building2 className="size-4" aria-hidden="true" /> {t(L.branches, lang)}
           </span>
           <ul className="flex flex-1 flex-wrap gap-x-4 gap-y-2">
             {zones.length ? (
               zones.slice(0, 6).map((z) => (
-                <li key={z.id} className="inline-flex items-center gap-1.5 text-t-muted-fg">
-                  <MapPin className="size-3.5 text-t-accent" />
-                  <span className="font-semibold text-t-fg">{z.name}</span>
+                <li key={z.id} className="inline-flex items-center gap-1.5 whitespace-nowrap text-t-muted-fg">
+                  <MapPin className="size-3.5 text-t-accent" aria-hidden="true" />
+                  <bdi className="font-semibold text-t-fg">{z.name}</bdi>
                   {z.etaMins ? (
                     <span className="text-xs">
                       {z.etaMins} {t(rs.mins, lang)}
@@ -167,25 +244,28 @@ async function Hero({ ctx }: TemplatePageProps) {
               ))
             ) : (
               <li className="inline-flex items-center gap-1.5 text-t-muted-fg">
-                <Timer className="size-3.5 text-t-accent" /> {r.prepTimeMins} {t(rs.mins, lang)}
+                <Timer className="size-3.5 text-t-accent" aria-hidden="true" /> {r.prepTimeMins} {t(rs.mins, lang)}
               </li>
             )}
           </ul>
-          <OpenBadge ctx={ctx} />
+          {/* today's hours are already in the red top bar (the pill's 24h time also reads reversed in Urdu) */}
+          <OpenBadge ctx={ctx} showHours={false} />
         </Container>
       </div>
-      {/* four icon tiles */}
-      {h.badges?.length ? (
-        <Container className="grid gap-px border-b border-t-border bg-t-border sm:grid-cols-2 lg:grid-cols-4">
-          {h.badges.map((b, i) => (
-            <div key={i} className="flex items-center gap-3 bg-t-bg px-5 py-6">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5">
-                <Icon name={b.icon} />
-              </span>
-              <span className="text-sm font-semibold">{b.text}</span>
-            </div>
-          ))}
-        </Container>
+      {/* icon tiles: the grey hairlines sit inside the container, not across its side padding */}
+      {tiles.length ? (
+        <div className="border-b border-t-border">
+          <Container>
+            <ul className={cn("grid gap-px border-x border-t-border bg-t-border", tileCols)}>
+              {tiles.map((tile) => (
+                <li key={tile.key} className="flex items-center gap-3 bg-t-bg px-5 py-6">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5">{tile.icon}</span>
+                  <span className="text-sm font-semibold">{tile.text}</span>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </div>
       ) : null}
     </>
   );
@@ -197,20 +277,27 @@ function Deals({ ctx }: TemplatePageProps) {
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
   return (
-    <section id="deals" className="py-16 sm:py-20">
+    <section id="deals" className="scroll-mt-24 py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={ROW}>
           {d.items.map((it, i) => (
-            <li key={i} className="t-card flex flex-col overflow-hidden">
+            <li key={i} className={cn(THIRD, "t-card flex flex-col overflow-hidden")}>
               <div className="relative">
-                <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover" fallback={<Pizza className="size-10 opacity-25" />} />
-                <span className="absolute bottom-0 end-0 bg-t-primary px-4 py-2 font-heading text-lg font-extrabold text-t-primary-fg">{formatPKR(it.price)}</span>
+                <Img src={it.image} alt={t(it.title, lang)} className="aspect-[16/9] w-full object-cover" fallback={<Pizza className="size-10 opacity-25" aria-hidden="true" />} />
+                <span className="absolute bottom-0 end-0 bg-t-primary px-4 py-2 font-heading text-lg font-extrabold text-t-primary-fg">
+                  <bdi>{formatPKR(it.price)}</bdi>
+                </span>
               </div>
               <div className="flex flex-1 flex-col p-5">
-                {it.badge ? <span className="self-start bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{it.badge}</span> : null}
+                {it.badge ? (
+                  <span className={cn("self-start bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg", RTL_TRACK)}>
+                    <bdi>{it.badge}</bdi>
+                  </span>
+                ) : null}
                 <h3 className="font-heading mt-3 text-xl font-bold">{t(it.title, lang)}</h3>
-                <p className="mt-2 text-sm text-t-muted-fg">{t(it.description, lang)}</p>
+                {/* bottom margin keeps the (Urdu Nastaliq) description off the button in the tallest card */}
+                <p className="mb-5 mt-2 text-sm leading-relaxed text-t-muted-fg">{t(it.description, lang)}</p>
                 <Link href="/menu" className="t-btn t-btn-primary mt-auto w-full text-sm">
                   {t(ui.orderNow, lang)}
                 </Link>
@@ -223,18 +310,33 @@ function Deals({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Featured menu (module kit, honouring the section) ---------- */
-function FeaturedMenu({ ctx }: TemplatePageProps) {
+/* ---------- Featured menu ----------
+ * The shared FeaturedItems block rendered its own "See full menu" twice (a header button, plus a full-width one that the
+ * unlayered `.t-btn` also showed on desktop) on top of this section's CTA, ignored the eyebrow, and left 2 items beside
+ * an empty third column. The same MenuItemCard is rendered here in centred rows with the section heading and one CTA. */
+async function FeaturedMenu({ ctx }: TemplatePageProps) {
   const fm = section(ctx, featuredMenuSection);
   if (!fm) return null;
+  const items = await getFeaturedItems(ctx.tenant.id, fm.count || 6);
+  if (!items.length) return null;
   const lang = ctx.lang;
+  const rc = toRestaurantCtx(ctx);
   return (
-    <div id="menu" className="border-y border-t-border bg-t-muted">
-      <FeaturedItems ctx={ctx} take={fm.count || 6} title={t(fm.title, lang) || undefined} className="[&_.t-card]:bg-t-bg" />
-      <Container className="-mt-6 pb-12 text-center sm:-mt-8 sm:pb-16">
-        <CtaButton value={fm.cta} ctx={ctx} className="t-btn t-btn-outline px-6 text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+    <section id="menu" className="scroll-mt-24 border-y border-t-border bg-t-muted py-16 sm:py-20">
+      <Container>
+        <SectionHeading eyebrow={fm.eyebrow} title={fm.title} lang={lang} />
+        <ul className={ROW}>
+          {items.map((item) => (
+            <li key={item.id} className={cn(THIRD, "flex [&>*]:w-full [&_.t-card]:bg-t-bg")}>
+              <MenuItemCard item={item} ctx={rc} layout="cards" />
+            </li>
+          ))}
+        </ul>
+        <div className="mt-10 text-center">
+          <CtaButton value={fm.cta} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap px-6 text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+        </div>
       </Container>
-    </div>
+    </section>
   );
 }
 
@@ -247,34 +349,39 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const c = ctx.settings.contact;
   const r = ctx.settings.restaurant;
   return (
-    <section id="delivery" className="py-16 sm:py-20">
+    <section id="delivery" className="scroll-mt-24 py-16 sm:py-20">
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} />
         {zones.length ? (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          // centred rows (3, or 4 on wide screens) so 4 zones no longer leave an orphan card beside 2 empty columns
+          <ul className={ROW}>
             {zones.map((z) => (
-              <li key={z.id} className="t-card flex h-full flex-col p-6">
+              <li key={z.id} className={cn(ZONE, "t-card flex flex-col p-6")}>
                 <span className="flex size-11 items-center justify-center rounded-[var(--t-radius)] bg-t-primary text-t-primary-fg">
-                  <Building2 className="size-5" />
+                  <Building2 className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="font-heading mt-4 text-xl font-bold">{z.name}</h3>
-                <dl className="mt-4 space-y-2 text-sm">
+                <h3 className="font-heading mt-4 text-xl font-bold">
+                  <bdi>{z.name}</bdi>
+                </h3>
+                <dl className="mb-5 mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
                     <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
-                    <dd className={cn("font-semibold", z.fee === 0 && "text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</dd>
+                    <dd className={cn("whitespace-nowrap font-semibold", z.fee === 0 && "text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</dd>
                   </div>
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
                     <dt className="text-t-muted-fg">{t(rs.minOrder, lang)}</dt>
-                    <dd className="font-semibold">{z.minOrder > 0 ? formatPKR(z.minOrder) : "—"}</dd>
+                    <dd className="whitespace-nowrap font-semibold">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder)}</bdi> : "—"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-t-muted-fg">{t(rs.eta, lang)}</dt>
-                    <dd className="font-semibold">{z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : `${r.prepTimeMins} ${t(rs.mins, lang)}`}</dd>
+                    <dd className="whitespace-nowrap font-semibold">
+                      {z.etaMins || r.prepTimeMins} {t(rs.mins, lang)}
+                    </dd>
                   </div>
                 </dl>
                 {c.phone ? (
-                  <a href={`tel:${c.phone}`} className="t-btn t-btn-outline mt-5 w-full text-sm text-t-primary">
-                    <Phone className="size-4" /> {t(L.callBranch, lang)}
+                  <a href={`tel:${c.phone}`} className="t-btn t-btn-outline mt-auto w-full whitespace-nowrap text-sm text-t-primary">
+                    <Phone className="size-4" aria-hidden="true" /> {t(L.callBranch, lang)}
                   </a>
                 ) : null}
               </li>
@@ -282,7 +389,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <p className="text-center text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)} · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>
@@ -297,29 +404,27 @@ function Hours({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const c = ctx.settings.contact;
   return (
-    <section id="hours" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
+    <section id="hours" className="scroll-mt-24 border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container className="grid gap-8 lg:grid-cols-2">
         <div className="t-card bg-t-bg p-6 sm:p-8">
           <HoursTable ctx={ctx} title={t(hs.title, lang)} />
         </div>
-        <div className="t-card flex flex-col gap-4 bg-t-bg p-6 sm:p-8">
-          <OpenBadge ctx={ctx} />
+        <div className="t-card flex flex-col items-start gap-4 bg-t-bg p-6 sm:p-8">
+          {/* the table beside it already lists the times */}
+          <OpenBadge ctx={ctx} showHours={false} />
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" />
-              <span>
-                {c.address}
-                {c.city ? `, ${c.city}` : ""}
-              </span>
+              <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
+              <span>{addressLine(c.address, c.city)}</span>
             </p>
           ) : null}
           {c.phone ? (
             <a href={`tel:${c.phone}`} dir="ltr" className="font-heading inline-flex items-center gap-2 text-2xl font-extrabold text-t-primary">
-              <Phone className="size-5" /> {c.phone}
+              <Phone className="size-5" aria-hidden="true" /> {displayPhone(c.phone)}
             </a>
           ) : null}
-          <Link href="/menu" className="t-btn t-btn-primary mt-auto self-start px-6">
-            {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
+          <Link href="/menu" className="t-btn t-btn-primary mt-auto whitespace-nowrap px-6">
+            {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </Link>
         </div>
       </Container>
@@ -336,11 +441,11 @@ function Home({ ctx }: TemplatePageProps) {
         deals: () => <Deals ctx={ctx} />,
         featuredMenu: () => <FeaturedMenu ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="border-y border-t-border bg-t-muted" />,
+        about: () => <AboutBlock ctx={ctx} variant="split" className="scroll-mt-24 border-y border-t-border bg-t-muted" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={TESTIMONIAL_ROWS} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-y border-t-border bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
       })}

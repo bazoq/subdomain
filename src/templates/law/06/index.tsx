@@ -78,13 +78,27 @@ const TESTIMONIALS_CLS = "[&_span[role=img]]:text-t-primary";
  * A solo advocate: one centred "About the advocate" card instead of a 2-column grid. On phones the card photo is the
  * same portrait as the hero, so it is cropped to a shorter 4:3 (face kept) instead of a second full-height portrait.
  */
-const TEAM_CLS = "[&_.grid]:mx-auto [&_.grid]:max-w-3xl lg:[&_.grid]:grid-cols-1 max-sm:[&_article_img]:aspect-[4/3] max-sm:[&_article_img]:object-[center_20%]";
+const TEAM_CLS = [
+  "[&_.grid]:mx-auto [&_.grid]:max-w-3xl lg:[&_.grid]:grid-cols-1 max-sm:[&_article_img]:aspect-[4/3] max-sm:[&_article_img]:object-[center_20%]",
+  // sm+: a 4:5 photo made the card ~280px tall with an empty white block under the short bio; a square photo
+  // (face kept) that stretches with the text keeps the card compact
+  "sm:[&_article_img]:aspect-square sm:[&_article_img]:object-[center_20%]",
+  // English bio/specialties (no Urdu in the data) in RTL: resolve each paragraph's own direction so the full stop
+  // is not moved to the front (".Barrister-at-Law …"), and keep it right-aligned with the rest of the card
+  "[&_article_p]:[unicode-bidi:plaintext] rtl:[&_article_p]:text-right [&_article_li]:[unicode-bidi:isolate]",
+].join(" ");
 
 /*
  * ProcessBlock "timeline": the numbered markers sat off the line (centre ~9px right of it) and poked past the phone
  * gutter. Centre them on the 2px line and indent the list on phones so they stay inside the container.
  */
 const PROCESS_CLS = "[&_ol>li>span:first-child]:-start-[calc(3.125rem+1px)] max-sm:[&_ol]:ms-[1.125rem]";
+
+/*
+ * CtaBlock "card": the shared black/60 scrim let the bookshelf photo's spine lettering show through the heading
+ * ("today?" sat on a large white "e"). A deeper, on-brand dark scrim keeps the white text readable.
+ */
+const CTA_CLS = "[&_img+div]:bg-t-dark/80";
 
 /** The advocate = first active team member (falls back to tenant name). */
 async function advocateFor(tenantId: string) {
@@ -253,7 +267,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className={CTA_CLS} />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang]} />,
       })}
     </>

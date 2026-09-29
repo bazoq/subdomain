@@ -254,6 +254,44 @@ export const recruitingBlueprints: Blueprint[] = [
       signature: "Featured jobs as understated list rows; team section prominent (consultants).",
       layout: "Dark, square corners, generous margins, gold hairlines.",
     },
+    overrides: {
+      // executive-search copy and the brief's single "Confidential enquiry" CTA instead of the generic "Browse jobs" hero
+      hero: {
+        eyebrow: { en: "Executive search · Senior placements", ur: "ایگزیکٹو سرچ · سینئر تعیناتیاں" },
+        title: { en: "Senior talent, placed with discretion", ur: "اعلیٰ قابلیت، مکمل رازداری کے ساتھ" },
+        subtitle: { en: "We headhunt managers, directors and specialists for leading employers in Pakistan and the Gulf. Every search is handled in confidence.", ur: "ہم پاکستان اور خلیج کے بڑے اداروں کے لیے مینیجرز، ڈائریکٹرز اور ماہرین تلاش کرتے ہیں۔ ہر تلاش مکمل رازداری سے کی جاتی ہے۔" },
+        primaryCta: { label: { en: "Confidential enquiry", ur: "خفیہ رابطہ" }, href: "/contact" },
+      },
+      // real executive-search copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "Skyline Careers is a Karachi executive search firm. For fifteen years we have placed senior managers, finance heads, engineers and sales leaders with leading companies in Pakistan and the Gulf, working discreetly with both the employer and the candidate.",
+          ur: "اسکائی لائن کیریئرز کراچی کی ایک ایگزیکٹو سرچ فرم ہے۔ پندرہ سال سے ہم سینئر مینیجرز، فنانس سربراہان، انجینئرز اور سیلز لیڈرز کو پاکستان اور خلیج کی نمایاں کمپنیوں میں تعینات کر رہے ہیں، اور آجر اور امیدوار دونوں کے ساتھ مکمل رازداری سے کام کرتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Confidential searches", ur: "خفیہ تلاش" }, icon: "Lock" },
+          { text: { en: "Senior & specialist roles", ur: "سینئر اور ماہرانہ عہدے" }, icon: "Briefcase" },
+          { text: { en: "Pre-screened shortlists", ur: "جانچی ہوئی مختصر فہرست" }, icon: "BadgeCheck" },
+          { text: { en: "Pakistan & Gulf employers", ur: "پاکستان اور خلیجی آجر" }, icon: "Globe" },
+        ],
+        cta: { label: { en: "Confidential enquiry", ur: "خفیہ رابطہ" }, href: "/contact" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Discreet executive search for senior and specialist roles in Pakistan and the Gulf.", ur: "پاکستان اور خلیج میں سینئر اور ماہرانہ عہدوں کے لیے رازدارانہ ایگزیکٹو سرچ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Skyline Careers", city: "Karachi" },
   },
   {

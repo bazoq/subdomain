@@ -58,6 +58,11 @@ const HEADER_CLS =
 /* A Latin brand name keeps the Playfair heading font in Urdu mode: the RTL rule switches .font-heading
    to Nastaliq, which has no Latin glyphs, so "Skyline Careers" fell back to a generic serif. */
 const LATIN_BRAND_CLS = "rtl:[&>div>a_.font-heading]:[font-family:var(--t-font-heading)]!";
+/* Same for the footer wordmark (it fell back to a generic serif in Urdu). */
+const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
+
+/* Shared section blocks set bold h2s; this template's own headings are medium-weight Playfair. */
+const HEADINGS_CLS = "[&_h2]:font-medium";
 
 /* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
    RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
@@ -83,7 +88,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
       <div className="h-px w-full bg-t-primary/60" aria-hidden="true" />
-      <SiteFooter ctx={ctx} variant="dark" />
+      <SiteFooter ctx={ctx} variant="dark" className={latinBrand ? LATIN_FOOTER_BRAND_CLS : undefined} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -94,6 +99,9 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  const ctaHref = h.primaryCta?.href || "/contact";
+  /* The lock suits the confidential enquiry; a jobs link ("Browse jobs") gets an arrow instead. */
+  const CtaIcon = ctaHref.startsWith("/jobs") ? ArrowUpRight : Lock;
   return (
     <section className="relative bg-t-bg">
       <Container className="py-24 lg:py-40">
@@ -103,8 +111,8 @@ function Hero({ ctx }: TemplatePageProps) {
           <div className="mt-10 h-px w-32 bg-t-primary" aria-hidden="true" />
           <p className="mt-8 max-w-2xl text-lg leading-8 text-t-muted-fg rtl:leading-10 lg:text-xl">{t(h.subtitle, lang)}</p>
           <div className="mt-10 flex flex-wrap items-center gap-6">
-            <SmartLink href={h.primaryCta?.href || "/contact"} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap border-t-primary px-8! py-4! text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
-              <Lock className="size-4" aria-hidden="true" /> {t(h.primaryCta?.label, lang) || t(HERO_CTA, lang)}
+            <SmartLink href={ctaHref} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap border-t-primary px-8! py-4! text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
+              <CtaIcon className={CtaIcon === Lock ? "size-4" : "size-4 rtl:-scale-x-100"} aria-hidden="true" /> {t(h.primaryCta?.label, lang) || t(HERO_CTA, lang)}
             </SmartLink>
             {h.badges?.length ? (
               <ul className="flex flex-wrap gap-6 text-sm text-t-muted-fg">
@@ -210,7 +218,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />
             </div>
           </div>
-          {d.image ? <Img src={d.image} alt="" className="min-h-64 w-full object-cover grayscale" /> : <div className="hidden border-s border-t-primary bg-t-muted lg:block" />}
+          {d.image ? <Img src={d.image} alt="" className="min-h-64 w-full object-cover grayscale lg:h-full" /> : <div className="hidden border-s border-t-primary bg-t-muted lg:block" />}
         </div>
       </Container>
     </section>
@@ -244,15 +252,15 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
         featuredJobs: () => <JobRows ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="list" className="py-20 lg:py-28" />,
-        process: () => <ProcessBlock ctx={ctx} variant="timeline" className="border-y border-t-border bg-t-muted py-20 lg:py-28" />,
+        services: () => <ServicesBlock ctx={ctx} variant="list" className={`py-20 lg:py-28 ${HEADINGS_CLS}`} />,
+        process: () => <ProcessBlock ctx={ctx} variant="timeline" className={`border-y border-t-border bg-t-muted py-20 lg:py-28 ${HEADINGS_CLS}`} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="py-20 lg:py-28 [&_img]:grayscale [&_img]:rounded-none" />,
-        team: () => <TeamBlock ctx={ctx} variant="wide" take={6} className={TEAM_CLS} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 lg:py-28" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border py-20 lg:py-28" />,
+        about: () => <AboutBlock ctx={ctx} variant="split" className={`py-20 lg:py-28 [&_img]:grayscale [&_img]:rounded-none ${HEADINGS_CLS}`} />,
+        team: () => <TeamBlock ctx={ctx} variant="wide" take={6} className={`${TEAM_CLS} ${HEADINGS_CLS}`} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={`py-20 lg:py-28 ${HEADINGS_CLS}`} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`border-t border-t-border py-20 lg:py-28 ${HEADINGS_CLS}`} />,
         cta: () => <QuietCta ctx={ctx} />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className={CONTACT_CLS} />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className={`${CONTACT_CLS} ${HEADINGS_CLS}`} />,
       })}
     </>
   );

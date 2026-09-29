@@ -294,6 +294,32 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Menu preview as a stark list with prices right-aligned; gallery as 3 large squares.",
       layout: "Square corners, black/white, red accent sparingly.",
     },
+    overrides: {
+      // premium pizza-bar copy instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Fewer toppings, better pizza", ur: "کم ٹاپنگز، بہتر پیزا" },
+        body: {
+          en: "Crust & Co. is a small pizza bar with a short menu. Our dough rests for 48 hours, the sauce is made from ripe tomatoes every morning, and every pizza leaves a stone-floor oven in minutes.",
+          ur: "کرسٹ اینڈ کو ایک چھوٹا پیزا بار ہے جس کا مینیو مختصر ہے۔ ہمارا آٹا 48 گھنٹے تیار ہوتا ہے، ساس ہر صبح پکے ٹماٹروں سے بنتی ہے، اور ہر پیزا چند منٹ میں پتھر کے تنور سے نکلتا ہے۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "A short menu of honest pizza, delivered hot with cash on delivery.", ur: "اصلی ذائقے والے پیزا کا مختصر مینیو، کیش آن ڈیلیوری کے ساتھ گرم گرم۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Crust & Co.", city: "Karachi" },
   },
   {
@@ -310,7 +336,33 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Deals as truck-art style cards with bright borders; testimonials with Urdu-friendly type.",
       layout: "Vibrant colours, pattern borders, rounded cards.",
     },
-    overrides: { hero: { eyebrow: { en: "Tikka · Tandoori · Malai Boti", ur: "تکہ · تندوری · ملائی بوٹی" }, title: { en: "Desi flavours on a pizza", ur: "پیزا پر دیسی ذائقے" } } },
+    overrides: {
+      hero: { eyebrow: { en: "Tikka · Tandoori · Malai Boti", ur: "تکہ · تندوری · ملائی بوٹی" }, title: { en: "Desi flavours on a pizza", ur: "پیزا پر دیسی ذائقے" } },
+      // real desi-pizzeria copy instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Tandoor heat, desi masala", ur: "تندور کی حرارت، دیسی مصالحہ" },
+        body: {
+          en: "We grew up on tikka, seekh kabab and malai boti, so we put them on a pizza. Our chicken is marinated overnight in desi spices, every base is baked hot, and the spice level is always your call, from mild to full chilli.",
+          ur: "ہم تکہ، سیخ کباب اور ملائی بوٹی کھا کر بڑے ہوئے، اس لیے ہم نے انہیں پیزا پر رکھ دیا۔ ہمارا چکن رات بھر دیسی مصالحوں میں میرینیٹ ہوتا ہے، ہر بیس گرم گرم بیک ہوتی ہے، اور مصالحے کا لیول ہمیشہ آپ کی مرضی کا: ہلکے سے لے کر پوری مرچ تک۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Tikka, tandoori and malai boti pizzas with desi masala, delivered hot with cash on delivery.", ur: "دیسی مصالحے والے تکہ، تندوری اور ملائی بوٹی پیزے، کیش آن ڈیلیوری کے ساتھ گرم گرم۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Desi Tandoor Pizza", city: "Rawalpindi" },
   },
   {
