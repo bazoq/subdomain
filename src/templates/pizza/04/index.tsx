@@ -30,7 +30,33 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   laCarta: ls("La carta", "مینیو"),
   fresh: ls("Fresh ingredients, daily", "روزانہ تازہ اجزاء"),
+  // the shared rs.from is a bare "شروع" placed before the price ("شروع Rs 850"); Urdu reads "Rs 850 سے شروع"
+  from: ls("From", "سے شروع"),
+  prepTime: ls("Prep time", "تیاری کا وقت"),
 };
+
+/* Header fixes:
+ * - backdrop-blur is dropped for an opaque bg: the blur made <header> the containing block of the fixed mobile
+ *   drawer, which pushed its off-screen panel into a ~332px horizontal scroll (the Urdu phone view opened
+ *   scrolled onto blank space next to a clipped drawer).
+ * - the unlayered `.t-btn{display:inline-flex}` beats the shared `hidden md:inline-flex`, so the CTA leaked onto
+ *   phones and squeezed the brand to "Napoli Ve…"; it is re-hidden below md (the drawer keeps its own CTA).
+ * - brand, nav links and the CTA never wrap or shrink.
+ * - the closed drawer sits just off-screen and its shadow-2xl bled a grey band down the edge of phones/tablets. */
+const HEADER_CLS = cn(
+  "bg-t-bg backdrop-blur-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide",
+  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
+  "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
+);
+
+/* With the default section order the gallery and delivery bands are both bg-t-muted and ran into one block;
+ * a hairline separates any two adjacent muted bands (the order is tenant-editable, so it is not hard-coded). */
+const MAIN_CLS = "flex-1 [&>section.bg-t-muted+section.bg-t-muted]:border-t [&>section.bg-t-muted+section.bg-t-muted]:border-t-border";
+
+/** "Main Boulevard, Lahore" + city "Lahore" must not become "Main Boulevard, Lahore, Lahore". */
+function addressLine(address: string, city?: string) {
+  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
+}
 
 /* ---------- signature: tricolour hairline ---------- */
 function Tricolore({ className }: { className?: string }) {
@@ -56,25 +82,32 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={{ label: ui.menu, href: "/menu" }}
-          className="[&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide"
+          // "Menu" duplicated the nav link right next to it; the CTA is the order action
+          cta={{ label: ui.orderNow, href: "/menu" }}
+          className={HEADER_CLS}
           rightSlot={
             <div className="flex items-center gap-2">
               {ctx.settings.restaurant.reservations ? (
-                <Link href="/reserve" className="hidden items-center gap-1.5 text-sm font-semibold text-t-primary hover:underline lg:inline-flex">
-                  <CalendarCheck className="size-4" /> {t(rs.reserveTable, lang)}
+                <Link href="/reserve" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline lg:inline-flex">
+                  <CalendarCheck className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
                 </Link>
               ) : null}
               {c.phone ? (
-                <a href={`tel:${c.phone}`} dir="ltr" className="hidden items-center gap-1.5 text-sm font-semibold md:inline-flex">
-                  <Phone className="size-4 text-t-accent" /> {c.phone}
+                // md while the nav is hidden, then again from xl: at lg the nav + reserve link need the room
+                <a href={`tel:${c.phone}`} dir="ltr" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold md:inline-flex lg:hidden xl:inline-flex">
+                  <Phone className="size-4 text-t-accent" aria-hidden="true" /> {c.phone}
                 </a>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(rs.yourOrder, lang)} className="border border-t-border px-3 py-1.5 text-sm font-medium hover:bg-t-muted" />
+              {/* icon-only on phones: the "Your order" label wrapped onto 2 lines and cut the brand */}
+              <CartCountLink
+                host={ctx.host}
+                label={t(rs.yourOrder, lang)}
+                className="shrink-0 whitespace-nowrap border border-t-border px-3 py-1.5 text-sm font-medium hover:bg-t-muted max-sm:[&>span:not(.absolute)]:sr-only"
+              />
             </div>
           }
         />
-        <main id="main" className="flex-1">{children}</main>
+        <main id="main" className={MAIN_CLS}>{children}</main>
         <Tricolore />
         <SiteFooter ctx={ctx} variant="dark" showHours />
         <CartBar ctx={rc} className="pe-24 sm:pe-4" />
@@ -96,7 +129,7 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative order-2 lg:order-1">
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover" fallback={<Leaf className="size-16 opacity-25" />} />
           <span className="absolute -bottom-5 end-6 hidden items-center gap-2 rounded-[var(--t-radius)] bg-t-primary px-4 py-3 text-sm font-semibold text-t-primary-fg shadow-lg sm:flex">
-            <Leaf className="size-4" /> {t(L.fresh, lang)}
+            <Leaf className="size-4" aria-hidden="true" /> {t(L.fresh, lang)}
           </span>
         </div>
         <div className="t-fade-up order-1 lg:order-2">
@@ -108,7 +141,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             {ctx.settings.restaurant.reservations ? (
               <Link href="/reserve" className="t-btn t-btn-outline px-7 text-t-fg">
-                <CalendarCheck className="size-4" /> {t(rs.reserveTable, lang)}
+                <CalendarCheck className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
               </Link>
             ) : (
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline px-7 text-t-fg" />
@@ -118,10 +151,11 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-10 grid gap-3 sm:grid-cols-2">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-3 border-s-2 border-t-primary/40 ps-3 text-sm font-medium">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {/* plain-string seed text: isolate it so RTL does not flip "30-min delivery" into "min delivery-30" */}
+                  <bdi>{b.text}</bdi>
                 </li>
               ))}
             </ul>
@@ -146,11 +180,15 @@ function Deals({ ctx }: TemplatePageProps) {
             <li key={i} className="border border-t-primary/30 bg-t-bg p-1.5">
               <div className="flex h-full flex-col border border-t-primary/20 p-5 text-center">
                 {it.image ? <Img src={it.image} alt="" className="mb-4 aspect-[3/2] w-full rounded-[var(--t-radius)] object-cover" /> : null}
-                {it.badge ? <span className="mx-auto mb-2 inline-block bg-t-accent px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg">{it.badge}</span> : null}
+                {it.badge ? (
+                  <bdi className="mx-auto mb-2 inline-block bg-t-accent px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg">{it.badge}</bdi>
+                ) : null}
                 <h3 className="font-heading text-2xl">{t(it.title, lang)}</h3>
-                <p className="mt-2 text-sm italic text-t-muted-fg">{t(it.description, lang)}</p>
+                {/* no slanted (synthesized) italic on Nastaliq; relaxed leading so Urdu descenders clear the divider */}
+                <p className="mt-2 text-sm italic leading-relaxed text-t-muted-fg rtl:not-italic">{t(it.description, lang)}</p>
                 <span aria-hidden="true" className="mx-auto mt-4 block h-px w-12 bg-t-primary/40" />
-                <span className="font-heading mt-4 block text-3xl text-t-accent">{formatPKR(it.price)}</span>
+                {/* `!`: the unlayered RTL `.font-heading{line-height:2}` opened a ~50px gap above the Urdu price */}
+                <span className="font-heading mt-4 block text-3xl text-t-accent rtl:leading-tight!">{formatPKR(it.price)}</span>
                 <Link href="/menu" className="t-btn t-btn-primary mt-5 px-5 text-sm">
                   {t(ui.orderNow, lang)}
                 </Link>
@@ -188,13 +226,20 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                   <Link href={`/menu#item-${item.slug}`} className="group block">
                     <span className="flex items-baseline gap-2">
                       <span className="font-heading shrink-0 text-xl group-hover:text-t-primary">{name}</span>
-                      <span aria-hidden="true" className="min-w-8 flex-1 translate-y-[-0.2rem] border-b border-dotted border-t-border" />
+                      {/* dotted leader: border-t-border was near-invisible on white */}
+                      <span aria-hidden="true" className="min-w-8 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
                       <span className="font-heading shrink-0 text-xl text-t-accent">
-                        {item.sizes.length > 1 ? <span className="me-1 align-middle text-[11px] font-normal uppercase tracking-wider text-t-muted-fg">{t(rs.from, lang)}</span> : null}
-                        {formatPKR(itemStartingPrice(item))}
+                        {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 align-middle text-[11px] font-normal uppercase tracking-wider text-t-muted-fg">{t(L.from, lang)}</span> : null}
+                        <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                        {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 align-middle text-xs font-normal text-t-muted-fg">{t(L.from, lang)}</span> : null}
                       </span>
                     </span>
-                    {desc ? <span className="mt-1 block text-sm italic text-t-muted-fg">{desc}</span> : null}
+                    {/* dir=auto: English seed descriptions on the Urdu page otherwise put the full stop first (".Fajita…") */}
+                    {desc ? (
+                      <span dir="auto" className="mt-1 block text-sm italic text-t-muted-fg rtl:text-right rtl:not-italic">
+                        {desc}
+                      </span>
+                    ) : null}
                   </Link>
                   <TagBadges tags={item.tags} lang={lang} className="mt-2" />
                 </li>
@@ -223,25 +268,33 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} />
         {zones.length ? (
           <ul className="mx-auto grid max-w-4xl gap-x-12 gap-y-4 lg:grid-cols-2">
-            {zones.map((z) => (
-              <li key={z.id} className="flex items-baseline gap-2 text-sm">
-                <span className="flex shrink-0 items-center gap-1.5 font-semibold">
-                  <MapPin className="size-3.5 text-t-primary" /> {z.name}
-                </span>
-                <span aria-hidden="true" className="min-w-6 flex-1 translate-y-[-0.2rem] border-b border-dotted border-t-border" />
-                <span className="shrink-0 font-semibold text-t-accent">{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</span>
-                {z.minOrder > 0 ? (
-                  <span className="shrink-0 text-xs text-t-muted-fg">
-                    · {t(rs.minOrder, lang)} {formatPKR(z.minOrder)}
-                  </span>
-                ) : null}
-                {z.etaMins ? (
-                  <span className="shrink-0 text-xs text-t-muted-fg">
-                    · {z.etaMins} {t(rs.mins, lang)}
-                  </span>
-                ) : null}
-              </li>
-            ))}
+            {zones.map((z) => {
+              const meta = [z.minOrder > 0 ? `${t(rs.minOrder, lang)} ${formatPKR(z.minOrder)}` : "", z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : ""].filter(Boolean);
+              return (
+                // name ···· fee on one line, min order / ETA below: on one row the four no-shrink parts ran
+                // off the right edge of phones ("· 45 mi")
+                <li key={z.id} className="text-sm">
+                  <div className="flex items-baseline gap-2">
+                    <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                      <MapPin className="size-3.5 shrink-0 text-t-primary" aria-hidden="true" /> {z.name}
+                    </span>
+                    <span aria-hidden="true" className="min-w-6 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
+                    <span className="shrink-0 font-semibold text-t-accent">{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</span>
+                  </div>
+                  {/* each part isolated: in Urdu "Rs 500 · 40" otherwise ran together as one LTR number run */}
+                  {meta.length ? (
+                    <p className="mt-0.5 ps-5 text-xs text-t-muted-fg">
+                      {meta.map((m, i) => (
+                        <React.Fragment key={i}>
+                          {i ? " · " : null}
+                          <bdi>{m}</bdi>
+                        </React.Fragment>
+                      ))}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="text-center text-sm text-t-muted-fg">
@@ -265,31 +318,33 @@ function Hours({ ctx }: TemplatePageProps) {
         <div className="border border-t-border">
           <Tricolore />
           <div className="p-6 sm:p-8">
-            <HoursTable ctx={ctx} title={t(hs.title, lang)} className="[&_h3]:font-heading [&_h3]:font-normal" />
+            {/* no status pill here: the card next to it opens with the OpenBadge ("Open Now" was shown twice) */}
+            <HoursTable ctx={ctx} title={t(hs.title, lang)} showStatus={false} className="[&_h3]:font-heading [&_h3]:font-normal" />
           </div>
         </div>
         <div className="flex flex-col gap-5 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">
           <OpenBadge ctx={ctx} />
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" />
-              <span>
-                {c.address}
-                {c.city ? `, ${c.city}` : ""}
-              </span>
+              <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
+              <span>{addressLine(c.address, c.city)}</span>
             </p>
           ) : null}
           {c.phone ? (
-            <a href={`tel:${c.phone}`} dir="ltr" className="font-heading inline-flex items-center gap-2 text-2xl text-t-primary">
-              <Phone className="size-5" /> {c.phone}
+            // self-start + <bdi dir=ltr> on the number only: dir=ltr on the stretched link pushed it to the far side
+            // of the card in Urdu; the number is set in the body face, as the serif's old-style digits
+            // ("+923041234567" with dropping 3/4/5/7) made it hard to read
+            <a href={`tel:${c.phone}`} className="inline-flex items-center gap-2 self-start text-xl font-semibold text-t-primary">
+              <Phone className="size-5" aria-hidden="true" /> <bdi dir="ltr" className="font-body">{c.phone}</bdi>
             </a>
           ) : null}
+          {/* a bare "35 min" did not say what it measured */}
           <p className="inline-flex items-center gap-2 text-sm text-t-muted-fg">
-            <Timer className="size-4 text-t-accent" /> {ctx.settings.restaurant.prepTimeMins} {t(rs.mins, lang)}
+            <Timer className="size-4 text-t-accent" aria-hidden="true" /> {t(L.prepTime, lang)}: {ctx.settings.restaurant.prepTimeMins} {t(rs.mins, lang)}
           </p>
           {ctx.settings.restaurant.reservations ? (
             <Link href="/reserve" className="t-btn t-btn-primary mt-auto self-start px-6">
-              <UtensilsCrossed className="size-4" /> {t(rs.reserveTable, lang)}
+              <UtensilsCrossed className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
             </Link>
           ) : null}
         </div>

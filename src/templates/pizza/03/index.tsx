@@ -38,15 +38,18 @@ const HEADER_CLS = cn(
   "[&>div>div>.t-btn-primary]:rounded-full [&>div>div>.t-btn-primary]:bg-t-primary-fg! [&>div>div>.t-btn-primary]:text-t-primary! [&>div>div>.t-btn-primary:hover]:opacity-90",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
   "[&>div>nav_a[aria-current=page]]:bg-t-primary-fg/20 [&>div>nav_a[aria-current=page]]:text-t-primary-fg",
+  // the closed mobile drawer sits just off-screen and its shadow-2xl bled a grey band down the right edge of phones
+  "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
 
 /* Centred wrapping rows (1 / 2 / 3 per row), so 2, 4 or 5 cards do not leave empty columns hugging one side. */
 const CARD_ROW = "flex flex-wrap justify-center";
 const CARD_COL = "w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]";
 
-/* Same centred rows for the shared testimonials grid (gap-5), which otherwise leaves 5 reviews as 3 + an orphan 2. */
+/* Same centred rows for the shared testimonials grid (gap-5), which otherwise leaves 5 reviews as 3 + an orphan 2.
+ * The cards are `h-full`, which cannot resolve in a flex row and blocks stretching (uneven card heights), so h-auto. */
 const TESTIMONIAL_ROWS =
-  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:h-auto [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
 /** Plain-string seed values (badges) have no Urdu; isolate them so the RTL page does not flip "30-min delivery" into "min delivery-30". */
 function Iso({ children }: { children: React.ReactNode }) {
@@ -135,7 +138,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-10 py-12 lg:grid-cols-[1.1fr_1fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-flex rounded-full bg-t-primary-fg/20 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-4 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-4 text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-4 max-w-xl text-lg leading-8 opacity-90">{t(h.subtitle, lang)}</p>
           {h.badges?.length ? (
             <ul className="mt-6 flex flex-wrap gap-2">
@@ -175,10 +178,11 @@ function Hero({ ctx }: TemplatePageProps) {
               {deals.items.slice(0, 3).map((it, i) => (
                 <li key={i}>
                   <Link href="#deals" className="flex items-center justify-between gap-3 rounded-[var(--t-radius)] bg-t-muted px-4 py-3 text-sm font-semibold transition hover:bg-t-accent/15">
-                    {/* flex-1 gives the title the free width: content-sized, Nastaliq titles tripped the ellipsis ("مڈنائٹ ڈیل ،") */}
+                    {/* no `truncate`: its overflow:hidden clipped the tall Nastaliq glyphs of Urdu titles, leaving a stray
+                        mark that read as a comma ("اسٹوڈنٹ ڈیل ،"); deal titles are short, so they may wrap instead */}
                     <span className="flex min-w-0 flex-1 items-center gap-2">
                       <Pizza className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate">{t(it.title, lang)}</span>
+                      <span className="min-w-0 flex-1 break-words">{t(it.title, lang)}</span>
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-t-primary">{formatPKR(it.price)}</span>
                   </Link>

@@ -28,9 +28,22 @@ import {
 } from "@/modules/shared/ui";
 import { JobSearchBar, isNewJob, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
+import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import { GlassHeader } from "./header";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
+
+/** Job types are stored as English keys (JOB_TYPES); show them in Urdu too. */
+const JOB_TYPE_UR: Record<string, string> = {
+  "Full-time": "کل وقتی",
+  "Part-time": "جز وقتی",
+  Contract: "کنٹریکٹ",
+  Remote: "ریموٹ",
+  Overseas: "بیرونِ ملک",
+};
+const jobType = (type: string, lang: TemplatePageProps["ctx"]["lang"]) => (lang === "ur" ? (JOB_TYPE_UR[type] ?? type) : type);
+
+const CV_CTA: LocalizedString = { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" };
 
 const Avatar = ({ name, className }: { name: string; className?: string }) => (
   <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-t-primary to-t-accent font-heading text-lg font-bold text-t-primary-fg", className)} aria-hidden="true">
@@ -41,9 +54,10 @@ const Avatar = ({ name, className }: { name: string; className?: string }) => (
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col">
+    // overflow-x-clip: guards against off-canvas decoration (hero blur blobs, drawer) widening the page; clip keeps sticky working
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="primary" />
-      <GlassHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
+      <GlassHeader ctx={ctx} cta={{ label: t(CV_CTA, ctx.lang), href: "/jobs" }} />
       <main id="main" className="flex-1 pt-24">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className="rounded-t-[2.5rem]" />
       <WhatsAppFloat ctx={ctx} />
@@ -65,12 +79,14 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full border border-t-primary-fg/20 bg-t-primary-fg/10 px-4 py-1.5 text-xs font-semibold backdrop-blur">
-              <Sparkles className="size-3.5 text-t-accent" /> {t(h.eyebrow, lang)}
+              <Sparkles className="size-3.5 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* Nastaliq needs taller lines: at 1.05 the Urdu headline's descenders touched the next line */}
+          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
-          <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl" />
+          {/* ps-9!: the unlayered `.t-input` padding beats the bar's `pl-9`, so the search/pin icons overlapped the placeholder */}
+          <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl [&_input]:ps-9!" />
           <div className="mt-6 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg" />
@@ -93,13 +109,15 @@ async function Hero({ ctx }: TemplatePageProps) {
                 <div className="flex items-center gap-3">
                   <Avatar name={job.company || t(job.title as LocalizedString, lang)} />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{t(job.title as LocalizedString, lang)}</p>
-                    <p className="truncate text-xs text-t-muted-fg">{job.company || jobPlace(job)}</p>
+                    <p className="line-clamp-2 font-semibold leading-snug">{t(job.title as LocalizedString, lang)}</p>
+                    <p className="truncate text-xs text-t-muted-fg">
+                      <bdi>{job.company || jobPlace(job)}</bdi>
+                    </p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
-                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{job.type}</span>
-                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobPlace(job)}</span>
+                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobType(job.type, lang)}</span>
+                  <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobPlace(job)}</bdi>
                 </div>
               </Link>
             ))
@@ -126,22 +144,30 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
               {title}
             </Link>
           </h3>
-          <p className="mt-0.5 truncate text-sm text-t-muted-fg">{job.company || jobPlace(job)}</p>
+          <p className="mt-0.5 truncate text-sm text-t-muted-fg">
+            <bdi>{job.company || jobPlace(job)}</bdi>
+          </p>
         </div>
-        {job.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-[11px] font-bold text-t-accent-fg">{t(ui.featured, lang)}</span> : isNewJob(job.createdAt) ? <span className="rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-bold text-t-primary-fg">{t(ui.new, lang)}</span> : null}
+        {job.isFeatured ? <span className="shrink-0 rounded-full bg-t-accent px-2 py-0.5 text-[11px] font-bold text-t-accent-fg">{t(ui.featured, lang)}</span> : isNewJob(job.createdAt) ? <span className="shrink-0 rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-bold text-t-primary-fg">{t(ui.new, lang)}</span> : null}
       </div>
       <ul className="flex flex-wrap gap-2 text-xs font-medium">
         <li className="inline-flex items-center gap-1 rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
-          <MapPin className="size-3.5" /> {jobPlace(job)}
+          <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{jobPlace(job)}</bdi>
         </li>
-        <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">{job.type}</li>
-        {job.experience ? <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">{job.experience}</li> : null}
+        <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">{jobType(job.type, lang)}</li>
+        {/* <bdi>: "3+ years" rendered as "years +3" in Urdu */}
+        {job.experience ? (
+          <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
+            <bdi>{job.experience}</bdi>
+          </li>
+        ) : null}
       </ul>
-      <div className="mt-auto flex items-center justify-between pt-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary">
-          <Banknote className="size-4" /> {jobSalary(job) ?? t(rs.salaryNegotiable, lang)}
+      {/* "Apply Now" wrapped onto 2 lines next to the long salary; the pill no longer shrinks */}
+      <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+        <span className="inline-flex min-w-0 items-start gap-1.5 text-sm font-semibold text-t-primary">
+          <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</bdi>
         </span>
-        <span className="rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
       </div>
     </article>
   );
@@ -179,7 +205,10 @@ function GradientStats({ ctx }: TemplatePageProps) {
         <dl className={cn("grid gap-4", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
             <div key={i} className={cn("rounded-3xl p-6 text-t-primary-fg shadow-lg sm:p-8", i % 2 ? "bg-gradient-to-br from-t-secondary to-t-primary" : "bg-gradient-to-br from-t-primary to-t-accent")}>
-              <dd className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">{it.value}</dd>
+              {/* <bdi>: Urdu showed "yrs 15" and "+250" */}
+              <dd className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
+                <bdi>{it.value}</bdi>
+              </dd>
               <dt className="mt-1 text-sm opacity-85">{t(it.label, ctx.lang)}</dt>
             </div>
           ))}
@@ -232,7 +261,14 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
+  // Avoid orphan cards: 2 or 4 reviews read best as 2 columns, otherwise whole rows of 3 (5 left a 2-2-1 masonry).
+  const reviewCount = (await getTestimonials(ctx.tenant.id, 12)).length;
+  const reviewCols: 2 | 3 = reviewCount === 2 || reviewCount === 4 ? 2 : 3;
+  const reviewTake = reviewCols === 3 && reviewCount > 3 ? reviewCount - (reviewCount % 3) : 12;
+  // 3 team members in 4 columns left an empty slot: 4 or 8 use 4 columns, 2 use 2, otherwise 3
+  const teamCount = (await getTeam(ctx.tenant.id, 8)).length;
+  const teamCols: 2 | 3 | 4 = teamCount === 4 || teamCount === 8 ? 4 : teamCount === 2 ? 2 : 3;
   return (
     <>
       <Hero ctx={ctx} />
@@ -244,11 +280,13 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="t-fade-up bg-t-muted" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="t-fade-up" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={4} className="t-fade-up bg-t-muted" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" className="t-fade-up [&_.t-card]:rounded-3xl" />,
+        team: () => <TeamBlock ctx={ctx} variant="circle" columns={teamCols} className="t-fade-up bg-t-muted" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={reviewCols} take={reviewTake} className="t-fade-up [&_.t-card]:rounded-3xl" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="t-fade-up bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="t-fade-up [&>div>div]:rounded-[2.5rem]" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className="t-fade-up" />,
+        // The split map is `lg:h-full` below the form, so it grew to the whole column height and spilled over the
+        // footer. Give it a fixed 16:9 box instead.
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className="t-fade-up lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!" />,
       })}
     </>
   );

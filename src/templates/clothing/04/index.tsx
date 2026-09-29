@@ -14,12 +14,13 @@ import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getGallery, getTestimonials } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -30,15 +31,40 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
-  if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  let items: ProductDTO[];
+  if (d.mode === "newest") items = (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  else {
+    items = await getFeaturedProducts(ctx.tenant.id, take);
+    // a shop with only a few flagged products left a half-empty 4-column row: top up with the rest of the catalogue
+    if (items.length < take) {
+      const seen = new Set(items.map((p) => p.id));
+      const more = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+      items = [...items, ...more].slice(0, take);
+    }
+  }
+  // keep full rows of the 4-column desktop grid (2 columns below lg)
+  return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
+}
+
+/**
+ * Hero trust badges are plain text in the section schema (not localized), so Urdu pages showed English.
+ * Translate the stock phrases here until the schema carries a LocalizedString.
+ */
+const BADGE_UR: Record<string, string> = {
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+  "free exchanges": "مفت تبدیلی",
+  "7-day easy exchange": "7 دن میں آسان تبدیلی",
+};
+function badgeText(text: string, lang: Lang) {
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
 /** indigo chrome: remap the "dark" surface onto the indigo primary for header/footer/stat bands */
 const INDIGO = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 /** every section eyebrow becomes a small mustard chip */
-const CHIP = "[&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-accent [&_.t-eyebrow]:px-2.5 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:text-t-accent-fg";
+/** (the unlayered .t-eyebrow colour beat the chip text colour, hence the `!`) */
+const CHIP = "[&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-accent [&_.t-eyebrow]:px-2.5 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:text-t-accent-fg!";
 /** block-print inspired geometry, tokens only */
 const PATTERN: React.CSSProperties = {
   backgroundImage: [
@@ -52,14 +78,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Marcellus ships one weight: block the browser's smeared faux-bold on font-bold headings */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <div className="contents" style={INDIGO}>
           <SiteHeader
             ctx={ctx}
             variant="dark"
             cta={null}
-            className="[&_nav_a]:rounded-none [&_nav_a]:text-sm [&_nav_a]:uppercase [&_nav_a]:tracking-[0.12em] [&_nav_a:hover]:bg-transparent [&_nav_a[aria-current=page]]:border-b-2 [&_nav_a[aria-current=page]]:border-t-accent [&_nav_a[aria-current=page]]:text-t-dark-fg"
+            className="[&_nav_a]:rounded-none [&_nav_a]:border-b-2 [&_nav_a]:border-transparent [&_nav_a]:text-sm [&_nav_a]:uppercase [&_nav_a]:tracking-[0.12em] [&_nav_a:hover]:bg-transparent [&_nav_a[aria-current=page]]:border-b-2 [&_nav_a[aria-current=page]]:border-t-accent [&_nav_a[aria-current=page]]:text-t-dark-fg"
             rightSlot={
               <>
                 <form action="/shop" method="get" role="search" className="relative hidden items-center md:flex">
@@ -76,7 +103,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         </div>
         <main id="main" className="flex-1">{children}</main>
         <div className="contents" style={INDIGO}>
-          <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-accent" />
+          {/* lightened mustard: the plain accent on indigo was ~3.5:1 for small heading text */}
+          <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-[color-mix(in_srgb,var(--t-accent)_70%,white)]" />
         </div>
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
@@ -94,7 +122,8 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="bg-t-bg py-6 sm:py-10">
       <Container>
-        <div className="grid gap-3 lg:grid-cols-3 lg:grid-rows-2">
+        {/* images sit absolutely inside their tiles, so their natural height cannot stretch the bento rows */}
+        <div className="grid gap-3 lg:min-h-[36rem] lg:grid-cols-3 lg:grid-rows-2">
           <div className="t-fade-up flex flex-col justify-center bg-t-muted p-8 sm:p-12 lg:col-span-2 lg:row-span-2">
             {t(h.eyebrow, lang) ? <span className="inline-block self-start bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
             <h1 className="font-heading mt-6 text-4xl leading-[1.08] tracking-tight text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
@@ -107,16 +136,20 @@ function Hero({ ctx }: TemplatePageProps) {
               <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-2 border-t border-t-border pt-5">
                 {h.badges.map((b, i) => (
                   <li key={i} className="flex items-center gap-2 text-sm text-t-muted-fg">
-                    <Icon name={b.icon} className="size-4 text-t-accent" /> {b.text}
+                    <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> {badgeText(b.text, lang)}
                   </li>
                 ))}
               </ul>
             ) : null}
           </div>
-          <Img src={pics[0]} alt="" priority className="aspect-[4/3] w-full object-cover lg:aspect-auto lg:h-full" fallback={<Shirt className="size-12 text-t-primary/30" />} />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:grid-rows-2">
-            <Img src={pics[1]} alt="" className="aspect-square w-full object-cover" fallback={<Shirt className="size-10 text-t-primary/30" />} />
-            <div className="relative aspect-square w-full bg-t-muted lg:aspect-auto" aria-hidden="true">
+          <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/9] lg:aspect-auto">
+            <Img src={pics[0]} alt="" priority className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-12 text-t-primary/30" />} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="relative aspect-square overflow-hidden sm:aspect-[4/3] lg:aspect-auto">
+              <Img src={pics[1] ?? pics[0]} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-10 text-t-primary/30" />} />
+            </div>
+            <div className="relative aspect-square w-full bg-t-muted sm:aspect-[4/3] lg:aspect-auto" aria-hidden="true">
               <div className="absolute inset-0" style={PATTERN} />
             </div>
           </div>
@@ -127,11 +160,18 @@ function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Collections: 4-tile bento ---------- */
-const SPANS = ["sm:col-span-2 sm:row-span-2", "", "", "sm:col-span-2"];
+/** bento spans per tile count: 3 tiles no longer leave a hole, and phones get no orphan tile */
+function tileSpan(i: number, n: number) {
+  if (n === 4) return ["col-span-2 sm:row-span-2", "", "", "col-span-2"][i];
+  if (n === 3) return ["col-span-2 sm:row-span-2", "sm:col-span-2", "sm:col-span-2"][i];
+  // other counts: a big lead tile, and an odd trailing tile spans the phone row
+  return cn(i === 0 && "col-span-2 sm:row-span-2", i > 0 && i === n - 1 && i % 2 === 1 && "col-span-2");
+}
 
 function Collections({ ctx }: TemplatePageProps) {
   const d = sectionData<CollectionsData>(ctx, collectionsSection);
-  if (!d?.items?.length) return null;
+  const items = d?.items ?? [];
+  if (!d || !items.length) return null;
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
@@ -140,8 +180,8 @@ function Collections({ ctx }: TemplatePageProps) {
           <h2 className="font-heading mt-3 text-3xl tracking-tight text-t-primary sm:text-4xl">{t(d.title, ctx.lang)}</h2>
         </div>
         <ul className="grid auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[12rem] sm:grid-cols-4">
-          {d.items.map((c, i) => (
-            <li key={i} className={cn(SPANS[i % SPANS.length])}>
+          {items.map((c, i) => (
+            <li key={i} className={tileSpan(i, items.length)}>
               <Link href={c.href || "/shop"} className="group relative flex h-full items-end overflow-hidden bg-t-primary p-4">
                 <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-90" fallback={<span />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-t-secondary/85 via-t-secondary/20 to-transparent" aria-hidden="true" />
@@ -174,7 +214,7 @@ async function Products({ ctx }: TemplatePageProps) {
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline px-5 py-2 text-sm text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="[&_article]:rounded-none [&_article]:bg-t-card" />
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:bg-t-card" />
       </Container>
     </section>
   );
@@ -190,7 +230,7 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-stretch lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="relative bg-t-primary p-8 text-t-primary-fg sm:p-12">
+          <div className="relative flex flex-col items-start justify-center bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:min-h-[26rem]">
             <div className="absolute inset-y-0 end-0 w-6 opacity-40" style={PATTERN} aria-hidden="true" />
             {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-5 text-3xl leading-tight sm:text-4xl">{title}</h2>
@@ -199,11 +239,38 @@ function Banner({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-accent px-7 text-t-accent-fg hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Shirt className="size-14 text-t-primary/30" />} />
+          {/* absolute image: its natural height stretched the banner to ~700px with the copy stuck at the top */}
+          <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-14 text-t-primary/30" />} />
+          </div>
         </div>
       </Container>
     </section>
   );
+}
+
+/* ---------- Lookbook: full rows of the 4-column gallery ---------- */
+async function Lookbook({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  // the clothing pack asks for album "lookbook", but the photos may live in another album: fall back to every album
+  let use = album;
+  let rows = await getGallery(ctx.tenant.id, album, 8);
+  if (!rows.length) {
+    use = "all";
+    rows = await getGallery(ctx.tenant.id, "all", 8);
+  }
+  if (!rows.length) return null;
+  const take = rows.length >= 4 ? rows.length - (rows.length % 4) : rows.length;
+  return <GalleryBlock ctx={ctx} album={use} take={take} variant="grid" columns={4} className={cn(CHIP, "[&_h2]:text-t-primary")} />;
+}
+
+/* ---------- Reviews: no orphan cards ---------- */
+async function Reviews({ ctx }: TemplatePageProps) {
+  const n = (await getTestimonials(ctx.tenant.id, 6)).length;
+  if (!n) return null;
+  // 6 = two rows of 3; 4-5 = one row of 4 (2x2 on tablets); fewer = as many as there are
+  const take = n >= 6 ? 6 : n >= 4 ? 4 : n;
+  return <TestimonialsBlock ctx={ctx} variant="grid" take={take} columns={take === 4 ? 4 : 3} className={cn(CHIP, "bg-t-muted [&_.t-card]:rounded-none! [&_h2]:text-t-primary")} />;
 }
 
 /* ---------- Home ---------- */
@@ -216,15 +283,16 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(CHIP, "[&_li]:rounded-none [&_span]:rounded-none [&_h2]:text-t-primary")} />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(CHIP, "[&_li]:rounded-none! [&_span]:rounded-none [&_h2]:text-t-primary")} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn(CHIP, "bg-t-muted [&_h2]:text-t-primary [&_img]:rounded-none")} />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className={cn(CHIP, "[&_h2]:text-t-primary")} />,
+        gallery: () => <Lookbook ctx={ctx} />,
         stats: () => (
           <div className="contents" style={INDIGO}>
-            <StatsBlock ctx={ctx} variant="row" light className="py-16" />
+            {/* divide-x: no stray divider at the end of each 2-column phone row, and no double flip in RTL */}
+            <StatsBlock ctx={ctx} variant="row" light className="py-16 max-lg:[&_dl>div:nth-child(even)]:border-e-0 rtl:[&_dl>div]:[--tw-divide-x-reverse:0]" />
           </div>
         ),
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={cn(CHIP, "bg-t-muted [&_.t-card]:rounded-none [&_h2]:text-t-primary")} />,
+        testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn(CHIP, "[&_h2]:text-t-primary")} />,
         cta: () => (
           <div className="contents" style={INDIGO}>

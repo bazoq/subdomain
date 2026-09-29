@@ -200,6 +200,56 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Collections as colourful rounded tiles (teal/mango/cream); testimonials as speech bubbles.",
       layout: "Extra-rounded cards, pastel section backgrounds alternating, friendly footer with WhatsApp CTA.",
     },
+    overrides: {
+      // real kitchen categories (4 colourful tiles) instead of "Best sellers" (only a sort) and "Sale" (/shop?tags=sale shows everything)
+      collections: {
+        items: [
+          { title: { en: "Cookware", ur: "برتن" }, subtitle: { en: "Pans, karahis & pressure cookers", ur: "پین، کڑاہی اور پریشر ککر" }, image: "", href: "/shop/c/cookware" },
+          { title: { en: "Kitchen tools", ur: "کچن ٹولز" }, subtitle: { en: "Knives, boards & spoons", ur: "چھریاں، بورڈ اور چمچ" }, image: "", href: "/shop/c/tools" },
+          { title: { en: "Appliances", ur: "آلات" }, subtitle: { en: "Kettles, blenders & more", ur: "کیتلی، بلینڈر اور بہت کچھ" }, image: "", href: "/shop/c/appliances" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+        ],
+      },
+      // kitchen copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
+      banner: {
+        eyebrow: { en: "Eid special", ur: "عید اسپیشل" },
+        title: { en: "Get the kitchen ready for Eid", ur: "عید کے لیے کچن تیار کریں" },
+        text: {
+          en: "Karahis, pressure cookers and serving sets for the whole family, delivered anywhere in Pakistan with cash on delivery.",
+          ur: "پورے گھرانے کے لیے کڑاہیاں، پریشر ککر اور سرونگ سیٹ، پاکستان بھر میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+        cta: { label: { en: "Shop cookware", ur: "برتن دیکھیں" }, href: "/shop/c/cookware" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "Desi Rasoi started in Faisalabad as a family shop for everyday kitchen things. We still pick every pot, tiffin and crockery set the way we would for our own home: sturdy, easy to clean and fairly priced.",
+          ur: "دیسی رسوئی کا آغاز فیصل آباد میں روزمرہ کچن کے سامان کی ایک خاندانی دکان سے ہوا۔ آج بھی ہم ہر دیگچی، ٹفن اور کراکری سیٹ ویسے ہی چنتے ہیں جیسے اپنے گھر کے لیے: مضبوط، صاف کرنے میں آسان اور مناسب قیمت۔",
+        },
+      },
+      // a Shop column (the lone Quick links column left a wide gap and had no Shop link) and "/#about" so About works from /shop too
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "Cookware", ur: "برتن" }, href: "/shop/c/cookware" },
+              { label: { en: "Kitchen tools", ur: "کچن ٹولز" }, href: "/shop/c/tools" },
+              { label: { en: "Appliances", ur: "آلات" }, href: "/shop/c/appliances" },
+              { label: { en: "All products", ur: "تمام مصنوعات" }, href: "/shop" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Colourful rounded collection tiles", "Speech-bubble testimonials", "Playful stat cards on a dark band"],
     demo: { name: "Desi Rasoi Store", city: "Faisalabad" },
   },
@@ -389,12 +439,56 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Modern heritage, block-print inspired",
     description: "Indigo and mustard palette with pattern accents, grid-based layout that suits unstitched fabric, kurtas and heritage brands.",
     style: ["heritage", "modern", "pattern"],
-    theme: theme({ primary: "#1e3a8a", primaryFg: "#fff", secondary: "#0f172a", accent: "#d97706", accentFg: "#fff", bg: "#fbfaf7", fg: "#1f2937", muted: "#f1efe9", mutedFg: "#6b7280", border: "#e5e1d8", heading: "Marcellus", body: "Work Sans", radius: "sm", dark: "#0f172a" }),
+    // accentFg is ink, not white: white 11px chip text on mustard was only 3.2:1 (ink is 5.6:1)
+    theme: theme({ primary: "#1e3a8a", primaryFg: "#fff", secondary: "#0f172a", accent: "#d97706", accentFg: "#0f172a", bg: "#fbfaf7", fg: "#1f2937", muted: "#f1efe9", mutedFg: "#6b7280", border: "#e5e1d8", heading: "Marcellus", body: "Work Sans", radius: "sm", dark: "#0f172a" }),
     brief: {
       header: "Indigo header band with mustard underline on active nav; logo left, search center.",
       hero: "Asymmetric grid hero: headline card on cream, two stacked product images, a small pattern block.",
       signature: "Section eyebrows sit inside small mustard chips; collections as a 4-tile bento grid.",
       layout: "Bento grids, subtle geometric pattern backgrounds (CSS), indigo footer.",
+    },
+    overrides: {
+      // four real tiles for the 4-tile bento: /shop ignores ?tags=, so the pack's "Sale / Up to 40% off" tile
+      // showed the whole catalogue, and "Best sellers" was just the featured sort
+      collections: {
+        items: [
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Fresh block prints", ur: "تازہ بلاک پرنٹس" }, image: "", href: "/shop?sort=newest" },
+          { title: { en: "Women's lawn", ur: "خواتین کی لان" }, subtitle: { en: "Unstitched & pret", ur: "ان سلا اور ریڈی ٹو ویئر" }, image: "", href: "/shop/c/womens-lawn" },
+          { title: { en: "Men's kurta", ur: "مردانہ کرتا" }, subtitle: { en: "Kurta & shalwar", ur: "کرتا اور شلوار" }, image: "", href: "/shop/c/mens" },
+          { title: { en: "Kids", ur: "بچے" }, subtitle: { en: "Festive & everyday", ur: "تہوار اور روزمرہ" }, image: "", href: "/shop/c/kids" },
+        ],
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "Khaadi Lane started in a Lahore workshop where block printers still carve every stamp by hand. We turn those prints into lawn, kurtas and unstitched suits in small runs, and check every piece before it is packed.",
+          ur: "کھادی لین کا آغاز لاہور کی ایک ورکشاپ سے ہوا جہاں بلاک پرنٹر آج بھی ہر ٹھپہ ہاتھ سے تراشتے ہیں۔ ہم انہی پرنٹس سے لان، کرتے اور ان سلے سوٹ کم تعداد میں تیار کرتے ہیں، اور ہر پیس پیک کرنے سے پہلے جانچتے ہیں۔",
+        },
+      },
+      // store footer: a Shop column (the lone Quick links column left a wide gap) and "/#about" so About works
+      // from inner pages
+      footer: {
+        about: { en: "Hand block-printed lawn, kurtas and unstitched suits from Lahore.", ur: "لاہور سے ہاتھ کے بلاک پرنٹ والی لان، کرتے اور ان سلے سوٹ۔" },
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Women's lawn", ur: "خواتین کی لان" }, href: "/shop/c/womens-lawn" },
+              { label: { en: "Men's kurta", ur: "مردانہ کرتا" }, href: "/shop/c/mens" },
+              { label: { en: "Kids", ur: "بچے" }, href: "/shop/c/kids" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     features: ["Mustard eyebrow chips (block-print inspired)", "4-tile bento collections grid", "Indigo header with inline search"],
     demo: { name: "Khaadi Lane", city: "Lahore" },
@@ -560,6 +654,57 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Angled section edges via clip-path, rounded cards, blue/cyan gradients.",
       motion: "Fade-up on sections, hover lift.",
     },
+    overrides: {
+      // real shoe categories instead of the pack's "Sale / up to 40% off" tile (/shop ignores ?tags=, and no demo
+      // product is tagged sale); running first for this sporty store
+      collections: {
+        items: [
+          { title: { en: "Running & sports", ur: "رننگ اور اسپورٹس" }, subtitle: { en: "Trainers, spikes & boots", ur: "ٹرینرز، اسپائکس اور بوٹس" }, image: "", href: "/shop/c/sports" },
+          { title: { en: "Men", ur: "مرد" }, subtitle: { en: "Everyday & formal", ur: "روزمرہ اور فارمل" }, image: "", href: "/shop/c/men" },
+          { title: { en: "Women", ur: "خواتین" }, subtitle: { en: "Comfort & khussa", ur: "آرام دہ جوتے اور کھسہ" }, image: "", href: "/shop/c/women" },
+        ],
+      },
+      // performance copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
+      banner: {
+        eyebrow: { en: "Built to move", ur: "دوڑنے کے لیے بنے" },
+        title: { en: "Lighter, faster, made for match day", ur: "ہلکے، تیز، میچ کے دن کے لیے" },
+        text: {
+          en: "Breathable running shoes, cricket spikes and football boots. Order your size, and if it does not fit we exchange it within 7 days.",
+          ur: "ہوادار رننگ شوز، کرکٹ اسپائکس اور فٹبال بوٹس۔ اپنا سائز آرڈر کریں، فٹ نہ آئے تو ہم 7 دن کے اندر بدل دیتے ہیں۔",
+        },
+        cta: { label: { en: "Shop sports shoes", ur: "اسپورٹس شوز دیکھیں" }, href: "/shop/c/sports" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        title: { en: "Footwear that keeps up with you", ur: "ایسے جوتے جو آپ کا ساتھ دیں" },
+        body: {
+          en: "We started in Sialkot, the city that makes sports gear for the world, with one goal: shoes that are light, grip well and last a full season. Every pair is checked for size and stitching before it ships, with cash on delivery across Pakistan.",
+          ur: "ہم نے سیالکوٹ سے آغاز کیا، وہ شہر جو دنیا کے لیے کھیلوں کا سامان بناتا ہے، ایک مقصد کے ساتھ: ایسے جوتے جو ہلکے ہوں، اچھی گرفت دیں اور پورا سیزن چلیں۔ ہر جوڑا بھیجنے سے پہلے سائز اور سلائی کے لیے چیک کیا جاتا ہے، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+      },
+      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Sports", ur: "اسپورٹس" }, href: "/shop/c/sports" },
+              { label: { en: "Men", ur: "مرد" }, href: "/shop/c/men" },
+              { label: { en: "Women", ur: "خواتین" }, href: "/shop/c/women" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Gradient speed-line hero", "Big-number stat tiles with gradient borders", "'Fast delivery' chips on product cards"],
     demo: { name: "Stride Footwear", city: "Sialkot" },
   },
@@ -576,6 +721,73 @@ export const ecommerceBlueprints: Blueprint[] = [
       hero: "Three-panel hero (image | text | image) with champagne background; single black CTA.",
       signature: "Collections as gold-framed portraits; lookbook in 2-column oversized grid.",
       layout: "Square corners, gold hairlines, black footer with champagne text.",
+    },
+    overrides: {
+      // heels & bridal copy instead of the generic shoe hero ("for men, women and kids"); the template translates
+      // these stock badge phrases for Urdu
+      hero: {
+        eyebrow: { en: "Heels · Bridal · Formal", ur: "ہیلز · برائیڈل · فارمل" },
+        title: { en: "Heels for every celebration", ur: "ہر تقریب کے لیے ہیلز" },
+        subtitle: {
+          en: "Hand-finished heels, embroidered khussa and bridal footwear, made in Lahore. Free size exchange and cash on delivery across Pakistan.",
+          ur: "ہاتھ سے تیار ہیلز، کڑھائی والے کھسے اور برائیڈل جوتے، لاہور میں بنے۔ سائز کی مفت تبدیلی اور پورے پاکستان میں کیش آن ڈیلیوری۔",
+        },
+        primaryCta: { label: { en: "Shop the collection", ur: "کلیکشن دیکھیں" }, href: "/shop/c/women" },
+        badges: [
+          { text: "Free size exchange", icon: "Repeat" },
+          { text: "Cash on delivery", icon: "Banknote" },
+        ],
+      },
+      // real categories and searches: /shop ignores the pack's "?tags=sale", and no demo product is tagged sale
+      collections: {
+        eyebrow: { en: "Collections", ur: "کلیکشنز" },
+        title: { en: "Shop the collections", ur: "ہماری کلیکشنز" },
+        items: [
+          { title: { en: "Heels & sandals", ur: "ہیلز اور سینڈل" }, subtitle: { en: "Block heels, pumps & flats", ur: "بلاک ہیل، پمپس اور فلیٹس" }, image: "", href: "/shop/c/women" },
+          { title: { en: "Bridal khussa", ur: "برائیڈل کھسہ" }, subtitle: { en: "Hand-embroidered", ur: "ہاتھ کی کڑھائی" }, image: "", href: "/shop?q=khussa" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+        ],
+      },
+      // bridal season banner instead of the pack's clothing copy ("Eid collection is here… fresh styles")
+      banner: {
+        eyebrow: { en: "Bridal season", ur: "شادیوں کا موسم" },
+        title: { en: "Made for your mehndi, barat and walima", ur: "مہندی، بارات اور ولیمے کے لیے" },
+        text: {
+          en: "Gold and ivory heels and embroidered khussa to match your bridal outfit. Send us your size on WhatsApp and we will help you pick the perfect pair.",
+          ur: "آپ کے برائیڈل جوڑے سے میل کھاتی سنہری اور آئیوری ہیلز اور کڑھائی والے کھسے۔ اپنا سائز واٹس ایپ پر بھیجیں، ہم بہترین جوڑا چننے میں مدد کریں گے۔",
+        },
+        cta: { label: { en: "Shop bridal", ur: "برائیڈل دیکھیں" }, href: "/shop?q=khussa" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        title: { en: "Crafted in Lahore, made to be worn all night", ur: "لاہور میں تیار، پوری رات پہننے کے لیے" },
+        body: {
+          en: "Maison Heel began as a small studio for bridal footwear. Every pair is cut, stitched and finished by hand, with cushioned insoles so you can dance through the wedding. We check the size and finish before it ships, with cash on delivery across Pakistan.",
+          ur: "میزون ہیل برائیڈل جوتوں کے ایک چھوٹے اسٹوڈیو سے شروع ہوا۔ ہر جوڑا ہاتھ سے کاٹا، سلا اور تیار کیا جاتا ہے، نرم انسول کے ساتھ تاکہ آپ پوری تقریب آرام سے گزار سکیں۔ بھیجنے سے پہلے سائز اور فنشنگ چیک کی جاتی ہے، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+      },
+      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Heels & sandals", ur: "ہیلز اور سینڈل" }, href: "/shop/c/women" },
+              { label: { en: "Bridal khussa", ur: "برائیڈل کھسہ" }, href: "/shop?q=khussa" },
+              { label: { en: "All shoes", ur: "تمام جوتے" }, href: "/shop" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     features: ["Gold-framed collection portraits", "Oversized 2-column lookbook", "Serif micro-label typography"],
     demo: { name: "Maison Heel", city: "Lahore" },
@@ -709,6 +921,54 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Featured products as large image-first cards with hover overlay price; promo as gold ribbon.",
       layout: "Dark botanical theme, gold accents, serif headings, generous imagery.",
     },
+    overrides: {
+      // florist-first tiles linked to the real gift categories (the pack's "Sale" tile used ?tags=, which the shop ignores)
+      collections: {
+        eyebrow: { en: "Browse", ur: "دیکھیں" },
+        title: { en: "Flowers & gifts for every moment", ur: "ہر لمحے کے لیے پھول اور تحائف" },
+        items: [
+          { title: { en: "Flowers", ur: "پھول" }, subtitle: { en: "Bouquets & arrangements", ur: "گلدستے اور سجاوٹ" }, image: "", href: "/shop/c/flowers" },
+          { title: { en: "Gift boxes", ur: "گفٹ باکس" }, subtitle: { en: "Hampers ready to give", ur: "دینے کے لیے تیار ہیمپر" }, image: "", href: "/shop/c/boxes" },
+          { title: { en: "Personalised", ur: "پرسنلائزڈ" }, subtitle: { en: "Names, photos & dates", ur: "نام، تصاویر اور تاریخیں" }, image: "", href: "/shop/c/personalised" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+        ],
+      },
+      // florist copy instead of the pack's clothing banner ("Fresh styles for the season…")
+      banner: {
+        eyebrow: { en: "Eid gifting", ur: "عید کے تحائف" },
+        title: { en: "Eid flowers & hampers", ur: "عید کے پھول اور ہیمپر" },
+        text: { en: "Fresh bouquets and premium Eid hampers, hand-wrapped and delivered the same day in the city, or anywhere in Pakistan with cash on delivery.", ur: "تازہ گلدستے اور پریمیم عید ہیمپر، ہاتھ سے پیک کیے ہوئے، شہر میں اسی دن اور پاکستان بھر میں کیش آن ڈیلیوری کے ساتھ۔" },
+        cta: { label: { en: "Shop Eid gifts", ur: "عید کے تحائف دیکھیں" }, href: "/shop?q=eid" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are florists first. Every bouquet is arranged by hand from fresh stems each morning, paired with chocolates, cakes or keepsakes when you want a little more, and delivered the same day so it arrives looking its best.",
+          ur: "ہم سب سے پہلے پھولوں کے کاریگر ہیں۔ ہر گلدستہ ہر صبح تازہ پھولوں سے ہاتھ سے بنایا جاتا ہے، چاہیں تو چاکلیٹ، کیک یا یادگار تحفے کے ساتھ، اور اسی دن ڈیلیور کیا جاتا ہے تاکہ بہترین حالت میں پہنچے۔",
+        },
+      },
+      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "Flowers", ur: "پھول" }, href: "/shop/c/flowers" },
+              { label: { en: "Gift boxes", ur: "گفٹ باکس" }, href: "/shop/c/boxes" },
+              { label: { en: "Personalised", ur: "پرسنلائزڈ" }, href: "/shop/c/personalised" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Dark botanical mood with fixed header", "Image-first product cards with reveal price row", "Gold promo ribbon"],
     demo: { name: "Bloom & Box", city: "Lahore" },
   },
@@ -821,6 +1081,62 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Comparison-style features grid; craft section shown as 3 vertical cards.",
       layout: "Clean grid, steel-grey accents, teal buttons.",
     },
+    overrides: {
+      // kitchen-knife copy (the pack hero promised "swords and collectibles… Worldwide shipping")
+      hero: {
+        title: { en: "Chef knives, forged to last", ur: "برسوں ساتھ دینے والی شیف چھریاں" },
+        subtitle: {
+          en: "Chef knives, cleavers and kitchen sets forged in Wazirabad, sharpened by hand and delivered across Pakistan with cash on delivery.",
+          ur: "وزیرآباد میں ڈھالی گئی شیف چھریاں، قصائی چھرے اور کچن سیٹ، ہاتھ سے تیز کیے گئے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+      },
+      // knife categories instead of the pack's "Sale / up to 40% off" tile (/shop ignores ?tags=, and no demo product is tagged sale)
+      collections: {
+        items: [
+          { title: { en: "Damascus knives", ur: "دمشقی چاقو" }, subtitle: { en: "Chef knives, cleavers & sets", ur: "شیف چھریاں، چھرے اور سیٹ" }, image: "", href: "/shop/c/damascus" },
+          { title: { en: "Best sellers", ur: "سب سے زیادہ فروخت" }, subtitle: { en: "Customer favourites", ur: "گاہکوں کے پسندیدہ" }, image: "", href: "/shop?sort=featured" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+        ],
+      },
+      // kitchen copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
+      banner: {
+        eyebrow: { en: "For real kitchens", ur: "اصل کچن کے لیے" },
+        title: { en: "Cleavers and sets that stay sharp", ur: "دیر تک تیز رہنے والے چھرے اور سیٹ" },
+        text: {
+          en: "Heavy cleavers, boning knives and sharpening steels, hand-honed in Wazirabad for home cooks and busy restaurant kitchens.",
+          ur: "بھاری چھرے، ہڈی سے گوشت الگ کرنے والی چھریاں اور تیز کرنے والے اسٹیل، وزیرآباد میں ہاتھ سے تیار، گھریلو اور ریسٹورنٹ کچن دونوں کے لیے۔",
+        },
+        cta: { label: { en: "Shop cleavers", ur: "چھرے دیکھیں" }, href: "/shop" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "Kitchen Steel grew out of a family cutlery workshop in Wazirabad. We make chef knives and cleavers for home cooks and restaurant kitchens, check every edge by hand before it ships, and stand behind every blade with honest after-sales support.",
+          ur: "کچن اسٹیل وزیرآباد کی ایک خاندانی چھری سازی ورکشاپ سے شروع ہوا۔ ہم گھریلو باورچیوں اور ریسٹورنٹ کچنز کے لیے شیف چھریاں اور چھرے بناتے ہیں، ہر دھار بھیجنے سے پہلے ہاتھ سے جانچتے ہیں، اور فروخت کے بعد بھی ایمانداری سے ساتھ دیتے ہیں۔",
+        },
+      },
+      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Best sellers", ur: "سب سے زیادہ فروخت" }, href: "/shop?sort=featured" },
+              { label: { en: "Damascus knives", ur: "دمشقی چاقو" }, href: "/shop/c/damascus" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Comparison-style features grid", "3 vertical craft cards", "Clean knife-on-white hero with chips"],
     demo: { name: "Kitchen Steel", city: "Wazirabad" },
   },
@@ -914,6 +1230,51 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Collections as circular icons; testimonials as speech bubbles.",
       layout: "Rounded, bright, alternating pastel bands.",
     },
+    overrides: {
+      // kids' sports copy instead of the adult "Gear up for every game / Sialkot's finest makers" pack default
+      hero: {
+        eyebrow: { en: "Play, learn, grow", ur: "کھیلو، سیکھو، بڑھو" },
+        title: { en: "Sports gear for little champions", ur: "ننھے چیمپئنز کے لیے کھیلوں کا سامان" },
+        subtitle: { en: "School sports kits, kids' sportswear and junior bats, balls and rackets in sizes for ages 4 to 14, delivered with cash on delivery.", ur: "اسکول اسپورٹس کٹس، بچوں کے اسپورٹس ویئر اور جونیئر بیٹ، گیندیں اور ریکٹس، 4 سے 14 سال کی عمر کے سائز میں، کیش آن ڈیلیوری کے ساتھ۔" },
+      },
+      // back-to-school sports copy instead of the fashion default ("Eid collection is here")
+      banner: {
+        eyebrow: { en: "Back to school", ur: "اسکول کی تیاری" },
+        title: { en: "Sports day kits, sorted", ur: "اسپورٹس ڈے کی کٹس، تیار" },
+        text: { en: "PE uniforms, trainers, junior cricket and football sets for every class. Order for the whole team and save on bulk.", ur: "ہر کلاس کے لیے پی ای یونیفارم، جوتے، جونیئر کرکٹ اور فٹبال سیٹ۔ پوری ٹیم کے لیے آرڈر کریں اور بلک پر بچت کریں۔" },
+        cta: { label: { en: "Shop school sports", ur: "اسکول اسپورٹس دیکھیں" }, href: "/shop" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "Active Kids started in Islamabad when two parents could not find proper junior sports gear in the right sizes. Today we supply families, schools and academies with kids' kits, shoes and equipment that are safe, sized right and built to last a season of play.",
+          ur: "ایکٹو کڈز کا آغاز اسلام آباد میں ہوا جب دو والدین کو صحیح سائز میں بچوں کا معیاری کھیلوں کا سامان نہیں ملا۔ آج ہم گھرانوں، اسکولوں اور اکیڈمیوں کو بچوں کی کٹس، جوتے اور سامان فراہم کرتے ہیں جو محفوظ، صحیح سائز کا اور پورے سیزن چلنے والا ہو۔",
+        },
+      },
+      // logo bubbles render brand names as text until the owner uploads logos (the default list is empty, so the strip never showed)
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports" }, { name: "Nivia" }, { name: "Yonex" }, { name: "Adidas Kids" }, { name: "Puma" }, { name: "Decathlon" }] },
+      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Best sellers", ur: "سب سے زیادہ فروخت" }, href: "/shop?sort=featured" },
+              { label: { en: "All products", ur: "تمام مصنوعات" }, href: "/shop" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Circular icon collections", "Speech-bubble testimonials", "Bright blob-shaped banner"],
     demo: { name: "Active Kids", city: "Islamabad" },
   },
@@ -931,7 +1292,58 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Collections as wide landscape tiles; features with trail icons.",
       layout: "Earthy, wide imagery, green CTAs.",
     },
-    features: ["Wide landscape collection tiles", "Trail-icon features", "Outdoor hero with altitude badge"],
+    overrides: {
+      // outdoor copy instead of the sports pack default ("Play harder / Gear up for every game")
+      hero: {
+        eyebrow: { en: "Trek · Camp · Play", ur: "ٹریک · کیمپ · کھیل" },
+        title: { en: "Gear up for every trail", ur: "ہر راستے کے لیے تیار ہو جائیں" },
+        subtitle: {
+          en: "Trekking shoes, tents, backpacks and sports gear for northern-areas trips and the weekend game, delivered across Pakistan with cash on delivery.",
+          ur: "شمالی علاقوں کے سفر اور ویک اینڈ کے کھیل کے لیے ٹریکنگ جوتے، خیمے، بیگ اور کھیلوں کا سامان، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+      },
+      // trekking-season copy instead of the fashion default ("Eid collection is here")
+      banner: {
+        eyebrow: { en: "Trekking season", ur: "ٹریکنگ کا موسم" },
+        title: { en: "Ready for the northern trails", ur: "شمالی راستوں کے لیے تیار" },
+        text: {
+          en: "Tents, sleeping bags, backpacks and trekking poles for Hunza, Naran and Fairy Meadows trips. Ask us on WhatsApp for a free packing checklist.",
+          ur: "ہنزہ، ناران اور فیری میڈوز کے سفر کے لیے خیمے، سلیپنگ بیگ، بیگ اور ٹریکنگ پولز۔ مفت پیکنگ چیک لسٹ کے لیے ہمیں واٹس ایپ کریں۔",
+        },
+        cta: { label: { en: "Shop trekking gear", ur: "ٹریکنگ کا سامان دیکھیں" }, href: "/shop" },
+      },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "Summit Gear started in Islamabad as a small shop for trekkers heading north. Today we stock tested tents, backpacks, trekking shoes and sports gear, and we help every customer pack right for the trip.",
+          ur: "سمٹ گیئر کا آغاز اسلام آباد میں شمال جانے والے ٹریکرز کے لیے ایک چھوٹی دکان سے ہوا۔ آج ہم آزمودہ خیمے، بیگ، ٹریکنگ جوتے اور کھیلوں کا سامان رکھتے ہیں اور ہر گاہک کو سفر کے لیے صحیح تیاری میں مدد دیتے ہیں۔",
+        },
+      },
+      // the default brand list is empty, so the marquee never rendered; names show as text until logos are uploaded
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Quechua" }, { name: "Coleman" }, { name: "Columbia" }, { name: "Deuter" }, { name: "Salomon" }, { name: "Naturehike" }] },
+      // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Best sellers", ur: "سب سے زیادہ فروخت" }, href: "/shop?sort=featured" },
+              { label: { en: "All products", ur: "تمام مصنوعات" }, href: "/shop" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
+    features: ["Wide landscape collection tiles", "Trail-icon features", "Outdoor hero with gear tick-list"],
     demo: { name: "Summit Gear", city: "Islamabad" },
   },
   {
@@ -948,8 +1360,51 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Banner pitched as 'Custom team kits' with lead CTA; brands strip.",
       layout: "Clean, navy/neon, rounded-lg cards.",
     },
-    overrides: { banner: { eyebrow: { en: "Teams & academies", ur: "ٹیمیں اور اکیڈمیاں" }, title: { en: "Custom team kits & printing", ur: "کسٹم ٹیم کٹس اور پرنٹنگ" }, text: { en: "Jerseys, numbers and logos for your club or school team. Bulk discounts from 15 pieces.", ur: "آپ کے کلب یا اسکول ٹیم کے لیے جرسیاں، نمبر اور لوگو۔ 15 پیس سے بلک ڈسکاؤنٹ۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } } },
-    features: ["Custom team-kits lead banner", "Brands strip", "Clean court-line grid layout"],
+    overrides: {
+      // racket-sports and team-kit copy instead of the generic sports pack ("Gear up for every game … Sialkot")
+      hero: {
+        eyebrow: { en: "Rackets · Courts · Teams", ur: "ریکٹ · کورٹ · ٹیمیں" },
+        title: { en: "Gear up for every match", ur: "ہر میچ کے لیے تیار ہو جائیں" },
+        subtitle: {
+          en: "Badminton, tennis and padel rackets, court shoes and custom team kits, delivered across Pakistan with cash on delivery.",
+          ur: "بیڈمنٹن، ٹینس اور پیڈل ریکٹس، کورٹ شوز اور کسٹم ٹیم کٹس، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+        secondaryCta: { label: { en: "Custom team kits", ur: "کسٹم ٹیم کٹس" }, href: "/#banner" },
+      },
+      banner: { eyebrow: { en: "Teams & academies", ur: "ٹیمیں اور اکیڈمیاں" }, title: { en: "Custom team kits & printing", ur: "کسٹم ٹیم کٹس اور پرنٹنگ" }, text: { en: "Jerseys, numbers and logos for your club or school team. Bulk discounts from 15 pieces.", ur: "آپ کے کلب یا اسکول ٹیم کے لیے جرسیاں، نمبر اور لوگو۔ 15 پیس سے بلک ڈسکاؤنٹ۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "Court Club started in Karachi as a racket-stringing counter for club players. Today we stock badminton, tennis and padel gear from trusted brands, and we print jerseys for school, college and corporate teams.",
+          ur: "کورٹ کلب کا آغاز کراچی میں کلب کھلاڑیوں کے لیے ریکٹ اسٹرنگنگ کاؤنٹر سے ہوا۔ آج ہم قابلِ اعتماد برانڈز کا بیڈمنٹن، ٹینس اور پیڈل کا سامان رکھتے ہیں اور اسکول، کالج اور کارپوریٹ ٹیموں کے لیے جرسیاں پرنٹ کرتے ہیں۔",
+        },
+      },
+      // the default brand list is empty, so the brands strip from the brief never rendered; names show as text until logos are uploaded
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Yonex" }, { name: "Li-Ning" }, { name: "Victor" }, { name: "Wilson" }, { name: "Head" }, { name: "Babolat" }] },
+      // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Best sellers", ur: "سب سے زیادہ فروخت" }, href: "/shop?sort=featured" },
+              { label: { en: "All products", ur: "تمام مصنوعات" }, href: "/shop" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Team kits", ur: "ٹیم کٹس" }, href: "/#banner" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
+    features: ["Custom team-kits lead banner", "Brands strip", "Split hero with neon accent shape"],
     demo: { name: "Court Club", city: "Karachi" },
   },
 
@@ -1174,6 +1629,18 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "A fast-delivery pharmacy built for busy families. Our licensed pharmacists check every prescription, we stock genuine medicines from registered distributors, and our riders bring your order to your door in about an hour.",
           ur: "مصروف خاندانوں کے لیے ایک تیز ڈیلیوری فارمیسی۔ ہمارے لائسنس یافتہ فارماسسٹ ہر نسخہ چیک کرتے ہیں، ہم رجسٹرڈ ڈسٹری بیوٹرز سے اصلی ادویات رکھتے ہیں، اور ہمارے رائیڈر تقریباً ایک گھنٹے میں آرڈر آپ کے دروازے تک پہنچاتے ہیں۔",
         },
+      },
+      // brief: features as delivery-time steps (the default was a generic "Why us" list with "across Pakistan" shipping)
+      features: {
+        eyebrow: { en: "How it works", ur: "طریقہ کار" },
+        title: { en: "From search to your door in about 60 minutes", ur: "تلاش سے دروازے تک تقریباً 60 منٹ میں" },
+        subtitle: { en: "", ur: "" },
+        items: [
+          { icon: "Search", title: { en: "Search or upload Rx", ur: "تلاش کریں یا نسخہ بھیجیں" }, text: { en: "Find your medicine by name or generic, or upload a photo of your prescription.", ur: "دوا نام یا فارمولے سے تلاش کریں، یا اپنے نسخے کی تصویر اپ لوڈ کریں۔" } },
+          { icon: "ShieldCheck", title: { en: "Pharmacist check", ur: "فارماسسٹ کی تصدیق" }, text: { en: "A licensed pharmacist confirms your order within minutes.", ur: "لائسنس یافتہ فارماسسٹ چند منٹ میں آپ کا آرڈر کنفرم کرتا ہے۔" } },
+          { icon: "Package", title: { en: "Packed & sealed", ur: "پیک اور سیل" }, text: { en: "Genuine stock, packed and sealed at the store.", ur: "اصلی اسٹاک، اسٹور پر پیک اور سیل کیا جاتا ہے۔" } },
+          { icon: "Bike", title: { en: "At your door", ur: "آپ کے دروازے پر" }, text: { en: "Our rider delivers in about an hour. Pay cash on delivery.", ur: "ہمارا رائیڈر تقریباً ایک گھنٹے میں پہنچاتا ہے۔ ادائیگی کیش آن ڈیلیوری۔" } },
+        ],
       },
     },
     features: ["App-style category chip scroll row", "Floating 'Upload prescription' card", "Delivery-time step features"],

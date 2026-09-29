@@ -144,6 +144,33 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Elegant serif, tricolour accents, white space.",
     },
     defaultSettings: { restaurant: { acceptingOrders: true, delivery: true, pickup: true, dineIn: true, reservations: true, minDeliveryOrder: 800, defaultDeliveryFee: 150, prepTimeMins: 35, soundAlerts: true } },
+    overrides: {
+      // Neapolitan story instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Neapolitan at heart", ur: "دل سے نیپلز کا ذائقہ" },
+        body: {
+          en: "Our dough rests for 48 hours, the sauce is made from ripe tomatoes and fresh basil, and every pizza is finished with real mozzarella and a drizzle of olive oil. Dine in with the family, reserve a table for an occasion, or order for delivery.",
+          ur: "ہمارا آٹا 48 گھنٹے رکھا جاتا ہے، ساس پکے ٹماٹروں اور تازہ نیازبو سے بنتی ہے، اور ہر پیزا اصلی موزریلا اور زیتون کے تیل کے ساتھ تیار ہوتا ہے۔ فیملی کے ساتھ یہاں کھانا کھائیں، کسی خاص موقع کے لیے ٹیبل بک کریں، یا گھر پر ڈیلیوری منگوائیں۔",
+        },
+      },
+      // food footer: add Menu, Deals and Reserve, and "/#about" so the About link also works from inner pages
+      footer: {
+        about: { en: "Italian-style pizza with fresh ingredients, dine-in, table reservations and home delivery.", ur: "تازہ اجزاء سے بنا اطالوی طرز کا پیزا، ڈائن اِن، ٹیبل بکنگ اور ہوم ڈیلیوری۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "Reserve a table", ur: "ٹیبل بک کریں" }, href: "/reserve" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Napoli Verde", city: "Lahore" },
   },
   {
@@ -153,7 +180,9 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Late-night neon pizza",
     description: "Black and neon pink/purple for late-night pizza joints and student deals with a bold marquee ticker.",
     style: ["neon", "night", "youth"],
-    theme: theme({ primary: "#ff2d95", primaryFg: "#0b0b0f", secondary: "#f5f5f5", secondaryFg: "#0b0b0f", accent: "#7c3aed", accentFg: "#fff", bg: "#0b0b0f", fg: "#f5f5f5", muted: "#15151d", mutedFg: "#a1a1aa", card: "#12121a", border: "#26262f", heading: "Bangers", body: "Inter", radius: "md", dark: "#050507" }),
+    // secondary: neon violet instead of near-white, so the inner-page gradient hero runs pink → violet (it faded
+    // to a washed-out white corner) and an image-less CTA banner stays on-theme
+    theme: theme({ primary: "#ff2d95", primaryFg: "#0b0b0f", secondary: "#7c3aed", secondaryFg: "#ffffff", accent: "#7c3aed", accentFg: "#fff", bg: "#0b0b0f", fg: "#f5f5f5", muted: "#15151d", mutedFg: "#a1a1aa", card: "#12121a", border: "#26262f", heading: "Bangers", body: "Inter", radius: "md", dark: "#050507" }),
     brief: {
       header: "Black header, neon pink logo, 'Open till 3AM' badge.",
       hero: "Neon-outlined pizza image, comic-style headline, marquee ticker of deals.",
@@ -161,7 +190,38 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Dark neon, bold type, ticker motion.",
       motion: "Marquee ticker; neon glow hover.",
     },
-    overrides: { hero: { eyebrow: { en: "Open till 3 AM", ur: "رات 3 بجے تک کھلا" }, title: { en: "Late night? Pizza night.", ur: "رات دیر تک؟ پیزا نائٹ!" } } },
+    overrides: {
+      hero: {
+        // not "Open till 3 AM": a fixed closing time in default copy contradicted the real hours shown right
+        // below it (demo: 10:00 AM – 10:00 PM); the live Open/Closed pill in the header carries the hours
+        eyebrow: { en: "Late-night cravings", ur: "رات کی بھوک کا حل" },
+        title: { en: "Late night? Pizza night.", ur: "رات دیر تک؟ پیزا نائٹ!" },
+      },
+      // real late-night pizzeria copy instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Made for the night owls", ur: "رات جاگنے والوں کے لیے" },
+        body: {
+          en: "We started as a small late-night kitchen for students and night-shift workers. Every pizza is made to order with fresh dough and real mozzarella, and our riders bring it hot to your door.",
+          ur: "ہم نے طلبہ اور رات کی شفٹ والوں کے لیے ایک چھوٹے سے کچن سے آغاز کیا۔ ہر پیزا آرڈر پر تازہ آٹے اور اصلی موزریلا سے بنتا ہے، اور ہمارے رائیڈر اسے گرم گرم آپ کے دروازے تک پہنچاتے ہیں۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Late-night pizza, student deals and fast delivery, with cash on delivery.", ur: "رات گئے پیزا، اسٹوڈنٹ ڈیلز اور تیز ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Midnight Slice", city: "Lahore" },
   },
   {
@@ -310,7 +370,55 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Custom cake section repurposed as 'Bulk & gift orders'; gallery in gold frames.",
       layout: "Festive maroon/gold, ornamental dividers.",
     },
-    overrides: { hero: { eyebrow: { en: "Mithai · Cakes · Bakery", ur: "مٹھائی · کیک · بیکری" }, title: { en: "Sweetness for every celebration", ur: "ہر خوشی کے لیے مٹھاس" } }, customCake: { title: { en: "Bulk orders for Eid, weddings & events", ur: "عید، شادیوں اور تقریبات کے لیے بلک آرڈرز" }, text: { en: "Mithai boxes, cake towers and dessert tables for 50 to 5,000 guests. Order 3 days in advance.", ur: "50 سے 5,000 مہمانوں کے لیے مٹھائی کے ڈبے، کیک ٹاورز اور ڈیزرٹ ٹیبلز۔ 3 دن پہلے آرڈر کریں۔" }, cta: { label: { en: "Request bulk order", ur: "بلک آرڈر کی درخواست" }, href: "/custom-cake" } } },
+    overrides: {
+      hero: {
+        eyebrow: { en: "Mithai · Cakes · Bakery", ur: "مٹھائی · کیک · بیکری" },
+        title: { en: "Sweetness for every celebration", ur: "ہر خوشی کے لیے مٹھاس" },
+        // mithai-shop copy instead of the generic "pick up your daily bread"
+        subtitle: { en: "Fresh mithai, cakes and bakes made every morning in pure desi ghee. Order online, or book boxes for Eid, weddings and events.", ur: "ہر صبح خالص دیسی گھی میں تازہ مٹھائی، کیک اور بیکری آئٹمز۔ آن لائن آرڈر کریں یا عید، شادی اور تقریبات کے لیے ڈبے بک کروائیں۔" },
+        // the brief's "Eid & wedding orders" badge
+        badges: [{ text: "Eid & wedding orders", icon: "Gift" }, { text: "Halal certified", icon: "BadgeCheck" }],
+      },
+      customCake: { title: { en: "Bulk orders for Eid, weddings & events", ur: "عید، شادیوں اور تقریبات کے لیے بلک آرڈرز" }, text: { en: "Mithai boxes, cake towers and dessert tables for 50 to 5,000 guests. Order 3 days in advance.", ur: "50 سے 5,000 مہمانوں کے لیے مٹھائی کے ڈبے، کیک ٹاورز اور ڈیزرٹ ٹیبلز۔ 3 دن پہلے آرڈر کریں۔" }, cta: { label: { en: "Request bulk order", ur: "بلک آرڈر کی درخواست" }, href: "/custom-cake" } },
+      // the pack's first step talks about pizza "sizes and toppings"
+      process: {
+        steps: [
+          { title: { en: "Pick your sweets", ur: "اپنی مٹھائی چنیں" }, text: { en: "Browse mithai, cakes and bakes, and choose the box size or weight.", ur: "مٹھائی، کیک اور بیکری آئٹمز دیکھیں اور ڈبے کا سائز یا وزن چنیں۔" }, icon: "Cookie" },
+          { title: { en: "Choose delivery or pickup", ur: "ڈیلیوری یا پک اپ چنیں" }, text: { en: "Enter your area for delivery fee and time.", ur: "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔" }, icon: "MapPin" },
+          { title: { en: "Pay on delivery", ur: "ڈیلیوری پر ادائیگی" }, text: { en: "Cash on delivery. Track your order live.", ur: "کیش آن ڈیلیوری۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
+        ],
+      },
+      // real mithai-shop story instead of the "Tell your story…" placeholder
+      about: {
+        title: { en: "A family sweet shop you can trust", ur: "ایک خاندانی مٹھائی کی دکان جس پر آپ بھروسہ کر سکیں" },
+        body: {
+          en: "For three generations our family has made mithai by hand: gulab jamun, barfi, laddu and chum chum, cooked fresh every morning in pure desi ghee. Today we also bake cakes and biscuits, and pack gift boxes for Eid, weddings and offices.",
+          ur: "تین نسلوں سے ہمارا خاندان ہاتھ سے مٹھائی بناتا آ رہا ہے: گلاب جامن، برفی، لڈو اور چم چم، ہر صبح خالص دیسی گھی میں تازہ تیار۔ آج ہم کیک اور بسکٹ بھی بناتے ہیں اور عید، شادیوں اور دفاتر کے لیے گفٹ باکس تیار کرتے ہیں۔",
+        },
+      },
+      // the pack's "Hungry? Order now." banner reads as a fast-food line on a sweet shop
+      cta: {
+        title: { en: "Celebrating something? Make it sweet.", ur: "کوئی خوشی ہے؟ منہ میٹھا کریں۔" },
+        text: { en: "Order mithai and cakes online, or WhatsApp us for gift boxes and bulk orders.", ur: "مٹھائی اور کیک آن لائن آرڈر کریں، یا گفٹ باکس اور بلک آرڈرز کے لیے واٹس ایپ کریں۔" },
+        cta: { label: { en: "Order now", ur: "ابھی آرڈر کریں" }, href: "/menu" },
+      },
+      // food footer: add Menu and Bulk orders, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Fresh mithai, cakes and gift boxes for every celebration, delivered across the city.", ur: "ہر خوشی کے لیے تازہ مٹھائی، کیک اور گفٹ باکس، پورے شہر میں ڈیلیوری۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Bulk & gift orders", ur: "بلک اور گفٹ آرڈرز" }, href: "/custom-cake" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Mithai & More", city: "Multan" },
   },
   {
@@ -328,6 +436,52 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Minimal, cozy, sage/cream.",
     },
     defaultSettings: { restaurant: { acceptingOrders: true, delivery: true, pickup: true, dineIn: true, reservations: false, minDeliveryOrder: 600, defaultDeliveryFee: 120, prepTimeMins: 20, soundAlerts: true } },
+    overrides: {
+      // cafe copy and the brief's "Order ahead, skip the queue" CTA; a coffee badge instead of "Same-day delivery"
+      hero: {
+        subtitle: { en: "Fresh bakes every morning and coffee made to order. Order ahead online and pick up without the wait.", ur: "ہر صبح تازہ بیکری اور آرڈر پر بنی کافی۔ پہلے سے آن لائن آرڈر کریں اور بغیر انتظار کے لے جائیں۔" },
+        primaryCta: { label: { en: "Order ahead, skip the queue", ur: "پہلے سے آرڈر کریں، قطار سے بچیں" }, href: "/menu" },
+        badges: [{ text: "Freshly brewed coffee", icon: "Coffee" }, { text: "Halal certified", icon: "BadgeCheck" }],
+      },
+      // the pack's first step talks about pizza "sizes and toppings"; this cafe is pickup-first
+      process: {
+        steps: [
+          { title: { en: "Pick your bakes", ur: "اپنی بیکری آئٹمز چنیں" }, text: { en: "Browse cakes, pastries and breads, and add a coffee if you like.", ur: "کیک، پیسٹری اور بریڈ دیکھیں، اور چاہیں تو ساتھ کافی شامل کریں۔" }, icon: "Croissant" },
+          { title: { en: "Choose pickup or delivery", ur: "پک اپ یا ڈیلیوری چنیں" }, text: { en: "Pick a time to collect, or enter your area for delivery.", ur: "لینے کا وقت چنیں، یا ڈیلیوری کے لیے اپنا علاقہ درج کریں۔" }, icon: "ShoppingBag" },
+          { title: { en: "Skip the queue", ur: "قطار سے بچیں" }, text: { en: "Your order is packed and waiting. Pay cash at the counter or on delivery.", ur: "آپ کا آرڈر پیک ہو کر تیار ملے گا۔ کاؤنٹر پر یا ڈیلیوری پر نقد ادائیگی کریں۔" }, icon: "Coffee" },
+        ],
+      },
+      // real cafe-bakery story instead of the "Tell your story…" placeholder
+      about: {
+        title: { en: "A neighbourhood cafe-bakery", ur: "محلے کی کیفے بیکری" },
+        body: {
+          en: "We open early, bake small batches through the morning and brew every cup to order. Croissants, sourdough, cakes and a good flat white: the kind of place you stop at on the way to work, or stay a while on weekends.",
+          ur: "ہم صبح سویرے کھلتے ہیں، سارا دن تھوڑی تھوڑی مقدار میں تازہ بیک کرتے ہیں اور ہر کپ آرڈر پر بناتے ہیں۔ کروسان، سار ڈو، کیک اور اچھی کافی: ایسی جگہ جہاں کام پر جاتے ہوئے رکیں، یا ویک اینڈ پر کچھ دیر بیٹھیں۔",
+        },
+      },
+      // the pack's "Hungry? … Delivery in 30-45 minutes" reads as fast food on a pickup-first cafe
+      cta: {
+        title: { en: "Coffee and a fresh bake, ready when you arrive", ur: "کافی اور تازہ بیکری، آپ کے پہنچنے پر تیار" },
+        text: { en: "Order ahead online and skip the queue, or WhatsApp us your order.", ur: "پہلے سے آن لائن آرڈر کریں اور قطار سے بچیں، یا واٹس ایپ پر آرڈر بھیجیں۔" },
+        cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu" },
+      },
+      // food footer: add Menu and Custom cakes, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "A cozy cafe-bakery: fresh bakes every morning, coffee made to order and pickup without the wait.", ur: "ایک پرسکون کیفے بیکری: ہر صبح تازہ بیکری، آرڈر پر بنی کافی اور بغیر انتظار کے پک اپ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Custom cakes", ur: "کسٹم کیک" }, href: "/custom-cake" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Morning Bun", city: "Islamabad" },
   },
 ];

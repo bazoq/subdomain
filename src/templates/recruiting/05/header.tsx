@@ -23,6 +23,18 @@ export function ClinicHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: str
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   const other = ctx.lang === "ur" ? "en" : "ur";
+  const ur = ctx.lang === "ur";
+  // screen-reader labels follow the site language
+  const L = {
+    open: ur ? "مینو کھولیں" : "Open menu",
+    close: ur ? "مینو بند کریں" : "Close menu",
+    menu: ur ? "مینو" : "Menu",
+    main: ur ? "مرکزی" : "Main",
+    lang: ur ? "زبان تبدیل کریں" : "Switch language",
+  };
+  // A Latin brand name keeps the template's heading font in Urdu mode (the RTL rule switches
+  // .font-heading to Nastaliq, which has no Latin glyphs, so it fell back to a generic serif).
+  const latinName = !/[؀-ۿ]/.test(ctx.tenant.name);
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const brand = (
@@ -34,50 +46,52 @@ export function ClinicHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: str
           <span className="flex size-9 items-center justify-center rounded-[var(--t-radius)] bg-t-primary text-t-primary-fg" aria-hidden="true">
             <Plus className="size-6" strokeWidth={3} />
           </span>
-          <span className="font-heading text-xl font-bold tracking-tight">{ctx.tenant.name}</span>
+          <span className={cn("font-heading whitespace-nowrap text-lg font-bold tracking-tight sm:text-xl", latinName && "[font-family:var(--t-font-heading)]!")}>{ctx.tenant.name}</span>
         </>
       )}
     </span>
   );
 
+  // Opaque, no backdrop-blur: a blurred header becomes the containing block of the fixed drawer,
+  // which then adds horizontal overflow on phones.
   return (
-    <header className="sticky top-0 z-50 border-b border-t-border bg-t-bg/95 text-t-fg backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-t-border bg-t-bg text-t-fg">
       <div className="t-container flex h-16 items-center justify-between gap-4 lg:h-20">
-        <Link href="/" aria-label={ctx.tenant.name}>
+        <Link href="/" aria-label={ctx.tenant.name} className="min-w-0 shrink-0">
           {brand}
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={L.main}>
           {ctx.nav.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition hover:bg-t-muted hover:text-t-primary", isActive(n.href) && "text-t-primary")}>
+            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("whitespace-nowrap rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition hover:bg-t-muted hover:text-t-primary", isActive(n.href) && "text-t-primary")}>
               {t(n.label, ctx.lang)}
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {ctx.settings.languages.urduEnabled ? (
-            <a href={langHref} className="hidden items-center gap-1 rounded-[var(--t-radius)] px-2.5 py-2 text-sm font-medium hover:bg-t-muted sm:inline-flex" title="Switch language">
-              <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
+            <a href={langHref} className="hidden items-center gap-1 rounded-[var(--t-radius)] px-2.5 py-2 text-sm font-medium hover:bg-t-muted sm:inline-flex" title={L.lang}>
+              <Languages className="size-4" aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
             </a>
           ) : null}
-          <Link href={cta.href} className="t-btn t-btn-primary hidden px-4 py-2.5 text-sm md:inline-flex">
+          <Link href={cta.href} className="t-btn t-btn-primary shrink-0 whitespace-nowrap px-4! py-2.5! text-sm max-md:hidden!">
             {cta.label}
           </Link>
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label="Open menu" aria-expanded={open} aria-controls="mobile-nav">
-            <Menu className="size-6" />
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={L.open} aria-expanded={open} aria-controls="mobile-nav">
+            <Menu className="size-6" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none invisible")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-black/40 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label="Menu">
+        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={L.menu}>
           <div className="flex items-center justify-between border-b border-t-border px-4 py-3">
             {brand}
-            <button type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label="Close menu">
-              <X className="size-6" />
+            <button type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={L.close}>
+              <X className="size-6" aria-hidden="true" />
             </button>
           </div>
-          <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label="Mobile">
+          <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label={L.menu}>
             {ctx.nav.map((n) => (
               <Link key={n.href} href={n.href} className={cn("block rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted", isActive(n.href) && "text-t-primary")}>
                 {t(n.label, ctx.lang)}
@@ -85,7 +99,7 @@ export function ClinicHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: str
             ))}
             {ctx.settings.languages.urduEnabled ? (
               <a href={langHref} className="mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted">
-                <Languages className="size-5" /> {other === "ur" ? "اردو" : "English"}
+                <Languages className="size-5" aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}
           </nav>

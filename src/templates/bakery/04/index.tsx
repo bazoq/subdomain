@@ -11,9 +11,10 @@ import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { getGallery } from "@/modules/shared/queries";
 import { getDeliveryZones } from "@/modules/restaurant/queries";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -22,6 +23,39 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { FeaturedItems } from "@/modules/restaurant/ui/featured-items";
+
+const HEADER_CTA: LocalizedString = { en: "Order cake", ur: "کیک آرڈر کریں" };
+const BULK_EYEBROW: LocalizedString = { en: "Bulk & gift orders", ur: "بلک اور گفٹ آرڈرز" };
+const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری" };
+const FREE: LocalizedString = { en: "Free", ur: "مفت" };
+const CLOSING_TEXT: LocalizedString = { en: "Planning an Eid, wedding or office event?", ur: "عید، شادی یا دفتر کی تقریب کی تیاری ہے؟" };
+const CLOSING_LINK: LocalizedString = { en: "Request bulk order", ur: "بلک آرڈر کی درخواست" };
+
+/** Letter-spaced eyebrow label; Urdu drops the tracking and gets a slightly larger size for Nastaliq. */
+const EYEBROW = "text-xs font-semibold uppercase tracking-[0.35em] rtl:text-sm rtl:tracking-normal";
+
+/*
+ * Header on the dark maroon bar:
+ * - the active nav link uses text-t-primary, which is maroon on maroon (invisible); it is gold here.
+ * - `.t-btn` is unlayered (display:inline-flex) and beats the CTA's `hidden md:inline-flex`, so the desktop
+ *   CTA leaked onto phones, wrapped onto 2 lines and truncated the brand ("Mithai & M…"). It is hidden
+ *   again below md; the mobile drawer keeps its own full-width CTA.
+ */
+const HEADER_CLS =
+  "[&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-accent [&_nav_a]:tracking-wide [&>div>nav_a.text-t-primary]:text-t-accent [&>div>nav_a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+
+/*
+ * Testimonials on the dark band: the shared card's `bg-white/5` loses to the unlayered `.t-card` white
+ * background (white text on white cards, arrows as blank white squares), and the eyebrow and active dot
+ * are maroon on maroon. Force translucent gold-edged cards, a gold eyebrow and a gold active dot.
+ */
+const TESTIMONIALS_CLS =
+  "bg-t-dark text-t-dark-fg [&_h2]:font-normal [&_.t-eyebrow]:text-t-accent! [&_.t-card]:border-t-accent/30! [&_.t-card]:bg-white/5! [&_button.t-card:hover]:bg-white/10! [&_[aria-selected=true]]:before:bg-t-accent";
+
+/** Desktop column count for the delivery cards: 4 zones fill a 4-up row instead of leaving a 3+1 orphan. */
+function zoneCols(n: number) {
+  return n % 4 === 0 && n % 3 !== 0 ? "lg:grid-cols-4" : "lg:grid-cols-3";
+}
 
 /* ---------- signature: ornamental gold divider ---------- */
 function Ornament({ className, light }: { className?: string; light?: boolean }) {
@@ -60,19 +94,20 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   return (
     <OrderProvider host={ctx.host}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Marcellus ships a single weight: stop the browser from smearing a faux bold on bold headings */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <SiteHeader
           ctx={ctx}
           variant="dark"
-          cta={{ label: { en: "Order cake", ur: "کیک آرڈر کریں" }, href: "/custom-cake" }}
-          rightSlot={<CartCountLink host={ctx.host} className="rounded-[var(--t-radius)] border border-t-accent/60 px-3 py-2 text-sm font-semibold text-t-accent" />}
-          className="[&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-accent [&_nav_a]:tracking-wide"
+          cta={{ label: HEADER_CTA, href: "/custom-cake" }}
+          rightSlot={<CartCountLink host={ctx.host} label={t(rs.yourOrder, ctx.lang)} className="shrink-0 rounded-[var(--t-radius)] border border-t-accent/60 px-3 py-2 text-sm font-semibold text-t-accent [&>span.absolute]:bg-t-accent [&>span.absolute]:text-t-accent-fg [&>span:not(.absolute)]:sr-only" />}
+          className={HEADER_CLS}
         />
         <div className="h-px w-full bg-t-accent" aria-hidden="true" />
         <main id="main" className="flex-1">{children}</main>
         <div className="h-px w-full bg-t-accent" aria-hidden="true" />
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-accent" />
+        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent" />
         <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -91,19 +126,19 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-16 text-center sm:py-20">
         <div className="t-fade-up mx-auto max-w-3xl">
           <Ornament className="mb-6" />
-          {t(h.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.35em] text-t-primary">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 text-4xl font-normal leading-[1.15] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {t(h.eyebrow, lang) ? <span className={cn(EYEBROW, "text-t-primary")}>{t(h.eyebrow, lang)}</span> : null}
+          <h1 className="font-heading mt-5 text-4xl font-normal leading-[1.15] text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
+          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-muted-fg rtl:leading-9">{t(h.subtitle, lang)}</p>
           <Ornament className="mt-7" />
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-accent bg-transparent px-6 text-t-fg hover:bg-t-accent hover:text-t-accent-fg" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-8 flex flex-wrap justify-center gap-2">
               {h.badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-accent/60 bg-t-card px-3 py-1.5 text-sm font-medium">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
                   {b.text}
@@ -129,22 +164,23 @@ function BulkOrders({ ctx }: TemplatePageProps) {
     <section id="custom-cake" className="bg-t-dark py-16 text-t-dark-fg sm:py-20">
       <Container className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.35em] text-t-accent">{t(rs.customCake, lang)}</span>
-          <h2 className="font-heading mt-4 text-3xl font-normal leading-tight sm:text-4xl">{t(d.title, lang)}</h2>
+          {/* the block is framed as bulk & gift orders, so the generic "Custom cake request" label did not fit */}
+          <span className={cn(EYEBROW, "text-t-accent")}>{t(BULK_EYEBROW, lang)}</span>
+          <h2 className="font-heading mt-4 text-3xl font-normal leading-tight sm:text-4xl rtl:leading-[1.6]">{t(d.title, lang)}</h2>
           <Ornament className="mx-0 mt-6 max-w-xs" light />
-          <p className="mt-6 max-w-xl text-t-dark-fg/75">{t(d.text, lang)}</p>
+          <p className="mt-6 max-w-xl text-t-dark-fg/75 rtl:leading-8">{t(d.text, lang)}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             {GIFTING.map((g) => (
               <li key={g.en} className="flex items-center gap-3 border border-t-accent/30 px-4 py-3 text-sm font-medium">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
-                  <g.icon className="size-4" />
+                  <g.icon className="size-4" aria-hidden="true" />
                 </span>
                 {lang === "ur" ? g.ur : g.en}
               </li>
             ))}
           </ul>
           <div className="mt-9">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           </div>
         </div>
         <GoldFrame>
@@ -163,10 +199,20 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
   return (
     <section id="menu" className="bg-t-bg py-16 sm:py-20">
       <Container>
-        {t(d.eyebrow, lang) ? <p className="text-center text-xs font-semibold uppercase tracking-[0.35em] text-t-primary">{t(d.eyebrow, lang)}</p> : null}
+        {t(d.eyebrow, lang) ? <p className={cn(EYEBROW, "text-center text-t-primary")}>{t(d.eyebrow, lang)}</p> : null}
         <Ornament className="mt-5" />
         <div className="mt-6 border border-t-accent/50 p-4 sm:p-8">
-          <FeaturedItems ctx={ctx} take={d.count || 6} title={t(d.title, lang)} layout="list" className="[&_h2]:font-normal" />
+          {/* Inside the gold frame: drop the kit's own section padding and container gutter (it doubled the
+              frame padding), and hide its two built-in "See full menu" links (the phone-only one leaks onto
+              desktop through the unlayered `.t-btn`) so only the editable section CTA below remains; the cards
+              keep their Customize buttons. The price row may wrap: on phones the button was clipped at the edge. */}
+          <FeaturedItems
+            ctx={ctx}
+            take={d.count || 6}
+            title={t(d.title, lang)}
+            layout="list"
+            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! [&>.t-container>a]:hidden! [&>.t-container>div:first-child>a]:hidden! [&_.t-card>div:last-child>div:last-child]:flex-wrap"
+          />
           <div className="mt-8 text-center">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary bg-transparent px-6 text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />
           </div>
@@ -174,6 +220,15 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
       </Container>
     </section>
   );
+}
+
+/* ---------- Gallery: gold-framed tiles, column count chosen so the last row is full ---------- */
+async function Gallery({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album;
+  // same arguments as GalleryBlock's own query, so the per-request cache serves both
+  const rows = await getGallery(ctx.tenant.id, album ?? "general", 12);
+  const columns = rows.length % 3 !== 0 && rows.length % 4 === 0 ? 4 : 3;
+  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} className="bg-t-muted [&_button]:border [&_button]:border-t-accent [&_button]:p-1 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5]" />;
 }
 
 /* ---------- Delivery areas: gold-bordered cards ---------- */
@@ -186,25 +241,26 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
     <section id="delivery" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-[0.35em] text-t-primary">{t(rs.deliveringTo, lang)}</span>
-          <h2 className="font-heading mt-3 text-3xl font-normal sm:text-4xl">{t(d.title, lang)}</h2>
-          <p className="mt-4 text-t-muted-fg">{t(d.text, lang)}</p>
+          {/* "Delivering to" above "We deliver to" repeated itself */}
+          <span className={cn(EYEBROW, "text-t-primary")}>{t(DELIVERY_EYEBROW, lang)}</span>
+          <h2 className="font-heading mt-3 text-3xl font-normal sm:text-4xl rtl:leading-[1.5]">{t(d.title, lang)}</h2>
+          <p className="mt-4 text-t-muted-fg rtl:leading-8">{t(d.text, lang)}</p>
           <Ornament className="mt-7" />
         </div>
         {zones.length ? (
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", zoneCols(zones.length))}>
             {zones.map((z) => (
               <li key={z.id} className="border border-t-accent/50 bg-t-card p-5 text-center">
                 <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
-                  <MapPin className="size-5" />
+                  <MapPin className="size-5" aria-hidden="true" />
                 </span>
                 <h3 className="font-heading mt-3 text-lg">{z.name}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg">
-                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t({ en: "Free", ur: "مفت" }, lang)}</strong>
+                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
                 </p>
                 {z.etaMins ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-sm text-t-muted-fg">
-                    <Timer className="size-3.5" /> {z.etaMins} {t(rs.mins, lang)}
+                    <Timer className="size-3.5" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
                   </p>
                 ) : null}
               </li>
@@ -249,21 +305,22 @@ function Home({ ctx }: TemplatePageProps) {
             <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted [&_h2]:font-normal [&_ol_span:first-child]:bg-t-accent [&_ol_span:first-child]:text-t-accent-fg" />
           </div>
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:border [&_img]:border-t-accent [&_img]:p-2" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted [&_button]:border [&_button]:border-t-accent [&_button]:p-1" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&_img]:border [&_img]:border-t-accent [&_img]:p-2" />,
+        gallery: () => <Gallery ctx={ctx} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-dark text-t-dark-fg" light />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="bg-t-bg" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={TESTIMONIALS_CLS} light />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="bg-t-bg [&_h2]:font-normal" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:font-normal" />,
       })}
+      {/* closing strip: points to the bulk/gift request (it used to say "Order Now" while linking to /custom-cake) */}
       <section className="bg-t-muted py-8">
-        <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
+        <Container className="flex flex-col items-center justify-between gap-3 text-center text-sm text-t-muted-fg sm:flex-row sm:text-start">
           <span className="inline-flex items-center gap-2">
-            <Gift className="size-4 text-t-primary" /> {t(rs.customCake, ctx.lang)}
+            <Gift className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(CLOSING_TEXT, ctx.lang)}
           </span>
-          <SmartLink href="/custom-cake" ctx={ctx} className="font-semibold text-t-primary hover:underline">
-            {t(ui.orderNow, ctx.lang)} <ArrowRight className="inline size-4 rtl:rotate-180" />
+          <SmartLink href="/custom-cake" ctx={ctx} className="inline-flex items-center gap-1 font-semibold text-t-primary hover:underline">
+            {t(CLOSING_LINK, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </SmartLink>
         </Container>
       </section>

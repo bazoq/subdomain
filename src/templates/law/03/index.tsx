@@ -15,7 +15,7 @@ import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
-import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
+import { getFaqs, getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -63,6 +63,9 @@ function badgeText(text: string, lang: Lang) {
 const HEADER_CLASS = [
   "[&>div>a>span]:font-semibold [&>div>a>span]:text-t-primary max-sm:[&>div>a>span]:text-lg",
   "max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]",
+  // the closed drawer panel sits just off-canvas but its shadow-2xl bled into the viewport as a grey strip along the
+  // right edge of every phone page; drop the shadow while the drawer is closed.
+  "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
 ].join(" ");
 
 /** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezes the circle cards; keep 1 column there. */
@@ -121,11 +124,12 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
+        {/* lg: cap the 4/5 portrait (it was ~585x730 and ran past the fold with the call pill cut off) */}
+        <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:me-0 lg:max-w-[30rem]">
           <div className="absolute -end-2 -top-2 h-full w-full rounded-[2rem] bg-t-accent/60 sm:-end-4 sm:-top-4" aria-hidden="true" />
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[5/4] w-full rounded-[2rem] object-cover sm:aspect-[4/5]" fallback={<Heart className="size-16 opacity-30" />} />
           {ctx.settings.contact.phone ? (
-            <a href={`tel:${ctx.settings.contact.phone.replace(/[^d+]/g, "")}`} className="absolute -bottom-5 start-6 flex items-center gap-3 rounded-full bg-t-card px-5 py-3 text-sm shadow-lg ring-1 ring-t-border">
+            <a href={`tel:${ctx.settings.contact.phone.replace(/[^\d+]/g, "")}`} className="absolute -bottom-5 start-6 flex items-center gap-3 rounded-full bg-t-card px-5 py-3 text-sm shadow-lg ring-1 ring-t-border">
               <span className="flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg" aria-hidden="true">
                 <Phone className="size-4" />
               </span>
@@ -189,6 +193,9 @@ async function Home({ ctx }: TemplatePageProps) {
   const teamColumns = teamCount === 4 || teamCount >= 7 ? 4 : teamCount <= 2 ? 2 : 3;
   const reviewCount = (await getTestimonials(ctx.tenant.id, 12)).length;
   const reviewTake = reviewCount > 2 && reviewCount % 2 ? reviewCount - 1 : 12;
+  // FAQ box: skip it entirely when there are no FAQs (otherwise an empty rounded panel is left behind)
+  const faqCount = (await getFaqs(ctx.tenant.id)).length;
+  const faqHeading = (ctx.sections.faq?.data as HeadingData | undefined) ?? {};
   return (
     <>
       <Hero ctx={ctx} />
@@ -200,10 +207,13 @@ async function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} take={reviewTake} />,
-        faq: () => (
-          <section id="faq" className="py-16 sm:py-20">
+        faq: () => faqCount > 0 && (
+          // smaller top padding: the reviews section before it has the same background, so full padding doubled the gap
+          <section id="faq" className="pt-4 pb-16 sm:pt-6 sm:pb-20">
             <Container>
               <div className="rounded-[2rem] bg-t-muted px-6 py-12 sm:px-12">
+                {/* `bare` drops FaqBlock's own heading; the brief wants the FAQ prominent, so render it here */}
+                <SectionHeading eyebrow={faqHeading.eyebrow} title={faqHeading.title} subtitle={faqHeading.subtitle} lang={ctx.lang} />
                 <FaqBlock ctx={ctx} variant="two-column" bare className="[&_.t-card]:rounded-[1rem]" />
               </div>
             </Container>

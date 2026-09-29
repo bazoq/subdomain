@@ -8,27 +8,42 @@ import * as React from "react";
 import { ArrowRight, Medal, Smile, Star } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { brandsSection, heroSection, testimonialsSection } from "@/templates/shared/sections";
+import { brandsSection, heroSection, statsSection, testimonialsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat } from "@/templates/ui";
-import { t, type LocalizedString } from "@/lib/i18n";
+import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock } from "@/modules/shared/ui";
+import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader } from "@/modules/shared/ui";
 import { getTestimonials } from "@/modules/shared/queries";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getProducts } from "@/modules/ecommerce/queries";
 
 /** Remap the dark surface to the primary blue so header / bands render blue (tokens only). */
 const BLUE_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const BLOB = "[border-radius:58%_42%_46%_54%/48%_52%_48%_52%]";
 const BADGE_TONES = ["bg-t-accent text-t-accent-fg", "bg-t-primary text-t-primary-fg", "bg-t-muted text-t-fg"];
 
+/** Stock hero badge texts (plain strings in the section data) translated for Urdu. */
+const BADGE_UR: Record<string, string> = {
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+  "free exchanges": "مفت تبدیلی",
+  "7-day easy exchange": "7 دن میں آسان تبدیلی",
+};
+function badgeText(text: string, lang: Lang) {
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
+}
+
+/** Centred wrapping rows: 2 per row on phones, 3 on tablets, 4 on desktop, so a short last row sits in the middle. */
+const TILE_W = "w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]";
+
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
-  if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // The "featured" sort lists flagged products first and tops up from the catalogue, so the grid is never half empty.
+  const items = (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
+  // Trim to full rows of 4 (desktop) / 2 (phones and tablets) when there are enough products.
+  return items.length >= 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
 
 /* ---------- Layout ---------- */
@@ -43,7 +58,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            className="[&_nav_a]:rounded-full [&_nav_a]:font-bold [&_nav_a:hover]:bg-t-dark-fg/20"
+            className="[&_nav_a]:rounded-full [&_nav_a]:font-bold [&_nav_a:hover]:bg-t-dark-fg/20 [&_nav_a[aria-current=page]]:text-t-accent"
             rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="bg-t-accent px-4 text-t-accent-fg hover:bg-t-accent/90" />}
           />
         </div>
@@ -67,31 +82,31 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-sm font-extrabold text-t-accent-fg">
-              <Smile className="size-4" /> {t(h.eyebrow, lang)}
+              <Smile className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full text-base font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full text-base font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-3">
               {h.badges.slice(0, 3).map((b, i) => (
                 <li key={i} className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold shadow-sm", BADGE_TONES[i % BADGE_TONES.length])}>
-                  <span className="[&_svg]:size-4">
+                  <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeText(b.text, lang)}
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
         <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-          <div className={cn("absolute -inset-4 bg-t-accent/40", BLOB)} aria-hidden="true" />
-          <Img src={h.image} alt="" priority className={cn("relative aspect-square w-full object-cover", BLOB)} fallback={<Medal className="size-20 text-t-primary/40" />} />
+          <div className={cn("absolute -inset-2 bg-t-accent/40 sm:-inset-4", BLOB)} aria-hidden="true" />
+          <Img src={h.image} alt="" priority className={cn("relative aspect-square w-full object-cover", BLOB)} fallback={<Medal className="size-20 text-t-primary/40" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -107,11 +122,11 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="flex flex-wrap justify-center gap-6">
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i}>
+              <li key={i} className={TILE_W}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex flex-col items-center text-center">
                   <span className={cn("flex aspect-square w-full items-center justify-center overflow-hidden rounded-full ring-4 ring-transparent transition group-hover:ring-t-accent", i % 2 ? "bg-t-primary/10" : "bg-t-muted")}>
                     {it.image ? (
@@ -142,9 +157,9 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="[&_article]:rounded-[1.75rem] [&_article]:border-2" />
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.75rem] [&_article]:border-2 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
         <div className="mt-10 text-center">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -167,12 +182,12 @@ function Banner({ ctx }: TemplatePageProps) {
             <h2 className="font-heading mt-4 text-3xl font-extrabold sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
             <div className="mt-7">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
           <div className="relative">
             <div className={cn("absolute -inset-3 bg-t-primary-fg/20", BLOB)} aria-hidden="true" />
-            <Img src={d.image} alt="" className={cn("relative aspect-[4/3] w-full object-cover", BLOB)} fallback={<Medal className="size-16 opacity-40" />} />
+            <Img src={d.image} alt="" className={cn("relative aspect-[4/3] w-full object-cover", BLOB)} fallback={<Medal className="size-16 opacity-40" aria-hidden="true" />} />
           </div>
         </div>
       </Container>
@@ -205,6 +220,28 @@ function BrandBubbles({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Stats: white rounded cards on the blue band ---------- */
+function StatCards({ ctx }: TemplatePageProps) {
+  const d = section(ctx, statsSection);
+  if (!d || !d.items.length) return null;
+  return (
+    <section id="stats" className="bg-t-primary py-12 sm:py-16">
+      <Container>
+        <dl className={cn("grid grid-cols-2 gap-4 sm:gap-6", d.items.length >= 4 ? "lg:grid-cols-4" : "sm:grid-cols-3")}>
+          {d.items.map((it, i) => (
+            <div key={i} className="flex flex-col-reverse rounded-[1.75rem] bg-t-card p-6 text-center shadow-sm">
+              <dt className="mt-1 text-sm font-bold text-t-muted-fg rtl:mt-2">{t(it.label, ctx.lang)}</dt>
+              <dd className="font-heading text-3xl font-extrabold tracking-tight text-t-primary sm:text-4xl">
+                <bdi dir="ltr">{it.value}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Container>
+    </section>
+  );
+}
+
 /* ---------- Testimonials as speech bubbles ---------- */
 async function Bubbles({ ctx }: TemplatePageProps) {
   const h = section(ctx, testimonialsSection);
@@ -215,19 +252,19 @@ async function Bubbles({ ctx }: TemplatePageProps) {
     <section id="testimonials" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={h.eyebrow} title={h.title} subtitle={h.subtitle} lang={ctx.lang} />
-        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="flex flex-wrap justify-center gap-8">
           {rows.map((r, i) => (
-            <li key={r.id}>
-              <figure>
+            <li key={r.id} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.334rem)]">
+              <figure className="flex h-full flex-col">
                 <blockquote
                   className={cn(
-                    "relative rounded-[1.75rem] p-6 text-base leading-relaxed shadow-sm",
+                    "relative flex-1 rounded-[1.75rem] p-6 text-base leading-relaxed shadow-sm",
                     i % 2 ? "bg-t-primary text-t-primary-fg" : "bg-t-card text-t-fg",
                     "after:absolute after:-bottom-3 after:start-8 after:size-6 after:rotate-45 after:rounded-[0.4rem]",
                     i % 2 ? "after:bg-t-primary" : "after:bg-t-card",
                   )}
                 >
-                  <Stars n={r.rating} className={cn("mb-3", i % 2 && "text-t-accent")} />
+                  <Stars n={r.rating} lang={ctx.lang} className={cn("mb-3 flex w-fit", i % 2 && "text-t-accent")} />
                   {t(r.text as LocalizedString, ctx.lang)}
                 </blockquote>
                 <figcaption className="mt-6 flex items-center gap-3 ps-4">
@@ -263,11 +300,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-[1.75rem] [&_li]:border-2 [&_span]:rounded-full" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted [&_img]:rounded-[2rem]" />,
         brands: () => <BrandBubbles ctx={ctx} />,
-        stats: () => (
-          <div className="contents" style={BLUE_BAND}>
-            <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-[1.75rem]" />
-          </div>
-        ),
+        stats: () => <StatCards ctx={ctx} />,
         testimonials: () => <Bubbles ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted [&>div>div]:rounded-[2.5rem]" />,

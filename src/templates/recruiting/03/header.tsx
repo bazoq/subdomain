@@ -23,6 +23,15 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   const other = ctx.lang === "ur" ? "en" : "ur";
+  const ur = ctx.lang === "ur";
+  // screen-reader labels follow the site language
+  const L = {
+    open: ur ? "مینو کھولیں" : "Open menu",
+    close: ur ? "مینو بند کریں" : "Close menu",
+    menu: ur ? "مینو" : "Menu",
+    main: ur ? "مرکزی" : "Main",
+    lang: ur ? "زبان تبدیل کریں" : "Switch language",
+  };
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const brand = ctx.settings.branding.logoUrl ? (
@@ -37,7 +46,7 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
         <Link href="/" className="flex items-center gap-2" aria-label={ctx.tenant.name}>
           {brand}
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={L.main}>
           {ctx.nav.map((n) => (
             <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium transition hover:bg-t-primary/10 hover:text-t-primary", isActive(n.href) && "bg-t-primary/10 text-t-primary")}>
               {t(n.label, ctx.lang)}
@@ -46,29 +55,29 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
         </nav>
         <div className="flex items-center gap-2">
           {ctx.settings.languages.urduEnabled ? (
-            <a href={langHref} className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium hover:bg-t-primary/10 sm:inline-flex" title="Switch language">
-              <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
+            <a href={langHref} className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium hover:bg-t-primary/10 sm:inline-flex" title={L.lang}>
+              <Languages className="size-4" aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
             </a>
           ) : null}
           <Link href={cta.href} className="hidden rounded-full bg-gradient-to-r from-t-primary to-t-secondary px-5 py-2 text-sm font-semibold text-t-primary-fg shadow-md transition hover:brightness-110 md:inline-flex">
             {cta.label}
           </Link>
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-t-primary/10 lg:hidden" aria-label="Open menu" aria-expanded={open} aria-controls="mobile-nav">
-            <Menu className="size-6" />
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-t-primary/10 lg:hidden" aria-label={L.open} aria-expanded={open} aria-controls="mobile-nav">
+            <Menu className="size-6" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-t-dark/50 backdrop-blur-sm transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-x-3 top-3 rounded-3xl bg-t-bg p-4 text-t-fg shadow-2xl transition-all", open ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0")} role="dialog" aria-modal="true" aria-label="Menu">
+        <div className={cn("absolute inset-x-3 top-3 rounded-3xl bg-t-bg p-4 text-t-fg shadow-2xl transition-all", open ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0")} role="dialog" aria-modal="true" aria-label={L.menu}>
           <div className="flex items-center justify-between px-2">
             {brand}
-            <button type="button" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-t-muted" aria-label="Close menu">
-              <X className="size-6" />
+            <button type="button" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-t-muted" aria-label={L.close}>
+              <X className="size-6" aria-hidden="true" />
             </button>
           </div>
-          <nav className="mt-3 flex flex-col" aria-label="Mobile">
+          <nav className="mt-3 flex flex-col" aria-label={L.menu}>
             {ctx.nav.map((n) => (
               <Link key={n.href} href={n.href} className={cn("rounded-full px-4 py-3 text-base font-medium hover:bg-t-muted", isActive(n.href) && "text-t-primary")}>
                 {t(n.label, ctx.lang)}
@@ -76,7 +85,7 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
             ))}
             {ctx.settings.languages.urduEnabled ? (
               <a href={langHref} className="flex items-center gap-2 rounded-full px-4 py-3 text-base font-medium hover:bg-t-muted">
-                <Languages className="size-5" /> {other === "ur" ? "اردو" : "English"}
+                <Languages className="size-5" aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}
           </nav>

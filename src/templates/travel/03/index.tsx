@@ -15,7 +15,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { formatPKR } from "@/lib/utils";
+import { cn, formatPKR } from "@/lib/utils";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -34,6 +34,27 @@ import {
 import { kindLabel, parseDepartures, travelStrings } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
 
+/**
+ * Header overrides (the shared transparent header is kept):
+ * - the active nav link is `text-t-primary`, i.e. dark green on the hero photo and on the dark-green band of
+ *   inner pages, where it was almost invisible; while the header is transparent it uses the amber accent;
+ * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so the header CTA leaked onto phones next to the
+ *   hamburger; the drawer keeps its own full-width CTA;
+ * - once scrolled the header gets `backdrop-blur`, which makes it the containing block of the fixed mobile
+ *   drawer (page overflow on phones); the scrolled header is opaque instead;
+ * - the header is `absolute` at the top and `sticky` (in flow) once scrolled, so the whole page jumped down by
+ *   the header height (64/80px) the moment you scrolled; a matching negative bottom margin keeps it out of
+ *   the flow in both states (no effect while it is absolute).
+ */
+const HEADER_CLS =
+  "-mb-[calc(4rem+1px)] lg:-mb-[calc(5rem+1px)] backdrop-blur-none [&.shadow-sm]:bg-t-bg [&.bg-transparent_nav_a.text-t-primary]:text-t-accent max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>nav_a]:whitespace-nowrap";
+
+/** Contact-form subjects, localized (they were English in Urdu mode). */
+const SUBJECTS = {
+  en: ["Hunza", "Skardu", "Swat", "Naran", "Custom tour", "Other"],
+  ur: ["ہنزہ", "سکردو", "سوات", "ناران", "اپنی مرضی کا ٹور", "دیگر"],
+};
+
 /* ---------- Layout: transparent header over hero, dark band on inner pages ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
@@ -42,7 +63,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="relative flex flex-1 flex-col">
         {/* dark band sits behind the transparent header on inner pages; the home hero slides under it */}
         <div className="h-16 w-full bg-t-dark lg:h-20" aria-hidden="true" />
-        <SiteHeader ctx={ctx} variant="transparent" cta={{ label: { en: "Explore tours", ur: "ٹور دیکھیں" }, href: "/packages" }} />
+        <SiteHeader ctx={ctx} variant="transparent" className={HEADER_CLS} cta={{ label: { en: "Explore tours", ur: "ٹور دیکھیں" }, href: "/packages" }} />
         <main id="main" className="flex-1">{children}</main>
       </div>
       <SiteFooter ctx={ctx} variant="dark" />
@@ -57,7 +78,9 @@ async function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const pkgs = await getFeaturedPackages(ctx.tenant.id, 8);
-  const next = Array.from(new Set(pkgs.flatMap((p) => parseDepartures(p.departures, true).slice(0, 1)))).sort().slice(0, 4);
+  // up to 4 distinct upcoming dates across the featured packages (taking only each package's first date
+  // collapsed to a single chip, because packages usually share departure dates)
+  const next = Array.from(new Set(pkgs.flatMap((p) => parseDepartures(p.departures, true)))).sort().slice(0, 4);
   return (
     <section className="relative -mt-16 flex min-h-[92vh] items-end overflow-hidden bg-t-dark text-t-dark-fg lg:-mt-20">
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Mountain className="size-28 opacity-20" />} />
@@ -66,23 +89,23 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="max-w-4xl t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.25em] text-t-accent">
-              <MapPin className="size-4" /> {t(h.eyebrow, lang)}
+              <MapPin className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-4 text-5xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl lg:text-8xl">{t(h.title, lang)}</h1>
+          <h1 className={cn("font-heading mt-4 text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-8xl", lang === "ur" ? "leading-[1.3]" : "leading-[0.95]")}>{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-dark-fg" />
           </div>
           {next.length ? (
-            <div className="mt-10 inline-flex flex-wrap items-center gap-3 rounded-full border border-t-dark-fg/20 bg-t-dark-fg/10 px-4 py-2 text-sm backdrop-blur">
+            <div className="mt-10 inline-flex flex-wrap items-center gap-3 rounded-3xl border sm:rounded-full border-t-dark-fg/20 bg-t-dark-fg/10 px-4 py-2 text-sm backdrop-blur">
               <span className="flex items-center gap-2 font-semibold text-t-accent">
-                <CalendarDays className="size-4" /> {lang === "ur" ? "اگلی روانگیاں" : "Next departures"}
+                <CalendarDays className="size-4" aria-hidden="true" /> {lang === "ur" ? "اگلی روانگیاں" : "Next departures"}
               </span>
               {next.map((d) => (
                 <span key={d} className="rounded-full bg-t-dark-fg/15 px-2.5 py-0.5">
-                  {new Date(d).toLocaleDateString("en-PK", { day: "numeric", month: "short" })}
+                  {new Date(`${d}T00:00:00Z`).toLocaleDateString(lang === "ur" ? "ur-PK" : "en-PK", { day: "numeric", month: "short", timeZone: "UTC" })}
                 </span>
               ))}
             </div>
@@ -95,18 +118,18 @@ async function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature: tall image package cards ---------- */
-function TallCard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ctx"] }) {
+function TallCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: TemplatePageProps["ctx"]; className?: string }) {
   const lang = ctx.lang;
   const title = t(pkg.title as LocalizedString, lang);
   return (
-    <article className="group relative aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-md">
+    <article className={cn("group relative aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-md", className)}>
       <Img src={pkg.images[0]} alt={title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Mountain className="size-12 opacity-30" />} />
       <div className="absolute inset-0 bg-gradient-to-t from-t-dark/95 via-t-dark/30 to-transparent" aria-hidden="true" />
       <span className="absolute start-4 top-4 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">
         {pkg.days} {lang === "ur" ? "دن" : `Day${pkg.days === 1 ? "" : "s"}`}
       </span>
       <div className="absolute inset-x-0 bottom-0 p-5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-t-accent">{kindLabel(pkg.kind, lang)} · {pkg.destination}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-t-accent">{kindLabel(pkg.kind, lang)} · <bdi>{pkg.destination}</bdi></p>
         <h3 className="font-heading mt-1 text-2xl font-bold leading-tight">
           <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0">
             {title}
@@ -132,9 +155,11 @@ async function Packages({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={fp.eyebrow} title={fp.title} align="left" lang={ctx.lang} className="mb-0" />
           <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* centred wrapping rows: 4 per row when the count divides by 4, otherwise 3, so the default 6 packages
+            no longer leave 2 cards and an empty half row under a row of 4 */}
+        <div className="flex flex-wrap justify-center gap-5">
           {items.map((p) => (
-            <TallCard key={p.id} pkg={p} ctx={ctx} />
+            <TallCard key={p.id} pkg={p} ctx={ctx} className={cn("w-full sm:w-[calc((100%-1.25rem)/2)]", items.length % 4 === 0 ? "lg:w-[calc((100%-3.75rem)/4)]" : "lg:w-[calc((100%-2.5rem)/3)]")} />
           ))}
         </div>
       </Container>
@@ -151,7 +176,9 @@ function Destinations({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} />
       </Container>
-      <div className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:px-6 lg:px-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+      {/* scroll-padding equals the inline padding: with snap-mandatory the browser otherwise snapped the first
+          card flush to the viewport edge (x = 0, or the right edge in Urdu) instead of the container line */}
+      <div className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-(--strip-pad) pb-4 scroll-px-(--strip-pad) [--strip-pad:1rem] sm:[--strip-pad:1.5rem] lg:[--strip-pad:max(2rem,calc((100vw-80rem)/2+2rem))]">
         {d.items.map((it, i) => (
           <SmartLink key={i} href={it.href || "/packages"} ctx={ctx} className="group relative w-72 shrink-0 snap-start overflow-hidden rounded-[var(--t-radius)] bg-t-dark sm:w-80">
             <Img src={it.image} alt={t(it.name, ctx.lang)} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Mountain className="size-10 opacity-30" />} />
@@ -183,7 +210,7 @@ function Umrah({ ctx }: TemplatePageProps) {
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               {u.points.map((p, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  <Check className="size-4 text-t-accent" /> {t(p.text, lang)}
+                  <Check className="size-4 shrink-0 text-t-accent" aria-hidden="true" /> {t(p.text, lang)}
                 </li>
               ))}
             </ul>
@@ -204,7 +231,17 @@ function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => <Packages ctx={ctx} />,
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="image" columns={3} />,
+        // 4 columns: the 4 default services left an orphan card under a row of 3. In the card footer a long
+        // price ("From Rs 5,000 · service fee, excl. embassy fee") squeezed "View Details" onto 2 lines; the
+        // footer now wraps, with the link kept on one line at the end.
+        services: () => (
+          <ServicesBlock
+            ctx={ctx}
+            variant="image"
+            columns={4}
+            className="[&_article_.mt-auto]:flex-wrap [&_article_.mt-auto>a]:ms-auto [&_article_.mt-auto>a]:whitespace-nowrap"
+          />
+        ),
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
@@ -213,7 +250,17 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Hunza", "Skardu", "Swat", "Naran", "Custom tour", "Other"]} />,
+        // The split map is `lg:h-full` below the form, so it took the whole column height and spilled over the
+        // footer; give it a fixed 16:9 box instead.
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            formKey="contact"
+            subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
+            className="lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+          />
+        ),
       })}
     </>
   );

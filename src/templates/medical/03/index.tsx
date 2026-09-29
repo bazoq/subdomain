@@ -19,7 +19,7 @@ import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter
 import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 
-const DELIVER_TO = ls("Deliver to", "ڈیلیوری");
+const DELIVER_TO = ls("Deliver to", "ڈیلیوری بمقام");
 // brief: search-first, "Search medicines by name or generic"
 const SEARCH_PLACEHOLDER = ls("Search medicines by name or generic…", "دوا کا نام یا فارمولا تلاش کریں…");
 
@@ -111,7 +111,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const categories = await getCategories(ctx.tenant.id);
-  const eta = h.badges?.[0];
+  // the ETA chip: prefer a time badge (Timer/Clock icon) so older data with "Cash on Delivery" first still shows the ETA
+  const eta = h.badges?.find((b) => /timer|clock/i.test(b.icon ?? "")) ?? h.badges?.[0];
   return (
     <section className="relative overflow-hidden bg-t-muted py-8 sm:py-12">
       <Container>
@@ -301,7 +302,8 @@ function DeliverySteps({ ctx }: TemplatePageProps) {
 function statsDividerFix(ctx: SiteContext): string {
   const count = section(ctx, statsSection)?.items.length ?? 0;
   return cn(
-    "[[dir=rtl]_&_dl>*]:[--tw-divide-x-reverse:0]",
+    // values like "10,000+" stay LTR so Urdu does not render them as "+10,000"
+    "[[dir=rtl]_&_dl>*]:[--tw-divide-x-reverse:0] [&_dd]:[direction:ltr]",
     count >= 4 ? "max-lg:[&_dl>*:nth-child(2n)]:border-e-0" : "max-sm:[&_dl>*:nth-child(2n)]:border-e-0",
   );
 }

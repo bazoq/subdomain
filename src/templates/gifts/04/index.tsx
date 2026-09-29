@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Flower2, Leaf } from "lucide-react";
+import { ArrowRight, Clock, Flower2, Leaf } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, promoSection } from "@/templates/shared/sections";
@@ -24,8 +24,17 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // Top the featured list up with the next products so the 4-column grid never ends on a half-empty row.
+  const seen = new Set(featured.map((p) => p.id));
+  const more = (await getProducts(ctx.tenant.id, { sort: "featured", take: take + featured.length })).items.filter((p) => !seen.has(p.id));
+  const all = [...featured, ...more].slice(0, take);
+  // Whole rows of 4 (desktop) / 2 (mobile) when there are enough products.
+  return all.length > 4 ? all.slice(0, all.length - (all.length % 4)) : all;
 }
+
+/* brief: "Order by 4pm for same-day" note under the hero CTAs */
+const SAME_DAY_NOTE = { en: "Order by 4pm for same-day delivery", ur: "اسی دن ڈیلیوری کے لیے شام 4 بجے تک آرڈر کریں" };
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -35,14 +44,18 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <div className="relative flex flex-1 flex-col">
+          {/* The shared transparent header is absolute over the hero and turns sticky (in flow) on scroll, which pushed
+              the whole page down by the header height. Once scrolled it is made fixed instead (out of flow, like the
+              absolute state) and opaque without backdrop-blur: a filtered header becomes the containing block of the
+              fixed mobile drawer (clipped drawer + horizontal overflow on phones). Active link gets a thin gold underline. */}
           <SiteHeader
             ctx={ctx}
             variant="transparent"
             cta={null}
-            className="[&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10"
+            className="inset-x-0 backdrop-blur-none [&:not(.absolute)]:fixed [&:not(.absolute)]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8"
             rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-primary/10" />}
           />
-          {/* pages get room for the absolute header; the hero pulls itself back under it */}
+          {/* pages get room for the header; the hero pulls itself back under it */}
           <main id="main" className="flex-1 pt-16 lg:pt-20">{children}</main>
         </div>
         <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border" />
@@ -62,28 +75,31 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative -mt-16 min-h-[88vh] overflow-hidden bg-t-dark lg:-mt-20">
       <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover" fallback={<Flower2 className="size-24 text-t-primary/30" />} />
       <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/70 to-t-bg/10" aria-hidden="true" />
-      <div className="absolute inset-0 bg-gradient-to-r from-t-dark/70 to-transparent" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-r from-t-dark/70 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative flex min-h-[88vh] flex-col justify-end pb-20 pt-36 lg:pb-28">
         <div className="max-w-2xl t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary">
-              <Leaf className="size-4" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary rtl:tracking-normal">
+              <Leaf className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 break-words text-5xl font-medium leading-[1.05] text-t-fg sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
+          <p className="mt-5 flex items-center gap-2 text-sm font-medium text-t-primary">
+            <Clock className="size-4 shrink-0" aria-hidden="true" /> {t(SAME_DAY_NOTE, lang)}
+          </p>
           {h.badges?.length ? (
-            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-t-border pt-6">
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-t-border pt-6">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm text-t-muted-fg">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {t(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -135,8 +151,8 @@ function Collections({ ctx }: TemplatePageProps) {
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark/90 to-transparent p-5 pt-16">
                     <h3 className="font-heading text-2xl text-t-fg">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
-                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.2em] text-t-primary">
-                      {t(ui.shop, lang)} <ArrowRight className="size-3 rtl:rotate-180" />
+                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.2em] text-t-primary rtl:tracking-normal">
+                      {t(ui.shop, lang)} <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
                     </span>
                   </div>
                 </SmartLink>
@@ -158,18 +174,19 @@ function BloomCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
   return (
-    <article className="group relative overflow-hidden rounded-[var(--t-radius)] bg-t-card">
-      <Link href={href} aria-label={name} className="block">
+    <article className="group relative flex flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card">
+      <Link href={href} aria-label={name} className="block overflow-hidden">
         <Img src={product.images[0]} alt={name} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
       </Link>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark/95 via-t-dark/60 to-transparent p-5 pt-20">
-        {product.category ? <span className="text-[11px] uppercase tracking-[0.2em] text-t-primary">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading text-xl text-t-fg">
+      {/* phones: details sit below the photo (an overlay covered the whole small card); sm+: the brief's overlay */}
+      <div className="pointer-events-none flex flex-1 flex-col p-3 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/60 sm:to-transparent sm:p-5 sm:pt-20">
+        {product.category ? <span className="block text-[11px] uppercase leading-5 tracking-[0.2em] text-t-primary rtl:leading-7 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
+        <h3 className="font-heading mt-0.5 text-lg leading-snug text-t-fg sm:text-xl">
           <Link href={href} className="pointer-events-auto hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <div className="mt-3 flex items-center justify-between gap-3 transition duration-300 sm:[@media(hover:hover)]:translate-y-2 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 transition duration-300 sm:[@media(hover:hover)]:translate-y-2 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
           {inStock && !hasVariants ? (
             <QuickAddButton product={product} lang={lang} className="pointer-events-auto px-3 py-1.5 text-xs" />
@@ -196,9 +213,9 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0 [&_h2]:font-medium" />
-          <CtaButton value={d.cta} ctx={ctx} className="inline-flex items-center gap-1 text-sm font-semibold uppercase tracking-[0.2em] text-t-primary hover:underline" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="inline-flex items-center gap-1 text-sm font-semibold uppercase tracking-[0.2em] text-t-primary hover:underline rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
           {products.map((p) => (
             <BloomCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -220,11 +237,11 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch overflow-hidden rounded-[var(--t-radius)] border border-t-primary/40 bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="flex flex-col justify-center p-8 sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.3em] text-t-primary">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.3em] text-t-primary rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-3 text-3xl font-medium sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
           <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto lg:min-h-[22rem]" fallback={<Leaf className="size-16 text-t-primary/30" />} />

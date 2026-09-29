@@ -32,6 +32,7 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
 import { FeaturedProperties } from "@/modules/realestate/ui";
+import { getTeam, getTestimonials } from "@/modules/shared/queries";
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
@@ -44,11 +45,14 @@ const GRID_BG = "bg-[linear-gradient(to_right,var(--t-border)_1px,transparent_1p
  * Green header. The unlayered `.t-btn*` rules in globals.css beat plain utilities, so the
  * amber CTA colours and the mobile `hidden` need `!`. The active nav link would otherwise be
  * `text-t-primary` on the primary-green bar (invisible), so it gets a light pill instead.
+ * The closed off-canvas drawer keeps its shadow-2xl, which bled in as a grey band on the
+ * right edge of phones and tablets, so the shadow is only shown while the drawer is open.
  */
 const HEADER_CLASS = cn(
   "bg-t-primary text-t-primary-fg",
   "[&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden!",
   "[&>div>nav_a[aria-current=page]]:bg-white/15 [&>div>nav_a[aria-current=page]]:text-t-primary-fg",
+  "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
 
 /* ---------- Layout: green header + WhatsApp button ---------- */
@@ -83,7 +87,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
           {areas?.items?.length ? (
@@ -103,7 +107,7 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative">
           <div className="absolute -inset-3 border border-t-primary/20" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full object-cover" fallback={<MapPinned className="size-16 opacity-30" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full object-cover" fallback={<MapPinned aria-hidden="true" className="size-16 opacity-30" />} />
           {h.badges?.length ? (
             <ul className="relative -mt-6 ms-4 me-4 grid grid-cols-2 gap-2">
               {h.badges.map((b, i) => (
@@ -135,7 +139,7 @@ function SocietyCards({ ctx }: TemplatePageProps) {
             <li key={i}>
               <SmartLink href={a.href || "/properties"} ctx={ctx} className="t-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
                 <div className={cn("relative", !a.image && GRID_BG)}>
-                  <Img src={a.image} alt={a.name} className="aspect-[3/2] w-full object-cover" fallback={<LandPlot className="size-10 text-t-primary/40" />} />
+                  <Img src={a.image} alt={a.name} className="aspect-[3/2] w-full object-cover" fallback={<LandPlot aria-hidden="true" className="size-10 text-t-primary/40" />} />
                   <span aria-hidden="true" className="absolute start-3 top-3 flex size-8 items-center justify-center bg-t-dark text-xs font-bold text-t-dark-fg">{String(i + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
@@ -184,6 +188,22 @@ function BigStats({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Agents: three agents stay on one row from sm up (no 2 + orphan on tablets) ---------- */
+async function Agents({ ctx }: TemplatePageProps) {
+  const n = (await getTeam(ctx.tenant.id, 8)).length;
+  const columns = n === 4 || n >= 7 ? 4 : n <= 2 ? 2 : 3;
+  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={8} showSpecialties className={cn(n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
+}
+
+/* ---------- Reviews: pick a count that fills every row (5 in a 3-column grid left an empty slot) ---------- */
+async function Reviews({ ctx }: TemplatePageProps) {
+  const n = (await getTestimonials(ctx.tenant.id, 12)).length;
+  if (n >= 6) return <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={n - (n % 6)} className="bg-t-muted" />;
+  if (n === 3) return <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted sm:[&_.grid]:grid-cols-3" />;
+  // 1, 2, 4 or 5 reviews: a 2-column grid of up to four cards
+  return <TestimonialsBlock ctx={ctx} variant="grid" columns={2} take={Math.min(n, 4)} className="bg-t-muted" />;
+}
+
 /* ---------- Home ---------- */
 const contactSubjects: LocalizedString[] = [
   { en: "Plot", ur: "پلاٹ" },
@@ -207,8 +227,8 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <BigStats ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} showSpecialties />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
+        team: () => <Agents ctx={ctx} />,
+        testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))} className="bg-t-muted" />,

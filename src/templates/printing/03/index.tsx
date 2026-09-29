@@ -161,8 +161,10 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         {/* a white quote card on the dark band: the estimator's light (translucent) mode is not used, because
-            the unlayered .t-card background stays white and its light text became invisible */}
-        <PriceEstimator ctx={ctx} quoteHref="/quote" className="shadow-2xl" />
+            the unlayered .t-card background stays white and its light text became invisible. The card sets no
+            text colour of its own, so it inherited the band's white text (heading, labels, tier chips and price
+            notes were invisible): reset it to the page foreground. */}
+        <PriceEstimator ctx={ctx} quoteHref="/quote" className="text-t-fg shadow-2xl" />
       </Container>
     </section>
   );
@@ -188,12 +190,12 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
               <li key={s.id}>
                 <Link href={`/services/${s.slug}`} className="t-card group relative flex h-full items-start gap-4 overflow-hidden p-5 ps-7 transition hover:bg-t-muted">
                   <span className="absolute inset-y-0 start-0 w-1.5 bg-t-primary" aria-hidden="true" />
-                  <span className="flex size-11 shrink-0 items-center justify-center bg-t-primary/15 text-t-primary [&_svg]:size-5" aria-hidden="true">
+                  <span className="hidden size-11 shrink-0 items-center justify-center bg-t-primary/15 text-t-primary sm:flex [&_svg]:size-5" aria-hidden="true">
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn("font-heading block text-xl font-bold uppercase tracking-tight text-t-fg group-hover:text-t-primary", RTL_PLAIN)}>{name}</span>
-                    {summary ? <span className="mt-1 line-clamp-2 block text-sm text-t-muted-fg">{summary}</span> : null}
+                    {summary ? <span dir="auto" className="mt-1 line-clamp-2 block text-sm text-t-muted-fg">{summary}</span> : null}
                     <span className="mt-3 flex flex-wrap items-center gap-2">
                       {price ? <span className={cn("bg-t-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg", RTL_PLAIN)}>{price}</span> : null}
                       {/* priceNote is the pricing unit ("per 100 cards"), not a turnaround time: no timer icon */}
@@ -223,7 +225,8 @@ async function PortfolioStrip({ ctx }: TemplatePageProps) {
   // general gallery album (GalleryBlock renders nothing for an empty album).
   const own = d.album || "portfolio";
   const album = (await getGallery(ctx.tenant.id, own, 1)).length ? own : "general";
-  return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className="bg-t-muted py-14 sm:py-16 [&_h2]:uppercase" />;
+  // white band: the process strip above is cream, and two cream bands ran into one another
+  return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className="bg-t-bg py-14 sm:py-16 [&_h2]:uppercase" />;
 }
 
 function QuoteStrip({ ctx }: TemplatePageProps) {
@@ -248,7 +251,7 @@ function Home({ ctx }: TemplatePageProps) {
         services: () => <SpeedServices ctx={ctx} />,
         process: () => <HowItWorks ctx={ctx} variant="steps" className="bg-t-muted py-12 sm:py-14 [&_h2]:uppercase" />,
         portfolio: () => <PortfolioStrip ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="py-14 sm:py-16 [&_h2]:uppercase" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted py-14 sm:py-16 [&_h2]:uppercase" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("[&_dd]:uppercase", STATS_FIX)} />,
         about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:uppercase" />,
         brands: () => <BrandsMarquee ctx={ctx} />,

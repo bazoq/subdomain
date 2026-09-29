@@ -23,7 +23,11 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // Top up a short featured list with other products so the 4-column grid never shows half-empty rows.
+  const seen = new Set(featured.map((p) => p.id));
+  const extra = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+  return [...featured, ...extra].slice(0, take);
 }
 
 /** Blade length / size from the product spec table (kitchen knives are sold by length). */
@@ -43,7 +47,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="[&_nav]:gap-0 [&_nav_a]:rounded-none [&_nav_a]:border-b-2 [&_nav_a]:border-transparent [&_nav_a]:px-4 [&_nav_a]:text-[13px] [&_nav_a]:font-semibold [&_nav_a]:tracking-wide [&_nav_a:hover]:border-t-primary [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary [&_nav_a[aria-current=page]]:border-t-primary"
+          className={cn(
+            // opaque, no backdrop-blur: a blurred header becomes the containing block of the fixed mobile drawer and clips it
+            "bg-t-bg backdrop-blur-none",
+            // thin nav with a teal underline: desktop nav only, so the mobile drawer's links keep their own roomy styling
+            "[&>div>nav]:gap-0 [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a]:px-4 [&>div>nav_a]:text-[13px] [&>div>nav_a]:font-semibold [&>div>nav_a]:tracking-wide rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
+            "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary [&>div>nav_a[aria-current=page]]:border-t-primary",
+          )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-muted" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -65,22 +75,22 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-t-primary">
+            <span className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:tracking-normal">
               <span className="h-px w-8 bg-t-primary" aria-hidden="true" />
               {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem]">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem] rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full border border-t-border bg-t-muted px-3.5 py-1.5 text-sm font-semibold text-t-fg">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
                   {b.text}
@@ -90,7 +100,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="relative">
-          <div className="absolute inset-x-6 bottom-6 top-6 rounded-full bg-t-accent/25 blur-2xl" aria-hidden="true" />
+          {/* soft steel "floor" shadow under the knife (a full blurred disc showed as a grey box around the white image) */}
+          <div className="absolute inset-x-16 -bottom-1 h-8 rounded-[50%] bg-t-accent/25 blur-xl" aria-hidden="true" />
           <Img
             src={h.image}
             alt=""
@@ -125,7 +136,7 @@ function Collections({ ctx }: TemplatePageProps) {
                     <h3 className="font-heading text-lg font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
                     <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary">
-                      {t(ui.shop, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                      {t(ui.shop, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
                   </div>
                 </SmartLink>
@@ -158,11 +169,11 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         ) : null}
         {size ? (
           <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-bg/90 px-2 py-0.5 text-[11px] font-semibold text-t-fg">
-            <Ruler className="size-3 text-t-primary" /> {size}
+            <Ruler className="size-3 text-t-primary" aria-hidden="true" /> <bdi dir="ltr">{size}</bdi>
           </span>
         ) : null}
       </Link>
-      {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100" /> : null}
+      {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-sm:p-2! max-sm:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
       <div className="flex flex-1 flex-col pt-3">
         {product.category ? <span className="text-xs text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug">
@@ -188,7 +199,7 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
         <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
           {products.map((p) => (
@@ -246,7 +257,7 @@ function ComparisonFeatures({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i} className="flex flex-col gap-3 bg-t-card p-7">
               <span className="flex items-center justify-between gap-2">
-                <span className="flex size-10 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5">
+                <span className="flex size-10 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5" aria-hidden="true">
                   <Icon name={it.icon} />
                 </span>
                 <Check className="size-5 text-t-primary" aria-hidden="true" />
@@ -273,10 +284,10 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, lang) ? <span className="t-eyebrow">{t(d.eyebrow, lang)}</span> : null}
-          <h2 className="font-heading mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+          <h2 className="font-heading mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-4 rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
           <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
           <div className="mt-7">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           </div>
         </div>
         <div className={cn("relative", d.align === "left" && "lg:order-1")}>
@@ -302,7 +313,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <ComparisonFeatures ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-t border-t-border bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
       })}

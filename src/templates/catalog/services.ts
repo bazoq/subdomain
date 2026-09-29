@@ -86,7 +86,50 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Areas as society cards with 'from Rs' notes; stats emphasised (ROI, plots sold); process for transfer.",
       layout: "Grid motifs, green/amber, data-forward.",
     },
-    overrides: { hero: { eyebrow: { en: "Plots · Files · Investment", ur: "پلاٹ · فائلیں · سرمایہ کاری" }, title: { en: "Invest in Pakistan's fastest-growing societies", ur: "پاکستان کی تیزی سے ترقی کرتی سوسائٹیوں میں سرمایہ کاری کریں" } } },
+    overrides: {
+      hero: { eyebrow: { en: "Plots · Files · Investment", ur: "پلاٹ · فائلیں · سرمایہ کاری" }, title: { en: "Invest in Pakistan's fastest-growing societies", ur: "پاکستان کی تیزی سے ترقی کرتی سوسائٹیوں میں سرمایہ کاری کریں" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We help families and overseas Pakistanis invest in plots and files in DHA, Bahria Town and new housing societies, with verified documents, honest market rates and every deal handled through to transfer.",
+          ur: "ہم خاندانوں اور بیرونِ ملک پاکستانیوں کو ڈی ایچ اے، بحریہ ٹاؤن اور نئی ہاؤسنگ سوسائٹیوں میں پلاٹ اور فائلوں میں سرمایہ کاری میں مدد دیتے ہیں۔ تصدیق شدہ دستاویزات، ایماندار مارکیٹ ریٹ اور ہر سودا ٹرانسفر تک مکمل۔",
+        },
+      },
+      // "20 yrs" renders as "yrs 20" in Urdu (RTL) and stays English; numeric values plus localized labels read right in both
+      stats: {
+        items: [
+          { value: "1,200+", label: { en: "Plots & files sold", ur: "پلاٹ اور فائلیں فروخت" } },
+          { value: "15+", label: { en: "Years in business", ur: "سال سے کاروبار میں" } },
+          { value: "40+", label: { en: "Societies covered", ur: "سوسائٹیز" } },
+          { value: "98%", label: { en: "Client satisfaction", ur: "کلائنٹ اطمینان" } },
+        ],
+      },
+      // the brief asks for a transfer process rather than the generic viewing steps
+      process: {
+        steps: [
+          { title: { en: "Pick a plot or file", ur: "پلاٹ یا فائل منتخب کریں" }, text: { en: "Budget, society, size and block.", ur: "بجٹ، سوسائٹی، سائز اور بلاک۔" }, icon: "MapPinned" },
+          { title: { en: "Verify the documents", ur: "دستاویزات کی تصدیق" }, text: { en: "We check the allotment, NOC and dues with the society.", ur: "ہم سوسائٹی سے الاٹمنٹ، این او سی اور واجبات چیک کرتے ہیں۔" }, icon: "FileSearch" },
+          { title: { en: "Token, payment and transfer", ur: "بیعانہ، ادائیگی اور ٹرانسفر" }, text: { en: "Transfer at the society office, handled by us.", ur: "سوسائٹی دفتر میں ٹرانسفر، ہماری نگرانی میں۔" }, icon: "FileCheck" },
+        ],
+      },
+      // footer: add Properties, Areas and Agents; "/#about" so the About link also works from inner pages
+      footer: {
+        about: { en: "Plots, files and investment advice in DHA, Bahria Town and new housing societies.", ur: "ڈی ایچ اے، بحریہ ٹاؤن اور نئی ہاؤسنگ سوسائٹیوں میں پلاٹ، فائلیں اور سرمایہ کاری کا مشورہ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Properties", ur: "پراپرٹیز" }, href: "/properties" },
+              { label: { en: "Areas", ur: "علاقے" }, href: "/#areas" },
+              { label: { en: "Agents", ur: "ایجنٹس" }, href: "/team" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Plot Point Advisors", city: "Islamabad" },
   },
 
@@ -178,6 +221,60 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "WOD-style class timetable; plans as ticket cards; stats with big numbers.",
       layout: "Industrial, square corners, yellow/black stripes.",
     },
+    // CrossFit-box copy: the gym pack defaults describe a generic gym ("yoga, Zumba", cardio floor) and the
+    // about body was the "Tell your story: …" placeholder. Four highlights fill the 2-column list evenly.
+    overrides: {
+      hero: {
+        eyebrow: { en: "CrossFit · HIIT · Strength", ur: "کراس فٹ · ہٹ · طاقت" },
+        subtitle: { en: "Coached WODs, barbell strength and HIIT in small groups, with separate ladies batches and flexible plans. Your first drop-in is free.", ur: "کوچ کی نگرانی میں روزانہ ورک آؤٹ، باربل اسٹرینتھ اور ہٹ چھوٹے گروپس میں، خواتین کے علیحدہ بیچ اور لچکدار پلانز۔ پہلا سیشن مفت۔" },
+      },
+      features: {
+        eyebrow: { en: "The box", ur: "ہمارا باکس" },
+        title: { en: "Built for hard work", ur: "محنت کے لیے تیار" },
+        items: [
+          { icon: "Dumbbell", title: { en: "Rig & barbells", ur: "رگ اور باربلز" }, text: { en: "Olympic bars, bumper plates and a full pull-up rig.", ur: "اولمپک بارز، بمپر پلیٹس اور مکمل پُل اپ رگ۔" } },
+          { icon: "Timer", title: { en: "Daily WOD", ur: "روزانہ ورک آؤٹ" }, text: { en: "A new coached workout every day, scaled to your level.", ur: "ہر روز نیا ورک آؤٹ، آپ کی سطح کے مطابق۔" } },
+          { icon: "Flame", title: { en: "HIIT & conditioning", ur: "ہٹ اور کنڈیشننگ" }, text: { en: "Rowers, assault bikes, sleds and kettlebells.", ur: "روورز، اسالٹ بائیکس، سلیجز اور کیٹل بیلز۔" } },
+          { icon: "Apple", title: { en: "Nutrition coaching", ur: "غذائی رہنمائی" }, text: { en: "Diet guidance to match your training.", ur: "آپ کی ٹریننگ کے مطابق ڈائٹ رہنمائی۔" } },
+        ],
+      },
+      about: {
+        eyebrow: { en: "About the box", ur: "ہمارے بارے میں" },
+        title: { en: "No mirrors. No excuses. Just work.", ur: "نہ آئینے، نہ بہانے، صرف محنت۔" },
+        body: { en: "We started CrossBox in a Karachi warehouse with one rig and a handful of members who wanted real coaching. Every class is led by a certified coach, every movement is scaled to your level and every finish line is cheered by the whole box.", ur: "ہم نے کراس باکس کراچی کے ایک گودام میں ایک رگ اور چند ممبرز کے ساتھ شروع کیا جو اصل کوچنگ چاہتے تھے۔ ہر کلاس سرٹیفائیڈ کوچ کرواتا ہے، ہر مشق آپ کی سطح کے مطابق ہوتی ہے اور ہر ورک آؤٹ کے اختتام پر پورا باکس آپ کا حوصلہ بڑھاتا ہے۔" },
+        highlights: [
+          { text: { en: "Certified CrossFit coaches", ur: "سرٹیفائیڈ کراس فٹ کوچز" }, icon: "BadgeCheck" },
+          { text: { en: "Scaled for every level", ur: "ہر سطح کے لیے موزوں" }, icon: "TrendingUp" },
+          { text: { en: "Small coached groups", ur: "کوچ کے ساتھ چھوٹے گروپس" }, icon: "Users" },
+          { text: { en: "Separate ladies batches", ur: "خواتین کے علیحدہ بیچ" }, icon: "Clock" },
+        ],
+      },
+      cta: { title: { en: "Your first WOD is on us", ur: "پہلا ورک آؤٹ ہماری طرف سے" }, text: { en: "Drop in for a free coached session. No experience needed.", ur: "مفت کوچڈ سیشن کے لیے آئیں۔ کسی تجربے کی ضرورت نہیں۔" }, cta: { label: { en: "Book a free trial", ur: "مفت ٹرائل بک کریں" }, href: "/join" } },
+      // The default footer had only Home / About (`#about`, dead on inner pages) / Contact: no plans,
+      // classes or trainers, and one link column left an empty gap before the contact column.
+      footer: {
+        about: { en: "CrossFit, HIIT and barbell strength in Karachi, with coached classes for every level.", ur: "کراچی میں کراس فٹ، ہٹ اور باربل اسٹرینتھ، ہر سطح کے لیے کوچڈ کلاسز کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Train", ur: "ٹریننگ" },
+            links: [
+              { label: { en: "Plans", ur: "پلانز" }, href: "/plans" },
+              { label: { en: "Classes", ur: "کلاسز" }, href: "/classes" },
+              { label: { en: "Trainers", ur: "ٹرینرز" }, href: "/team" },
+              { label: { en: "Free trial", ur: "مفت ٹرائل" }, href: "/join" },
+            ],
+          },
+          {
+            title: { en: "The box", ur: "ہمارا باکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "CrossBox", city: "Karachi" },
   },
   {
@@ -194,7 +291,63 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Plans with 'Ladies only' framing; classes (Zumba, yoga, aerobics); transformations gallery.",
       layout: "Rounded, plum/blush, energetic.",
     },
-    overrides: { hero: { eyebrow: { en: "Women-only gym", ur: "صرف خواتین کے لیے جم" }, title: { en: "Your space. Your strength.", ur: "آپ کی جگہ۔ آپ کی طاقت۔" } } },
+    // Women-only copy: the gym pack defaults promise "separate ladies timings" (meaningless in a women-only gym),
+    // list boxing, and the about body was the "Tell your story: …" placeholder with generic highlights.
+    overrides: {
+      hero: {
+        eyebrow: { en: "Women-only gym", ur: "صرف خواتین کے لیے جم" },
+        title: { en: "Your space. Your strength.", ur: "آپ کی جگہ۔ آپ کی طاقت۔" },
+        subtitle: { en: "A private, women-only floor with modern equipment, certified trainers, Zumba, yoga and aerobics, and flexible plans. Your first session is free.", ur: "صرف خواتین کے لیے نجی فلور، جدید مشینیں، سرٹیفائیڈ ٹرینرز، زومبا، یوگا اور ایروبکس، اور لچکدار پلانز۔ پہلا سیشن مفت۔" },
+        badges: [
+          { text: "Certified trainers", icon: "BadgeCheck" },
+          { text: "Private women-only floor", icon: "Lock" },
+        ],
+      },
+      features: {
+        items: [
+          { icon: "Dumbbell", title: { en: "Strength zone", ur: "اسٹرینتھ زون" }, text: { en: "Light dumbbells, machines and guided strength work.", ur: "ہلکے ڈمبلز، مشینیں اور رہنمائی کے ساتھ اسٹرینتھ ٹریننگ۔" } },
+          { icon: "HeartPulse", title: { en: "Cardio floor", ur: "کارڈیو فلور" }, text: { en: "Treadmills, bikes and cross-trainers.", ur: "ٹریڈملز، بائیکس اور کراس ٹرینرز۔" } },
+          { icon: "Music", title: { en: "Group classes", ur: "گروپ کلاسز" }, text: { en: "Zumba, yoga, aerobics and HIIT.", ur: "زومبا، یوگا، ایروبکس اور ہٹ۔" } },
+          { icon: "Apple", title: { en: "Nutrition plans", ur: "نیوٹریشن پلانز" }, text: { en: "Diet guidance with every plan.", ur: "ہر پلان کے ساتھ ڈائیٹ رہنمائی۔" } },
+        ],
+      },
+      classes: { subtitle: { en: "Zumba, yoga, aerobics and strength, all in a women-only space.", ur: "زومبا، یوگا، ایروبکس اور اسٹرینتھ، سب صرف خواتین کے ماحول میں۔" } },
+      about: {
+        title: { en: "More than a gym, a sisterhood", ur: "صرف جم نہیں، بہنوں جیسی کمیونٹی" },
+        body: { en: "We opened Ladies Fit for women who wanted to train without being watched. The floor, the classes and the changing rooms are for women only, our trainers plan around your goals and your schedule, and every member is welcome at every level.", ur: "ہم نے لیڈیز فٹ ان خواتین کے لیے کھولا جو بغیر جھجک ورزش کرنا چاہتی تھیں۔ فلور، کلاسز اور چینجنگ رومز صرف خواتین کے لیے ہیں، ہمارے ٹرینرز آپ کے مقصد اور وقت کے مطابق پلان بناتے ہیں، اور ہر سطح کی ممبر کو خوش آمدید کہا جاتا ہے۔" },
+        highlights: [
+          { text: { en: "Women-only floor and classes", ur: "صرف خواتین کا فلور اور کلاسز" }, icon: "ShieldCheck" },
+          { text: { en: "Certified trainers", ur: "سرٹیفائیڈ ٹرینرز" }, icon: "BadgeCheck" },
+          { text: { en: "Private changing rooms", ur: "نجی چینجنگ رومز" }, icon: "Lock" },
+          { text: { en: "Flexible morning and evening slots", ur: "صبح اور شام کے لچکدار اوقات" }, icon: "Clock" },
+        ],
+        cta: { label: { en: "Book a free trial", ur: "مفت ٹرائل بک کریں" }, href: "/join" },
+      },
+      // The default footer had only Home / About (`#about`, dead on inner pages) / Contact: no plans,
+      // classes or trainers, and one link column left an empty gap before the contact column.
+      footer: {
+        about: { en: "A women-only gym in Lahore: strength, cardio, Zumba, yoga and aerobics in a private space.", ur: "لاہور میں صرف خواتین کا جم: اسٹرینتھ، کارڈیو، زومبا، یوگا اور ایروبکس، نجی ماحول میں۔" },
+        columns: [
+          {
+            title: { en: "Train", ur: "ٹریننگ" },
+            links: [
+              { label: { en: "Plans", ur: "پلانز" }, href: "/plans" },
+              { label: { en: "Classes", ur: "کلاسز" }, href: "/classes" },
+              { label: { en: "Trainers", ur: "ٹرینرز" }, href: "/team" },
+              { label: { en: "Free trial", ur: "مفت ٹرائل" }, href: "/join" },
+            ],
+          },
+          {
+            title: { en: "The gym", ur: "ہمارا جم" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Ladies Fit", city: "Lahore" },
   },
 
@@ -323,7 +476,55 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Practice areas as table-like cards; process as compliance steps; brands/clients strip via features.",
       layout: "Formal grid, slate/teal.",
     },
-    overrides: { hero: { eyebrow: { en: "Corporate · Tax · Compliance", ur: "کارپوریٹ · ٹیکس · کمپلائنس" }, title: { en: "Counsel that keeps your business compliant", ur: "قانونی مشاورت جو آپ کے کاروبار کو قواعد کے مطابق رکھے" } } },
+    overrides: {
+      hero: {
+        eyebrow: { en: "Corporate · Tax · Compliance", ur: "کارپوریٹ · ٹیکس · کمپلائنس" },
+        title: { en: "Counsel that keeps your business compliant", ur: "قانونی مشاورت جو آپ کے کاروبار کو قواعد کے مطابق رکھے" },
+        // corporate-advisory copy instead of the generic litigation subtitle (civil, criminal, family…)
+        subtitle: {
+          en: "Company formation, SECP filings, FBR tax matters, contracts and employment advice for businesses, founders and overseas investors.",
+          ur: "کمپنی رجسٹریشن، ایس ای سی پی فائلنگ، ایف بی آر ٹیکس معاملات، معاہدات اور ملازمت کے قوانین پر کاروباروں، بانیوں اور بیرونِ ملک سرمایہ کاروں کے لیے مشاورت۔",
+        },
+        // law-04 renders the Urdu for these texts (badge text is a plain string)
+        badges: [
+          { text: "SECP & FBR specialists", icon: "BadgeCheck" },
+          { text: "Confidential advice", icon: "Lock" },
+        ],
+      },
+      // real corporate-practice copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
+      about: {
+        body: {
+          en: "An Islamabad corporate and tax practice for companies, startups and family businesses. We register companies and partnerships, keep SECP and FBR filings on schedule, draft and review commercial contracts, and represent clients in tax notices and appeals, with one partner accountable for every mandate.",
+          ur: "اسلام آباد میں کارپوریٹ اور ٹیکس کی ایک پریکٹس، کمپنیوں، اسٹارٹ اپس اور خاندانی کاروباروں کے لیے۔ ہم کمپنیاں اور پارٹنرشپس رجسٹر کرتے ہیں، ایس ای سی پی اور ایف بی آر کی فائلنگ بروقت رکھتے ہیں، تجارتی معاہدے تیار اور جانچتے ہیں، اور ٹیکس نوٹسز اور اپیلوں میں نمائندگی کرتے ہیں، ہر کام کے لیے ایک ذمہ دار پارٹنر کے ساتھ۔",
+        },
+        highlights: [
+          { text: { en: "One accountable partner per mandate", ur: "ہر کام کے لیے ایک ذمہ دار پارٹنر" }, icon: "UserCheck" },
+          { text: { en: "Fixed-fee retainers, agreed in writing", ur: "تحریری طور پر طے شدہ مقررہ فیس" }, icon: "FileText" },
+          { text: { en: "SECP and FBR deadlines tracked for you", ur: "ایس ای سی پی اور ایف بی آر کی آخری تاریخوں کی نگرانی" }, icon: "CalendarCheck" },
+          { text: { en: "Strict client confidentiality", ur: "کلائنٹ کی مکمل رازداری" }, icon: "Lock" },
+        ],
+        cta: { label: { en: "Book advisory call", ur: "مشاورتی کال بک کریں" }, href: "/consultation" },
+      },
+      // a law firm has clients, not customers
+      testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+      // law footer: "clients" not "customers", the firm's real pages, and "/#about" so About also works from inner pages
+      footer: {
+        about: { en: "Corporate, tax and compliance counsel for businesses across Pakistan.", ur: "پاکستان بھر کے کاروباروں کے لیے کارپوریٹ، ٹیکس اور کمپلائنس مشاورت۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Practice areas", ur: "شعبہ جات" }, href: "/services" },
+              { label: { en: "Attorneys", ur: "وکلاء" }, href: "/team" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Book advisory call", ur: "مشاورتی کال بک کریں" }, href: "/consultation" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Corporate Counsel LLP", city: "Islamabad" },
   },
   {
@@ -339,6 +540,41 @@ export const serviceBlueprints: Blueprint[] = [
       hero: "Dark courtroom photo, gold headline, single CTA.",
       signature: "Case results stats in gold; attorneys in dark cards; practice areas list with gold numerals.",
       layout: "Dark, square, gold hairlines.",
+    },
+    overrides: {
+      // litigation copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
+      about: {
+        body: {
+          en: "A Lahore litigation chambers that has stood in the High Court, sessions and civil courts for over two decades. We take on bail and criminal trials, property and civil suits, writ petitions and appeals, prepare every hearing in depth, and keep clients informed from the first consultation to the final order.",
+          ur: "لاہور کے وکلاء کے چیمبرز جو دو دہائیوں سے زیادہ عرصے سے ہائی کورٹ، سیشن اور دیوانی عدالتوں میں پیش ہو رہے ہیں۔ ہم ضمانت اور فوجداری ٹرائل، جائیداد اور دیوانی مقدمات، رٹ پٹیشنز اور اپیلیں لیتے ہیں، ہر سماعت کی مکمل تیاری کرتے ہیں، اور پہلی مشاورت سے آخری فیصلے تک کلائنٹ کو باخبر رکھتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Senior trial & appellate counsel", ur: "تجربہ کار ٹرائل اور اپیل کے وکلاء" }, icon: "Scale" },
+          { text: { en: "Every hearing prepared in depth", ur: "ہر سماعت کی مکمل تیاری" }, icon: "FileText" },
+          { text: { en: "Written fee agreement upfront", ur: "پہلے سے تحریری فیس معاہدہ" }, icon: "BadgeCheck" },
+          { text: { en: "Strict client confidentiality", ur: "کلائنٹ کی مکمل رازداری" }, icon: "Lock" },
+        ],
+        cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+      },
+      // a law firm has clients, not customers
+      testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+      // law footer: "clients" not "customers", the firm's real pages, and "/#about" so About also works from inner pages
+      footer: {
+        about: { en: "Litigation chambers in Lahore: criminal, civil, property and appellate matters.", ur: "لاہور میں وکلاء کے چیمبرز: فوجداری، دیوانی، جائیداد اور اپیل کے مقدمات۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Practice areas", ur: "شعبہ جات" }, href: "/services" },
+              { label: { en: "Attorneys", ur: "وکلاء" }, href: "/team" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "Justice Chambers", city: "Lahore" },
   },
@@ -475,7 +711,62 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Portfolio as wide landscape tiles; services with size/material notes; brands strip of clients.",
       layout: "Dark, wide, yellow accents.",
     },
-    overrides: { hero: { eyebrow: { en: "Flex · Signboards · Vehicle branding", ur: "فلیکس · سائن بورڈ · وہیکل برانڈنگ" }, title: { en: "Big prints for big impressions", ur: "بڑے تاثر کے لیے بڑے پرنٹس" } } },
+    overrides: {
+      // the pack subtitle and chips describe a business-card shop, not a large-format signage house
+      hero: {
+        eyebrow: { en: "Flex · Signboards · Vehicle branding", ur: "فلیکس · سائن بورڈ · وہیکل برانڈنگ" },
+        title: { en: "Big prints for big impressions", ur: "بڑے تاثر کے لیے بڑے پرنٹس" },
+        subtitle: {
+          en: "Flex banners, 3D and ACP signboards, vehicle wraps and exhibition stands, printed large-format and installed across Pakistan. Send your size and artwork and get a quote the same day.",
+          ur: "فلیکس بینرز، تھری ڈی اور اے سی پی سائن بورڈز، وہیکل ریپس اور نمائشی اسٹینڈز — بڑے سائز میں پرنٹ اور پاکستان بھر میں انسٹالیشن۔ اپنا سائز اور ڈیزائن بھیجیں اور اسی دن کوٹ حاصل کریں۔",
+        },
+        // plain text (the schema field is a text input); the template translates these stock phrases
+        badges: [
+          { text: "Flex banners", icon: "Flag" },
+          { text: "Signboards", icon: "Signpost" },
+          { text: "Vehicle wraps", icon: "Truck" },
+          { text: "Free installation", icon: "Wrench" },
+        ],
+      },
+      // the pack's about body is the placeholder "Tell your story: …" instruction
+      about: {
+        title: { en: "Signs that get noticed", ur: "ایسے سائن جو نظر میں آئیں" },
+        body: {
+          en: "We print on wide-format flex and vinyl machines up to 16 feet, fabricate ACP, acrylic and neon signboards in our own workshop, and send our team to install them. From a single shop board to a fleet of branded vans, you get one price for print, frame and fitting.",
+          ur: "ہم 16 فٹ تک کی وائیڈ فارمیٹ فلیکس اور وینائل مشینوں پر پرنٹ کرتے ہیں، اپنی ورکشاپ میں اے سی پی، ایکریلک اور نیون سائن بورڈ تیار کرتے ہیں اور اپنی ٹیم سے انسٹال کرواتے ہیں۔ ایک دکان کے بورڈ سے لے کر برانڈڈ گاڑیوں کے پورے فلیٹ تک، پرنٹ، فریم اور فٹنگ کی ایک ہی قیمت۔",
+        },
+        highlights: [
+          { text: { en: "Wide-format printing up to 16 ft", ur: "16 فٹ تک وائیڈ فارمیٹ پرنٹنگ" }, icon: "Ruler" },
+          { text: { en: "In-house signboard workshop", ur: "اپنی سائن بورڈ ورکشاپ" }, icon: "Hammer" },
+          { text: { en: "Installation by our own team", ur: "اپنی ٹیم سے انسٹالیشن" }, icon: "Wrench" },
+        ],
+      },
+      // "24 hr" / "15 yrs" rendered as "hr 24" / "yrs 15" in Urdu (RTL): numeric values + localized labels
+      stats: {
+        items: [
+          { value: "3,000+", label: { en: "Signboards installed", ur: "سائن بورڈ انسٹال کیے" } },
+          { value: "500,000+", label: { en: "Sq ft of flex printed", ur: "مربع فٹ فلیکس پرنٹ" } },
+          { value: "48", label: { en: "Hour turnaround", ur: "گھنٹوں میں تیاری" } },
+          { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
+      // the default footer had only Home / About (#about, dead on inner pages) / Contact
+      footer: {
+        about: { en: "Flex, signboards, vehicle branding and exhibition printing, installed across Pakistan.", ur: "فلیکس، سائن بورڈز، وہیکل برانڈنگ اور نمائشی پرنٹنگ، پاکستان بھر میں انسٹالیشن کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Services", ur: "خدمات" }, href: "/services" },
+              { label: { en: "Portfolio", ur: "ہمارا کام" }, href: "/gallery" },
+              { label: { en: "Get a quote", ur: "کوٹ حاصل کریں" }, href: "/quote" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Wide landscape portfolio tiles", "Size/material notes on services", "Client logo strip"],
     demo: { name: "Signage Studio", city: "Lahore" },
   },

@@ -3,15 +3,17 @@
  * Industrial CrossFit box: concrete-grid surfaces, safety-yellow hazard stripes, square corners,
  * stencil Bebas headings, oversized stat numbers and membership plans drawn as torn ticket cards.
  */
-import { ArrowRight, Dumbbell, Timer } from "lucide-react";
+import { ArrowRight, Dumbbell, Phone } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, hoursSection } from "@/templates/shared/sections";
+import { heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
+import { getClasses, getPlans } from "@/modules/gym/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -33,7 +35,22 @@ import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
 
-const STENCIL = "[&_h2]:uppercase [&_h2]:tracking-[0.06em]";
+/* Stencil section titles. Letter-spacing breaks joined Urdu script, so the tracking is LTR-only. */
+const STENCIL = "[&_h2]:uppercase ltr:[&_h2]:tracking-[0.06em]";
+
+/* Safety yellow (#facc15) used as text on the light concrete/white surfaces is ~1.5:1: eyebrows, plan
+ * prices, trainer roles, icon glyphs, outline plan buttons and the "today" hours row were barely readable.
+ * Inside <main> every shared `text-t-primary` is inked black (yellow stays as fills and chips) and the
+ * eyebrows become the template's black stencil tag with yellow type, like the hero tag. The template's own
+ * yellow-on-black elements use `text-t-primary!` to keep their colour.
+ * Inner-page heroes (gradient variant) faded from yellow into a muddy black corner and had white
+ * breadcrumbs on yellow (~1.3:1): they become a flat safety-yellow panel with black breadcrumbs. */
+const MAIN_CLS = cn(
+  "flex-1 [&_.text-t-primary]:text-t-fg",
+  "[&_.t-eyebrow]:bg-t-secondary [&_.t-eyebrow]:px-3 [&_.t-eyebrow]:py-1",
+  "[&_section.bg-gradient-to-br]:to-t-primary [&_section.bg-gradient-to-br_nav]:text-t-primary-fg/70",
+  "[&_section.bg-gradient-to-br_nav_[aria-current]]:text-t-primary-fg [&_section.bg-gradient-to-br_nav_a:hover]:text-t-primary-fg",
+);
 
 /* ---------- signature: hazard tape + concrete grid ---------- */
 function Hazard({ className }: { className?: string }) {
@@ -62,16 +79,22 @@ function Concrete({ className }: { className?: string }) {
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+    /* Bebas Neue ships a single 400 weight: without font-synthesis:none every font-bold heading, stat and
+     * price gets a smeared faux-bold. Barlow (body) has real weights, so only the headings change. */
+    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader
         ctx={ctx}
         variant="dark"
         cta={{ label: { en: "Join now", ur: "ابھی شامل ہوں" }, href: "/join" }}
-        className="[&_a>span.font-heading]:text-3xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.12em]"
+        // The unlayered .t-btn beats the shared `hidden md:inline-flex`, so the CTA leaked onto phones next to
+        // the brand (the drawer has its own full-width CTA). Tracking is LTR-only: it breaks joined Urdu.
+        className="max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:text-2xl sm:[&_a>span.font-heading]:text-3xl [&_a>span.font-heading]:uppercase ltr:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase ltr:[&_nav_a]:tracking-[0.12em]"
       />
       <Hazard />
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className={MAIN_CLS}>
+        {children}
+      </main>
       <Hazard />
       <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
       <WhatsAppFloat ctx={ctx} />
@@ -89,21 +112,23 @@ function Hero({ ctx }: TemplatePageProps) {
       <Concrete />
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:py-24">
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.95] tracking-[0.02em] sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
-          <div className="mt-6 max-w-lg -rotate-1 bg-t-primary px-4 py-2 text-sm font-bold uppercase tracking-wider text-t-primary-fg">
+          {t(h.eyebrow, lang) ? (
+            <span className="inline-block bg-t-secondary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary! rtl:tracking-normal">{t(h.eyebrow, lang)}</span>
+          ) : null}
+          <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.95] tracking-[0.02em] rtl:leading-[1.5] rtl:tracking-normal sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          <div className="mt-6 max-w-lg -rotate-1 bg-t-primary px-4 py-2 text-sm font-bold uppercase tracking-wider text-t-primary-fg rtl:rotate-1">
             {ctx.settings.contact.city || ctx.tenant.name}
           </div>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-widest" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-secondary px-7 py-3.5 text-base font-bold uppercase tracking-widest text-t-fg hover:bg-t-secondary hover:text-t-secondary-fg" />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-widest rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-secondary px-7 py-3.5 text-base font-bold uppercase tracking-widest text-t-fg hover:bg-t-secondary hover:text-t-secondary-fg rtl:tracking-normal" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 border-2 border-t-secondary bg-t-card px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
-                  <span className="text-t-fg [&_svg]:size-4">
+                  <span className="text-t-fg [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
                   {b.text}
@@ -114,7 +139,7 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative">
           <div className="absolute inset-0 translate-x-3 translate-y-3 border-4 border-t-primary rtl:-translate-x-3" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full border-4 border-t-secondary object-cover" fallback={<Dumbbell className="size-14 text-t-fg/30" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full border-4 border-t-secondary object-cover" fallback={<Dumbbell className="size-14 text-t-fg/30" aria-hidden="true" />} />
         </div>
       </Container>
       <Hazard />
@@ -123,20 +148,21 @@ function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Hours: hazard-framed board ---------- */
-function Hours({ ctx }: TemplatePageProps) {
+function Hours({ ctx, bg }: TemplatePageProps & { bg: string }) {
   const d = section(ctx, hoursSection);
   if (!d || !ctx.settings.hours.length) return null;
+  const phone = ctx.settings.contact.phone || ctx.settings.contact.whatsapp;
   return (
-    <section id="hours" className="relative overflow-hidden bg-t-muted py-16 sm:py-20">
+    <section id="hours" className={cn("relative overflow-hidden py-16 sm:py-20", bg)}>
       <Concrete />
       <Container className="relative">
         <div className="mx-auto max-w-2xl border-4 border-t-secondary bg-t-card">
           <Hazard />
           <div className="p-6 sm:p-9">
-            <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-2xl [&_h3]:uppercase [&_h3]:tracking-[0.08em]" />
-            {ctx.settings.contact.phone || ctx.settings.contact.whatsapp ? (
-              <a href={`tel:${ctx.settings.contact.phone || ctx.settings.contact.whatsapp}`} className="mt-6 inline-flex items-center gap-2 bg-t-secondary px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary hover:brightness-125">
-                <Timer className="size-3.5" /> <span dir="ltr">{ctx.settings.contact.phone || ctx.settings.contact.whatsapp}</span>
+            <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-2xl [&_h3]:uppercase ltr:[&_h3]:tracking-[0.08em]" />
+            {phone ? (
+              <a href={`tel:${phone}`} className="mt-6 inline-flex items-center gap-2 bg-t-secondary px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary! hover:brightness-125">
+                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{phone}</span>
               </a>
             ) : null}
           </div>
@@ -147,49 +173,160 @@ function Hours({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Contact + body-check ticket ---------- */
-function ContactAndBmi({ ctx }: TemplatePageProps) {
+const contactSubjects = [
+  ls("Drop-in", "ڈراپ اِن سیشن"),
+  ls("Membership", "ممبرشپ"),
+  ls("Personal training", "پرسنل ٹریننگ"),
+  ls("Kids class", "بچوں کی کلاس"),
+  ls("Other", "دیگر"),
+];
+
+function ContactAndBmi({ ctx, bg, hoursShown }: TemplatePageProps & { bg: string; hoursShown: boolean }) {
   return (
-    <div className="bg-t-bg">
+    <div className={bg}>
       <Container className="pt-16 sm:pt-20">
-        <BmiCalculator lang={ctx.lang} ctaHref="/join" className="mx-auto max-w-2xl border-4 border-t-secondary [&_.t-btn]:uppercase [&_.t-btn]:tracking-widest" />
+        <BmiCalculator lang={ctx.lang} ctaHref="/join" className="mx-auto max-w-2xl border-4! border-t-secondary! [&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-widest" />
       </Container>
-      <ContactBlock ctx={ctx} layout="split" subjectOptions={["Drop-in", "Membership", "Personal training", "Kids class", "Other"]} className={`bg-t-bg ${STENCIL}`} />
+      {/* The hours board already shows the table on home (and the footer repeats it): no third copy. */}
+      <ContactBlock
+        ctx={ctx}
+        layout="split"
+        showHours={!hoursShown}
+        subjectOptions={contactSubjects.map((s) => t(s, ctx.lang))}
+        className={cn(bg, STENCIL)}
+      />
     </div>
   );
 }
 
+/* ---------- Section tones ----------
+ * Light home sections alternate off-white / concrete grey. The order is tenant-controlled and several
+ * blocks render nothing when their data is empty (no transformations album here), which left team + about
+ * and hours + testimonials on the same tone with a doubled gap. Tones are therefore assigned from the
+ * sections that actually render; the dark stats/classes bands and the CTA banner keep their own colour. */
+const FIXED_BANDS = new Set(["stats", "classes", "cta"]);
+const toneBg = { base: "bg-t-bg", alt: "bg-t-muted" } as const;
+
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
   const plans = sectionData<HeadingData>(ctx, plansSection);
   const classes = sectionData<HeadingData>(ctx, classesSection);
   const trans = section(ctx, transformationsSection);
+  const transAlbum = trans ? trans.album || "transformations" : "";
+  const hoursShown = Boolean(section(ctx, hoursSection) && ctx.settings.hours.length);
+
+  // Same (cached) queries and takes the blocks use, so we know what renders and how many cards there are.
+  const id = ctx.tenant.id;
+  const [planRows, classRows, teamRows, transRows, reviewRows, faqRows] = await Promise.all([
+    getPlans(id),
+    getClasses(id),
+    getTeam(id, 8),
+    trans ? getGallery(id, transAlbum, 12) : Promise.resolve([]),
+    getTestimonials(id, 12),
+    getFaqs(id),
+  ]);
+  const renders: Record<string, boolean> = {
+    stats: Boolean(sectionData<{ items: unknown[] }>(ctx, statsSection)?.items?.length),
+    features: true,
+    plans: planRows.length > 0,
+    classes: classRows.length > 0,
+    team: teamRows.length > 0,
+    transformations: transRows.length > 0,
+    about: true,
+    hours: hoursShown,
+    testimonials: reviewRows.length > 0,
+    faq: faqRows.length > 0,
+    cta: true,
+    contact: true,
+  };
+  // The hero is concrete grey, so the first light section after it is off-white.
+  const tones: Record<string, string> = {};
+  let prev: keyof typeof toneBg = "alt";
+  for (const s of ctx.orderedSections) {
+    if (!renders[s.key] || FIXED_BANDS.has(s.key)) continue;
+    prev = prev === "base" ? "alt" : "base";
+    tones[s.key] = toneBg[prev];
+  }
+  const bg = (key: string) => tones[key] ?? toneBg.base;
+
+  // 4 trainers in a 3-column grid left a lone orphan card: pick the column count that fills the rows.
+  const teamCount = teamRows.length;
+  const teamColumns = teamCount % 3 === 0 ? 3 : teamCount % 4 === 0 || teamCount === 7 ? 4 : teamCount <= 2 ? 2 : 3;
+  // 5 reviews in 3 columns left a half-empty last row: show full rows only (2 or 4 use 2 columns).
+  const reviewCount = reviewRows.length;
+  const reviewColumns = reviewCount === 2 || reviewCount === 4 ? 2 : 3;
+  const reviewTake = reviewColumns === 3 && reviewCount > 3 ? reviewCount - (reviewCount % 3) : 12;
+
   return (
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="bg-t-dark [&_dd]:text-5xl [&_dd]:sm:text-6xl [&_dd]:uppercase [&_dd]:text-t-primary" />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={`bg-t-bg ${STENCIL} [&_.t-card]:border-2 [&_.t-card]:border-t-secondary`} />,
-        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className={`bg-t-muted ${STENCIL} [&_.t-card]:border-2 [&_.t-card]:border-dashed [&_.t-card]:border-t-secondary [&_h3]:uppercase [&_h3]:tracking-wide [&_.t-btn]:uppercase [&_.t-btn]:tracking-widest`} />,
-        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} light className={`bg-t-dark ${STENCIL} [&_button]:uppercase [&_button]:tracking-wider`} />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} showSpecialties className={`bg-t-bg ${STENCIL}`} />,
+        stats: () => (
+          <StatsBlock
+            ctx={ctx}
+            variant="row"
+            light
+            // Values stay on one LTR line in the Bebas face (Urdu showed "SQ 12,000 / FT" in a serif fallback,
+            // and "12,000 SQ FT" wrapped on phones). The shared `divide-x rtl:divide-x-reverse` put a stray line
+            // at the outer edge in Urdu and at the end of the first mobile row, so the dividers are drawn here:
+            // between the two columns on phones, between all four on desktop.
+            className="bg-t-dark [&_dl>div]:border-0 [&_dl>div]:border-white/10 [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div:not(:last-child)]:border-e [&_dd]:[font-family:var(--t-font-heading)]! [&_dd]:font-normal [&_dd]:whitespace-nowrap [&_dd]:uppercase [&_dd]:text-t-primary [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dd]:text-3xl sm:[&_dd]:text-5xl xl:[&_dd]:text-6xl"
+          />
+        ),
+        // `!`: the unlayered .t-card border otherwise wins over the template's black stencil frames.
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(bg("features"), STENCIL, "[&_.t-card]:border-2! [&_.t-card]:border-t-secondary!")} />,
+        plans: () => (
+          <PlansGrid
+            ctx={ctx}
+            heading={plans ?? undefined}
+            className={cn(bg("plans"), STENCIL, "[&_.t-card]:border-2! [&_.t-card]:border-dashed! [&_.t-card]:border-t-secondary! [&_h3]:uppercase ltr:[&_h3]:tracking-wide [&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-widest")}
+          />
+        ),
+        classes: () => (
+          <ClassTimetable
+            ctx={ctx}
+            heading={classes ?? undefined}
+            light
+            // The light (dark-band) class cards set `bg-white/5 border-white/10`, but the unlayered .t-card
+            // wins, so they rendered as white cards with white text. Force the dark-band card surface.
+            className={`bg-t-dark ${STENCIL} [&_.t-card]:border-white/15! [&_.t-card]:bg-white/5! [&_button]:uppercase ltr:[&_button]:tracking-wider`}
+          />
+        ),
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={cn(bg("team"), STENCIL, "[&_.t-card]:border-2! [&_.t-card]:border-t-secondary!")} />,
         transformations: () =>
           trans ? (
             <GalleryBlock
               ctx={ctx}
-              album={trans.album || "transformations"}
+              album={transAlbum}
               variant="grid"
               columns={4}
               id="transformations"
               heading={{ eyebrow: t(trans.eyebrow, ctx.lang), title: trans.title }}
-              className={`bg-t-muted ${STENCIL} [&_button]:border-2 [&_button]:border-t-secondary`}
+              className={cn(bg("transformations"), STENCIL, "[&_button]:border-2 [&_button]:border-t-secondary")}
             />
           ) : null,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={`bg-t-bg ${STENCIL} [&_img]:border-4 [&_img]:border-t-secondary`} />,
-        hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`bg-t-muted ${STENCIL} [&_figure]:border-2 [&_figure]:border-t-secondary`} />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={`bg-t-bg ${STENCIL}`} />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className={STENCIL} />,
-        contact: () => <ContactAndBmi ctx={ctx} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn(bg("about"), STENCIL, "[&_img]:border-4 [&_img]:border-t-secondary")} />,
+        hours: () => <Hours ctx={ctx} bg={bg("hours")} />,
+        testimonials: () => (
+          <TestimonialsBlock
+            ctx={ctx}
+            variant="grid"
+            columns={reviewColumns}
+            take={reviewTake}
+            className={cn(bg("testimonials"), STENCIL, "[&_figure]:border-2! [&_figure]:border-t-secondary!")}
+          />
+        ),
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn(bg("faq"), STENCIL)} />,
+        // With a background photo the banner is dark and the shared black accent button disappeared into it:
+        // use the safety-yellow button in stencil caps instead.
+        cta: () => (
+          <CtaBlock
+            ctx={ctx}
+            variant="banner"
+            className={cn(STENCIL, "[&_.t-btn]:bg-t-primary! [&_.t-btn]:text-t-primary-fg! [&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-widest")}
+          />
+        ),
+        contact: () => <ContactAndBmi ctx={ctx} bg={bg("contact")} hoursShown={hoursShown} />,
       })}
     </>
   );

@@ -37,6 +37,24 @@ import {
 } from "@/modules/shared/ui";
 import { PackageCard, PackageSearch, UmrahHighlights } from "@/modules/travel/ui";
 import { getDestinations, getFeaturedPackages } from "@/modules/travel/queries";
+import { SnapRow } from "./snap-row";
+
+/**
+ * Header overrides (the shared light header is kept):
+ * - the header's `backdrop-blur` makes it the containing block of the fixed mobile drawer, which added 332px
+ *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is opaque with no blur instead;
+ * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Get a Quote" leaked onto phones, wrapped onto
+ *   2 lines and cut the brand to "JetSet Travel & To…"; it is hidden below md (the drawer has its own CTA);
+ * - CTA and nav links never wrap.
+ */
+const HEADER_CLS =
+  "bg-t-bg backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_nav>a]:rounded-full [&_nav>a]:px-4 [&_nav>a]:whitespace-nowrap [&_nav>a[aria-current=page]]:bg-t-muted [&_a.t-btn]:rounded-full max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+
+/** Contact-form subjects, localized (they were English in Urdu mode). */
+const SUBJECTS = {
+  en: ["Air ticket", "Visa", "Package", "Hotel", "Other"],
+  ur: ["ایئر ٹکٹ", "ویزا", "پیکج", "ہوٹل", "دیگر"],
+};
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -47,7 +65,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={{ label: ui.getQuote, href: "/contact" }}
-        className="[&_a>span.font-heading]:text-t-primary [&_nav>a]:rounded-full [&_nav>a]:px-4 [&_nav>a[aria-current=page]]:bg-t-muted [&_a.t-btn]:rounded-full"
+        className={HEADER_CLS}
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
@@ -82,13 +100,13 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-primary-fg/15 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur">
-              <Plane className="size-3.5" /> {t(h.eyebrow, lang)}
+              <Plane className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/85">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg" />
           </div>
         </div>
@@ -130,7 +148,7 @@ async function Hero({ ctx }: TemplatePageProps) {
 function TicketIcon() {
   return (
     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
-      <Ticket className="size-5" />
+      <Ticket className="size-5" aria-hidden="true" />
     </span>
   );
 }
@@ -141,7 +159,7 @@ function StubCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }) {
   const feats = asLocalizedList(s.features).slice(0, 3);
   const price = servicePriceLabel(s, lang);
   return (
-    <Link href={`/services/${s.slug}`} className="group block">
+    <Link href={`/services/${s.slug}`} className="group block h-full">
       <TicketShell className="flex h-full flex-col border border-t-border transition group-hover:shadow-xl sm:flex-row">
         <div className="flex items-center justify-center bg-t-primary p-4 text-t-primary-fg sm:w-20 sm:shrink-0 [&_svg]:size-7">
           <Icon name={s.icon ?? undefined} />
@@ -153,14 +171,14 @@ function StubCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }) {
             <ul className="mt-3 space-y-1 text-xs text-t-muted-fg">
               {feats.map((f, i) => (
                 <li key={i} className="flex items-center gap-1.5">
-                  <Check className="size-3 text-t-accent" /> {t(f, lang)}
+                  <Check className="size-3 shrink-0 text-t-accent" aria-hidden="true" /> {t(f, lang)}
                 </li>
               ))}
             </ul>
           ) : null}
           <div className="mt-auto flex items-center justify-between pt-4 text-sm font-semibold text-t-primary">
-            <span>{price || t(ui.readMore, lang)}</span>
-            <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180" />
+            <span className="min-w-0">{price || t(ui.readMore, lang)}</span>
+            <ArrowRight className="size-4 shrink-0 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
           </div>
         </div>
       </TicketShell>
@@ -176,9 +194,13 @@ async function Services({ ctx }: TemplatePageProps) {
     <section id="services" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={h?.eyebrow} title={h?.title ?? ui.services} subtitle={h?.subtitle} lang={ctx.lang} />
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {/* centred wrapping rows: 4 services in 3 columns left an orphan card, so counts that divide by 2 but not
+            by 3 use 2 per row; any other remainder is centred instead of hanging at the start */}
+        <div className="flex flex-wrap justify-center gap-5">
           {rows.map((s) => (
-            <StubCard key={s.id} s={s} ctx={ctx} />
+            <div key={s.id} className={cn("w-full md:w-[calc(50%-0.625rem)]", rows.length % 3 !== 0 && rows.length % 2 === 0 ? "" : "lg:w-[calc((100%-2.5rem)/3)]")}>
+              <StubCard s={s} ctx={ctx} />
+            </div>
           ))}
         </div>
       </Container>
@@ -197,13 +219,19 @@ async function Packages({ ctx }: TemplatePageProps) {
       <Container>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={fp.eyebrow} title={fp.title} align="left" lang={ctx.lang} className="mb-0" />
-          <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={fp.cta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
+        {/* scroll-padding matches the phone bleed padding, or snap-start pinned the first card to the screen edge;
+            prev/next buttons make the row usable with a mouse */}
+        <SnapRow
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:scroll-px-0 sm:px-0"
+          prevLabel={ctx.lang === "ur" ? "پچھلے پیکجز" : "Previous packages"}
+          nextLabel={ctx.lang === "ur" ? "اگلے پیکجز" : "Next packages"}
+        >
           {items.map((p) => (
             <PackageCard key={p.id} pkg={p} ctx={ctx} className="w-[82%] shrink-0 snap-start sm:w-80" />
           ))}
-        </div>
+        </SnapRow>
       </Container>
     </section>
   );
@@ -243,7 +271,8 @@ function Umrah({ ctx }: TemplatePageProps) {
   return (
     <section id="umrah" className="py-16 sm:py-20">
       <Container>
-        <div className="grid gap-8 overflow-hidden rounded-[var(--t-radius)] bg-gradient-to-r from-t-secondary to-t-primary text-t-primary-fg lg:grid-cols-2">
+        {/* no grid gap and an h-full image: the image stopped ~20px short of the card bottom, leaving a gradient strip */}
+        <div className="grid overflow-hidden rounded-[var(--t-radius)] bg-gradient-to-r from-t-secondary to-t-primary text-t-primary-fg lg:grid-cols-2">
           <div className="p-8 sm:p-12">
             <h2 className="font-heading text-3xl font-bold sm:text-4xl">{t(u.title, lang)}</h2>
             <p className="mt-4 text-t-primary-fg/85">{t(u.text, lang)}</p>
@@ -251,7 +280,7 @@ function Umrah({ ctx }: TemplatePageProps) {
               <ul className="mt-6 space-y-2">
                 {u.points.map((p, i) => (
                   <li key={i} className="flex items-center gap-2 text-sm">
-                    <Check className="size-4 text-t-accent" /> {t(p.text, lang)}
+                    <Check className="size-4 shrink-0 text-t-accent" aria-hidden="true" /> {t(p.text, lang)}
                   </li>
                 ))}
               </ul>
@@ -260,7 +289,7 @@ function Umrah({ ctx }: TemplatePageProps) {
               <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full" />
             </div>
           </div>
-          <Img src={u.image} alt="" className="min-h-64 w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
+          <Img src={u.image} alt="" className="h-full min-h-64 w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
         </div>
       </Container>
       <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-14 sm:pb-0" />
@@ -280,13 +309,23 @@ function Home({ ctx }: TemplatePageProps) {
         services: () => <Services ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" />,
+        // white band: the default muted one merged process, stats and about into one long lavender slab
+        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Air ticket", "Visa", "Package", "Hotel", "Other"]} className="bg-t-muted" />,
+        // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            formKey="contact"
+            subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
+            className="bg-t-muted lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+          />
+        ),
       })}
     </>
   );

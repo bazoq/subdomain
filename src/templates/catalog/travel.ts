@@ -99,7 +99,53 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Packages as tall image cards with day count badge; destinations strip horizontal scroll.",
       layout: "Photo-led, green CTAs, wide sections.",
     },
-    overrides: { hero: { eyebrow: { en: "Hunza · Skardu · Swat · Naran", ur: "ہنزہ · سکردو · سوات · ناران" }, title: { en: "Discover the north with expert guides", ur: "ماہر گائیڈز کے ساتھ شمالی علاقوں کی سیر کریں" } }, destinations: { items: [{ name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 45_000) }, { name: { en: "Skardu", ur: "سکردو" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 65_000) }, { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 22_000) }, { name: { en: "Naran & Kaghan", ur: "ناران اور کاغان" }, image: "", href: "/packages?destination=Naran", note: fromPrice("4 days", "4 دن", 30_000) }] } },
+    overrides: {
+      hero: { eyebrow: { en: "Hunza · Skardu · Swat · Naran", ur: "ہنزہ · سکردو · سوات · ناران" }, title: { en: "Discover the north with expert guides", ur: "ماہر گائیڈز کے ساتھ شمالی علاقوں کی سیر کریں" } },
+      // Every tile links to a filter that has packages (the "Naran & Kaghan" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (they said 45k/65k/22k
+      // while the packages cost 38k/62k/18.5k).
+      destinations: {
+        items: [
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Skardu & Deosai", ur: "سکردو اور دیوسائی" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+          { name: { en: "Gilgit-Baltistan", ur: "گلگت بلتستان" }, image: "", href: "/packages?destination=Gilgit", note: fromPrice("Hunza & Skardu", "ہنزہ اور سکردو", 38_000) },
+        ],
+      },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a team of northern-areas guides and drivers from Islamabad. Since our first Hunza trip we have taken families, friends and corporate groups to Hunza, Skardu, Swat and Naran with safe coasters and jeeps, checked hotels and a guide who knows every road.",
+          ur: "ہم اسلام آباد کے شمالی علاقوں کے گائیڈز اور ڈرائیورز کی ٹیم ہیں۔ اپنے پہلے ہنزہ ٹور سے اب تک ہم خاندانوں، دوستوں اور کارپوریٹ گروپس کو محفوظ کوسٹرز اور جیپوں، جانچے ہوئے ہوٹلوں اور ہر راستے سے واقف گائیڈ کے ساتھ ہنزہ، سکردو، سوات اور ناران لے جا چکے ہیں۔",
+        },
+      },
+      // tour footer: a Tours column (the lone Quick links column left a wide gap) and "/#about" so the About
+      // link also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Tours", ur: "ٹورز" },
+            links: [
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Gilgit-Baltistan tours", ur: "گلگت بلتستان ٹورز" }, href: "/packages?destination=Gilgit" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Services", ur: "خدمات" }, href: "/services" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "North Trails", city: "Islamabad" },
   },
   {
@@ -115,6 +161,50 @@ export const travelBlueprints: Blueprint[] = [
       hero: "Gradient hero with ticket-shaped search card (perforated edges via CSS), airline logos strip.",
       signature: "Services as ticket-stub cards; packages carousel.",
       layout: "Rounded-xl, gradients, ticket motifs.",
+    },
+    overrides: {
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a Lahore ticketing and visa desk. We book domestic and international flights on every major airline, file visit visas with a clear document checklist, and put together Umrah and short holiday packages, with one person answering your calls and WhatsApp from booking to boarding.",
+          ur: "ہم لاہور کا ٹکٹنگ اور ویزا ڈیسک ہیں۔ ہم ہر بڑی ایئر لائن پر اندرون و بیرونِ ملک پروازیں بک کرتے ہیں، واضح دستاویزی چیک لسٹ کے ساتھ وزٹ ویزا جمع کرواتے ہیں، اور عمرہ اور مختصر چھٹیوں کے پیکجز ترتیب دیتے ہیں، بکنگ سے بورڈنگ تک ایک ہی نمائندہ آپ کی کالز اور واٹس ایپ کا جواب دیتا ہے۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k before).
+      destinations: {
+        items: [
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+      // a Travel column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
+      // also works from inner pages (it was "#about")
+      footer: {
+        columns: [
+          {
+            title: { en: "Travel", ur: "سفر" },
+            links: [
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+              { label: { en: "Visa & tickets", ur: "ویزا اور ٹکٹ" }, href: "/services" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "JetSet Travel & Tours", city: "Lahore" },
   },

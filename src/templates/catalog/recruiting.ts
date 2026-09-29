@@ -112,6 +112,37 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Rounded-xl, gradients, playful yet professional.",
       motion: "Fade-up sections.",
     },
+    overrides: {
+      // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "HireHub is a Karachi recruitment firm for tech and white-collar roles. We match developers, accountants, sales and support professionals with growing companies across Pakistan and the Gulf, screen every candidate before an interview and keep you updated at each step, free of charge for job seekers.",
+          ur: "ہائر ہب کراچی کی ایک ریکروٹمنٹ فرم ہے جو ٹیک اور دفتری شعبوں کے لیے بھرتی کرتی ہے۔ ہم ڈویلپرز، اکاؤنٹنٹس، سیلز اور سپورٹ پروفیشنلز کو پاکستان اور خلیج کی ترقی کرتی کمپنیوں سے ملاتے ہیں، انٹرویو سے پہلے ہر امیدوار کی جانچ کرتے ہیں اور ہر مرحلے پر آپ کو باخبر رکھتے ہیں، اور نوکری کے متلاشیوں سے کوئی فیس نہیں لیتے۔",
+        },
+        highlights: [
+          { text: { en: "Pre-screened candidates", ur: "پہلے سے جانچے گئے امیدوار" }, icon: "BadgeCheck" },
+          { text: { en: "Verified employers only", ur: "صرف تصدیق شدہ آجر" }, icon: "ShieldCheck" },
+          { text: { en: "Free for job seekers", ur: "نوکری کے متلاشیوں کے لیے مفت" }, icon: "Sparkles" },
+          { text: { en: "Updates by phone & WhatsApp", ur: "فون اور واٹس ایپ پر اپ ڈیٹس" }, icon: "MessageCircle" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Recruitment for tech and white-collar roles in Pakistan and the Gulf.", ur: "پاکستان اور خلیج میں ٹیک اور دفتری شعبوں کے لیے بھرتی۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "HireHub", city: "Karachi" },
   },
   {
@@ -127,6 +158,37 @@ export const recruitingBlueprints: Blueprint[] = [
       hero: "Worker photo, condensed headline, 3 big buttons (Drivers, Labour, Technicians) → /jobs?q=.",
       signature: "Industries as big icon buttons; process with large numbers; WhatsApp CTA huge.",
       layout: "Large touch targets, high contrast, minimal text.",
+    },
+    overrides: {
+      // agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "WorkForce PK is a licensed Gujrat agency for drivers, labour and skilled trades. We place heavy and light vehicle drivers, electricians, plumbers, welders, masons and security guards with trusted employers in Saudi Arabia, the UAE, Qatar and across Pakistan. We check every demand letter, guide you through medical, protector and visa, and stay in touch until you start work.",
+          ur: "ورک فورس پی کے گجرات کی لائسنس یافتہ ایجنسی ہے جو ڈرائیوروں، مزدوروں اور ہنرمند کاریگروں کے لیے کام کرتی ہے۔ ہم ہیوی اور لائٹ گاڑیوں کے ڈرائیور، الیکٹریشن، پلمبر، ویلڈر، مستری اور سیکیورٹی گارڈز کو سعودی عرب، متحدہ عرب امارات، قطر اور پاکستان بھر کے قابلِ اعتماد آجروں کے پاس بھیجتے ہیں۔ ہم ہر ڈیمانڈ لیٹر کی تصدیق کرتے ہیں، میڈیکل، پروٹیکٹر اور ویزا میں رہنمائی کرتے ہیں اور کام شروع ہونے تک آپ سے رابطے میں رہتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Govt. licensed (OEP)", ur: "حکومت سے لائسنس یافتہ (OEP)" }, icon: "BadgeCheck" },
+          { text: { en: "Verified demand letters", ur: "تصدیق شدہ ڈیمانڈ لیٹر" }, icon: "ShieldCheck" },
+          { text: { en: "Medical, protector & visa help", ur: "میڈیکل، پروٹیکٹر اور ویزا میں مدد" }, icon: "FileCheck" },
+          { text: { en: "Updates on WhatsApp", ur: "واٹس ایپ پر اپ ڈیٹس" }, icon: "MessageCircle" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Jobs for drivers, labour and skilled trades in Pakistan and the Gulf.", ur: "پاکستان اور خلیج میں ڈرائیوروں، مزدوروں اور ہنرمندوں کے لیے نوکریاں۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "WorkForce PK", city: "Gujrat" },
   },
@@ -144,7 +206,38 @@ export const recruitingBlueprints: Blueprint[] = [
       signature: "Process section covers licensing steps; industries replaced by specialities chips.",
       layout: "Clean clinical, teal CTAs, rounded-lg.",
     },
-    overrides: { hero: { eyebrow: { en: "Nurses · Doctors · Technicians", ur: "نرسیں · ڈاکٹرز · ٹیکنیشنز" }, title: { en: "Healthcare careers abroad, handled end to end", ur: "بیرونِ ملک ہیلتھ کیئر کیریئر، شروع سے آخر تک ہماری ذمہ داری" } }, industries: { title: { en: "Specialities we place", ur: "ہم جن شعبوں میں تعینات کرتے ہیں" }, items: [{ icon: "Stethoscope", title: { en: "Registered nurses", ur: "رجسٹرڈ نرسیں" }, href: "/jobs?q=nurse" }, { icon: "HeartPulse", title: { en: "Doctors & specialists", ur: "ڈاکٹرز اور اسپیشلسٹس" }, href: "/jobs?q=doctor" }, { icon: "Microscope", title: { en: "Lab technicians", ur: "لیب ٹیکنیشنز" }, href: "/jobs?q=lab" }, { icon: "Pill", title: { en: "Pharmacists", ur: "فارماسسٹس" }, href: "/jobs?q=pharmacist" }, { icon: "Activity", title: { en: "Physiotherapists", ur: "فزیوتھراپسٹس" }, href: "/jobs?q=physio" }, { icon: "Syringe", title: { en: "Paramedics", ur: "پیرامیڈیکس" }, href: "/jobs?q=paramedic" }] } },
+    overrides: { hero: { eyebrow: { en: "Nurses · Doctors · Technicians", ur: "نرسیں · ڈاکٹرز · ٹیکنیشنز" }, title: { en: "Healthcare careers abroad, handled end to end", ur: "بیرونِ ملک ہیلتھ کیئر کیریئر، شروع سے آخر تک ہماری ذمہ داری" }, subtitle: { en: "Verified hospital vacancies in Saudi Arabia, the UAE, Qatar and the UK. We guide you through DataFlow, Prometric and NMC licensing, free of charge.", ur: "سعودی عرب، یو اے ای، قطر اور برطانیہ کے اسپتالوں میں تصدیق شدہ آسامیاں۔ ڈیٹا فلو، پرومیٹرک اور NMC لائسنسنگ میں مفت رہنمائی۔" }, primaryCta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" }, secondaryCta: { label: { en: "Nursing jobs", ur: "نرسنگ کی نوکریاں" }, href: "/jobs?q=nurse" }, badges: [{ text: "DataFlow verified", icon: "ShieldCheck" }, { text: "Prometric prep", icon: "ClipboardCheck" }, { text: "NMC (UK) support", icon: "BadgeCheck" }] }, industries: { eyebrow: { en: "Specialities", ur: "شعبے" }, title: { en: "Specialities we place", ur: "ہم جن شعبوں میں تعینات کرتے ہیں" }, items: [{ icon: "Stethoscope", title: { en: "Registered nurses", ur: "رجسٹرڈ نرسیں" }, href: "/jobs?q=nurse" }, { icon: "HeartPulse", title: { en: "Doctors & specialists", ur: "ڈاکٹرز اور اسپیشلسٹس" }, href: "/jobs?q=doctor" }, { icon: "Microscope", title: { en: "Lab technicians", ur: "لیب ٹیکنیشنز" }, href: "/jobs?q=lab" }, { icon: "Pill", title: { en: "Pharmacists", ur: "فارماسسٹس" }, href: "/jobs?q=pharmacist" }, { icon: "Activity", title: { en: "Physiotherapists", ur: "فزیوتھراپسٹس" }, href: "/jobs?q=physio" }, { icon: "Syringe", title: { en: "Paramedics", ur: "پیرامیڈیکس" }, href: "/jobs?q=paramedic" }] },
+      // clinic-recruiter copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "MedStaff International is a licensed Islamabad agency that places Pakistani nurses, doctors, pharmacists and allied health staff with hospitals in Saudi Arabia, the UAE, Qatar and the UK. We verify every hospital offer, prepare you for Prometric and licensing exams, handle DataFlow and NMC paperwork, and stay with you until your first shift.",
+          ur: "میڈ اسٹاف انٹرنیشنل اسلام آباد کی لائسنس یافتہ ایجنسی ہے جو پاکستانی نرسوں، ڈاکٹروں، فارماسسٹس اور الائیڈ ہیلتھ اسٹاف کو سعودی عرب، یو اے ای، قطر اور برطانیہ کے اسپتالوں میں تعینات کرتی ہے۔ ہم ہر اسپتال کی پیشکش کی تصدیق کرتے ہیں، پرومیٹرک اور لائسنسنگ امتحانات کی تیاری کرواتے ہیں، ڈیٹا فلو اور NMC کے کاغذات سنبھالتے ہیں اور پہلی ڈیوٹی تک آپ کے ساتھ رہتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Govt. licensed (OEP)", ur: "حکومت سے لائسنس یافتہ (OEP)" }, icon: "BadgeCheck" },
+          { text: { en: "Verified hospital offers", ur: "تصدیق شدہ اسپتال پیشکشیں" }, icon: "Hospital" },
+          { text: { en: "Licensing exam guidance", ur: "لائسنسنگ امتحان میں رہنمائی" }, icon: "GraduationCap" },
+          { text: { en: "Updates on WhatsApp", ur: "واٹس ایپ پر اپ ڈیٹس" }, icon: "MessageCircle" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Healthcare recruitment for nurses, doctors and allied health staff in the Gulf and the UK.", ur: "خلیج اور برطانیہ میں نرسوں، ڈاکٹروں اور الائیڈ ہیلتھ اسٹاف کے لیے بھرتی۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Nursing jobs", ur: "نرسنگ کی نوکریاں" }, href: "/jobs?q=nurse" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For hospitals", ur: "اسپتالوں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "MedStaff International", city: "Islamabad" },
   },
   {
