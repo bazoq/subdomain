@@ -222,6 +222,53 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Packages as large editorial cards; destinations as gold-framed images.",
       layout: "Dark luxury, square corners, gold rules.",
     },
+    overrides: {
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are a Karachi travel house for couples and families who want a trip done properly. From five-star Umrah and Dubai city breaks to honeymoons in the north, we hand-pick hotels, arrange private transfers and plan every day of the itinerary, with one travel consultant looking after you from the first call to your return flight.",
+          ur: "ہم کراچی کا ایک ٹریول ہاؤس ہیں، اُن جوڑوں اور خاندانوں کے لیے جو اپنا سفر عمدہ انداز میں چاہتے ہیں۔ فائیو اسٹار عمرہ اور دبئی سٹی بریک سے لے کر شمالی علاقوں میں ہنی مون تک، ہم ہوٹل خود منتخب کرتے ہیں، پرائیویٹ ٹرانسفر کا انتظام کرتے ہیں اور سفر کے ہر دن کی منصوبہ بندی کرتے ہیں، اور پہلی کال سے واپسی کی پرواز تک ایک ہی ٹریول کنسلٹنٹ آپ کا خیال رکھتا ہے۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k/250k before).
+      destinations: {
+        items: [
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Skardu & Deosai", ur: "سکردو اور دیوسائی" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+        ],
+      },
+      // luxury-travel footer: a Journeys column (the lone Quick links column left a wide gap) and "/#about"
+      // so the About link also works from inner pages (it was "#about")
+      footer: {
+        about: { en: "Premium Umrah, honeymoon and tailor-made holidays, planned end to end from Karachi.", ur: "پریمیم عمرہ، ہنی مون اور حسبِ خواہش چھٹیاں، کراچی سے مکمل منصوبہ بندی کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Journeys", ur: "سفر" },
+            links: [
+              { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
+              { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
+              { label: { en: "Dubai getaways", ur: "دبئی کے سفر" }, href: "/packages?destination=Dubai" },
+              { label: { en: "Northern tours", ur: "شمالی علاقوں کے ٹور" }, href: "/packages?destination=Gilgit" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Services", ur: "خدمات" }, href: "/services" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Safar Luxury Travel", city: "Karachi" },
   },
   {

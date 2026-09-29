@@ -32,22 +32,30 @@ function badgeText(text: string, lang: Lang) {
   return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
-/** Letter-spaced uppercase eyebrows; the tracking is dropped in Urdu, where it breaks Nastaliq joins. */
-const EYEBROW = "text-xs font-bold uppercase tracking-[0.18em] rtl:tracking-normal";
+/**
+ * Letter-spaced uppercase eyebrow pills. In Urdu the tracking is dropped (it breaks Nastaliq joins) and the text is
+ * one step larger with a taller line, because 12px Nastaliq was cramped and clipped inside the pill.
+ */
+const EYEBROW = "text-xs font-bold uppercase tracking-[0.18em] rtl:text-sm rtl:leading-7 rtl:tracking-normal";
 
 /**
  * Opaque white header: the shared light header is translucent with backdrop-blur, which makes <header> the
  * containing block of the fixed mobile drawer (horizontal overflow on phones) and blurs content through it.
+ * The closed drawer panel sits just off-screen and its shadow-2xl bled a grey band along the screen edge on phones
+ * (right in English, left in Urdu), so the shadow is only kept while the drawer is open.
+ * The navy header-bar copy of the drawer CTA is hidden (the neon rightSlot button is the bar version).
  */
 const HEADER_CLS =
-  "bg-t-bg backdrop-blur-none [&>div>a>span]:text-t-secondary [&_nav_a]:font-semibold [&_nav_a]:text-t-secondary [&_nav_a:hover]:bg-t-muted [&_nav_a:hover]:text-t-primary";
+  "bg-t-bg backdrop-blur-none [&>div>div>a.t-btn-primary]:hidden! [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a>span]:text-t-secondary [&_nav_a]:font-semibold [&_nav_a]:text-t-secondary [&_nav_a:hover]:bg-t-muted [&_nav_a:hover]:text-t-primary";
 
 /**
  * Testimonials: centred wrapping rows (1 / 2 / 3 per row), so 5 reviews give 3 + 2 centred instead of a last row with
- * an empty slot. The stars use navy, because the neon accent is unreadable on the white cards.
+ * an empty slot. The cards' h-full is reset to auto so they stretch to equal height within a row (100% of the
+ * auto-height flex line fell back to content height). The stars use navy, because the neon accent is unreadable on the
+ * white cards.
  */
 const TESTIMONIALS_CLS =
-  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)] [&_span[role=img]]:text-t-primary";
+  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:h-auto [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)] [&_span[role=img]]:text-t-primary";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -67,7 +75,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={null}
+          /* the CTA only feeds the mobile drawer (phones had no Team kits entry); its bar copy is hidden in HEADER_CLS
+             because the neon rightSlot button below is the desktop version */
+          cta={{ label: TEAM_KITS, href: "/#banner" }}
           className={HEADER_CLS}
           rightSlot={
             <>
@@ -196,7 +206,7 @@ function TeamKitsBanner({ ctx }: TemplatePageProps) {
                 <Users className="size-3.5" aria-hidden="true" /> {t(d.eyebrow, lang)}
               </span>
             ) : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:leading-[1.6]">{title}</h2>
+            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-6 rtl:leading-[1.6]">{title}</h2>
             <p className="mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />

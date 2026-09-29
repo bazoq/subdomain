@@ -379,7 +379,7 @@ function Home({ ctx }: TemplatePageProps) {
         deals: () => <Deals ctx={ctx} />,
         featuredMenu: () => <FeaturedMenu ctx={ctx} />,
         process: () => (
-          <ProcessBlock ctx={ctx} variant="steps" className="[&_ol>li_span:first-child]:border [&_ol>li_span:first-child]:border-t-accent [&_ol>li_span:first-child]:text-t-accent [&_h2]:uppercase" />
+          <ProcessBlock ctx={ctx} variant="steps" className="[&_ol>li_span:first-child]:border [&_ol>li_span:first-child]:border-t-accent [&_ol>li_span:first-child]:text-t-accent [&_h2]:uppercase [&_h3]:tracking-wide rtl:[&_h3]:tracking-normal" />
         ),
         about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 bg-t-muted [&_h2]:uppercase" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase [&_img]:opacity-90" />,

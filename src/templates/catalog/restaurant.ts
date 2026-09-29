@@ -238,6 +238,46 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Deals as large horizontal cards with 'Serves 4-6' chips; party orders CTA in banner style.",
       layout: "Rounded, friendly, blue/yellow.",
     },
+    overrides: {
+      // brief headline instead of the generic "Pizza the way you love it"
+      hero: {
+        eyebrow: { en: "Family combos", ur: "فیملی کومبوز" },
+        title: { en: "Feed the whole family", ur: "پوری فیملی کا پیٹ بھریں" },
+      },
+      // real family-pizzeria copy instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Big tables, bigger pizzas", ur: "بڑے دسترخوان، بڑے پیزے" },
+        body: {
+          en: "We started as a small family kitchen that loved feeding a crowd. Every pizza is made to order with fresh dough and real mozzarella, and our combos are sized for families, office lunches and parties.",
+          ur: "ہم نے ایک چھوٹے سے فیملی کچن سے آغاز کیا جسے سب کو کھلانا پسند تھا۔ ہر پیزا آرڈر پر تازہ آٹے اور اصلی موزریلا سے بنتا ہے، اور ہمارے کومبوز فیملی، دفتر کے لنچ اور پارٹیوں کے حساب سے بنائے گئے ہیں۔",
+        },
+      },
+      // brief: "party orders CTA in banner style" (the default banner was the generic "Ready to get started?")
+      cta: {
+        title: { en: "Planning a party?", ur: "پارٹی کا پروگرام ہے؟" },
+        text: {
+          en: "Birthdays, office lunches and family gatherings: tell us the headcount and we will put together a bulk deal.",
+          ur: "سالگرہ، دفتر کا لنچ یا فیملی دعوت: مہمانوں کی تعداد بتائیں، ہم آپ کے لیے بلک ڈیل تیار کر دیں گے۔",
+        },
+        cta: { label: { en: "WhatsApp for party orders", ur: "پارٹی آرڈر کے لیے واٹس ایپ کریں" }, href: "whatsapp" },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Family combos, party deals and bulk orders, delivered hot with cash on delivery.", ur: "فیملی کومبوز، پارٹی ڈیلز اور بلک آرڈرز، کیش آن ڈیلیوری کے ساتھ گرم گرم۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Family Feast Pizza", city: "Faisalabad" },
   },
   {

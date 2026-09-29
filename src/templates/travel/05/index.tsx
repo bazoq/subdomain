@@ -1,20 +1,20 @@
 /**
  * travel-05 "Safar Luxury" (#805)
  * Luxury honeymoon & Europe, black & gold. Black header with gold serif logo and spaced
- * uppercase nav (custom, no-JS drawer). Full-bleed resort photo hero with serif headline and
- * "Plan my trip" CTA. Packages as large editorial cards; destinations as gold-framed images.
- * Dark luxury, square corners, gold rules.
+ * uppercase nav (custom client header, see ./header.tsx). Full-bleed resort photo hero with serif
+ * headline and "Plan my trip" CTA. Packages as large editorial cards; destinations as gold-framed
+ * images. Dark luxury, square corners, gold rules.
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Menu, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 import type { TravelPackage } from "@/generated/prisma/client";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Img, LangSwitch, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
 import {
@@ -33,66 +33,20 @@ import {
 } from "@/modules/shared/ui";
 import { durationText, kindLabel, travelStrings } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
+import { LuxuryHeader } from "./header";
 
-/* ---------- Custom header: black, gold serif logo, spaced uppercase nav ---------- */
-function Header({ ctx }: TemplatePageProps) {
-  const lang = ctx.lang;
-  const cta = { label: { en: "Plan my trip", ur: "میرا سفر پلان کریں" }, href: "/contact" };
-  const navLink = "text-[11px] font-semibold uppercase tracking-[0.3em] text-t-fg/80 transition hover:text-t-primary";
-  return (
-    <header className="sticky top-0 z-50 border-b border-t-primary/30 bg-t-dark/95 text-t-fg backdrop-blur">
-      <Container className="flex h-20 items-center justify-between gap-6">
-        <Link href="/" className="flex items-center gap-2" aria-label={ctx.tenant.name}>
-          {ctx.settings.branding.logoUrl ? (
-            <Img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} className="h-10 w-auto max-w-40 object-contain" />
-          ) : (
-            <span className="font-heading text-2xl font-semibold tracking-[0.15em] text-t-primary uppercase">{ctx.tenant.name}</span>
-          )}
-        </Link>
-        <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
-          {ctx.nav.map((n) => (
-            <Link key={n.href} href={n.href} className={navLink}>
-              {t(n.label, lang)}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-4">
-          <LangSwitch ctx={ctx} className="hidden text-t-fg/80 hover:text-t-primary sm:inline-flex" />
-          <SmartLink href={cta.href} ctx={ctx} className="hidden border border-t-primary px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg md:inline-flex">
-            {t(cta.label, lang)}
-          </SmartLink>
-          {/* no-JS mobile drawer */}
-          <details className="group relative lg:hidden">
-            <summary className="flex size-10 cursor-pointer list-none items-center justify-center text-t-fg [&::-webkit-details-marker]:hidden" aria-label="Open menu">
-              <Menu className="size-6 group-open:hidden" />
-              <X className="hidden size-6 group-open:block" />
-            </summary>
-            <nav className="absolute end-0 top-12 z-50 w-72 border border-t-primary/30 bg-t-dark p-4 shadow-2xl" aria-label="Mobile">
-              {ctx.nav.map((n) => (
-                <Link key={n.href} href={n.href} className="block border-b border-t-border py-3 text-xs font-semibold uppercase tracking-[0.3em] text-t-fg/90 last:border-0">
-                  {t(n.label, lang)}
-                </Link>
-              ))}
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <LangSwitch ctx={ctx} className="text-t-fg/80" />
-                <SmartLink href={cta.href} ctx={ctx} className="border border-t-primary px-4 py-2 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary">
-                  {t(cta.label, lang)}
-                </SmartLink>
-              </div>
-            </nav>
-          </details>
-        </div>
-      </Container>
-    </header>
-  );
-}
+/** Contact-form subjects, localized (they were English in Urdu mode). */
+const SUBJECTS = {
+  en: ["Honeymoon", "Maldives", "Turkey", "Europe", "Tailor-made", "Other"],
+  ur: ["ہنی مون", "مالدیپ", "ترکی", "یورپ", "حسبِ خواہش ٹور", "دیگر"],
+};
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      <Header ctx={ctx} />
+      <LuxuryHeader ctx={ctx} />
       <main id="main" className="flex-1">{children}</main>
       <div className="h-px w-full bg-t-primary/60" aria-hidden="true" />
       <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
@@ -108,19 +62,20 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     <section className="relative flex min-h-[88vh] items-center overflow-hidden bg-t-dark">
-      <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Sparkles className="size-24 opacity-20" />} />
-      <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/40 to-t-bg/20" aria-hidden="true" />
+      <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Sparkles className="size-24 opacity-20" aria-hidden="true" />} />
+      {/* darker scrim: the grey subtitle and gold eyebrow were hard to read on bright photos */}
+      <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/65 to-t-bg/45" aria-hidden="true" />
       <Container className="relative py-24 text-center">
-        {t(h.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary">{t(h.eyebrow, lang)}</span> : null}
+        {t(h.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
         <div className="mx-auto mt-6 h-px w-16 bg-t-primary" aria-hidden="true" />
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-5xl font-medium leading-[1.05] sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-fg/85">{t(h.subtitle, lang)}</p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-[0.25em] text-xs" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-[0.25em] text-xs" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-xs uppercase tracking-[0.25em] text-t-fg" />
         </div>
         {h.badges?.length ? (
-          <ul className="mt-12 flex flex-wrap justify-center gap-x-10 gap-y-3 text-[11px] uppercase tracking-[0.3em] text-t-muted-fg">
+          <ul className="mt-12 flex flex-wrap justify-center gap-x-10 gap-y-3 text-[11px] uppercase tracking-[0.3em] text-t-fg/75">
             {h.badges.map((b, i) => (
               <li key={i}>{b.text}</li>
             ))}
@@ -138,7 +93,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
   return (
     <article className={`group grid gap-0 border border-t-border lg:grid-cols-2 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
       <div className="relative overflow-hidden">
-        <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] h-full w-full object-cover transition duration-700 group-hover:scale-105 lg:aspect-auto" fallback={<Sparkles className="size-12 opacity-30" />} />
+        <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] h-full w-full object-cover transition duration-700 group-hover:scale-105 lg:aspect-auto" fallback={<Sparkles className="size-12 opacity-30" aria-hidden="true" />} />
       </div>
       <div className="flex flex-col justify-center p-8 lg:p-12">
         <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary">
@@ -152,10 +107,11 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
         <div className="my-6 h-px w-12 bg-t-primary" aria-hidden="true" />
         <p className="text-sm text-t-muted-fg">{durationText(pkg, lang)}</p>
         <p className="mt-2 text-sm text-t-muted-fg">
-          {t(travelStrings.from, lang)} <span className="font-heading text-2xl text-t-fg">{formatPKR(pkg.price)}</span> {pkg.priceNote ? <span>· {pkg.priceNote}</span> : null}
+          {t(travelStrings.from, lang)} <span className="font-heading whitespace-nowrap text-2xl text-t-fg">{formatPKR(pkg.price)}</span> {pkg.priceNote ? <span>· {pkg.priceNote}</span> : null}
         </p>
-        <Link href={`/packages/${pkg.slug}`} className="mt-8 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary">
-          {t(travelStrings.viewPackage, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
+        {/* every card had an identical "View package" link; name it after the package for screen readers */}
+        <Link href={`/packages/${pkg.slug}`} className="mt-8 inline-flex items-center gap-2 self-start whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary" aria-label={`${t(travelStrings.viewPackage, lang)}: ${title}`}>
+          {t(travelStrings.viewPackage, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
         </Link>
       </div>
     </article>
@@ -165,7 +121,9 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
 async function Packages({ ctx }: TemplatePageProps) {
   const fp = section(ctx, featuredPackagesSection);
   if (!fp) return null;
-  const items = await getFeaturedPackages(ctx.tenant.id, Math.min(fp.count || 4, 6));
+  // Four editorial cards at most: six near-full-screen cards made the home page ~2,700px of
+  // packages on desktop (~4,000px on phones) before any other section. "View all" lists the rest.
+  const items = await getFeaturedPackages(ctx.tenant.id, Math.min(fp.count || 4, 4));
   if (!items.length) return null;
   return (
     <section id="packages" className="py-20 sm:py-28">
@@ -198,11 +156,11 @@ function Destinations({ ctx }: TemplatePageProps) {
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block">
                 <div className="border border-t-primary p-2 transition group-hover:bg-t-primary/10">
                   <div className="overflow-hidden border border-t-primary/40">
-                    <Img src={it.image} alt={t(it.name, ctx.lang)} className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" />
+                    <Img src={it.image} alt="" className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" />
                   </div>
                 </div>
                 <p className="font-heading mt-4 text-center text-2xl">{t(it.name, ctx.lang)}</p>
-                {t(it.note, ctx.lang) ? <p className="mt-1 text-center text-[11px] uppercase tracking-[0.25em] text-t-primary">{t(it.note, ctx.lang)}</p> : null}
+                {t(it.note, ctx.lang) ? <p className="mt-1 text-center text-[11px] uppercase tracking-[0.25em] text-t-primary rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
               </SmartLink>
             </li>
           ))}
@@ -221,18 +179,18 @@ function Umrah({ ctx }: TemplatePageProps) {
     <section id="umrah" className="py-20 sm:py-28">
       <Container className="grid items-center gap-12 lg:grid-cols-2">
         <div className="border border-t-primary p-2">
-          <Img src={u.image} alt="" className="aspect-[4/5] w-full object-cover" fallback={<Sparkles className="size-14 opacity-30" />} />
+          <Img src={u.image} alt="" className="aspect-[4/5] w-full object-cover" fallback={<Sparkles className="size-14 opacity-30" aria-hidden="true" />} />
         </div>
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary rtl:tracking-normal">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
           <h2 className="font-heading mt-4 text-4xl font-medium leading-tight sm:text-5xl">{t(u.title, lang)}</h2>
           <div className="my-6 h-px w-16 bg-t-primary" aria-hidden="true" />
           <p className="text-lg text-t-muted-fg">{t(u.text, lang)}</p>
           {u.points?.length ? (
             <ul className="mt-6 space-y-3">
               {u.points.map((p, i) => (
-                <li key={i} className="flex items-center gap-3 text-sm">
-                  <Check className="size-4 text-t-primary" /> {t(p.text, lang)}
+                <li key={i} className="flex items-start gap-3 text-sm">
+                  <Check className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(p.text, lang)}
                 </li>
               ))}
             </ul>
@@ -264,7 +222,16 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:font-medium" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Honeymoon", "Maldives", "Turkey", "Europe", "Tailor-made", "Other"]} />,
+        // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            formKey="contact"
+            subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
+            className="lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+          />
+        ),
       })}
     </>
   );

@@ -30,18 +30,57 @@ import {
 import { jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 
+/* Letter-spacing is for Latin caps only: on Urdu Nastaliq it tore words apart ("آجروں کے  لیے"). */
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
-  <p className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.35em] text-t-primary">
+  <p className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.35em] text-t-primary rtl:text-sm rtl:tracking-normal">
     <span className="h-px w-10 bg-t-primary" aria-hidden="true" /> {children}
   </p>
 );
 
+/** Job types are stored as English keys; show them in Urdu too. */
+const JOB_TYPE_UR: Record<string, string> = {
+  "Full-time": "کل وقتی",
+  "Part-time": "جز وقتی",
+  Contract: "کنٹریکٹ",
+  Remote: "ریموٹ",
+  Overseas: "بیرونِ ملک",
+};
+const jobType = (type: string, lang: TemplatePageProps["ctx"]["lang"]) => (lang === "ur" ? (JOB_TYPE_UR[type] ?? type) : type);
+
+const HEADER_CTA: LocalizedString = { en: "Request staff", ur: "عملہ طلب کریں" };
+const HERO_CTA: LocalizedString = { en: "Confidential enquiry", ur: "خفیہ رابطہ" };
+const FOR_EMPLOYERS: LocalizedString = { en: "For employers", ur: "آجروں کے لیے" };
+
+/* Header: the desktop CTA leaked onto phones (the unlayered .t-btn beats `hidden md:inline-flex`);
+   the drawer keeps its own full-width CTA. */
+const HEADER_CLS =
+  "border-b border-t-border [&_.font-heading]:text-t-primary [&_nav_a]:tracking-wide [&_nav_a]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap";
+/* A Latin brand name keeps the Playfair heading font in Urdu mode: the RTL rule switches .font-heading
+   to Nastaliq, which has no Latin glyphs, so "Skyline Careers" fell back to a generic serif. */
+const LATIN_BRAND_CLS = "rtl:[&>div>a_.font-heading]:[font-family:var(--t-font-heading)]!";
+
+/* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
+   RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
+   per item instead. Values ("15 yrs", "250+") are Latin data: kept LTR in the Latin heading font in Urdu. */
+const STATS_CLS =
+  "border-y border-t-border bg-t-bg [&_dd]:font-medium [&_dl>*]:border-0! [&_dl>*]:border-t-border max-lg:[&_dl>*:nth-child(even)]:border-s! lg:[&_dl>*:not(:first-child)]:border-s! [&_dd]:whitespace-nowrap rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
+
+/* Team (consultants): 3 members in the 2-column wide layout left an orphan card with an empty half row.
+   Cards now wrap in centred rows. On phones the full-width 4:5 portraits were ~450px tall each; they are
+   square there, anchored to the face. */
+const TEAM_CLS =
+  "border-y border-t-border bg-t-muted py-20 lg:py-28 lg:[&>div>.grid]:flex lg:[&>div>.grid]:flex-wrap lg:[&>div>.grid]:justify-center lg:[&>div>.grid>*]:w-[calc(50%-0.75rem)] max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-top";
+
+/* Contact split: the map box stretched to the full column height, leaving a tall empty panel under the form. */
+const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!";
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
+  const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="dark" />
-      <SiteHeader ctx={ctx} variant="dark" className="border-b border-t-border [&_.font-heading]:text-t-primary [&_nav_a]:tracking-wide" cta={{ label: { en: "Request staff", ur: "عملہ طلب کریں" }, href: "/employers" }} />
+      <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
       <div className="h-px w-full bg-t-primary/60" aria-hidden="true" />
       <SiteFooter ctx={ctx} variant="dark" />
@@ -60,18 +99,20 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="py-24 lg:py-40">
         <div className="mx-auto max-w-4xl">
           {t(h.eyebrow, lang) ? <Eyebrow>{t(h.eyebrow, lang)}</Eyebrow> : null}
-          <h1 className="font-heading mt-8 text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl xl:text-8xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-8 text-5xl font-medium leading-[1.05] tracking-tight rtl:leading-[1.45] sm:text-6xl lg:text-7xl xl:text-8xl">{t(h.title, lang)}</h1>
           <div className="mt-10 h-px w-32 bg-t-primary" aria-hidden="true" />
-          <p className="mt-8 max-w-2xl text-lg leading-8 text-t-muted-fg lg:text-xl">{t(h.subtitle, lang)}</p>
+          <p className="mt-8 max-w-2xl text-lg leading-8 text-t-muted-fg rtl:leading-10 lg:text-xl">{t(h.subtitle, lang)}</p>
           <div className="mt-10 flex flex-wrap items-center gap-6">
-            <SmartLink href={h.primaryCta?.href || "/contact"} ctx={ctx} className="t-btn t-btn-outline border-t-primary px-8 py-4 text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
-              <Lock className="size-4" /> {t(h.primaryCta?.label, lang) || (lang === "ur" ? "خفیہ رابطہ" : "Confidential enquiry")}
+            <SmartLink href={h.primaryCta?.href || "/contact"} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap border-t-primary px-8! py-4! text-t-primary hover:bg-t-primary hover:text-t-primary-fg">
+              <Lock className="size-4" aria-hidden="true" /> {t(h.primaryCta?.label, lang) || t(HERO_CTA, lang)}
             </SmartLink>
             {h.badges?.length ? (
               <ul className="flex flex-wrap gap-6 text-sm text-t-muted-fg">
                 {h.badges.map((b, i) => (
                   <li key={i} className="flex items-center gap-2 [&_svg]:size-4 [&_svg]:text-t-primary">
-                    <Icon name={b.icon} /> {b.text}
+                    <Icon name={b.icon} aria-hidden="true" />
+                    {/* <bdi>: Urdu showed "placed +10,000" */}
+                    <bdi>{t(b.text as LocalizedString | string, lang)}</bdi>
                   </li>
                 ))}
               </ul>
@@ -107,13 +148,21 @@ async function JobRows({ ctx }: TemplatePageProps) {
               <Link href={`/jobs/${job.slug}`} className="group grid items-center gap-2 py-6 transition hover:bg-t-muted sm:grid-cols-[1fr_auto_auto] sm:gap-8 sm:px-4">
                 <div>
                   <h3 className="font-heading text-xl font-medium group-hover:text-t-primary sm:text-2xl">{t(job.title as LocalizedString, lang)}</h3>
+                  {/* <bdi>: in Urdu "ibex." showed as ".ibex" and the Latin parts were reordered */}
                   <p className="mt-1 text-sm text-t-muted-fg">
-                    {job.company ? `${job.company} · ` : ""}
-                    {jobPlace(job)} · {job.type}
+                    {job.company ? (
+                      <>
+                        <bdi>{job.company}</bdi> ·{" "}
+                      </>
+                    ) : null}
+                    <bdi>{jobPlace(job)}</bdi> · {jobType(job.type, lang)}
                   </p>
                 </div>
-                <span className="text-sm text-t-muted-fg sm:text-end">{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</span>
-                <ArrowUpRight className="size-5 text-t-primary opacity-0 transition group-hover:opacity-100 rtl:-scale-x-100" aria-hidden="true" />
+                <span className="text-sm text-t-muted-fg sm:text-end">
+                  <bdi>{jobSalary(job) ?? t(rs.salaryNegotiable, lang)}</bdi>
+                </span>
+                {/* hidden on phones: in the 1-column grid it only added an empty row */}
+                <ArrowUpRight className="hidden size-5 text-t-primary opacity-0 sm:block transition group-hover:opacity-100 rtl:-scale-x-100" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -153,12 +202,12 @@ function EmployersCta({ ctx }: TemplatePageProps) {
     <section id="employers" className="py-20 lg:py-28">
       <Container>
         <div className="grid border border-t-primary lg:grid-cols-2">
-          <div className="p-10 lg:p-16">
-            <Eyebrow>{ctx.lang === "ur" ? "آجروں کے لیے" : "For employers"}</Eyebrow>
+          <div className="p-7 sm:p-10 lg:p-16">
+            <Eyebrow>{t(FOR_EMPLOYERS, ctx.lang)}</Eyebrow>
             <h2 className="font-heading mt-6 text-3xl font-medium sm:text-4xl">{t(d.title, ctx.lang)}</h2>
-            <p className="mt-6 max-w-lg leading-8 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
+            <p className="mt-6 max-w-lg rtl:mt-8 rtl:leading-10 leading-8 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-10">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-8" />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />
             </div>
           </div>
           {d.image ? <Img src={d.image} alt="" className="min-h-64 w-full object-cover grayscale" /> : <div className="hidden border-s border-t-primary bg-t-muted lg:block" />}
@@ -179,7 +228,7 @@ function QuietCta({ ctx }: TemplatePageProps) {
         <h2 className="font-heading mx-auto max-w-3xl text-3xl font-medium sm:text-5xl">{title}</h2>
         {t(d.text, ctx.lang) ? <p className="mx-auto mt-6 max-w-xl text-t-dark-fg/70">{t(d.text, ctx.lang)}</p> : null}
         <div className="mt-10">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-8" />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />
         </div>
       </Container>
     </section>
@@ -192,18 +241,18 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:font-medium" />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
         featuredJobs: () => <JobRows ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
         services: () => <ServicesBlock ctx={ctx} variant="list" className="py-20 lg:py-28" />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className="border-y border-t-border bg-t-muted py-20 lg:py-28" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="py-20 lg:py-28 [&_img]:grayscale [&_img]:rounded-none" />,
-        team: () => <TeamBlock ctx={ctx} variant="wide" take={6} className="border-y border-t-border bg-t-muted py-20 lg:py-28" />,
+        team: () => <TeamBlock ctx={ctx} variant="wide" take={6} className={TEAM_CLS} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 lg:py-28" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border py-20 lg:py-28" />,
         cta: () => <QuietCta ctx={ctx} />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className="py-20 lg:py-28" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className={CONTACT_CLS} />,
       })}
     </>
   );

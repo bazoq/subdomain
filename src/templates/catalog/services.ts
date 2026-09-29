@@ -592,7 +592,68 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "About block as credentials timeline; practice areas compact; testimonials.",
       layout: "Personal, clean, maroon accent.",
     },
-    overrides: { hero: { eyebrow: { en: "Advocate High Court", ur: "ایڈووکیٹ ہائی کورٹ" }, title: { en: "Personal attention to every case", ur: "ہر مقدمے پر ذاتی توجہ" } }, team: { title: { en: "About the advocate", ur: "ایڈووکیٹ کے بارے میں" } } },
+    overrides: {
+      hero: {
+        eyebrow: { en: "Advocate High Court", ur: "ایڈووکیٹ ہائی کورٹ" },
+        title: { en: "Personal attention to every case", ur: "ہر مقدمے پر ذاتی توجہ" },
+        // one advocate, not "experienced advocates" (the generic law-firm subtitle)
+        subtitle: {
+          en: "Civil, criminal, family, property and corporate matters in the High Court and district courts, handled personally from the first meeting to the final order.",
+          ur: "ہائی کورٹ اور ضلعی عدالتوں میں دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات، پہلی ملاقات سے آخری فیصلے تک خود دیکھے جاتے ہیں۔",
+        },
+        // law-06 renders the Urdu for these texts (badge text is a plain string)
+        badges: [
+          { text: "Personally handles every case", icon: "UserCheck" },
+          { text: "Confidential advice", icon: "Lock" },
+        ],
+      },
+      // solo-advocate copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults;
+      // the highlights form the credentials timeline
+      about: {
+        eyebrow: { en: "The advocate", ur: "ایڈووکیٹ" },
+        title: { en: "Credentials and practice", ur: "اسناد اور وکالت" },
+        body: {
+          en: "An independent advocate in Faisalabad with more than two decades at the bar. Every client meets the advocate in person, every hearing is attended personally, and every brief is prepared in full, from bail and civil suits to family, property and writ matters.",
+          ur: "فیصل آباد میں دو دہائیوں سے زیادہ وکالت کا تجربہ رکھنے والے آزاد ایڈووکیٹ۔ ہر کلائنٹ ایڈووکیٹ سے خود ملتا ہے، ہر سماعت پر خود پیشی ہوتی ہے، اور ضمانت اور دیوانی مقدمات سے لے کر خاندانی، جائیداد اور رٹ کے معاملات تک ہر کیس کی مکمل تیاری کی جاتی ہے۔",
+        },
+        highlights: [
+          { text: { en: "LLB, University of the Punjab", ur: "ایل ایل بی، جامعہ پنجاب" }, icon: "GraduationCap" },
+          { text: { en: "Barrister-at-Law, Lincoln's Inn", ur: "بیرسٹر ایٹ لاء، لنکنز اِن" }, icon: "Award" },
+          { text: { en: "Enrolled Advocate High Court", ur: "ایڈووکیٹ ہائی کورٹ کے طور پر رجسٹرڈ" }, icon: "Scale" },
+          { text: { en: "Member, District Bar Faisalabad", ur: "رکن، ڈسٹرکٹ بار فیصل آباد" }, icon: "Landmark" },
+          { text: { en: "25 years of trial and appellate practice", ur: "ٹرائل اور اپیل میں 25 سال کا تجربہ" }, icon: "Gavel" },
+        ],
+        cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+      },
+      // a solo practice: no "6 Advocates" stat
+      stats: {
+        items: [
+          { value: "1,200+", label: { en: "Cases handled", ur: "مقدمات نمٹائے" } },
+          { value: "25 yrs", label: { en: "At the bar", ur: "وکالت کا تجربہ" } },
+          { value: "94%", label: { en: "Success rate", ur: "کامیابی کی شرح" } },
+          { value: "1:1", label: { en: "Advocate on your case", ur: "آپ کے مقدمے پر خود ایڈووکیٹ" } },
+        ],
+      },
+      team: { eyebrow: { en: "The advocate", ur: "ایڈووکیٹ" }, title: { en: "About the advocate", ur: "ایڈووکیٹ کے بارے میں" } },
+      // a law practice has clients, not customers
+      testimonials: { title: { en: "What clients say", ur: "کلائنٹس کیا کہتے ہیں" } },
+      // "clients" not "customers", the practice's real pages, and "/#about" so About also works from inner pages
+      footer: {
+        about: { en: "Independent advocate in Faisalabad: civil, criminal, family, property and corporate matters.", ur: "فیصل آباد میں آزاد ایڈووکیٹ: دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Practice areas", ur: "شعبہ جات" }, href: "/services" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Adv. Ahmed Raza Chambers", city: "Faisalabad" },
   },
 

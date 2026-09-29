@@ -12,24 +12,53 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { FeaturedItems, OpenBadge } from "@/modules/restaurant/ui";
+import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
+import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
-import { getDeliveryZones } from "@/modules/restaurant/queries";
+import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   dealsFrom: ls("Deals from", "ڈیلز شروع"),
   bulkOrders: ls("Party & bulk orders", "پارٹی اور بلک آرڈرز"),
 };
+
+/* Header fixes:
+ * - brief: rounded *yellow* order button. The unlayered `.t-btn-primary` background beat the plain utilities, so
+ *   the CTA stayed blue; the accent is forced with `!` (also on the drawer CTA).
+ * - the active nav link used text-t-primary (blue) on the navy bar and was nearly invisible; it is yellow there.
+ * - the unlayered `.t-btn{display:inline-flex}` beat the shared `hidden md:inline-flex`, so "Order Now" leaked onto
+ *   phones, wrapped onto 2 lines and cut the brand to "Family Feas…"; it is re-hidden below md (the drawer keeps it).
+ * - brand, nav links and the CTA never shrink or wrap ("ہمارے بارے میں" and the Urdu CTA wrapped at lg).
+ * - the closed mobile drawer's shadow-2xl bled a grey band onto the right edge of every phone screen. */
+const HEADER_CLS = cn(
+  "[&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_nav_a]:rounded-full",
+  "[&>div>nav_a[aria-current=page]]:text-t-accent [&>div>nav_a]:whitespace-nowrap [&>div>a:first-child]:shrink-0",
+  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
+  "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
+);
+
+/* Centred wrapping rows, so an odd number of cards does not leave an empty column hugging one side. */
+const ROW = "flex flex-wrap justify-center";
+const HALF = "w-full md:w-[calc((100%-1.25rem)/2)]";
+const QUARTER = "w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3.75rem)/4)]";
+
+/* Uppercase + letter-spacing pull Nastaliq apart; Urdu keeps normal case and tracking. */
+const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
+
+/** "Main Boulevard, Faisalabad" + city "Faisalabad" must not become "Main Boulevard, Faisalabad, Faisalabad". */
+function addressLine(address: string, city?: string) {
+  return city && !address.toLowerCase().includes(city.toLowerCase()) ? `${address}, ${city}` : address;
+}
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -44,15 +73,24 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={{ label: ui.orderNow, href: "/menu" }}
-          className="[&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent [&_.t-btn-primary]:text-t-accent-fg [&_nav_a]:rounded-full"
+          className={HEADER_CLS}
           rightSlot={
             <div className="flex items-center gap-2">
               {phone ? (
-                <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 rounded-full bg-t-dark-fg/10 px-3 py-1.5 text-sm font-bold md:inline-flex">
-                  <Phone className="size-4 text-t-accent" /> {phone}
+                // md while the nav is hidden, then again from xl (at lg the nav needs the room)
+                <a
+                  href={`tel:${phone}`}
+                  dir="ltr"
+                  className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-t-dark-fg/10 px-3 py-1.5 text-sm font-bold md:inline-flex lg:hidden xl:inline-flex"
+                >
+                  <Phone className="size-4 text-t-accent" aria-hidden="true" /> {phone}
                 </a>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="rounded-full bg-t-dark-fg/10 px-3 py-1.5 text-sm font-bold hover:bg-t-dark-fg/20" />
+              <CartCountLink
+                host={ctx.host}
+                label={t(ui.cart, lang)}
+                className="shrink-0 whitespace-nowrap rounded-full bg-t-dark-fg/10 px-3 py-1.5 text-sm font-bold hover:bg-t-dark-fg/20"
+              />
             </div>
           }
         />
@@ -79,21 +117,26 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-flex rounded-full bg-t-accent px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? (
+            <span className={cn("inline-flex rounded-full bg-t-accent px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-t-accent-fg", RTL_TRACK)}>
+              {t(h.eyebrow, lang)}
+            </span>
+          ) : null}
           <h1 className="font-heading mt-5 text-4xl leading-[1.05] text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn rounded-full bg-t-accent px-7 text-t-accent-fg hover:brightness-95" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full border-2 border-t-primary/20 bg-t-bg px-4 py-2 text-sm font-bold">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {/* plain-string badge: isolated so "30-min delivery" does not become "min delivery-30" in RTL */}
+                  <bdi>{b.text}</bdi>
                 </li>
               ))}
             </ul>
@@ -106,15 +149,17 @@ function Hero({ ctx }: TemplatePageProps) {
               <Img key={i} src={src} alt="" className="aspect-square w-full rounded-[var(--t-radius)] object-cover shadow" />
             ))}
             {extra.length ? (
-              <div className="flex aspect-square items-center justify-center rounded-[var(--t-radius)] bg-t-primary text-center text-t-primary-fg">
-                <Users className="size-10" />
+              // was a bare icon on a blue square; it now says what it stands for
+              <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[var(--t-radius)] bg-t-primary p-3 text-center text-t-primary-fg">
+                <Users className="size-8 sm:size-10" aria-hidden="true" />
+                <span className="font-heading text-sm leading-tight sm:text-base">{t(L.bulkOrders, lang)}</span>
               </div>
             ) : null}
           </div>
           {lowest > 0 ? (
             <span className="absolute -bottom-6 -start-3 flex size-28 flex-col items-center justify-center rounded-full bg-t-accent text-center text-t-accent-fg shadow-xl sm:-start-6 sm:size-32">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest">{t(L.dealsFrom, lang)}</span>
-              <span className="font-heading text-xl leading-tight sm:text-2xl">{formatPKR(lowest)}</span>
+              <span className={cn("text-[10px] font-extrabold uppercase tracking-widest rtl:text-xs", RTL_TRACK)}>{t(L.dealsFrom, lang)}</span>
+              <bdi className="font-heading text-xl leading-tight sm:text-2xl">{formatPKR(lowest)}</bdi>
             </span>
           ) : null}
         </div>
@@ -129,25 +174,25 @@ function Deals({ ctx }: TemplatePageProps) {
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
   return (
-    <section id="deals" className="py-14 sm:py-20">
+    <section id="deals" className="scroll-mt-20 py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
         <ul className="space-y-5">
           {d.items.map((it, i) => (
             <li key={i} className="grid gap-5 overflow-hidden rounded-[var(--t-radius)] border-2 border-t-muted bg-t-bg p-4 shadow-sm transition hover:border-t-primary/30 sm:grid-cols-[14rem_1fr_auto] sm:items-center sm:p-5">
-              <Img src={it.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
+              <Img src={it.image} alt={t(it.title, lang)} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
               <div>
                 <h3 className="font-heading text-2xl text-t-primary sm:text-3xl">{t(it.title, lang)}</h3>
                 <p className="mt-2 text-t-muted-fg">{t(it.description, lang)}</p>
                 {it.badge ? (
-                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">
-                    <Users className="size-3.5" /> {it.badge}
+                  <span className={cn("mt-3 inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg", RTL_TRACK)}>
+                    <Users className="size-3.5" aria-hidden="true" /> <bdi>{it.badge}</bdi>
                   </span>
                 ) : null}
               </div>
               <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                <span className="font-heading text-3xl text-t-fg sm:text-4xl">{formatPKR(it.price)}</span>
-                <Link href="/menu" className="t-btn t-btn-primary rounded-full px-6">
+                <bdi className="font-heading text-3xl text-t-fg sm:text-4xl">{formatPKR(it.price)}</bdi>
+                <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6">
                   {t(ui.orderNow, lang)}
                 </Link>
               </div>
@@ -159,18 +204,38 @@ function Deals({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Featured menu (module kit, list layout) ---------- */
-function FeaturedMenu({ ctx }: TemplatePageProps) {
+/* ---------- Featured menu (list cards) ----------
+ * The shared FeaturedItems block rendered 3 "full menu" buttons (its own "See full menu" link, a full-width
+ * "See full menu" that the unlayered `.t-btn` also showed on desktop, and this section's "View full menu"),
+ * ignored the section eyebrow and left half a row empty with an odd item count. Same list cards, one CTA. */
+async function FeaturedMenu({ ctx }: TemplatePageProps) {
   const fm = section(ctx, featuredMenuSection);
   if (!fm) return null;
+  const items = await getFeaturedItems(ctx.tenant.id, fm.count || 6);
+  if (!items.length) return null;
   const lang = ctx.lang;
+  const rc = toRestaurantCtx(ctx);
   return (
-    <div id="menu" className="bg-t-muted">
-      <FeaturedItems ctx={ctx} take={fm.count || 6} title={t(fm.title, lang) || undefined} layout="list" className="[&_.t-btn]:rounded-full [&_.t-card]:border-2 [&_.t-card]:border-t-bg" />
-      <Container className="-mt-6 pb-12 text-center sm:-mt-8 sm:pb-16">
-        <CtaButton value={fm.cta} ctx={ctx} className="t-btn t-btn-outline rounded-full px-6 text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+    <section id="menu" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
+      <Container>
+        <SectionHeading eyebrow={fm.eyebrow} title={fm.title} lang={lang} />
+        <ul className={cn(ROW, "gap-5")}>
+          {items.map((item) => (
+            <li key={item.id} className={cn(HALF, "flex [&>*]:w-full [&_.t-btn]:rounded-full [&_.t-card]:border-2 [&_.t-card]:border-t-bg")}>
+              <MenuItemCard item={item} ctx={rc} layout="list" />
+            </li>
+          ))}
+        </ul>
+        <div className="mt-10 text-center">
+          <CtaButton
+            value={fm.cta}
+            ctx={ctx}
+            className="t-btn t-btn-outline whitespace-nowrap rounded-full px-6 text-t-primary"
+            icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />}
+          />
+        </div>
       </Container>
-    </div>
+    </section>
   );
 }
 
@@ -182,20 +247,26 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
   return (
-    <section id="delivery" className="py-14 sm:py-20">
+    <section id="delivery" className="scroll-mt-20 py-14 sm:py-20">
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} />
         {zones.length ? (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className={cn(ROW, "gap-5")}>
             {zones.map((z) => (
-              <li key={z.id} className="rounded-[var(--t-radius)] bg-t-muted p-5 text-center">
+              <li key={z.id} className={cn(QUARTER, "rounded-[var(--t-radius)] bg-t-muted p-5 text-center")}>
                 <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
-                  <MapPin className="size-5" />
+                  <MapPin className="size-5" aria-hidden="true" />
                 </span>
                 <h3 className="font-heading mt-3 text-xl">{z.name}</h3>
-                <p className={cn("font-heading mt-2 text-2xl", z.fee === 0 ? "text-t-primary" : "text-t-fg")}>{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</p>
+                <p className={cn("font-heading mt-2 text-2xl", z.fee === 0 ? "text-t-primary" : "text-t-fg")}>
+                  {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
+                </p>
                 <p className="mt-1 text-xs font-semibold text-t-muted-fg">
-                  {z.minOrder > 0 ? `${t(rs.minOrder, lang)} ${formatPKR(z.minOrder)}` : null}
+                  {z.minOrder > 0 ? (
+                    <>
+                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                    </>
+                  ) : null}
                   {z.minOrder > 0 && z.etaMins ? " · " : null}
                   {z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : null}
                 </p>
@@ -205,10 +276,10 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         ) : (
           <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-3">
             <span className="rounded-full bg-t-muted px-4 py-2 text-sm font-bold">
-              {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)}
+              {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg">
-              <Timer className="size-4" /> {r.prepTimeMins} {t(rs.mins, lang)}
+              <Timer className="size-4" aria-hidden="true" /> {r.prepTimeMins} {t(rs.mins, lang)}
             </span>
           </div>
         )}
@@ -223,8 +294,9 @@ function Hours({ ctx }: TemplatePageProps) {
   if (!hs) return null;
   const lang = ctx.lang;
   const c = ctx.settings.contact;
+  const wa = whatsappNumber(ctx);
   return (
-    <section id="hours" className="bg-t-muted py-14 sm:py-20">
+    <section id="hours" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container>
         <div className="mx-auto max-w-3xl overflow-hidden rounded-[var(--t-radius)] bg-t-bg shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-t-dark px-6 py-5 text-t-dark-fg">
@@ -235,22 +307,31 @@ function Hours({ ctx }: TemplatePageProps) {
             <HoursTable ctx={ctx} showStatus={false} />
             <div className="flex flex-col gap-3 rounded-[var(--t-radius)] bg-t-muted p-5 text-sm">
               {c.phone ? (
-                <a href={`tel:${c.phone}`} dir="ltr" className="font-heading flex items-center gap-2 text-2xl text-t-primary">
-                  <Phone className="size-5" /> {c.phone}
+                <a href={`tel:${c.phone}`} dir="ltr" className="font-heading flex items-center gap-2 text-2xl text-t-primary rtl:justify-end">
+                  <Phone className="size-5" aria-hidden="true" /> {c.phone}
                 </a>
               ) : null}
               {c.address ? (
                 <p className="flex items-start gap-2 text-t-muted-fg">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" />
-                  <span>
-                    {c.address}
-                    {c.city ? `, ${c.city}` : ""}
-                  </span>
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
+                  <span>{addressLine(c.address, c.city)}</span>
                 </p>
               ) : null}
-              <p className="mt-auto inline-flex items-center gap-2 font-bold">
-                <PartyPopper className="size-4 text-t-accent" /> {t(L.bulkOrders, lang)}
-              </p>
+              {/* was plain bold text that read like a link; it now opens a WhatsApp chat for party orders */}
+              {wa ? (
+                <a
+                  href={whatsappLink(wa)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-auto inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-t-accent px-4 py-2 font-bold text-t-accent-fg hover:brightness-95"
+                >
+                  <PartyPopper className="size-4" aria-hidden="true" /> {t(L.bulkOrders, lang)}
+                </a>
+              ) : (
+                <p className="mt-auto inline-flex items-center gap-2 font-bold">
+                  <PartyPopper className="size-4 text-t-accent" aria-hidden="true" /> {t(L.bulkOrders, lang)}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -270,7 +351,7 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => (
           <ProcessBlock ctx={ctx} variant="steps" className="[&_ol>li_span:first-child]:bg-t-accent [&_ol>li_span:first-child]:text-t-accent-fg" />
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="scroll-mt-20 bg-t-muted" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
