@@ -22,8 +22,17 @@ import { CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce
 import { getCategories, getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { RetailHeader } from "./header";
+import { SlideTrack } from "./slider";
 
 const SLIDE = ls("Slide", "سلائیڈ");
+const SHOP_NOW = ls("Shop now", "ابھی خریدیں");
+/** trust band above the footer: store-wide promises (the ui dictionary's "In Stock" / "Track Order" read as
+ *  product states and a dead action here — there is no order-tracking page) */
+const TRUST = {
+  delivery: ls("Nationwide delivery", "ملک بھر میں ڈیلیوری"),
+  genuine: ls("Genuine products", "اصلی مصنوعات"),
+  support: ls("Fast WhatsApp support", "فوری واٹس ایپ سپورٹ"),
+};
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };
@@ -35,8 +44,19 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
   if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // top up from the catalogue ("featured" sort keeps featured items first) so a shop with only 3 featured
+  // products does not leave an empty slot in the 4-column grid
+  const items = featured.length >= take ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  return fullRows(items, 4);
 }
+
+/** trim to complete rows (never below one row) so the dense grids never end on a lone card */
+function fullRows<T>(items: T[], perRow: number): T[] {
+  return items.length > perRow ? items.slice(0, items.length - (items.length % perRow)) : items;
+}
+
+/** desktop column class for a short list: as many columns as items (max 4), so a row is never half empty */
+const COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
 /* ---------- Layout ---------- */
 async function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -52,20 +72,20 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         {/* trust band above the dark footer */}
         <div className="bg-t-dark text-t-dark-fg">
-          <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-b border-t-dark-fg/10 py-5 text-xs font-bold uppercase tracking-wide">
+          <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-b border-t-dark-fg/10 py-5 text-xs font-bold uppercase tracking-wide rtl:text-sm rtl:tracking-normal">
             {ctx.settings.commerce.codEnabled ? (
               <span className="inline-flex items-center gap-2">
                 <Banknote className="size-4 text-t-accent" /> {t(ui.cashOnDelivery, ctx.lang)}
               </span>
             ) : null}
             <span className="inline-flex items-center gap-2">
-              <Truck className="size-4 text-t-accent" /> {t(ui.delivery, ctx.lang)}
+              <Truck className="size-4 text-t-accent" /> {t(TRUST.delivery, ctx.lang)}
             </span>
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="size-4 text-t-accent" /> {t(ui.inStock, ctx.lang)}
+              <ShieldCheck className="size-4 text-t-accent" /> {t(TRUST.genuine, ctx.lang)}
             </span>
             <span className="inline-flex items-center gap-2">
-              <Zap className="size-4 text-t-accent" /> {t(ui.trackOrder, ctx.lang)}
+              <Zap className="size-4 text-t-accent" /> {t(TRUST.support, ctx.lang)}
             </span>
           </Container>
         </div>
@@ -82,48 +102,60 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const slides = [h.image, ...(h.slides ?? [])].filter((s): s is string => Boolean(s)).slice(0, 4);
-  const frames = slides.length ? slides : [""];
-  const tiles = (sectionData<CollectionsData>(ctx, collectionsSection)?.items ?? []).slice(0, 2);
+  const collections = sectionData<CollectionsData>(ctx, collectionsSection)?.items ?? [];
+  const tiles = collections.slice(0, 2);
+  // Slides after the first get their own promo copy from the collections the side tiles do not show (e.g.
+  // "Sale · Up to 40% off"); repeating the hero subtitle on every extra slide read as the same banner 3 times.
+  // Without spare collections, one extra slide with the subtitle is kept (the brief asks for 2 promo slides).
+  const extras = collections.slice(2);
+  const images = [h.image, ...(h.slides ?? [])].filter((s): s is string => Boolean(s));
+  const frames = (images.length ? images : [""]).slice(0, 1 + Math.max(1, Math.min(3, extras.length)));
   return (
     <section className="bg-t-muted py-4 sm:py-6">
-      <Container className="grid gap-4 lg:grid-cols-[1.9fr_1fr]">
-        <div>
-          <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-[var(--t-radius)]">
-            {frames.map((src, i) => (
-              <div key={i} id={`chefline-slide-${i}`} className="relative flex w-full shrink-0 snap-center items-center bg-t-dark text-t-dark-fg">
-                <Img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
-                <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 rtl:bg-gradient-to-l" aria-hidden="true" />
-                <div className="relative w-full px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
-                  {t(h.eyebrow, lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
-                  {i === 0 ? (
-                    <>
-                      <h1 className="font-heading mt-4 max-w-xl text-3xl font-extrabold uppercase leading-[1.05] sm:text-5xl">{t(h.title, lang)}</h1>
-                      <p className="mt-4 max-w-lg text-sm text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
-                    </>
-                  ) : (
-                    <p className="font-heading mt-4 max-w-xl text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{t(h.subtitle, lang)}</p>
-                  )}
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-                    <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-accent font-extrabold uppercase" />
+      <Container className={cn("grid gap-4", tiles.length > 0 && "lg:grid-cols-[1.9fr_1fr]")}>
+        {/* min-w-0: the scroll-snap track is N slides wide; without it the grid column grows to fit every slide,
+            pushing the deal tiles off-screen on desktop and clipping the slide copy on phones */}
+        <div className="min-w-0">
+          <SlideTrack count={frames.length} labels={frames.map((_, i) => `${t(SLIDE, lang)} ${i + 1}`)}>
+            {frames.map((src, i) => {
+              const promo = i > 0 ? extras[i - 1] : undefined;
+              const eyebrow = promo ? t(promo.subtitle, lang) : t(h.eyebrow, lang);
+              return (
+                <div key={i} className="relative flex w-full shrink-0 snap-center items-center bg-t-dark text-t-dark-fg" aria-roledescription="slide" aria-label={`${t(SLIDE, lang)} ${i + 1} / ${frames.length}`}>
+                  <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
+                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 rtl:bg-gradient-to-l" aria-hidden="true" />
+                  <div className="relative w-full px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
+                    {eyebrow ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg rtl:text-xs rtl:tracking-normal">{eyebrow}</span> : null}
+                    {i === 0 ? (
+                      <>
+                        <h1 className="font-heading mt-4 max-w-xl text-3xl font-extrabold uppercase leading-[1.05] sm:text-5xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
+                        <p className="mt-4 max-w-lg text-sm text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
+                      </>
+                    ) : (
+                      <p className="font-heading mt-4 max-w-xl text-2xl font-extrabold uppercase leading-tight sm:text-4xl rtl:leading-[1.6]">{promo ? t(promo.title, lang) : t(h.subtitle, lang)}</p>
+                    )}
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      {promo ? (
+                        <Link href={promo.href || "/shop"} className="t-btn t-btn-primary font-extrabold uppercase">
+                          {t(SHOP_NOW, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
+                        </Link>
+                      ) : (
+                        <>
+                          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+                          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-accent font-extrabold uppercase" />
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-          {frames.length > 1 ? (
-            <div className="mt-3 flex justify-center gap-2">
-              {frames.map((_, i) => (
-                <a key={i} href={`#chefline-slide-${i}`} className="size-2.5 rounded-full bg-t-border transition hover:bg-t-primary" aria-label={`${t(SLIDE, lang)} ${i + 1}`} />
-              ))}
-            </div>
-          ) : null}
+              );
+            })}
+          </SlideTrack>
           {h.badges?.length ? (
-            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {h.badges.map((b, i) => (
+            <ul className={cn("mt-3 grid gap-2", h.badges.length === 1 ? "grid-cols-1" : "grid-cols-2", h.badges.length === 3 && "sm:grid-cols-3", h.badges.length >= 4 && "sm:grid-cols-4")}>
+              {h.badges.slice(0, 4).map((b, i) => (
                 <li key={i} className="flex items-center gap-2 bg-t-card px-3 py-2.5 text-xs font-bold uppercase">
-                  <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                  <Icon name={b.icon} className="size-4 shrink-0 text-t-primary" /> {b.text}
                 </li>
               ))}
             </ul>
@@ -135,7 +167,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <Link key={i} href={c.href || "/shop"} className={cn("group relative flex min-h-36 flex-1 items-end overflow-hidden rounded-[var(--t-radius)] p-4", i === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-accent text-t-accent-fg")}>
               <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
               <div className="relative">
-                {t(c.subtitle, lang) ? <span className="text-[11px] font-bold uppercase tracking-widest opacity-80">{t(c.subtitle, lang)}</span> : null}
+                {t(c.subtitle, lang) ? <span className="text-[11px] font-bold uppercase tracking-widest opacity-80 rtl:text-xs rtl:tracking-normal">{t(c.subtitle, lang)}</span> : null}
                 <p className="font-heading text-xl font-extrabold uppercase leading-tight">{t(c.title, lang)}</p>
                 <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold uppercase underline">
                   {t(ui.shop, lang)} <ChevronRight className="size-3.5 rtl:rotate-180" />
@@ -184,7 +216,7 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="border-y-4 border-t-muted py-12 sm:py-14">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-6" />
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", COLS[Math.min(4, d.items.length)])}>
           {d.items.map((c, i) => (
             <li key={i}>
               <Link href={c.href || "/shop"} className="group flex items-center gap-3 border-2 border-t-muted bg-t-card p-3 transition hover:border-t-primary">
@@ -239,15 +271,19 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-12 sm:py-16">
       <Container>
         <div className={cn("grid overflow-hidden bg-t-dark text-t-dark-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="p-7 sm:p-10">
-            {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{title}</h2>
+          <div className="flex flex-col items-start justify-center p-7 sm:p-10">
+            {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
+            <h2 className="font-heading mt-4 text-2xl font-extrabold uppercase leading-tight sm:text-4xl rtl:leading-[1.6]">{title}</h2>
             <p className="mt-3 max-w-md text-sm text-t-dark-fg/80 sm:text-base">{t(d.text, ctx.lang)}</p>
             <div className="mt-6">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Flame className="size-14 opacity-25" />} />
+          {/* the image fills the row instead of sizing it: a square photo used to stretch the block to ~600px and
+              leave a tall empty dark panel under the copy */}
+          <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-80">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-14 opacity-25" />} />
+          </div>
         </div>
       </Container>
     </section>
@@ -266,8 +302,8 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="py-12 sm:py-16 [&_li]:rounded-none [&_li]:border-2 [&_li]:border-t-muted [&_span]:rounded-none" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="border-y-4 border-t-muted py-12 sm:py-16" />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-none" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="py-12 sm:py-16 [&_.t-card]:rounded-none" />,
+        stats: () => <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-none [&_.t-card]:border-white/10! [&_.t-card]:bg-white/5!" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="py-12 sm:py-16 [&_.t-card]:rounded-none" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted py-12 sm:py-16" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="py-12 sm:py-16" />,
       })}

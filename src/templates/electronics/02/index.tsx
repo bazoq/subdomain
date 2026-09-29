@@ -13,11 +13,11 @@ import { brandsSection, featuresSection, heroSection } from "@/templates/shared/
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getProducts } from "@/modules/ecommerce/queries";
 
 /** Neon orbs built from theme tokens only. */
 const ORBS: React.CSSProperties = {
@@ -30,15 +30,33 @@ const ORBS: React.CSSProperties = {
 
 const GRADIENT_EDGE = "rounded-[var(--t-radius)] bg-gradient-to-br from-t-primary/70 via-t-accent/40 to-t-border p-px";
 
+/**
+ * Monospace + wide letter-spacing is the Latin "terminal" look of this template. Urdu (Nastaliq) must not get it:
+ * letter-spacing breaks the cursive joins and the mono font has no Urdu glyphs, so the text falls back to a
+ * mismatched face. Returns the Latin styling only for English.
+ */
+function latinMono(lang: Lang, tracking = "tracking-wide"): string {
+  return lang === "ur" ? "" : cn("font-mono uppercase", tracking);
+}
+
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up with the rest, so the 4-column grid is never
+  // left half empty when only a few products are marked featured.
+  return (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
 }
 
 function specChips(p: ProductDTO) {
-  return [...p.specs, ...p.attributes].filter((x) => x.value).slice(0, 3);
+  const seen = new Set<string>();
+  // Specs and attributes can share a key (e.g. "ram"); keep the first so React keys stay unique.
+  return [...p.specs, ...p.attributes]
+    .filter((x) => {
+      if (!x.value || seen.has(x.key)) return false;
+      seen.add(x.key);
+      return true;
+    })
+    .slice(0, 3);
 }
 
 /* ---------- Layout ---------- */
@@ -54,7 +72,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             variant="dark"
             sticky={false}
             cta={null}
-            className="[&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.12em] [&_nav_a]:text-xs [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] [&_nav_a:hover]:bg-t-primary/20 [&_nav_a:hover]:text-t-accent"
+            className="[&>div>a>span]:text-[15px] [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.06em] sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.12em] lg:[&>div>a>span]:text-2xl [&_nav_a]:text-xs [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] [&_nav_a:hover]:bg-t-primary/20 [&_nav_a:hover]:text-t-accent"
             rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-primary/25" />}
           />
           <div className="h-px w-full bg-gradient-to-r from-t-primary via-t-accent to-t-primary" aria-hidden="true" />
@@ -79,8 +97,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-20 lg:grid-cols-2 lg:py-28">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-t-accent/60 bg-t-accent/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-accent">
-              <Zap className="size-3.5" /> {t(h.eyebrow, lang)}
+            <span className={cn("inline-flex items-center gap-2 rounded-full border border-t-accent/60 bg-t-accent/10 px-3 py-1 font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-[11px] uppercase tracking-[0.25em]")}>
+              <Zap className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 text-3xl font-bold uppercase leading-[1.15] tracking-tight text-t-secondary sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
@@ -128,16 +146,24 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-tight" />
-        <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i} className={cn("group transition hover:from-t-accent hover:via-t-primary", GRADIENT_EDGE)}>
+              <li
+                key={i}
+                className={cn(
+                  "group transition hover:from-t-accent hover:via-t-primary",
+                  // An odd last tile would leave half a row empty in the 2-column grid; let it span the row.
+                  "[&:last-child:nth-child(odd)]:col-span-2 lg:[&:last-child:nth-child(odd)]:col-span-1",
+                  GRADIENT_EDGE,
+                )}
+              >
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card">
                   <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-85 transition group-hover:opacity-100" fallback={<Headphones className="size-10 text-t-primary/50" />} />
-                  <div className="p-5">
-                    <h3 className="font-heading text-base font-bold uppercase tracking-wide text-t-secondary group-hover:text-t-accent">{t(it.title, lang)}</h3>
-                    {sub ? <p className="mt-1 font-mono text-xs uppercase tracking-wide text-t-muted-fg">{sub}</p> : null}
+                  <div className="p-4 sm:p-5">
+                    <h3 className="font-heading text-sm font-bold uppercase tracking-wide text-t-secondary group-hover:text-t-accent sm:text-base">{t(it.title, lang)}</h3>
+                    {sub ? <p className={cn("mt-1 text-xs text-t-muted-fg", latinMono(lang))}>{sub}</p> : null}
                   </div>
                 </SmartLink>
               </li>
@@ -178,15 +204,17 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           {chips.length ? (
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {chips.map((c) => (
-                <li key={c.key} className="rounded border border-t-border bg-t-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-t-muted-fg">
+                <li key={c.key} dir="ltr" className="rounded border border-t-border bg-t-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-t-muted-fg">
                   {c.value}
                 </li>
               ))}
             </ul>
           ) : null}
-          <div className="mt-auto flex items-end justify-between gap-2 pt-4">
+          {/* Price above a full-width Add button: the side-by-side row pushed the button out of narrow (mobile)
+              cards, wrapped the Urdu label, and sat at different heights depending on the compare price. */}
+          <div className="mt-auto flex flex-col gap-3 pt-4">
             <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
-            {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" /> : null}
+            {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap" /> : null}
           </div>
         </div>
       </div>
@@ -230,7 +258,7 @@ function Banner({ ctx }: TemplatePageProps) {
           <div className={cn("relative grid items-center overflow-hidden rounded-[var(--t-radius)] bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:nth-child(2)]:order-1")}>
             <div className="absolute inset-0" style={ORBS} aria-hidden="true" />
             <div className="relative p-8 sm:p-12">
-              {t(d.eyebrow, lang) ? <span className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-t-accent">{t(d.eyebrow, lang)}</span> : null}
+              {t(d.eyebrow, lang) ? <span className={cn("font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-[11px]", latinMono(lang, "tracking-[0.3em]"))}>{t(d.eyebrow, lang)}</span> : null}
               <h2 className="font-heading mt-3 text-2xl font-bold uppercase leading-tight tracking-tight text-t-secondary sm:text-3xl">{title}</h2>
               <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
               <div className="mt-8">
@@ -280,7 +308,7 @@ function BrandPlates({ ctx }: TemplatePageProps) {
   return (
     <section id="brands" className="border-y border-t-border py-12">
       <Container>
-        {title ? <p className="mb-6 text-center font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-t-muted-fg">{title}</p> : null}
+        {title ? <p className={cn("mb-6 text-center font-bold text-t-muted-fg", ctx.lang === "ur" ? "text-sm" : "text-[11px]", latinMono(ctx.lang, "tracking-[0.3em]"))}>{title}</p> : null}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {d.logos.map((l, i) => (
             <li key={i} className="flex h-16 items-center justify-center rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 transition hover:border-t-accent/60">
@@ -303,7 +331,7 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-mono [&_p]:uppercase [&_p]:tracking-wide" />,
+        promo: () => <PromoStrip ctx={ctx} className={ctx.lang === "ur" ? undefined : "[&_p]:font-mono [&_p]:uppercase [&_p]:tracking-wide"} />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
@@ -311,7 +339,7 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted/40 [&_h2]:uppercase [&_h2]:tracking-tight" />,
         brands: () => <BrandPlates ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" light className="py-14" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted/40 [&_h2]:uppercase [&_h2]:tracking-tight" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
       })}

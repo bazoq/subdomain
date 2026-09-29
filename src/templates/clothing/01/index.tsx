@@ -21,6 +21,7 @@ import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, Gallery
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { EditorialHeader } from "./header";
 
@@ -34,12 +35,24 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
-  if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  let items: ProductDTO[];
+  if (d.mode === "newest") items = (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  else {
+    items = await getFeaturedProducts(ctx.tenant.id, take);
+    // a shop with only a few flagged products would leave a half-empty row: top up with the rest of the catalogue
+    if (items.length < take) {
+      const seen = new Set(items.map((p) => p.id));
+      const more = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+      items = [...items, ...more].slice(0, take);
+    }
+  }
+  // keep full rows of the 4-column desktop grid (2 columns below lg)
+  return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
 
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.3em]";
+/** restyles shared-block buttons (.t-btn) as the thin letter-spaced labels used everywhere else */
+const BTN_LABEL = "[&_.t-btn]:px-8 [&_.t-btn]:text-[10px] [&_.t-btn]:font-semibold [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.3em]";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -73,7 +86,8 @@ function Hero({ ctx }: TemplatePageProps) {
             <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-24 opacity-20" />} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/25" aria-hidden="true" />
             {t(h.eyebrow, lang) ? (
-              <span className={cn("absolute end-6 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl] text-t-accent", LABEL)} aria-hidden={i > 0}>
+              // physical sides on purpose: logical insets resolve against the span's own vertical writing mode
+              <span className={cn("absolute right-3 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl] text-t-accent sm:right-6 rtl:left-3 rtl:right-auto sm:rtl:left-6", LABEL)} aria-hidden={i > 0}>
                 {t(h.eyebrow, lang)}
               </span>
             ) : null}
@@ -81,7 +95,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <div className="max-w-2xl t-fade-up">
                 {i === 0 ? (
                   <>
-                    <h1 className="font-heading text-4xl font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+                    <h1 className="font-heading text-balance text-4xl font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
                     <p className="mt-5 max-w-lg text-sm leading-7 text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
                   </>
                 ) : (
@@ -118,9 +132,12 @@ function Collections({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-10 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
         <ul className="grid gap-4 sm:grid-cols-2">
-          {d.items.map((c, i) => (
-            <li key={i}>
-              <Link href={c.href || "/shop"} className="group relative block aspect-[3/4] overflow-hidden bg-t-muted">
+          {d.items.map((c, i, all) => {
+            // an odd last panel spans both columns as a wide banner instead of leaving half a row empty
+            const wide = all.length > 1 && all.length % 2 === 1 && i === all.length - 1;
+            return (
+            <li key={i} className={cn(wide && "sm:col-span-2")}>
+              <Link href={c.href || "/shop"} className={cn("group relative block aspect-[3/4] overflow-hidden bg-t-muted", wide && "sm:aspect-[21/9]")}>
                 <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" fallback={<Shirt className="size-12 opacity-25" />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true" />
                 <span className="absolute inset-x-0 bottom-0 p-7 text-white">
@@ -132,7 +149,8 @@ function Collections({ ctx }: TemplatePageProps) {
                 </span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </Container>
     </section>
@@ -149,7 +167,7 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="border-y border-t-border py-20 sm:py-28">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="mb-12 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
-        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 [&_h3]:uppercase [&_h3]:tracking-[0.12em]" />
+        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 [&_h3]:line-clamp-2 [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:line-clamp-1 sm:[&_h3]:tracking-[0.12em]" />
         <div className="mt-14 text-center">
           <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-outline px-8 text-t-fg", LABEL)} />
         </div>
@@ -180,6 +198,16 @@ function Banner({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Lookbook: masonry from the gallery ---------- */
+async function Lookbook({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  // the section's album may still be empty (photos uploaded to another album): fall back to every album
+  const own = await getGallery(ctx.tenant.id, album, 12);
+  return (
+    <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="masonry" columns={3} take={12} className="py-20 sm:py-28 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
+  );
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -191,12 +219,12 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none" />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} take={12} className="py-20 sm:py-28 [&_h2]:font-light [&_span]:tracking-[0.3em]" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light" />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", BTN_LABEL)} />,
+        gallery: () => <Lookbook ctx={ctx} />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light max-lg:[&_dl>div:nth-child(even)]:border-e-0" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 sm:py-28 [&_h2]:font-light" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border py-20 sm:py-28 [&_h2]:font-light" />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" className="py-16 sm:py-20" />,
+        cta: () => <CtaBlock ctx={ctx} variant="split" className={cn("py-16 sm:py-20", BTN_LABEL)} />,
       })}
     </>
   );

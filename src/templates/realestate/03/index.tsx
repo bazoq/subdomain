@@ -40,12 +40,23 @@ type ServicesHeading = HeadingData & { count?: number };
 /** Map-style grid lines (theme border colour) used behind the hero and stats. */
 const GRID_BG = "bg-[linear-gradient(to_right,var(--t-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--t-border)_1px,transparent_1px)] bg-[size:2.5rem_2.5rem]";
 
+/**
+ * Green header. The unlayered `.t-btn*` rules in globals.css beat plain utilities, so the
+ * amber CTA colours and the mobile `hidden` need `!`. The active nav link would otherwise be
+ * `text-t-primary` on the primary-green bar (invisible), so it gets a light pill instead.
+ */
+const HEADER_CLASS = cn(
+  "bg-t-primary text-t-primary-fg",
+  "[&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden!",
+  "[&>div>nav_a[aria-current=page]]:bg-white/15 [&>div>nav_a[aria-current=page]]:text-t-primary-fg",
+);
+
 /* ---------- Layout: green header + WhatsApp button ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      <SiteHeader ctx={ctx} variant="dark" cta={{ label: ui.whatsapp, href: "whatsapp" }} className="bg-t-primary text-t-primary-fg [&_.t-btn-primary]:bg-t-accent [&_.t-btn-primary]:text-t-accent-fg" />
+      <SiteHeader ctx={ctx} variant="dark" cta={{ label: ui.whatsapp, href: "whatsapp" }} className={HEADER_CLASS} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
@@ -65,11 +76,11 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 border border-t-primary/30 bg-t-bg px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary">
-              <MapPinned className="size-4" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 border border-t-primary/30 bg-t-bg px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary rtl:tracking-normal">
+              <MapPinned className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -77,12 +88,12 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
           {areas?.items?.length ? (
             <div className="mt-10">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-t-muted-fg">{t(areas.title, lang)}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-t-muted-fg rtl:tracking-normal">{t(areas.title, lang)}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {areas.items.map((a, i) => (
                   <li key={i}>
                     <SmartLink href={a.href || "/properties"} ctx={ctx} className="inline-flex items-center gap-1.5 rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 py-1.5 text-sm font-medium text-t-fg transition hover:border-t-primary hover:text-t-primary">
-                      <LandPlot className="size-3.5 text-t-primary" /> {a.name}
+                      <LandPlot className="size-3.5 text-t-primary" aria-hidden="true" /> {a.name}
                     </SmartLink>
                   </li>
                 ))}
@@ -125,17 +136,17 @@ function SocietyCards({ ctx }: TemplatePageProps) {
               <SmartLink href={a.href || "/properties"} ctx={ctx} className="t-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
                 <div className={cn("relative", !a.image && GRID_BG)}>
                   <Img src={a.image} alt={a.name} className="aspect-[3/2] w-full object-cover" fallback={<LandPlot className="size-10 text-t-primary/40" />} />
-                  <span className="absolute start-3 top-3 flex size-8 items-center justify-center bg-t-dark text-xs font-bold text-t-dark-fg">{String(i + 1).padStart(2, "0")}</span>
+                  <span aria-hidden="true" className="absolute start-3 top-3 flex size-8 items-center justify-center bg-t-dark text-xs font-bold text-t-dark-fg">{String(i + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="font-heading text-lg font-bold text-t-fg group-hover:text-t-primary">{a.name}</h3>
                   {t(a.note, ctx.lang) ? (
-                    <p className="mt-2 inline-flex w-fit items-center gap-1.5 bg-t-accent/15 px-2 py-1 text-xs font-bold text-t-accent">
-                      <TrendingUp className="size-3.5" /> {t(a.note, ctx.lang)}
+                    <p className="mt-2 inline-flex w-fit items-center gap-1.5 bg-t-accent/15 px-2 py-1 text-xs font-bold text-[color-mix(in_srgb,var(--t-accent)_65%,black)]">
+                      <TrendingUp className="size-3.5" aria-hidden="true" /> {t(a.note, ctx.lang)}
                     </p>
                   ) : null}
                   <span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-t-primary">
-                    {t(ui.viewDetails, ctx.lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                    {t(ui.viewDetails, ctx.lang)} <ArrowRight aria-hidden="true" className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
                   </span>
                 </div>
               </SmartLink>
@@ -157,9 +168,14 @@ function BigStats({ ctx }: TemplatePageProps) {
       <Container className="relative">
         <dl className={cn("grid gap-px bg-t-dark-fg/10", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
-            <div key={i} className="bg-t-dark p-6 sm:p-8">
-              <dd className="font-heading text-4xl font-bold tracking-tight text-t-accent sm:text-5xl">{it.value}</dd>
-              <dt className="mt-2 text-sm font-medium uppercase tracking-wider text-t-dark-fg/70">{t(it.label, ctx.lang)}</dt>
+            // dt must precede dd inside a dl group; flex-col-reverse keeps the number on top.
+            // An odd last tile spans the row so the grid never ends with a half-empty row.
+            <div key={i} className={cn("flex flex-col-reverse bg-t-dark p-6 sm:p-8", d.items.length >= 4 ? "max-lg:last:odd:col-span-2" : "max-sm:last:odd:col-span-2")}>
+              <dt className="mt-2 text-sm font-medium uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(it.label, ctx.lang)}</dt>
+              <dd className="font-heading text-4xl font-bold tracking-tight text-t-accent sm:text-5xl">
+                {/* "1,500+" / "20 yrs" would flip to "+1,500" / "yrs 20" in RTL */}
+                <span dir="ltr" className="inline-block">{it.value}</span>
+              </dd>
             </div>
           ))}
         </dl>
@@ -169,6 +185,14 @@ function BigStats({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
+const contactSubjects: LocalizedString[] = [
+  { en: "Plot", ur: "پلاٹ" },
+  { en: "File", ur: "فائل" },
+  { en: "Investment advice", ur: "سرمایہ کاری کا مشورہ" },
+  { en: "Sell my plot", ur: "اپنا پلاٹ بیچیں" },
+  { en: "Other", ur: "دیگر" },
+];
+
 function Home({ ctx }: TemplatePageProps) {
   const featured = sectionData<FeaturedData>(ctx, featuredPropertiesSection);
   const services = sectionData<ServicesHeading>(ctx, servicesSection);
@@ -187,7 +211,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Plot", "File", "Investment advice", "Sell my plot", "Other"]} className="bg-t-muted" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))} className="bg-t-muted" />,
       })}
     </>
   );

@@ -12,18 +12,27 @@ import { brandsSection, featuresSection, heroSection } from "@/templates/shared/
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up with the rest, so the 4-column grid is never
+  // left half empty when only a few products are marked featured.
+  return (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
 }
+
+/** Latin "label" styling (uppercase + wide tracking); letter-spacing breaks Urdu Nastaliq joins, so Urdu gets plain text. */
+function labelCase(lang: Lang, tracking: string): string {
+  return lang === "ur" ? "" : cn("uppercase", tracking);
+}
+
+/** The brief's signature hero badge: installation support, the appliance store's key promise. */
+const INSTALL_BADGE = ls("Installation included", "انسٹالیشن کی سہولت شامل");
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -41,10 +50,16 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={
             <>
               {phone ? (
+                // Mobile: compact icon button, so the phone stays one tap away (brief: phone prominent in the header).
+                <a href={`tel:${phone}`} aria-label={`${t(ui.callNow, ctx.lang)} ${phone}`} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] border border-t-border bg-t-card text-t-primary sm:hidden">
+                  <Phone className="size-4" aria-hidden="true" />
+                </a>
+              ) : null}
+              {phone ? (
                 <a href={`tel:${phone}`} className="hidden items-center gap-2 rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 py-2 sm:inline-flex">
                   <Phone className="size-4 text-t-primary" aria-hidden="true" />
                   <span className="leading-tight">
-                    <span className="block text-[10px] uppercase tracking-wide text-t-muted-fg">{t(ui.callNow, ctx.lang)}</span>
+                    <span className={cn("block text-t-muted-fg", ctx.lang === "ur" ? "text-[11px]" : "text-[10px] uppercase tracking-wide")}>{t(ui.callNow, ctx.lang)}</span>
                     <span dir="ltr" className="font-heading block text-sm font-bold">{phone}</span>
                   </span>
                 </a>
@@ -73,8 +88,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-primary/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.15em] text-t-primary">
-              <Wrench className="size-3.5" /> {t(h.eyebrow, lang)}
+            <span className={cn("inline-flex items-center gap-2 rounded-full bg-t-primary/10 px-3.5 py-1.5 font-bold text-t-primary", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.15em]"))}>
+              <Wrench className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{t(h.title, lang)}</h1>
@@ -86,20 +101,20 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
           <Img src={h.image} alt="" priority className="aspect-[4/3] w-full rounded-[1.5rem] bg-t-card object-cover" fallback={<WashingMachine className="size-20 text-t-primary/30" />} />
-          {badges[0] ? (
-            <div className="absolute -bottom-5 start-4 flex items-center gap-3 rounded-[var(--t-radius)] bg-t-card p-4 shadow-lg">
-              <span className="flex size-10 items-center justify-center rounded-full bg-t-accent text-t-accent-fg [&_svg]:size-5">
-                <Icon name={badges[0].icon} />
-              </span>
-              <span className="font-heading text-sm font-bold">{badges[0].text}</span>
-            </div>
-          ) : null}
+          {/* Floating installation card (brief signature). It no longer repeats badges[0], which the trust strip below already shows. */}
+          <div className="absolute -bottom-5 start-4 flex items-center gap-3 rounded-[var(--t-radius)] bg-t-card p-4 shadow-lg">
+            <span className="flex size-10 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
+              <Wrench className="size-5" aria-hidden="true" />
+            </span>
+            <span className="font-heading text-sm font-bold">{t(INSTALL_BADGE, lang)}</span>
+          </div>
         </div>
       </Container>
       {badges.length ? (
         <div className="border-y border-t-border bg-t-card">
           <Container>
-            <ul className="grid gap-4 py-5 sm:grid-cols-2 lg:grid-cols-4">
+            {/* A full 4-up grid only when there are 4+ badges; fewer sit as one centred row instead of leaving empty cells. */}
+            <ul className={cn("gap-4 py-5", badges.length >= 4 ? "grid sm:grid-cols-2 lg:grid-cols-4" : "flex flex-col sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-16")}>
               {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-3 text-sm font-semibold">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary [&_svg]:size-4">
@@ -132,13 +147,13 @@ function Collections({ ctx }: TemplatePageProps) {
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full items-center gap-4 rounded-[var(--t-radius)] border border-t-border bg-t-card p-4 transition hover:border-t-primary hover:shadow-md">
                   <Img src={it.image} alt="" className="size-20 shrink-0 rounded-[var(--t-radius)] bg-t-muted object-cover" fallback={<Plug className="size-7 text-t-primary/40" />} />
-                  <span className="min-w-0">
+                  <div className="min-w-0">
                     <h3 className="font-heading text-base font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-0.5 text-sm text-t-muted-fg">{sub}</p> : null}
                     <span className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-t-primary">
-                      {t(ui.shop, lang)} <ArrowRight className="size-3.5 rtl:rotate-180" />
+                      {t(ui.shop, lang)} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                     </span>
-                  </span>
+                  </div>
                 </SmartLink>
               </li>
             );
@@ -181,10 +196,10 @@ function SolarBanner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center overflow-hidden rounded-[1.5rem] bg-t-secondary text-t-secondary-fg lg:grid-cols-[1.05fr_0.95fr]", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="relative p-8 sm:p-12">
-            <Sun className="absolute -end-6 -top-6 size-40 text-t-accent/20" aria-hidden="true" />
+            <Sun className="pointer-events-none absolute -end-6 -top-6 size-40 text-t-accent/20" aria-hidden="true" />
             {t(d.eyebrow, lang) ? (
-              <span className="relative inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-t-accent-fg">
-                <Sun className="size-3.5" /> {t(d.eyebrow, lang)}
+              <span className={cn("relative inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 font-bold text-t-accent-fg", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.18em]"))}>
+                <Sun className="size-3.5" aria-hidden="true" /> {t(d.eyebrow, lang)}
               </span>
             ) : null}
             <h2 className="font-heading relative mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
@@ -234,11 +249,12 @@ function ServiceFeatures({ ctx }: TemplatePageProps) {
 function BrandStrip({ ctx }: TemplatePageProps) {
   const d = section(ctx, brandsSection);
   if (!d || !d.logos.length) return null;
-  const title = t(d.title, ctx.lang);
+  const lang = ctx.lang;
+  const title = t(d.title, lang);
   return (
     <section id="brands" className="border-y border-t-border bg-t-muted py-10">
       <Container>
-        {title ? <p className="mb-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-t-muted-fg">{title}</p> : null}
+        {title ? <p className={cn("mb-5 text-center font-bold text-t-muted-fg", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.2em]"))}>{title}</p> : null}
         <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
           {d.logos.map((l, i) => (
             <li key={i} className="flex h-10 items-center">

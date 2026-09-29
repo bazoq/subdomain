@@ -28,34 +28,64 @@ type CollectionsData = HeadingData & { items?: CollectionItem[] };
 type FeaturedData = HeadingData & { mode?: string; count?: number; cta?: LinkData };
 type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: LinkData; align?: string };
 
+/**
+ * Letter-spaced uppercase labels are part of the editorial look in English, but letter-spacing breaks the
+ * joins of Urdu (Nastaliq) script, and it has no case, so Urdu gets a plain, slightly larger label instead.
+ */
+const label = (ur: boolean, en: string, urCls = "text-sm") => (ur ? urCls : en);
+
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
-  if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  let items: ProductDTO[];
+  if (d.mode === "newest") items = (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  else {
+    const featured = await getFeaturedProducts(ctx.tenant.id, take);
+    // top up with the rest of the catalogue ("featured" sort keeps featured items first), so a shop with only
+    // 3 featured products does not leave an empty slot in the 4-column grid
+    items = featured.length >= take ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  }
+  // full rows only (4 per row on desktop, 2 on tablet and phone)
+  return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
 
 /** thin terracotta rule used as an editorial divider */
 function Rule({ className }: { className?: string }) {
-  return <span className={cn("block h-px w-16 bg-t-primary", className)} aria-hidden="true" />;
+  return <span className={cn("block h-px w-16 shrink-0 bg-t-primary", className)} aria-hidden="true" />;
 }
 
 /* ---------- Layout: centered logotype + thin nav row ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
+  const ur = ctx.lang === "ur";
   return (
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="primary" />
-        <SiteHeader ctx={ctx} variant="light" cta={null} className="[&>div>nav]:hidden lg:[&>div>a]:mx-auto" rightSlot={<CartButton ctx={lc} mode="drawer" />} />
-        <div className="hidden border-b border-t-border bg-t-bg/95 lg:block">
-          <Container className="flex items-center justify-center gap-10 py-3">
-            {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} className="text-[11px] font-semibold uppercase tracking-[0.25em] text-t-muted-fg transition hover:text-t-primary">
-                {t(n.label, ctx.lang)}
-              </Link>
-            ))}
-          </Container>
+        {/* backdrop-blur is dropped on purpose: a backdrop-filter makes the header the containing block of the
+            fixed mobile drawer, which then got clipped to the 64px header strip (links invisible) and widened the
+            page to 722px on phones. The logotype is absolutely centred on desktop, so the language/cart icons on
+            one side no longer push it off-centre. */}
+        <SiteHeader
+          ctx={ctx}
+          variant="light"
+          cta={null}
+          className="bg-t-bg backdrop-blur-none [&>div>nav]:hidden lg:[&>div]:relative lg:[&>div]:justify-end lg:[&>div>a]:absolute lg:[&>div>a]:left-1/2 lg:[&>div>a]:max-w-[40%] lg:[&>div>a]:-translate-x-1/2"
+          rightSlot={<CartButton ctx={lc} mode="drawer" />}
+        />
+        <div className="hidden border-b border-t-border bg-t-bg lg:block">
+          <nav aria-label={ur ? "مرکزی نیویگیشن" : "Main navigation"}>
+            <Container className="flex items-center justify-center gap-10 py-3">
+              {ctx.nav.map((n) => (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  className={cn("text-t-muted-fg transition hover:text-t-primary", label(ur, "text-[11px] font-semibold uppercase tracking-[0.25em]", "text-base"))}
+                >
+                  {t(n.label, ctx.lang)}
+                </Link>
+              ))}
+            </Container>
+          </nav>
         </div>
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
@@ -71,20 +101,36 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  const ur = lang === "ur";
   return (
     <section className="bg-t-bg">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary">
+            <span className={cn("flex items-center gap-3 text-t-primary", label(ur, "text-xs font-semibold uppercase tracking-[0.3em]"))}>
               <Rule className="w-10" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-[2.75rem] font-semibold leading-[1.02] tracking-tight text-t-fg sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          <h1
+            className={cn(
+              "font-heading mt-6 font-semibold text-t-fg",
+              // Nastaliq has tall ascenders/descenders: the tight Latin leading made the Urdu lines collide
+              ur ? "text-4xl leading-[1.7] sm:text-5xl lg:text-6xl" : "text-[2.75rem] leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl",
+            )}
+          >
+            {t(h.title, lang)}
+          </h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="text-sm font-semibold uppercase tracking-[0.18em] text-t-fg underline decoration-t-primary decoration-2 underline-offset-8 hover:text-t-primary" />
+            <CtaButton
+              value={h.secondaryCta}
+              ctx={ctx}
+              className={cn(
+                "text-t-fg underline decoration-t-primary decoration-2 underline-offset-8 hover:text-t-primary",
+                label(ur, "text-sm font-semibold uppercase tracking-[0.18em]", "text-base font-semibold"),
+              )}
+            />
           </div>
           {h.badges?.length ? (
             <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6">
@@ -97,7 +143,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-          <div className="absolute -bottom-6 -end-6 top-10 w-2/3 rounded-[var(--t-radius)] bg-t-accent/50" aria-hidden="true" />
+          {/* offset accent block: smaller offset on phones so it stays inside the 16px page gutter */}
+          <div className="absolute -bottom-3 -end-3 top-8 w-2/3 rounded-[var(--t-radius)] bg-t-accent/50 lg:-bottom-6 lg:-end-6 lg:top-10" aria-hidden="true" />
           <Img src={h.image} alt="" priority className="relative aspect-[3/4] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<CookingPot className="size-20 text-t-primary/30" />} />
         </div>
       </Container>
@@ -112,6 +159,7 @@ function Collections({ ctx }: TemplatePageProps) {
   const d = sectionData<CollectionsData>(ctx, collectionsSection);
   if (!d?.items?.length) return null;
   const lang = ctx.lang;
+  const ur = lang === "ur";
   return (
     <section id="collections" className="py-16 sm:py-24">
       <Container>
@@ -123,7 +171,7 @@ function Collections({ ctx }: TemplatePageProps) {
                 <Img src={c.image} alt="" className="aspect-square w-full object-cover" fallback={<Utensils className="size-10 text-t-primary/30" />} />
                 <div className="mt-4 text-center">
                   <h3 className="font-heading text-lg font-semibold text-t-fg">{t(c.title, lang)}</h3>
-                  {t(c.subtitle, lang) ? <p className="mt-1 text-xs uppercase tracking-[0.18em] text-t-muted-fg">{t(c.subtitle, lang)}</p> : null}
+                  {t(c.subtitle, lang) ? <p className={cn("mt-1 text-t-muted-fg", label(ur, "text-xs uppercase tracking-[0.18em]"))}>{t(c.subtitle, lang)}</p> : null}
                 </div>
               </Link>
             </li>
@@ -140,14 +188,20 @@ async function Products({ ctx }: TemplatePageProps) {
   if (!d) return null;
   const products = await loadProducts(ctx, d);
   if (!products.length) return null;
+  const ur = ctx.lang === "ur";
   return (
     <section id="featured" className="border-y border-t-border bg-t-muted py-16 sm:py-24">
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
-          <CtaButton value={d.cta} ctx={ctx} className="text-sm font-semibold uppercase tracking-[0.18em] text-t-primary underline decoration-2 underline-offset-8 hover:no-underline" />
+          <CtaButton
+            value={d.cta}
+            ctx={ctx}
+            className={cn("font-semibold text-t-primary underline decoration-2 underline-offset-8 hover:no-underline", label(ur, "text-sm uppercase tracking-[0.18em]", "text-base"))}
+          />
         </div>
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="[&_article]:border-t-border [&_article]:bg-t-card" />
+        {/* 2 columns up to lg (the default 3 on tablets left 8 products as 3 + 3 + 2) */}
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-t-border [&_article]:bg-t-card" />
       </Container>
     </section>
   );
@@ -158,6 +212,7 @@ function Banner({ ctx }: TemplatePageProps) {
   const d = sectionData<BannerData>(ctx, bannerSection);
   if (!d) return null;
   const lang = ctx.lang;
+  const ur = lang === "ur";
   const title = t(d.title, lang);
   if (!title) return null;
   return (
@@ -165,11 +220,11 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, lang) ? (
-            <span className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary">
+            <span className={cn("flex items-center gap-3 text-t-primary", label(ur, "text-xs font-semibold uppercase tracking-[0.3em]"))}>
               <Rule className="w-10" /> {t(d.eyebrow, lang)}
             </span>
           ) : null}
-          <h2 className="font-heading mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{title}</h2>
+          <h2 className={cn("font-heading mt-5 text-3xl font-semibold sm:text-5xl", ur ? "leading-[1.7]" : "leading-tight tracking-tight")}>{title}</h2>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(d.text, lang)}</p>
           <div className="mt-8">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -191,10 +246,12 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:border-0 [&_li]:bg-transparent [&_li]:p-0 [&_span]:rounded-full" />,
+        // `.t-card` is unlayered CSS, so its border/background only yield to important utilities
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:border-0! [&_li]:bg-transparent! [&_li]:p-0 [&_span]:rounded-full" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="border-y border-t-border bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="[&_.t-card]:border-0 [&_.t-card]:bg-t-muted [&_.t-card]:p-7" />,
+        // 2 masonry columns: the usual 5 reviews split 3 + 2 instead of a lone card beside two stacks of two
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={2} className="[&_.t-card]:border-0! [&_.t-card]:bg-t-muted! [&_.t-card]:p-7" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-t border-t-border" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
       })}

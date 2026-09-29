@@ -25,13 +25,18 @@ const TOPO: React.CSSProperties = {
     "repeating-radial-gradient(ellipse at 30% 65%, transparent 0 22px, color-mix(in srgb, var(--t-accent) 40%, transparent) 22px 23px), repeating-radial-gradient(ellipse at 85% 15%, transparent 0 30px, color-mix(in srgb, var(--t-accent) 30%, transparent) 30px 31px)",
 };
 
-const CAPS = "[&_h2]:uppercase [&_h2]:tracking-tight [&_h2]:font-extrabold";
+/* condensed caps headings; Urdu (Nastaliq) keeps normal tracking so letters still join */
+const CAPS = "[&_h2]:uppercase [&_h2]:tracking-tight [&_h2]:font-extrabold rtl:[&_h2]:tracking-normal";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // Top up a short featured list with other products so the gear grid never shows half-empty rows.
+  const seen = new Set(featured.map((p) => p.id));
+  const extra = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+  return [...featured, ...extra].slice(0, take);
 }
 
 function spec(p: ProductDTO, re: RegExp): string | null {
@@ -50,7 +55,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={{ label: ui.shop, href: "/shop" }}
-          className="[&>div>a>span]:uppercase [&>div>a>span]:tracking-tight [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-wider [&_nav_a[aria-current=page]]:text-t-accent [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider"
+          className={cn(
+            "[&>div>a>span]:uppercase [&>div>a>span]:tracking-tight [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider",
+            // condensed caps nav: desktop nav only (the mobile drawer's <nav> keeps its own roomy styling); Urdu keeps normal tracking
+            "[&>div>nav_a]:rounded-none [&>div>nav_a]:font-heading [&>div>nav_a]:text-base [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wider rtl:[&>div>nav_a]:tracking-normal [&>div>nav_a[aria-current=page]]:text-t-accent",
+          )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-dark-fg/10" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -79,7 +88,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Compass className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 break-words text-5xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 break-words text-5xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -115,11 +124,13 @@ function Collections({ ctx }: TemplatePageProps) {
         <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
+            // odd count on the 2-column tablet grid: the last card spans the row (wider, shorter image) instead of sitting alone
+            const wide = d.items.length % 2 === 1 && i === d.items.length - 1;
             return (
-              <li key={i}>
+              <li key={i} className={cn(wide && "sm:max-lg:col-span-2")}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block border border-t-border bg-t-card transition hover:border-t-primary">
                   <div className="relative overflow-hidden">
-                    <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
+                    <Img src={it.image} alt="" className={cn("aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105", wide && "sm:max-lg:aspect-[8/3]")} fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
                     <span className="absolute inset-x-0 bottom-0 h-1 bg-t-primary" aria-hidden="true" />
                   </div>
                   <div className="flex items-center justify-between gap-3 p-4">
@@ -173,17 +184,18 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-y border-t-border py-2 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
             {micro.map((m, i) => (
               <li key={i} className="inline-flex items-center gap-1">
-                <m.Icon className="size-3.5 text-t-primary" /> {m.v}
+                <m.Icon className="size-3.5 shrink-0 text-t-primary" /> <span dir="auto">{m.v}</span>
               </li>
             ))}
           </ul>
         ) : null}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+        {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
+        <div className="mt-auto flex flex-col gap-3 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-2">
+          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" />
+            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap lg:ms-auto lg:w-auto" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline hidden px-3 py-2 text-sm sm:inline-flex">
+            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm lg:ms-auto lg:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : null}
@@ -270,7 +282,7 @@ function Banner({ ctx }: TemplatePageProps) {
             <div className="absolute inset-0 opacity-40 mix-blend-screen" style={TOPO} aria-hidden="true" />
             <div className="relative">
               {t(d.eyebrow, lang) ? <span className="border-s-4 border-t-accent ps-3 text-xs font-bold uppercase tracking-[0.25em] text-t-accent">{t(d.eyebrow, lang)}</span> : null}
-              <h2 className="font-heading mt-4 text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl">{title}</h2>
+              <h2 className="font-heading mt-4 text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl rtl:leading-[1.5] rtl:tracking-normal">{title}</h2>
               <p className="mt-4 max-w-lg text-t-dark-fg/80">{t(d.text, lang)}</p>
               <div className="mt-8">
                 <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -295,10 +307,19 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         craft: () => <CraftNotes ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="list" light className={cn("[&_h3]:uppercase [&_h3]:tracking-wide", CAPS)} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("[&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-secondary [&_img]:shadow-none", CAPS)} />,
+        // icon list on olive, laid out in two columns so it fills the band instead of a narrow off-centre strip
+        features: () => (
+          <FeaturesBlock
+            ctx={ctx}
+            variant="list"
+            light
+            className={cn("[&_h3]:uppercase [&_h3]:tracking-wide rtl:[&_h3]:tracking-normal [&_ul]:grid [&_ul]:max-w-5xl [&_ul]:gap-x-12 [&_ul]:gap-y-8 [&_ul]:space-y-0 sm:[&_ul]:grid-cols-2", CAPS)}
+          />
+        ),
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("[&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-secondary [&_img]:shadow-none [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider", CAPS)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-t border-t-dark-fg/10" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={cn("bg-t-muted", CAPS)} />,
+        // 4 reviews in a 4/2-column grid: always full rows (5 reviews in 3 columns left an orphan row)
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className={cn("bg-t-muted", CAPS)} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={CAPS} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_h2]:tracking-tight [&_h2]:font-extrabold [&_h2]:text-4xl sm:[&_h2]:text-5xl" />,
       })}

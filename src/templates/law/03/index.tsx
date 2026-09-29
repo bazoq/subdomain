@@ -14,8 +14,8 @@ import { heroSection } from "@/templates/shared/sections";
 import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { getServices } from "@/modules/shared/queries";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -33,14 +33,49 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 
-const PRACTICE_SUBJECTS = ["Family", "Inheritance", "Property", "Civil", "Criminal", "Other"];
+/** Contact-form subject choices per language (the chosen label is what the firm receives). */
+const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
+  en: ["Family", "Inheritance", "Property", "Civil", "Criminal", "Other"],
+  ur: ["خاندانی", "وراثت", "جائیداد", "دیوانی", "فوجداری", "دیگر"],
+};
+
+const CONFIDENTIAL: LocalizedString = { en: "Confidential", ur: "خفیہ" };
+
+/** Hero badge texts are plain strings (law pack / catalog); give the known ones an Urdu rendering. */
+const BADGE_UR: Record<string, string> = {
+  "high court advocates": "ہائی کورٹ کے وکلاء",
+  confidential: "خفیہ",
+  "confidential first consultation": "پہلی مشاورت مکمل رازداری میں",
+  "family law specialists": "خاندانی قانون کے ماہر",
+};
+function badgeText(text: string, lang: Lang) {
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
+}
+
+/*
+ * Header tweaks on top of the shared SiteHeader:
+ * - serif wordmark in terracotta (semibold). On phones it is slightly smaller so "Family Counsel Associates" is not cut to "Family Counsel …".
+ * - the header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones (two-line
+ *   button squeezing the wordmark); re-hide it below md (the drawer has its own CTA).
+ * - backdrop-filter makes the header the containing block of the `fixed inset-0` mobile drawer, which then opened only
+ *   header-tall; the header is 95% opaque, so drop the blur below lg where the drawer exists.
+ */
+const HEADER_CLASS = [
+  "[&>div>a>span]:font-semibold [&>div>a>span]:text-t-primary max-sm:[&>div>a>span]:text-lg",
+  "max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]",
+].join(" ");
+
+/** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezes the circle cards; keep 1 column there. */
+const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
 
 /* ---------- Layout: cream header, serif logo, terracotta CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col">
+    // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header and otherwise widens
+    // the page (horizontal scroll on phones). `clip` keeps the sticky header working.
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="primary" />
-      <SiteHeader ctx={ctx} variant="light" className="[&>div>a>span]:font-semibold [&>div>a>span]:text-t-primary" />
+      <SiteHeader ctx={ctx} variant="light" className={HEADER_CLASS} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
       <WhatsAppFloat ctx={ctx} />
@@ -60,38 +95,38 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up order-2 lg:order-1">
           {first ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold text-t-accent-fg">
-              <span className="[&_svg]:size-4">
+              <span className="[&_svg]:size-4" aria-hidden="true">
                 <Icon name={first.icon || "Lock"} />
               </span>
-              {first.text}
+              {badgeText(first.text, lang)}
             </span>
           ) : null}
           {t(h.eyebrow, lang) ? <span className="mt-5 block text-sm font-semibold text-t-primary">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-3 text-4xl font-semibold leading-[1.12] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-3 text-4xl font-semibold leading-[1.12] text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.7]">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-ghost text-t-fg" />
           </div>
           {rest.length ? (
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
               {rest.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm text-t-muted-fg">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeText(b.text, lang)}
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
         <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
-          <div className="absolute -end-4 -top-4 h-full w-full rounded-[2rem] bg-t-accent/60" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[2rem] object-cover" fallback={<Heart className="size-16 opacity-30" />} />
+          <div className="absolute -end-2 -top-2 h-full w-full rounded-[2rem] bg-t-accent/60 sm:-end-4 sm:-top-4" aria-hidden="true" />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[5/4] w-full rounded-[2rem] object-cover sm:aspect-[4/5]" fallback={<Heart className="size-16 opacity-30" />} />
           {ctx.settings.contact.phone ? (
-            <a href={`tel:${ctx.settings.contact.phone}`} className="absolute -bottom-5 start-6 flex items-center gap-3 rounded-full bg-t-card px-5 py-3 text-sm shadow-lg ring-1 ring-t-border">
-              <span className="flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
+            <a href={`tel:${ctx.settings.contact.phone.replace(/[^d+]/g, "")}`} className="absolute -bottom-5 start-6 flex items-center gap-3 rounded-full bg-t-card px-5 py-3 text-sm shadow-lg ring-1 ring-t-border">
+              <span className="flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg" aria-hidden="true">
                 <Phone className="size-4" />
               </span>
               <span>
@@ -125,15 +160,15 @@ async function PlainPracticeAreas({ ctx }: TemplatePageProps) {
             const summary = t(s.summary as LocalizedString, lang);
             return (
               <li key={s.id}>
-                <Link href={`/services/${s.slug}`} className="t-card group flex h-full gap-5 rounded-[1.25rem] p-6 transition hover:-translate-y-0.5 hover:shadow-md sm:p-7">
-                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg [&_svg]:size-6">
+                <Link href={`/services/${s.slug}`} className="t-card group flex h-full gap-4 rounded-[1.25rem] p-5 transition sm:gap-5 sm:p-7 hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg sm:size-14 [&_svg]:size-6" aria-hidden="true">
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <span className="min-w-0">
                     <span className="font-heading block text-xl font-semibold text-t-fg group-hover:text-t-primary">{name}</span>
                     {summary ? <span className="mt-2 block text-base leading-7 text-t-muted-fg">{summary}</span> : null}
                     <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-t-primary">
-                      {t(ui.readMore, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                      {t(ui.readMore, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
                   </span>
                 </Link>
@@ -147,7 +182,13 @@ async function PlainPracticeAreas({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
+  // Pick grid columns from the real counts so no card is left alone on the last row
+  // (4 attorneys in 3 columns, 5 reviews in 2 columns). Same `take` as the blocks' defaults, so the cached queries are shared.
+  const teamCount = (await getTeam(ctx.tenant.id, 8)).length;
+  const teamColumns = teamCount === 4 || teamCount >= 7 ? 4 : teamCount <= 2 ? 2 : 3;
+  const reviewCount = (await getTestimonials(ctx.tenant.id, 12)).length;
+  const reviewTake = reviewCount > 2 && reviewCount % 2 ? reviewCount - 1 : 12;
   return (
     <>
       <Hero ctx={ctx} />
@@ -155,10 +196,10 @@ function Home({ ctx }: TemplatePageProps) {
         practiceAreas: () => <PlainPracticeAreas ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={3} className="bg-t-muted" />,
+        team: () => <TeamBlock ctx={ctx} variant="circle" columns={teamColumns} className={teamColumns === 4 ? `bg-t-muted ${TEAM_4_COL_PHONE_FIX}` : "bg-t-muted"} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} take={reviewTake} />,
         faq: () => (
           <section id="faq" className="py-16 sm:py-20">
             <Container>
@@ -173,10 +214,10 @@ function Home({ ctx }: TemplatePageProps) {
           <div className="relative">
             <div className="absolute inset-x-0 top-0 flex justify-center" aria-hidden="true">
               <span className="-mt-3 inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-[11px] font-bold text-t-accent-fg">
-                <Lock className="size-3" /> {ctx.lang === "ur" ? "خفیہ" : "Confidential"}
+                <Lock className="size-3" /> {t(CONFIDENTIAL, ctx.lang)}
               </span>
             </div>
-            <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS} className="border-t border-t-border" />
+            <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]} className="border-t border-t-border lg:[&_div:has(>iframe)]:h-72" />
           </div>
         ),
       })}

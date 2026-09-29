@@ -16,6 +16,37 @@ export const recruitingBlueprints: Blueprint[] = [
       signature: "Industries grid with icon tiles; employers CTA as split banner.",
       layout: "Corporate grid, navy/amber, card-based.",
     },
+    overrides: {
+      // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "TalentBridge is a Bureau of Emigration licensed overseas employment promoter based in Lahore. For over fifteen years we have placed drivers, technicians, nurses and office staff with verified employers in Saudi Arabia, the UAE, Qatar and across Pakistan, with every fee explained in writing before you pay.",
+          ur: "ٹیلنٹ برج لاہور میں قائم بیورو آف امیگریشن سے لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہے۔ پندرہ سال سے زائد عرصے سے ہم ڈرائیورز، ٹیکنیشنز، نرسوں اور دفتری عملے کو سعودی عرب، یو اے ای، قطر اور پاکستان بھر میں تصدیق شدہ آجروں کے پاس تعینات کر رہے ہیں، اور ہر فیس ادائیگی سے پہلے تحریری طور پر بتائی جاتی ہے۔",
+        },
+        highlights: [
+          { text: { en: "Govt. licensed OEP", ur: "حکومت سے لائسنس یافتہ او ای پی" }, icon: "BadgeCheck" },
+          { text: { en: "Verified employers only", ur: "صرف تصدیق شدہ آجر" }, icon: "ShieldCheck" },
+          { text: { en: "Fees explained in writing", ur: "فیس تحریری طور پر واضح" }, icon: "FileText" },
+          { text: { en: "Updates by phone & WhatsApp", ur: "فون اور واٹس ایپ پر اپ ڈیٹس" }, icon: "MessageCircle" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Licensed overseas employment promoter placing Pakistani workers in the Gulf and at home.", ur: "لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، پاکستانی کارکنوں کو خلیج اور ملک میں ملازمت دلاتے ہیں۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Latest jobs", ur: "تازہ نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "TalentBridge Overseas", city: "Lahore" },
   },
   {
@@ -32,7 +63,38 @@ export const recruitingBlueprints: Blueprint[] = [
       signature: "Featured jobs grouped with country flags/labels; process as gold-numbered steps.",
       layout: "Formal, gold hairlines, green sections.",
     },
-    overrides: { hero: { eyebrow: { en: "Saudi · UAE · Qatar · Oman", ur: "سعودیہ · یو اے ای · قطر · عمان" }, title: { en: "Verified Gulf jobs for Pakistani workers", ur: "پاکستانی کارکنوں کے لیے تصدیق شدہ خلیجی نوکریاں" } } },
+    overrides: {
+      hero: { eyebrow: { en: "Saudi · UAE · Qatar · Oman", ur: "سعودیہ · یو اے ای · قطر · عمان" }, title: { en: "Verified Gulf jobs for Pakistani workers", ur: "پاکستانی کارکنوں کے لیے تصدیق شدہ خلیجی نوکریاں" } },
+      // real Gulf-agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "GulfGate is a Bureau of Emigration licensed overseas employment promoter in Rawalpindi. We recruit drivers, technicians, security guards, nurses and hospitality staff for verified employers in Saudi Arabia, the UAE, Qatar and Oman, and handle GAMCA medical, visa stamping and protector for every candidate we send.",
+          ur: "گلف گیٹ راولپنڈی میں بیورو آف امیگریشن سے لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہے۔ ہم سعودی عرب، یو اے ای، قطر اور عمان کے تصدیق شدہ آجروں کے لیے ڈرائیورز، ٹیکنیشنز، سیکیورٹی گارڈز، نرسیں اور ہوٹل عملہ بھرتی کرتے ہیں، اور ہر امیدوار کا گامکا میڈیکل، ویزا سٹیمپنگ اور پروٹیکٹر خود کرواتے ہیں۔",
+        },
+        highlights: [
+          { text: { en: "Govt. licensed OEP", ur: "حکومت سے لائسنس یافتہ او ای پی" }, icon: "BadgeCheck" },
+          { text: { en: "Verified Gulf employers", ur: "تصدیق شدہ خلیجی آجر" }, icon: "ShieldCheck" },
+          { text: { en: "Fees explained in writing", ur: "فیس تحریری طور پر واضح" }, icon: "FileText" },
+          { text: { en: "Pre-departure briefing", ur: "روانگی سے پہلے بریفنگ" }, icon: "Plane" },
+        ],
+        cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
+      },
+      // the generic footer links pointed to "#about", which does nothing off the home page
+      footer: {
+        about: { en: "Licensed overseas employment promoter placing Pakistani workers in Saudi Arabia, the UAE, Qatar and Oman.", ur: "لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، پاکستانی کارکنوں کو سعودی عرب، یو اے ای، قطر اور عمان میں ملازمت دلاتے ہیں۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Gulf jobs", ur: "خلیجی نوکریاں" }, href: "/jobs" },
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "For employers", ur: "آجروں کے لیے" }, href: "/employers" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "GulfGate Recruitment", city: "Rawalpindi" },
   },
   {

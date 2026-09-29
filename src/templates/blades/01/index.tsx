@@ -29,7 +29,11 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // Top up a short featured list with other products so the 4-column grid never shows half-empty rows.
+  const seen = new Set(featured.map((p) => p.id));
+  const extra = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+  return [...featured, ...extra].slice(0, take);
 }
 
 /** Steel type from specs/attributes (key matching steel/material) or a well-known tag. */
@@ -50,7 +54,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={null}
-          className="border-b border-t-border [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.22em] [&>div>a>span]:text-t-primary [&>div>a>span]:[text-shadow:0_1px_0_var(--t-border)] [&_nav_a]:rounded-none [&_nav_a]:border-b-2 [&_nav_a]:border-transparent [&_nav_a]:uppercase [&_nav_a]:tracking-wider [&_nav_a]:text-xs [&_nav_a:hover]:border-t-primary [&_nav_a:hover]:bg-transparent [&_nav_a[aria-current=page]]:border-t-primary [&_nav_a[aria-current=page]]:text-t-primary"
+          className={cn(
+            "border-b border-t-border",
+            // engraved-style brand; on phones it wraps to two tighter lines instead of truncating to "Damascus For…"
+            "[&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.22em] [&>div>a>span]:text-t-primary [&>div>a>span]:[text-shadow:0_1px_0_var(--t-border)]",
+            "max-sm:[&>div>a>span]:line-clamp-2 max-sm:[&>div>a>span]:whitespace-normal max-sm:[&>div>a>span]:text-base max-sm:[&>div>a>span]:leading-tight max-sm:[&>div>a>span]:tracking-[0.1em]",
+            // amber-underline nav: desktop nav only (the mobile drawer's <nav> keeps its own roomy styling)
+            "[&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wider [&>div>nav_a]:text-xs rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
+            "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-t-primary",
+          )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-dark-fg/10" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -143,12 +155,17 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
   const steel = steelOf(product);
-  const specs = product.specs.filter((s) => s.value).slice(0, 2);
+  // skip the spec already shown as the steel chip
+  const specs = product.specs.filter((s) => s.value && s.value !== steel).slice(0, 2);
   return (
     <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary/60">
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Swords className="size-12 text-t-primary/40" />} />
-        {steel ? <span className="absolute start-2 top-2 border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-t-primary">{steel}</span> : null}
+        {steel ? (
+          <span dir="auto" title={steel} className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-t-primary sm:tracking-[0.15em]">
+            {steel}
+          </span>
+        ) : null}
         {!inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-t-bg/60">
             <span className="bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
@@ -157,7 +174,7 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
       </Link>
       <div className="flex flex-1 flex-col p-4">
         {product.category ? <span className="text-[11px] uppercase tracking-[0.2em] text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading mt-1 line-clamp-2 text-base font-semibold leading-snug text-t-secondary">
+        <h3 className="font-heading mt-1 line-clamp-2 text-sm font-semibold leading-snug text-t-secondary sm:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
@@ -166,18 +183,19 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
           <dl className="mt-3 divide-y divide-t-border border-y border-t-border text-xs">
             {specs.map((s) => (
               <div key={s.key} className="flex justify-between gap-3 py-1.5">
-                <dt className="text-t-muted-fg">{s.key}</dt>
-                <dd className="font-medium text-t-fg">{s.value}</dd>
+                <dt className="capitalize text-t-muted-fg">{s.key}</dt>
+                <dd className="text-end font-medium text-t-fg">{s.value}</dd>
               </div>
             ))}
           </dl>
         ) : null}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+        {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
+        <div className="mt-auto flex flex-col gap-3 pt-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-2">
+          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" />
+            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap lg:ms-auto lg:w-auto" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline hidden px-3 py-2 text-sm text-t-primary sm:inline-flex">
+            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm text-t-primary lg:ms-auto lg:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : null}
@@ -228,7 +246,14 @@ function CraftTimeline({ ctx }: TemplatePageProps) {
           {images.length ? (
             <div className={cn("grid gap-3", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
               {images.map((src, i) => (
-                <Img key={i} src={src} alt="" className={cn("w-full border border-t-border object-cover", images.length === 1 ? "aspect-[4/3]" : "aspect-square")} />
+                <Img
+                  key={i}
+                  src={src}
+                  alt=""
+                  // three images: the first spans both columns so no grid cell is left empty
+                  className={cn("w-full border border-t-border object-cover", images.length === 1 ? "aspect-[4/3]" : images.length === 3 && i === 0 ? "col-span-2 aspect-[2/1]" : "aspect-square")}
+                  fallback={<Flame className="size-10 text-t-primary/40" />}
+                />
               ))}
             </div>
           ) : null}
@@ -292,7 +317,7 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border" />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border [&_dd]:text-t-primary" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,

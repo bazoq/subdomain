@@ -33,14 +33,37 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 
-const PRACTICE_SUBJECTS = ["Civil", "Criminal", "Family", "Property", "Corporate", "Other"];
+/** Contact-form subject choices per language (the chosen label is what the firm receives). */
+const PRACTICE_SUBJECTS: Record<"en" | "ur", string[]> = {
+  en: ["Civil", "Criminal", "Family", "Property", "Corporate", "Other"],
+  ur: ["دیوانی", "فوجداری", "خاندانی", "جائیداد", "کارپوریٹ", "دیگر"],
+};
+
+/*
+ * Header tweaks on top of the shared SiteHeader:
+ * - wordmark: uppercase + wide tracking (narrower on phones so "ADVOCATE MODERN" is not cut to "ADVOC…");
+ *   desktop nav links in small caps (lg only, so the mobile drawer keeps its large tap targets). Letter-spacing breaks Urdu's joined script, so RTL resets the tracking.
+ * - the header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones and
+ *   squeezed the wordmark; re-hide it below md (the drawer has its own CTA).
+ * - backdrop-filter makes the header the containing block of the `fixed inset-0` mobile drawer, which then opened
+ *   only header-tall; the header is 95% opaque, so drop the blur below lg where the drawer exists.
+ */
+const HEADER_CLASS = [
+  "border-b-0",
+  "[&>div>a>span]:text-sm [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.08em] sm:[&>div>a>span]:text-lg sm:[&>div>a>span]:tracking-[0.2em]",
+  "lg:[&_nav_a]:text-xs lg:[&_nav_a]:uppercase lg:[&_nav_a]:tracking-wider",
+  "rtl:[&>div>a>span]:tracking-normal lg:rtl:[&_nav_a]:text-sm lg:rtl:[&_nav_a]:tracking-normal",
+  "max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]",
+].join(" ");
 
 /* ---------- Layout: minimal wordmark header, black CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col">
+    // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header and otherwise
+    // widens the page (horizontal scroll on phones). `clip` keeps the sticky header working.
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="dark" />
-      <SiteHeader ctx={ctx} variant="light" className="border-b-0 [&>div>a>span]:text-lg [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.2em] [&_nav_a]:text-xs [&_nav_a]:uppercase [&_nav_a]:tracking-wider" />
+      <SiteHeader ctx={ctx} variant="light" className={HEADER_CLASS} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" showHours={false} />
       <WhatsAppFloat ctx={ctx} />
@@ -53,26 +76,38 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  const ur = lang === "ur";
   return (
     <section className="bg-t-bg">
       <Container className="pb-16 pt-14 sm:pt-20 lg:pb-24 lg:pt-28">
         <div className="t-fade-up max-w-5xl">
           <span className="block h-1 w-16 bg-t-accent" aria-hidden="true" />
-          {t(h.eyebrow, lang) ? <span className="mt-6 block text-xs font-semibold uppercase tracking-[0.3em] text-t-muted-fg">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-4 text-5xl font-extrabold leading-[0.98] tracking-tight text-t-fg sm:text-6xl lg:text-8xl">{t(h.title, lang)}</h1>
+          {t(h.eyebrow, lang) ? <span className="mt-6 block text-xs font-semibold uppercase tracking-[0.3em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
+          {/* Syne is very wide (~0.83em per letter): a fixed text-5xl pushed "representation." past the screen on phones and 8xl
+              overflowed around 1024px. Size fluidly with the viewport and let long words hyphenate. Urdu Nastaliq
+              renders at line-height 2 (globals), so it gets a calmer scale. */}
+          <h1
+            className={
+              ur
+                ? "font-heading mt-4 text-4xl font-extrabold text-t-fg sm:text-5xl lg:text-7xl"
+                : "font-heading mt-4 text-[clamp(1.5rem,7vw,6rem)] font-extrabold leading-[0.98] tracking-tight text-t-fg hyphens-auto [overflow-wrap:anywhere]"
+            }
+          >
+            {t(h.title, lang)}
+          </h1>
         </div>
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <p className="max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
         </div>
         {h.badges?.length ? (
           <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6">
             {h.badges.map((b, i) => (
-              <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-t-fg">
-                <span className="text-t-accent [&_svg]:size-4">
+              <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-t-fg rtl:tracking-normal">
+                <span className="text-t-accent [&_svg]:size-4" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
                 {b.text}
@@ -109,7 +144,7 @@ async function NumberedPracticeAreas({ ctx }: TemplatePageProps) {
                     <span className="font-heading block text-2xl font-bold text-t-fg transition group-hover:text-t-accent sm:text-3xl">{name}</span>
                     {summary ? <span className="mt-2 block max-w-xl text-sm leading-6 text-t-muted-fg">{summary}</span> : null}
                   </span>
-                  <ArrowUpRight className="hidden size-6 text-t-muted-fg transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-t-accent sm:block rtl:-scale-x-100" />
+                  <ArrowUpRight className="hidden size-6 text-t-muted-fg transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-t-accent sm:block rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
                 </Link>
               </li>
             );
@@ -128,14 +163,17 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         practiceAreas: () => <NumberedPracticeAreas ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:text-5xl [&_dd]:font-extrabold [&_dd]:text-t-fg" />,
-        team: () => <TeamBlock ctx={ctx} variant="wide" showSpecialties />,
+        // 5xl figures only from lg: on phones "1,200+" ran into the next column of the 2-col grid
+        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:whitespace-nowrap [&_dd]:font-extrabold [&_dd]:text-t-fg lg:[&_dd]:text-5xl" />,
+        // wide cards: the photo sets the card height; centre the short text block (and drop the empty contact row,
+        // whose mt-auto would pin it to the top) instead of leaving the lower half of every card empty
+        team: () => <TeamBlock ctx={ctx} variant="wide" showSpecialties className="sm:[&_article>div]:justify-center sm:[&_article>div>div:last-child:empty]:hidden" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-t border-t-border" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS} showHours={false} className="border-t border-t-border" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]} showHours={false} className="border-t border-t-border" />,
       })}
     </>
   );

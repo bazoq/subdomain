@@ -16,11 +16,12 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getGallery } from "@/modules/shared/queries";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
-import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
+import { isInStock, salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -32,8 +33,17 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
   if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  // the demo flags only a few products as featured: top the "new drops" row up so it never looks half empty
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  const rest = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !featured.some((f) => f.id === p.id));
+  return [...featured, ...rest].slice(0, take);
+}
+
+/** lowest real price: a variant saved with a 0 price must not turn the card into "Rs 0" */
+function cardPrice(product: ProductDTO): number {
+  const prices = product.variants.filter((v) => v.isActive && v.price != null && v.price > 0).map((v) => v.price as number);
+  return prices.length ? Math.min(product.price, ...prices) : product.price;
 }
 
 /** black section header bar with an orange eyebrow */
@@ -44,7 +54,7 @@ function BlackHeading({ eyebrow, title, lang, action }: { eyebrow?: LocalizedStr
   return (
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4 bg-t-secondary px-5 py-4 sm:px-7">
       <div>
-        {eb ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary">{eb}</span> : null}
+        {eb ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{eb}</span> : null}
         {ttl ? <h2 className="font-heading text-2xl font-medium uppercase tracking-wide text-t-secondary-fg sm:text-3xl">{ttl}</h2> : null}
       </div>
       {action}
@@ -73,7 +83,7 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: Si
     <article className={cn("group relative overflow-hidden border-2 border-t-secondary bg-t-card", className)}>
       <Link href={href} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-12 text-t-primary/40" />} />
-        {pct ? <span className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[11px] font-bold uppercase text-t-primary-fg">-{pct}%</span> : null}
+        {pct ? <span dir="ltr" className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[11px] font-bold uppercase text-t-primary-fg">-{pct}%</span> : null}
         {!isInStock(product) ? (
           <span className="absolute inset-x-0 bottom-0 bg-t-secondary/90 py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-t-secondary-fg">{t(ui.outOfStock, ctx.lang)}</span>
         ) : sizes.length ? (
@@ -87,12 +97,12 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: Si
         ) : null}
       </Link>
       <div className="p-3 sm:p-4">
-        <h3 className="font-heading line-clamp-1 text-sm font-medium uppercase tracking-wide">
+        <h3 className="font-heading line-clamp-2 min-h-10 text-sm font-medium uppercase leading-5 tracking-wide rtl:min-h-0 rtl:tracking-normal">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <PriceTag price={minPrice(product)} comparePrice={hasVariants ? null : product.comparePrice} className="mt-1.5" />
+        <PriceTag price={cardPrice(product)} comparePrice={hasVariants ? null : product.comparePrice} className="mt-1.5" />
       </div>
     </article>
   );
@@ -109,8 +119,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="border-b-4 border-t-secondary [&_nav_a]:text-xs [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.18em]"
-          rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span]:bg-t-secondary [&>span]:text-t-secondary-fg" />}
+          // opaque, no backdrop-blur: a backdrop-filter makes the header the containing block of the fixed mobile
+          // drawer and clips it to the header height. Nav overrides target the desktop nav only (not the drawer),
+          // and Urdu keeps normal case/tracking so Nastaliq letters stay joined. Once the drawer is no longer clipped,
+          // its closed off-canvas panel would cast its shadow onto the right edge of the page: no shadow while closed.
+          className="border-b-4 border-t-secondary bg-t-bg backdrop-blur-none [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>nav_a]:text-xs [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal"
+          // only the count badge (span.absolute) is black; the "Cart" label span stays on the orange button
+          rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span.absolute]:bg-t-secondary [&>span.absolute]:text-t-secondary-fg" />}
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
@@ -130,7 +145,7 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="relative grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary">{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-5 break-words text-5xl font-medium uppercase leading-[0.92] tracking-tight text-t-secondary sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-md text-base leading-7 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -140,17 +155,21 @@ function Hero({ ctx }: TemplatePageProps) {
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-x-7 gap-y-2">
               {h.badges.map((b, i) => (
-                <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-t-muted-fg">
-                  <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-t-muted-fg rtl:text-sm rtl:tracking-normal">
+                  <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> {b.text}
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center">
-          <span className="absolute inset-4 rounded-full bg-t-primary" aria-hidden="true" />
+        {/* photos come with their own backdrop, so the shoe sits in a round frame inside the orange circle
+            instead of a rotated rectangle poking out of it */}
+        <div className="relative mx-auto aspect-square w-full max-w-xs sm:max-w-md">
           <span className="absolute inset-0 rounded-full border-2 border-t-secondary/15" aria-hidden="true" />
-          <Img src={h.image} alt="" priority className="relative w-[88%] -rotate-12 object-contain drop-shadow-2xl" fallback={<Footprints className="size-24 text-t-secondary/40" />} />
+          <span className="absolute inset-3 rounded-full bg-t-primary sm:inset-4" aria-hidden="true" />
+          <span className="absolute inset-7 flex items-center justify-center overflow-hidden rounded-full bg-t-card shadow-2xl sm:inset-10">
+            <Img src={h.image} alt="" priority className="h-full w-full object-cover" fallback={<Footprints className="size-24 text-t-secondary/40" />} />
+          </span>
         </div>
       </Container>
       <div className="h-3 w-full bg-t-secondary" aria-hidden="true" />
@@ -167,22 +186,26 @@ function Collections({ ctx }: TemplatePageProps) {
       <Container>
         <BlackHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {d.items.map((c, i) => (
-            <li key={i}>
+          {d.items.map((c, i, all) => {
+            // an odd last tile would sit alone in the 2-column tablet grid: let it span the row as a wide banner
+            const wide = all.length % 2 === 1 && i === all.length - 1;
+            return (
+            <li key={i} className={cn(wide && "sm:col-span-2 lg:col-span-1")}>
               <Link href={c.href || "/shop"} className="group block border-2 border-t-secondary">
-                <span className="relative block aspect-[4/3] overflow-hidden bg-t-muted">
+                <span className={cn("relative block aspect-[4/3] overflow-hidden bg-t-muted", wide && "sm:aspect-[21/9] lg:aspect-[4/3]")}>
                   <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-10 text-t-primary/40" />} />
                 </span>
                 <span className="flex items-center justify-between gap-3 bg-t-secondary px-4 py-3">
                   <span>
                     <span className="font-heading block text-lg font-medium uppercase tracking-wide text-t-secondary-fg">{t(c.title, ctx.lang)}</span>
-                    {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] uppercase tracking-widest text-t-primary">{t(c.subtitle, ctx.lang)}</span> : null}
+                    {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] uppercase tracking-widest text-t-primary rtl:text-xs rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
                   </span>
                   <ArrowRight className="size-5 shrink-0 text-t-primary transition group-hover:translate-x-1 rtl:rotate-180" aria-hidden="true" />
                 </span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </Container>
     </section>
@@ -222,7 +245,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch border-2 border-t-secondary lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
-            {t(d.eyebrow, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary">{t(d.eyebrow, ctx.lang)}</span> : null}
+            {t(d.eyebrow, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-medium uppercase leading-tight tracking-wide sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-md text-sm leading-7 text-t-secondary-fg/75 sm:text-base">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
@@ -236,6 +259,14 @@ function Banner({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Gallery strip ---------- */
+async function Lookbook({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  // the pack points the section at album "lookbook" while the photos may live in another album: fall back to all
+  const own = await getGallery(ctx.tenant.id, album, 12);
+  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="strip" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-wide" />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -246,11 +277,11 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h3]:uppercase [&_li]:border-2 [&_li]:border-t-secondary" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h3]:uppercase [&_li]:rounded-none! [&_li]:border-2! [&_li]:border-t-secondary! [&_li]:shadow-none!" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="strip" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-wide" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide" />,
+        gallery: () => <Lookbook ctx={ctx} />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 [&_dd]:text-t-primary [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:first-child)]:border-s lg:[&_dl>div:not(:first-child)]:border-white/15" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase [&_h2]:tracking-wide" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_h2]:tracking-wide" />,
       })}

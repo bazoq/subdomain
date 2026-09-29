@@ -28,29 +28,93 @@ import {
   TestimonialsBlock,
 } from "@/modules/shared/ui";
 import { JobCard, jobsHref } from "@/modules/recruiting/ui";
-import { getFeaturedJobs } from "@/modules/recruiting/queries";
+import { getFeaturedJobs, getJobs } from "@/modules/recruiting/queries";
+import { getTeam } from "@/modules/shared/queries";
 
-const COUNTRIES: { name: string; ur: string; flag: string }[] = [
-  { name: "Saudi Arabia", ur: "سعودی عرب", flag: "🇸🇦" },
-  { name: "United Arab Emirates", ur: "متحدہ عرب امارات", flag: "🇦🇪" },
-  { name: "Qatar", ur: "قطر", flag: "🇶🇦" },
-  { name: "Oman", ur: "عمان", flag: "🇴🇲" },
-];
-const FLAGS: Record<string, string> = {
-  "saudi arabia": "🇸🇦",
-  ksa: "🇸🇦",
-  "united arab emirates": "🇦🇪",
-  uae: "🇦🇪",
-  qatar: "🇶🇦",
-  oman: "🇴🇲",
-  kuwait: "🇰🇼",
-  bahrain: "🇧🇭",
-  pakistan: "🇵🇰",
-  "united kingdom": "🇬🇧",
-  uk: "🇬🇧",
-  malaysia: "🇲🇾",
+/*
+ * Countries. `aliases` lists the spellings found in job data ("UAE" vs "United Arab Emirates", "KSA"), so the
+ * hero chips can link to the value the jobs really use (the /jobs country filter is an exact match; the old
+ * "United Arab Emirates" chip found 0 of the demo's "UAE" jobs) and job groups get an Urdu label.
+ * Flags are small inline SVGs: Windows has no flag emoji, so the emoji showed as plain "SA" / "AE" letters.
+ */
+type CountryKey = "sa" | "ae" | "qa" | "om" | "kw" | "bh" | "pk";
+const COUNTRY_INFO: Record<CountryKey, { en: string; ur: string; aliases: string[] }> = {
+  sa: { en: "Saudi Arabia", ur: "سعودی عرب", aliases: ["saudi arabia", "ksa", "saudi", "kingdom of saudi arabia"] },
+  ae: { en: "United Arab Emirates", ur: "متحدہ عرب امارات", aliases: ["united arab emirates", "uae", "u.a.e", "u.a.e."] },
+  qa: { en: "Qatar", ur: "قطر", aliases: ["qatar"] },
+  om: { en: "Oman", ur: "عمان", aliases: ["oman"] },
+  kw: { en: "Kuwait", ur: "کویت", aliases: ["kuwait"] },
+  bh: { en: "Bahrain", ur: "بحرین", aliases: ["bahrain"] },
+  pk: { en: "Pakistan", ur: "پاکستان", aliases: ["pakistan"] },
 };
-const flagFor = (country: string) => FLAGS[country.trim().toLowerCase()];
+const HERO_COUNTRIES: CountryKey[] = ["sa", "ae", "qa", "om"];
+const COUNTRIES_LABEL = { en: "Countries", ur: "ممالک" };
+const VIEW_ALL = { en: "View all", ur: "سب دیکھیں" };
+const countryKey = (country: string): CountryKey | undefined => {
+  const c = country.trim().toLowerCase();
+  return (Object.keys(COUNTRY_INFO) as CountryKey[]).find((k) => COUNTRY_INFO[k].aliases.includes(c));
+};
+
+const FLAG_ART: Record<CountryKey, React.ReactNode> = {
+  sa: (
+    <>
+      <rect width="30" height="20" fill="#006c35" />
+      <rect x="9" y="6.5" width="12" height="3" rx="1.5" fill="#fff" opacity=".9" />
+      <rect x="8" y="13" width="14" height="1.3" rx=".6" fill="#fff" />
+    </>
+  ),
+  ae: (
+    <>
+      <rect width="30" height="20" fill="#fff" />
+      <rect width="30" height="6.67" fill="#00732f" />
+      <rect y="13.33" width="30" height="6.67" fill="#000" />
+      <rect width="8" height="20" fill="#ff0000" />
+    </>
+  ),
+  qa: (
+    <>
+      <rect width="30" height="20" fill="#8a1538" />
+      <path d="M0 0h9l3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11 3 1.11-3 1.11L9 20H0z" fill="#fff" />
+    </>
+  ),
+  om: (
+    <>
+      <rect width="30" height="20" fill="#db161b" />
+      <rect x="8" width="22" height="6.67" fill="#fff" />
+      <rect x="8" y="13.33" width="22" height="6.67" fill="#008000" />
+    </>
+  ),
+  kw: (
+    <>
+      <rect width="30" height="20" fill="#fff" />
+      <rect width="30" height="6.67" fill="#007a3d" />
+      <rect y="13.33" width="30" height="6.67" fill="#ce1126" />
+      <path d="M0 0l7.5 6.67v6.66L0 20z" fill="#000" />
+    </>
+  ),
+  bh: (
+    <>
+      <rect width="30" height="20" fill="#ce1126" />
+      <path d="M0 0h8l3 2-3 2 3 2-3 2 3 2-3 2 3 2-3 2 3 2-3 2H0z" fill="#fff" />
+    </>
+  ),
+  pk: (
+    <>
+      <rect width="30" height="20" fill="#01411c" />
+      <rect width="7.5" height="20" fill="#fff" />
+      <circle cx="19" cy="10.4" r="5.2" fill="#fff" />
+      <circle cx="20.7" cy="9" r="4.6" fill="#01411c" />
+      <circle cx="22.4" cy="7.3" r="1.2" fill="#fff" />
+    </>
+  ),
+};
+function Flag({ code, className }: { code: CountryKey; className?: string }) {
+  return (
+    <svg viewBox="0 0 30 20" className={cn("h-3.5 w-[21px] shrink-0 rounded-[2px] ring-1 ring-black/20", className)} aria-hidden="true" focusable="false">
+      {FLAG_ART[code]}
+    </svg>
+  );
+}
 
 const GoldRule = ({ className }: { className?: string }) => <div className={cn("h-px w-full bg-gradient-to-r from-transparent via-t-accent to-transparent", className)} aria-hidden="true" />;
 
@@ -58,12 +122,19 @@ const GoldRule = ({ className }: { className?: string }) => <div className={cn("
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   return (
-    <div className="flex min-h-screen flex-col">
+    // overflow-x-clip: the closed mobile drawer sits off-canvas inside the header; `clip` keeps sticky working.
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
+      {/* Header fixes (shared HeaderNav quirks, patched locally):
+          - gold logotype only on the header brand, not on the white mobile drawer's title;
+          - the active nav link was text-t-primary (green) on the green header, near invisible: use gold;
+          - the CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn`, so it leaked onto phones
+            ("GulfGate Re…" + a 2-line button): re-hide it below md, the drawer keeps its own CTA;
+          - the closed drawer's shadow bled in at the screen edge on phones. */}
       <SiteHeader
         ctx={ctx}
         variant="dark"
-        className="[&_.font-heading]:text-t-accent"
+        className="[&>div>a_.font-heading]:text-t-accent [&_nav_a[aria-current=page]]:text-t-accent max-md:[&_.t-btn.hidden]:hidden! [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none"
         cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }}
         rightSlot={
           wa ? (
@@ -83,10 +154,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
 }
 
 /* ---------- Hero: skyline photo, gold serif headline, country chips ---------- */
-function Hero({ ctx }: TemplatePageProps) {
+async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Country values actually used by this tenant's open jobs (the /jobs filter matches them exactly).
+  const { facets } = await getJobs(ctx.tenant.id, { take: 1 });
+  const chipHref = (k: CountryKey) => {
+    const hit = facets.countries.find((c) => countryKey(c.value) === k);
+    // no job carries that country yet: fall back to a keyword search, which also matches "Doha, Qatar" locations
+    return hit ? jobsHref({ country: hit.value }) : jobsHref({ q: COUNTRY_INFO[k].en });
+  };
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? (
@@ -102,11 +180,11 @@ function Hero({ ctx }: TemplatePageProps) {
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-accent" />
         </div>
-        <ul className="mt-12 flex flex-wrap justify-center gap-3" aria-label={lang === "ur" ? "ممالک" : "Countries"}>
-          {COUNTRIES.map((c) => (
-            <li key={c.name}>
-              <Link href={jobsHref({ country: c.name })} className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-accent/40 bg-t-dark-fg/5 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:border-t-accent hover:bg-t-accent hover:text-t-accent-fg">
-                <span aria-hidden="true">{c.flag}</span> {lang === "ur" ? c.ur : c.name}
+        <ul className="mt-12 flex flex-wrap justify-center gap-3" aria-label={t(COUNTRIES_LABEL, lang)}>
+          {HERO_COUNTRIES.map((k) => (
+            <li key={k}>
+              <Link href={chipHref(k)} className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-accent/40 bg-t-dark-fg/5 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:border-t-accent hover:bg-t-accent hover:text-t-accent-fg">
+                <Flag code={k} /> {t(COUNTRY_INFO[k], lang)}
               </Link>
             </li>
           ))}
@@ -114,8 +192,9 @@ function Hero({ ctx }: TemplatePageProps) {
         {h.badges?.length ? (
           <ul className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-t-dark-fg/80">
             {h.badges.map((b, i) => (
+              // <bdi>: keeps "10,000+ placed" in order in Urdu (it rendered as "placed +10,000")
               <li key={i} className="flex items-center gap-2 [&_svg]:size-4 [&_svg]:text-t-accent">
-                <Icon name={b.icon} /> {b.text}
+                <Icon name={b.icon} /> <bdi>{b.text}</bdi>
               </li>
             ))}
           </ul>
@@ -131,27 +210,33 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
   if (!d) return null;
   const jobs = await getFeaturedJobs(ctx.tenant.id, d.count || 6);
   if (!jobs.length) return null;
-  const groups = new Map<string, typeof jobs>();
+  // Group by canonical country so "UAE" and "United Arab Emirates" jobs share one heading.
+  const groups = new Map<string, { value: string; code?: CountryKey; list: typeof jobs }>();
   for (const j of jobs) {
-    const k = j.country || "Pakistan";
-    groups.set(k, [...(groups.get(k) ?? []), j]);
+    const value = j.country || "Pakistan";
+    const code = countryKey(value);
+    const k = code ?? value.trim().toLowerCase();
+    const g = groups.get(k);
+    if (g) g.list.push(j);
+    else groups.set(k, { value, code, list: [j] });
   }
   return (
     <section id="jobs" className="bg-t-bg py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <div className="space-y-12">
-          {Array.from(groups.entries()).map(([country, list]) => (
-            <div key={country}>
-              <div className="mb-5 flex items-center gap-4">
-                <h3 className="font-heading flex items-center gap-2 text-xl font-bold text-t-secondary">
-                  {flagFor(country) ? <span aria-hidden="true">{flagFor(country)}</span> : <Globe className="size-5 text-t-accent" />}
-                  {country}
+          {Array.from(groups.entries()).map(([k, { value, code, list }]) => (
+            <div key={k}>
+              <div className="mb-5 flex items-center gap-3 sm:gap-4">
+                <h3 className="font-heading flex min-w-0 items-center gap-2 text-xl font-bold text-t-secondary">
+                  {code ? <Flag code={code} className="h-4 w-6" /> : <Globe className="size-5 shrink-0 text-t-accent" aria-hidden="true" />}
+                  {/* the data keeps short forms like "UAE"; in Urdu show the Urdu country name */}
+                  <span className="truncate">{code && ctx.lang === "ur" ? COUNTRY_INFO[code].ur : value}</span>
                   <span className="rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-xs text-t-accent-fg">{list.length}</span>
                 </h3>
-                <div className="h-px flex-1 bg-t-accent/50" aria-hidden="true" />
-                <Link href={jobsHref({ country })} className="text-sm font-semibold text-t-primary hover:underline">
-                  {ctx.lang === "ur" ? "سب دیکھیں" : "View all"} →
+                <div className="h-px min-w-6 flex-1 bg-t-accent/50" aria-hidden="true" />
+                <Link href={jobsHref({ country: value })} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-t-primary hover:underline">
+                  {t(VIEW_ALL, ctx.lang)} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -174,8 +259,9 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
 function GoldProcess({ ctx }: TemplatePageProps) {
   const d = section(ctx, processSection);
   if (!d || !d.steps.length) return null;
+  // the unlayered .t-eyebrow colour beats SectionHeading's light text-t-accent: the eyebrow was green on green
   return (
-    <section id="process" className="bg-t-dark py-16 text-t-dark-fg sm:py-20">
+    <section id="process" className="bg-t-dark py-16 text-t-dark-fg sm:py-20 [&_.t-eyebrow]:text-t-accent!">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} light />
         <ol className="grid gap-px overflow-hidden border border-t-accent/30 bg-t-accent/30 sm:grid-cols-2 lg:grid-cols-4">
@@ -227,7 +313,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
     <section id="employers" className="bg-t-bg py-12 sm:py-16">
       <Container>
         <div className="grid items-stretch border border-t-accent lg:grid-cols-[1fr_1.1fr]">
-          <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Globe className="size-14 opacity-30" />} />
+          <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Globe className="size-14 opacity-30" aria-hidden="true" />} />
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
             <h2 className="font-heading text-3xl font-bold text-t-accent">{t(d.title, ctx.lang)}</h2>
             <GoldRule className="my-5 max-w-xs" />
@@ -243,7 +329,10 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
+  // 3 team members in 4 columns left an empty slot: 4 or 8 members use 4 columns, 2 use 2, otherwise 3
+  const teamCount = (await getTeam(ctx.tenant.id, 8)).length;
+  const teamCols: 2 | 3 | 4 = teamCount === 4 || teamCount === 8 ? 4 : teamCount === 2 ? 2 : 3;
   return (
     <>
       <Hero ctx={ctx} />
@@ -255,7 +344,7 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <GoldProcess ctx={ctx} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={4} />,
+        team: () => <TeamBlock ctx={ctx} variant="circle" columns={teamCols} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,

@@ -13,7 +13,7 @@ import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t } from "@/lib/i18n";
+import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -32,12 +32,34 @@ import {
 } from "@/modules/shared/ui";
 import { FeaturedPackages, UmrahHighlights, parseDepartures } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
+import { getGallery, getTestimonials } from "@/modules/shared/queries";
 
-const TIERS: { key: string; en: string; ur: string }[] = [
-  { key: "economy", en: "Economy", ur: "اکانومی" },
-  { key: "standard", en: "Standard", ur: "اسٹینڈرڈ" },
-  { key: "premium", en: "Premium", ur: "پریمیم" },
+/* ---------- Copy ---------- */
+const TIERS: { key: string; label: LocalizedString }[] = [
+  { key: "economy", label: { en: "Economy", ur: "اکانومی" } },
+  { key: "standard", label: { en: "Standard", ur: "اسٹینڈرڈ" } },
+  { key: "premium", label: { en: "Premium", ur: "پریمیم" } },
 ];
+const GROUP_DEPARTURES: LocalizedString = { en: "Group departures", ur: "گروپ روانگیاں" };
+const UMRAH_HAJJ: LocalizedString = { en: "Umrah · Hajj", ur: "عمرہ · حج" };
+const PILGRIMS: LocalizedString = { en: "Pilgrims", ur: "زائرین" };
+const HEADER_CTA: LocalizedString = { en: "Umrah packages", ur: "عمرہ پیکجز" };
+/** Contact-form subject choices per language (the chosen label is what the agency receives). */
+const SUBJECTS: Record<"en" | "ur", string[]> = {
+  en: ["Umrah", "Hajj", "Ziyarat", "Other"],
+  ur: ["عمرہ", "حج", "زیارات", "دیگر"],
+};
+
+/**
+ * How many cards to show and in how many columns so the last row is never half empty
+ * (5 testimonials in 3 columns left 2 cards and a hole; 8 gallery photos left 2 in the last row).
+ */
+function fullRows(n: number, allowFour: boolean): { take: number; columns: 2 | 3 | 4 } {
+  if (n % 3 === 0 || n < 3) return { take: n, columns: 3 };
+  if (allowFour && n % 4 === 0) return { take: n, columns: 4 };
+  if (n === 4) return { take: 4, columns: 2 };
+  return { take: n - (n % 3), columns: 3 };
+}
 
 /* ---------- Geometric divider (pure CSS, theme tokens) ---------- */
 function GeoDivider({ className }: { className?: string }) {
@@ -61,8 +83,20 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <SiteHeader
         ctx={ctx}
         variant="dark"
-        cta={{ label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" }}
-        className="[&_a>span.font-heading]:text-t-accent [&_a.t-btn]:bg-t-accent [&_a.t-btn]:text-t-accent-fg"
+        cta={{ label: HEADER_CTA, href: "/packages?kind=UMRAH" }}
+        className={cn(
+          "[&_a>span.font-heading]:text-t-accent",
+          // gold CTA: `.t-btn-primary` is unlayered CSS, so plain utilities lost and the button stayed green
+          "[&_a.t-btn]:bg-t-accent! [&_a.t-btn]:text-t-accent-fg!",
+          // the active nav link used text-t-primary (emerald on the emerald header) and was nearly invisible
+          "[&>div>nav>a[aria-current=page]]:text-t-accent!",
+          // `hidden md:inline-flex` on the `.t-btn` CTA is ineffective, so on phones it squeezed the brand to
+          // "Noor Umrah Ser..." and wrapped onto 2 lines; the drawer has its own CTA
+          "max-md:[&_.t-btn.hidden]:hidden!",
+          // the closed drawer only slides off-canvas: its shadow bled onto the right edge of the page and its
+          // links stayed focusable; hide it once closed (visibility switches after the 150ms slide-out)
+          "[&_#mobile-nav]:transition-[visibility] [&_#mobile-nav]:duration-150 [&_#mobile-nav[aria-hidden=true]]:invisible",
+        )}
       />
       <GeoDivider className="bg-t-dark" />
       <main id="main" className="flex-1">{children}</main>
@@ -78,26 +112,36 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const umrah = await getFeaturedPackages(ctx.tenant.id, 6, "UMRAH");
+  const umrah = await getFeaturedPackages(ctx.tenant.id, 12, "UMRAH");
   const departures = Array.from(new Set(umrah.flatMap((p) => parseDepartures(p.departures, true).slice(0, 2)))).sort().slice(0, 6);
+  // Only offer tier chips that lead somewhere: "Standard" opened "No packages match your search" because the
+  // agency has no such package. Mirrors the /packages `q` filter (slug, English title, destination).
+  const tiers = TIERS.filter((tier) =>
+    umrah.some((p) => p.slug.includes(tier.key) || t(p.title as LocalizedString, "en").includes(tier.key) || p.destination.toLowerCase().includes(tier.key)),
+  );
+  const dateFmt = new Intl.DateTimeFormat(lang === "ur" ? "ur-PK" : "en-PK", { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
-      <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Moon className="size-24 opacity-20" />} />
+      <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Moon className="size-24 opacity-20" aria-hidden="true" />} />
       <div className="absolute inset-0 bg-gradient-to-b from-t-dark/70 via-t-dark/60 to-t-dark" aria-hidden="true" />
       <Container className="relative py-24 text-center lg:py-32">
-        {t(h.eyebrow, lang) ? <span className="inline-block border-y border-t-accent/60 px-4 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-accent">{t(h.eyebrow, lang)}</span> : null}
+        {t(h.eyebrow, lang) ? (
+          <span className={cn("inline-block text-balance border-y border-t-accent/60 px-4 py-1 font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span>
+        ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-tight text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
         {/* tier chips */}
-        <ul className="mt-8 flex flex-wrap justify-center gap-3">
-          {TIERS.map((tier) => (
-            <li key={tier.key}>
-              <Link href={`/packages?kind=UMRAH&q=${tier.key}`} className="inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark-fg/5 px-5 py-2 text-sm font-semibold uppercase tracking-widest text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg">
-                {lang === "ur" ? tier.ur : tier.en}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {tiers.length ? (
+          <ul className="mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
+            {tiers.map((tier) => (
+              <li key={tier.key}>
+                <Link href={`/packages?kind=UMRAH&q=${tier.key}`} className="inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark-fg/5 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg sm:px-5 sm:tracking-widest">
+                  {t(tier.label, lang)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-dark-fg" />
@@ -106,7 +150,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           <ul className="mt-10 flex flex-wrap justify-center gap-6 text-sm text-t-dark-fg/80">
             {h.badges.map((b, i) => (
               <li key={i} className="flex items-center gap-2">
-                <Icon name={b.icon} className="size-4 text-t-accent" /> {b.text}
+                <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> <span dir="auto">{b.text}</span>
               </li>
             ))}
           </ul>
@@ -117,12 +161,13 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="relative border-t border-t-accent/30 bg-t-dark/80 backdrop-blur">
           <Container className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 py-3 text-sm">
             <span className="flex items-center gap-2 font-semibold uppercase tracking-widest text-t-accent">
-              <CalendarDays className="size-4" /> {lang === "ur" ? "گروپ روانگیاں" : "Group departures"}
+              <CalendarDays className="size-4" aria-hidden="true" /> {t(GROUP_DEPARTURES, lang)}
             </span>
             {departures.map((d) => (
-              <span key={d} className="text-t-dark-fg/90">
-                {new Date(d).toLocaleDateString("en-PK", { day: "numeric", month: "short" })}
-              </span>
+              // dir="auto": in Urdu the English-order "28 Oct" was flipped to "Oct 28" by the RTL bidi algorithm
+              <time key={d} dateTime={d} dir="auto" className="text-t-dark-fg/90">
+                {dateFmt.format(new Date(d))}
+              </time>
             ))}
           </Container>
         </div>
@@ -141,7 +186,7 @@ function Umrah({ ctx }: TemplatePageProps) {
       <Container>
         <div className="grid items-center gap-10 border border-t-accent/40 p-6 sm:p-10 lg:grid-cols-2">
           <div>
-            <span className="text-xs font-bold uppercase tracking-[0.3em] text-t-primary">{lang === "ur" ? "عمرہ · حج" : "Umrah · Hajj"}</span>
+            <span className={cn("font-bold text-t-primary", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.3em]")}>{t(UMRAH_HAJJ, lang)}</span>
             <h2 className="font-heading mt-3 text-3xl font-bold sm:text-4xl">{t(u.title, lang)}</h2>
             <p className="mt-4 text-t-muted-fg">{t(u.text, lang)}</p>
             {u.points?.length ? (
@@ -149,7 +194,7 @@ function Umrah({ ctx }: TemplatePageProps) {
                 {u.points.map((p, i) => (
                   <li key={i} className="flex items-center gap-3 py-3">
                     <span className="flex size-7 shrink-0 items-center justify-center bg-t-accent text-t-accent-fg">
-                      <Check className="size-4" />
+                      <Check className="size-4" aria-hidden="true" />
                     </span>
                     <span className="font-medium">{t(p.text, lang)}</span>
                   </li>
@@ -162,11 +207,13 @@ function Umrah({ ctx }: TemplatePageProps) {
           </div>
           <div className="relative p-3">
             <div className="absolute inset-0 border-2 border-t-accent" aria-hidden="true" />
-            <Img src={u.image} alt="" className="relative aspect-square w-full object-cover" fallback={<Moon className="size-16 opacity-30" />} />
+            <Img src={u.image} alt="" className="relative aspect-square w-full object-cover" fallback={<Moon className="size-16 opacity-30" aria-hidden="true" />} />
           </div>
         </div>
       </Container>
-      <UmrahHighlights ctx={ctx} showPackages={false} className="pb-0 pt-14 sm:pb-0" />
+      {/* The highlight cards continue the intro box above, so their own heading ("Umrah" + "Umrah with peace of mind")
+          only repeated it, and its hard-coded "Umrah" eyebrow stayed English in Urdu: drop title/subtitle, hide the eyebrow. */}
+      <UmrahHighlights ctx={ctx} showPackages={false} title="" subtitle="" className="pb-0 pt-0 sm:pb-0 sm:pt-0 [&_.t-eyebrow]:hidden!" />
     </section>
   );
 }
@@ -198,8 +245,13 @@ function Destinations({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
   const fp = section(ctx, featuredPackagesSection);
+  const galleryAlbum = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
+  // same arguments as the blocks' own queries, so these are served from the per-request cache
+  const [testimonialRows, galleryRows] = await Promise.all([getTestimonials(ctx.tenant.id, 12), getGallery(ctx.tenant.id, galleryAlbum, 12)]);
+  const reviews = fullRows(testimonialRows.length, false);
+  const photos = fullRows(galleryRows.length, true);
   return (
     <>
       <Hero ctx={ctx} />
@@ -208,17 +260,26 @@ function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted" /> : null),
         destinations: () => <Destinations ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} light />,
+        // `light` cards: the unlayered `.t-card` white background beat `bg-white/5`, leaving white text on white
+        // cards; the eyebrow kept the emerald `.t-eyebrow` colour on the emerald band
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} light className="[&_.t-card]:border-white/10! [&_.t-card]:bg-white/5! [&_.t-eyebrow]:text-t-accent!" />,
         services: () => <ServicesBlock ctx={ctx} variant="list" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-muted" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={photos.columns} take={photos.take} className="bg-t-muted" />,
         testimonials: () => (
-          <TestimonialsBlock ctx={ctx} variant="grid" heading={{ eyebrow: ctx.lang === "ur" ? "زائرین" : "Pilgrims", title: (ctx.sections.testimonials?.data as { title?: { en: string; ur?: string } } | undefined)?.title }} className="border-y border-t-accent/40" />
+          <TestimonialsBlock
+            ctx={ctx}
+            variant="grid"
+            take={reviews.take}
+            columns={reviews.columns}
+            heading={{ eyebrow: PILGRIMS, title: (ctx.sections.testimonials?.data as { title?: LocalizedString } | undefined)?.title }}
+            className="border-y border-t-accent/40"
+          />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:text-t-accent" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Umrah", "Hajj", "Ziyarat", "Other"]} className="bg-t-muted" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={SUBJECTS[ctx.lang]} className="bg-t-muted" />,
       })}
     </>
   );

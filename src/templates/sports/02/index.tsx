@@ -13,7 +13,7 @@ import { brandsSection, featuresSection, heroSection } from "@/templates/shared/
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
@@ -31,12 +31,42 @@ function specChips(p: ProductDTO): { key: string; value: string }[] {
   return [...p.specs, ...p.attributes].filter((x) => x.value && /weight|kg|size|length|load|resistance|material/i.test(x.key)).slice(0, 2);
 }
 
+/*
+ * Anton ships a single (400) weight and is already condensed: the shared blocks' `font-bold` /
+ * `font-extrabold` + `tracking-tight` synthesised a smeared bold with touching letters (logo, section
+ * titles, prices). Pin every heading-font element to its real weight and normal tracking.
+ */
+const ANTON = "[&_.font-heading]:font-normal [&_.font-heading]:tracking-normal";
+/** `.t-btn` is an unlayered rule (border-radius: var(--t-radius)), so square buttons need `!`. */
+const SQUARE_BTN = "[&_.t-btn]:rounded-none!";
+
+/** Hero trust badges are plain text in the section data; translate the stock ones for Urdu. */
+const BADGE_UR: Record<string, string> = {
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+  "free delivery": "مفت ڈیلیوری",
+  "genuine products": "اصل مصنوعات",
+  "easy returns": "آسان واپسی",
+  "official warranty": "آفیشل وارنٹی",
+};
+function badgeText(text: string, lang: Lang) {
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
+}
+
+const SPEC_UR: Record<string, string> = { size: "سائز", weight: "وزن", length: "لمبائی", load: "لوڈ", resistance: "مزاحمت", material: "میٹیریل" };
+/** A bare number ("5") says nothing on its own: prefix it with its spec name ("Size 5"). */
+function chipLabel(c: { key: string; value: string }, lang: Lang) {
+  if (!/^\d+(?:\.\d+)?$/.test(c.value.trim())) return c.value;
+  const key = lang === "ur" ? (SPEC_UR[c.key.trim().toLowerCase()] ?? c.key) : c.key;
+  return `${key} ${c.value}`;
+}
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", ANTON, SQUARE_BTN)}>
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
@@ -71,8 +101,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Flame className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 break-words text-5xl uppercase leading-[0.9] tracking-tight text-t-secondary sm:text-6xl lg:text-8xl">{t(h.title, lang)}</h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          <h1 className="font-heading mt-6 break-words text-5xl uppercase leading-[0.9] text-t-secondary sm:text-6xl lg:text-8xl rtl:text-4xl rtl:sm:text-5xl rtl:lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* sits on the red stripe on most widths: muted grey was unreadable there */}
+          <p className="mt-6 max-w-xl text-lg leading-8 text-t-secondary/90 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-none uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-none uppercase tracking-wider text-t-secondary" />
@@ -88,7 +119,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="flex size-8 items-center justify-center rounded-full border-2 border-t-accent text-t-accent [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {badgeText(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -158,18 +189,31 @@ function IronCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {chips.map((c) => (
               <li key={c.key} className="inline-flex items-center gap-1 border border-t-border bg-t-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
-                <Weight className="size-3 text-t-accent" /> {c.value}
+                <Weight className="size-3 text-t-accent" /> {chipLabel(c, lang)}
               </li>
             ))}
           </ul>
         ) : null}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
-          {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="hidden rounded-none sm:inline-flex" /> : null}
+        {/* wraps instead of squeezing: "Rs 12,500" and the Urdu "Add" label used to break over two lines */}
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-3 pt-4">
+          <PriceTag
+            price={lowest}
+            comparePrice={hasVariants ? null : product.comparePrice}
+            from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined}
+            className="[&>.font-heading]:whitespace-nowrap [&>.font-heading]:text-lg [&>.font-heading]:text-t-accent"
+          />
+          {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="whitespace-nowrap max-sm:w-full" /> : null}
         </div>
       </div>
     </article>
   );
+}
+
+/** Column count that avoids a half-empty last row (e.g. 3 products in a 4-column grid). */
+function productCols(n: number) {
+  if (n % 4 === 0) return "sm:grid-cols-2 lg:grid-cols-4";
+  if (n % 3 === 0) return "sm:grid-cols-3";
+  return "sm:grid-cols-3 lg:grid-cols-4";
 }
 
 async function Products({ ctx }: TemplatePageProps) {
@@ -181,7 +225,14 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="[&_h2]:uppercase" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-3 sm:gap-4",
+            productCols(products.length),
+            /* phones: an odd last card spans both columns (wide image) instead of leaving a hole */
+            "max-sm:[&>article:last-child:nth-child(odd)]:col-span-2 max-sm:[&>article:last-child:nth-child(odd)_img]:aspect-[16/9]",
+          )}
+        >
           {products.map((p) => (
             <IronCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -231,12 +282,12 @@ function NumberedFeatures({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} align="left" className="[&_h2]:uppercase" />
         <ol className="divide-y divide-t-border border-y border-t-border">
           {d.items.map((it, i) => (
-            <li key={i} className="flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:gap-8">
+            <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-6 sm:flex-nowrap sm:gap-8">
               <span className="font-heading text-4xl leading-none text-t-primary sm:w-24 sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex size-11 shrink-0 items-center justify-center border border-t-border bg-t-card text-t-accent [&_svg]:size-5">
                 <Icon name={it.icon} />
               </span>
-              <div className="sm:flex-1">
+              <div className="basis-full sm:flex-1 sm:basis-auto">
                 <h3 className="font-heading text-xl uppercase leading-none text-t-secondary">{t(it.title, lang)}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg">{t(it.text, lang)}</p>
               </div>
@@ -284,10 +335,10 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <NumberedFeatures ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_.t-btn]:uppercase [&_.t-btn]:tracking-wider [&_h2]:uppercase" />,
         brands: () => <BrandBoxes ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted [&_h2]:uppercase" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted [&_h2]:uppercase sm:[&_.grid>*:last-child:nth-child(odd)]:col-span-2" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
       })}

@@ -8,12 +8,12 @@ import { Languages, Menu, MessageCircle, Phone, Search, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, whatsappLink } from "@/lib/utils";
-
-/** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
-const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), lang: ls("Switch language", "زبان بدلیں") };
 import { Img } from "@/templates/ui";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 import { sui } from "@/modules/ecommerce/ui/strings";
+
+/** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
+const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), lang: ls("Switch language", "زبان بدلیں") };
 
 export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories: { label: string; href: string }[] }) {
   const pathname = usePathname() ?? "/";
@@ -40,7 +40,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
       <label htmlFor={id} className="sr-only">
         {t(ui.search, lang)}
       </label>
-      <input id={id} name="q" type="search" placeholder={t(sui.searchPlaceholder, lang)} className="t-input h-11 w-full ps-10 text-sm" />
+      <input id={id} name="q" type="search" placeholder={t(sui.searchPlaceholder, lang)} className="t-input h-11 w-full ps-10! text-sm" />
       <Search className="pointer-events-none absolute start-3 size-4 text-t-muted-fg" aria-hidden="true" />
       <button type="submit" className="t-btn t-btn-primary ms-2 h-11 shrink-0 px-5 text-sm font-bold uppercase">
         {t(ui.search, lang)}
@@ -86,7 +86,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
           </Link>
           {searchForm("shop-q-desktop", "hidden flex-1 md:flex")}
           <div className="ms-auto flex items-center gap-1 md:ms-0">
-            <CartButton ctx={{ lang }} mode="drawer" showLabel className="rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span]:bg-t-accent [&>span]:text-t-accent-fg" />
+            <CartButton ctx={{ lang }} mode="drawer" showLabel className="rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90" />
             <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
               <Menu className="size-6" />
             </button>
@@ -103,7 +103,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
               key={n.href}
               href={n.href}
               aria-current={isActive(n.href) ? "page" : undefined}
-              className={cn("shrink-0 px-3 py-2 text-xs font-bold uppercase tracking-wide transition hover:text-t-primary", isActive(n.href) && "text-t-primary")}
+              className={cn("shrink-0 px-3 py-2 text-xs font-bold uppercase tracking-wide transition hover:text-t-primary rtl:text-sm rtl:tracking-normal", isActive(n.href) && "text-t-primary")}
             >
               {t(n.label, lang)}
             </Link>
@@ -118,7 +118,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
       </div>
 
       {/* mobile drawer */}
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
           <div className="flex items-center justify-between border-b-2 border-t-border px-4 py-3">

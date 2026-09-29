@@ -17,6 +17,31 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Deals as red ticket-style cards with dashed edges; featured menu grid with 'Add' buttons.",
       layout: "Warm cream, red CTAs, rounded cards, dark footer with hours.",
     },
+    overrides: {
+      // real pizzeria copy instead of the generic "Tell your story…" placeholder
+      about: {
+        body: {
+          en: "We started with one oven and a simple promise: dough made fresh every morning, real mozzarella and generous toppings. Every pizza is baked to order and delivered hot to your door.",
+          ur: "ہم نے ایک اوون اور ایک سادہ وعدے سے آغاز کیا: ہر صبح تازہ آٹا، اصلی موزریلا اور بھرپور ٹاپنگز۔ ہر پیزا آرڈر پر تیار ہوتا ہے اور گرم گرم آپ کے دروازے تک پہنچتا ہے۔",
+        },
+      },
+      // food footer: add Menu, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Hand-tossed pizzas, deals and fast delivery, with cash on delivery.", ur: "ہاتھ سے بنے پیزا، ڈیلز اور تیز ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Slice House", city: "Lahore" },
   },
   {
@@ -33,6 +58,32 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Featured menu as large image cards with price on ember badge; about section with 'wood-fired since' timeline.",
       layout: "Dark rustic, ember accents, serif headings, subtle grain.",
     },
+    overrides: {
+      // wood-fired story instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Wood-fired since day one", ur: "پہلے دن سے لکڑی کے تندور میں" },
+        body: {
+          en: "Our brick oven burns seasoned wood at over 400°C, so every pizza bakes in about 90 seconds with a blistered, smoky crust. The dough rests for 48 hours, the sauce is made from fresh tomatoes and the mozzarella is real.",
+          ur: "ہمارا اینٹوں کا تندور خشک لکڑی سے 400 ڈگری سے زیادہ پر جلتا ہے، اس لیے ہر پیزا تقریباً 90 سیکنڈ میں تیار ہوتا ہے اور اس کا کنارہ کرارا اور دھوئیں کی خوشبو والا ہوتا ہے۔ آٹا 48 گھنٹے رکھا جاتا ہے، ساس تازہ ٹماٹروں سے بنتی ہے اور موزریلا اصلی ہوتا ہے۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Wood-fired pizzas from a real brick oven, delivered hot with cash on delivery.", ur: "اینٹوں کے اصلی تندور کے لکڑی سے پکے پیزا، گرم گرم ڈیلیوری اور کیش آن ڈیلیوری کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     demo: { name: "Brick Oven Pizzeria", city: "Islamabad" },
   },
   {
@@ -48,6 +99,33 @@ export const restaurantBlueprints: Blueprint[] = [
       hero: "Search/quick-order card over an orange gradient, ETA badge '30 min', deal chips.",
       signature: "Delivery areas as a chip cloud with fees; process as 3 app-style steps.",
       layout: "Mobile-first, card UI, orange CTAs, sticky cart bar always visible.",
+    },
+    overrides: {
+      // delivery-app story instead of the generic "Tell your story…" placeholder
+      about: {
+        title: { en: "Hot pizza at your door, fast", ur: "گرم پیزا، تیزی سے آپ کے دروازے پر" },
+        body: {
+          en: "We started with one oven and a few riders, and one promise: your pizza reaches you hot. Dough is made fresh every morning, every order is packed in insulated bags, and our riders know every street in our delivery zones.",
+          ur: "ہم نے ایک تندور اور چند رائیڈرز سے آغاز کیا، اور ایک وعدہ کیا: آپ کا پیزا گرم ہی پہنچے گا۔ آٹا ہر صبح تازہ بنتا ہے، ہر آرڈر گرمی محفوظ رکھنے والے بیگ میں پیک ہوتا ہے، اور ہمارے رائیڈرز ڈیلیوری ایریا کی ہر گلی جانتے ہیں۔",
+        },
+      },
+      // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
+      footer: {
+        about: { en: "Fast pizza delivery in 30 minutes, with live order tracking and cash on delivery.", ur: "30 منٹ میں تیز پیزا ڈیلیوری، لائیو آرڈر ٹریکنگ اور کیش آن ڈیلیوری کے ساتھ۔" },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "Menu", ur: "مینیو" }, href: "/menu" },
+              { label: { en: "Deals", ur: "ڈیلز" }, href: "/#deals" },
+              { label: { en: "Delivery areas", ur: "ڈیلیوری ایریاز" }, href: "/#delivery" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
     },
     demo: { name: "PizzaGo", city: "Karachi" },
   },

@@ -9,35 +9,44 @@ import Link from "next/link";
 import { ArrowRight, Clock, FileHeart, MapPin, Pill, Search, Timer } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { featuresSection, heroSection } from "@/templates/shared/sections";
+import { featuresSection, heroSection, statsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection, prescriptionCtaSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getCategories, getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
+import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 
 const DELIVER_TO = ls("Deliver to", "ڈیلیوری");
+// brief: search-first, "Search medicines by name or generic"
+const SEARCH_PLACEHOLDER = ls("Search medicines by name or generic…", "دوا کا نام یا فارمولا تلاش کریں…");
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
-  if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up with the rest, so the 4-column grid is not
+  // left half-empty when only one or two products are marked featured.
+  return (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
 }
 
-function SearchForm({ ctx, id, className }: { ctx: SiteContext; id: string; className?: string }) {
+/*
+ * `.t-btn` / `.t-input` are unlayered CSS, so they beat Tailwind utilities for display, padding and radius.
+ * The pill shapes, icon padding and responsive icon-only states below therefore use the `!` modifier.
+ */
+function SearchForm({ ctx, id, className, compact }: { ctx: SiteContext; id: string; className?: string; compact?: boolean }) {
+  const label = t(ui.search, ctx.lang);
   return (
-    <form action="/shop" method="get" role="search" className={cn("flex items-center gap-2", className)}>
-      <label className="relative flex-1">
-        <span className="sr-only">{t(ui.search, ctx.lang)}</span>
+    <form action="/shop" method="get" role="search" className={cn("flex min-w-0 items-center gap-2", className)}>
+      <label className="relative min-w-0 flex-1">
+        <span className="sr-only">{label}</span>
         <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
-        <input id={id} type="search" name="q" placeholder={t(sui.searchPlaceholder, ctx.lang)} className="t-input h-12 w-full rounded-full ps-12 text-base" maxLength={80} />
+        <input id={id} type="search" name="q" placeholder={t(SEARCH_PLACEHOLDER, ctx.lang)} className="t-input h-12 w-full min-w-0 rounded-full! ps-12! text-base text-ellipsis" maxLength={80} />
       </label>
-      <button type="submit" className="t-btn t-btn-primary h-12 shrink-0 rounded-full px-5 font-bold">
-        {t(ui.search, ctx.lang)}
+      {/* compact: icon-only submit on phones so the input (and its placeholder) keeps its width */}
+      <button type="submit" aria-label={compact ? label : undefined} className={cn("t-btn t-btn-primary h-12 shrink-0 rounded-full! px-5! font-bold", compact && "max-sm:w-12 max-sm:px-0!")}>
+        {compact ? <Search className="size-5 sm:hidden" aria-hidden="true" /> : null}
+        <span className={cn(compact && "max-sm:hidden")}>{label}</span>
       </button>
     </form>
   );
@@ -51,7 +60,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="primary" />
-        <div className="sticky top-0 z-50 bg-t-bg/95 backdrop-blur">
+        {/* solid bg, no backdrop-filter: a filter here becomes the containing block of the header's fixed mobile drawer,
+            which then overflowed the page sideways (horizontal scroll) and opened only as tall as the header */}
+        <div className="sticky top-0 z-50 bg-t-bg">
           <SiteHeader
             ctx={ctx}
             variant="light"
@@ -72,9 +83,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           />
           <div className="border-b border-t-border">
             <Container className="flex items-center gap-2 pb-3">
-              <SearchForm ctx={ctx} id="medidash-q-top" className="flex-1" />
-              <Link href="/upload-prescription" className="t-btn t-btn-outline hidden h-12 shrink-0 rounded-full px-4 font-bold text-t-primary sm:inline-flex">
-                <FileHeart className="size-4" /> {t(ui.uploadPrescription, ctx.lang)}
+              <SearchForm ctx={ctx} id="medidash-q-top" className="flex-1" compact />
+              {/* icon-only below lg (the full label squeezed the search box off-screen on phones) */}
+              <Link
+                href="/upload-prescription"
+                title={t(ui.uploadPrescription, ctx.lang)}
+                className="t-btn t-btn-outline h-12 shrink-0 rounded-full! font-bold text-t-primary max-lg:w-12 max-lg:px-0! lg:px-4!"
+              >
+                <FileHeart className="size-5 lg:size-4" aria-hidden="true" />
+                <span className="max-lg:sr-only">{t(ui.uploadPrescription, ctx.lang)}</span>
               </Link>
             </Container>
           </div>
@@ -103,24 +120,24 @@ async function Hero({ ctx }: TemplatePageProps) {
           <div className="absolute inset-0 bg-gradient-to-r from-t-secondary via-t-secondary/85 to-t-secondary/40 rtl:bg-gradient-to-l" aria-hidden="true" />
           <div className="relative max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
+              {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
               {eta ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg">
                   <span className="[&_svg]:size-3.5">
                     <Icon name={eta.icon} />
                   </span>
-                  {eta.text}
+                  <bdi>{eta.text}</bdi>
                 </span>
               ) : null}
             </div>
             <h1 className="font-heading mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
             <p className="mt-3 max-w-xl text-base leading-7 opacity-85">{t(h.subtitle, lang)}</p>
             <div className="mt-6 rounded-full bg-t-card p-1.5 shadow-lg">
-              <SearchForm ctx={ctx} id="medidash-q-hero" />
+              <SearchForm ctx={ctx} id="medidash-q-hero" compact />
             </div>
             <div className="mt-5 flex flex-wrap gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn rounded-full border border-t-secondary-fg/40 bg-t-secondary-fg/10 font-bold text-t-secondary-fg hover:bg-t-secondary-fg/20" />
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full! font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn rounded-full! border border-t-secondary-fg/40 bg-t-secondary-fg/10 font-bold text-t-secondary-fg hover:bg-t-secondary-fg/20" />
             </div>
           </div>
         </div>
@@ -130,7 +147,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Collections: snap-scroll row ---------- */
+/* ---------- Collections: snap-scroll row (on desktop the cards share the row width instead of leaving it half-empty) ---------- */
 function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
@@ -139,13 +156,13 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-12 sm:py-14">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" />
-        <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i} className="w-40 shrink-0 snap-start sm:w-48">
+              <li key={i} className="w-40 shrink-0 snap-start sm:w-48 lg:w-auto lg:min-w-48 lg:flex-1 lg:basis-0">
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-t-border bg-t-card transition hover:shadow-md">
-                  <Img src={it.image} alt="" className="aspect-square w-full bg-t-muted object-cover" fallback={<Pill className="size-9 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" className="aspect-square w-full bg-t-muted object-cover lg:aspect-[4/3]" fallback={<Pill className="size-9 text-t-primary/40" />} />
                   <div className="p-3.5">
                     <h3 className="font-heading text-sm font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-0.5 text-xs text-t-muted-fg">{sub}</p> : null}
@@ -171,9 +188,16 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container>
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline rounded-full! font-bold text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="[&_article]:rounded-[1.25rem]" />
+        <ProductGrid
+          products={products}
+          ctx={ctx}
+          showQuickAdd
+          columns={4}
+          /* price above the button on every card (the shared card only stacks them when a compare price is shown) */
+          className="[&_article]:rounded-[1.25rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
+        />
       </Container>
     </section>
   );
@@ -206,7 +230,7 @@ function FloatingPrescription({ ctx }: TemplatePageProps) {
             ) : null}
           </div>
           <div className="shrink-0">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full! font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           </div>
         </div>
       </Container>
@@ -226,11 +250,11 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center overflow-hidden rounded-[1.5rem] bg-t-primary text-t-primary-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-7 sm:p-11">
-            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
             <p className="mt-3 max-w-lg opacity-90">{t(d.text, lang)}</p>
             <div className="mt-6">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn rounded-full bg-t-card font-bold text-t-primary hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn rounded-full! bg-t-card font-bold text-t-primary hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Pill className="size-16 opacity-40" />} />
@@ -269,6 +293,19 @@ function DeliverySteps({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
+/*
+ * Stats row dividers (shared StatsBlock uses divide-x): in Tailwind v4 `rtl:divide-x-reverse` double-flips the
+ * logical borders, putting the lines on the outer edge in Urdu; and on the 2-column phone grid the 2nd, 4th… cell
+ * got a divider against the screen edge. Both are corrected locally here.
+ */
+function statsDividerFix(ctx: SiteContext): string {
+  const count = section(ctx, statsSection)?.items.length ?? 0;
+  return cn(
+    "[[dir=rtl]_&_dl>*]:[--tw-divide-x-reverse:0]",
+    count >= 4 ? "max-lg:[&_dl>*:nth-child(2n)]:border-e-0" : "max-sm:[&_dl>*:nth-child(2n)]:border-e-0",
+  );
+}
+
 function Home({ ctx }: TemplatePageProps) {
   return (
     <>
@@ -280,11 +317,13 @@ function Home({ ctx }: TemplatePageProps) {
         prescriptionCta: () => <FloatingPrescription ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <DeliverySteps ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[1.5rem]" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-12" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted [&_figure]:rounded-[1.25rem]" />,
+        // pill buttons like the rest of the page; an odd last highlight spans both columns (no orphan cell)
+        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[1.5rem] [&_.t-btn]:rounded-full! sm:[&_ul.grid>li:last-child:nth-child(odd)]:col-span-2" />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("py-12", statsDividerFix(ctx))} />,
+        // 4 reviews in a 4/2/1-column grid: full rows everywhere (5 reviews in 3 columns left a half-empty row)
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className="bg-t-muted [&_figure]:rounded-[1.25rem]" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted [&>div>div]:rounded-[1.5rem]" />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted [&>div>div]:rounded-[1.5rem] [&_.t-btn]:rounded-full!" />,
       })}
     </>
   );

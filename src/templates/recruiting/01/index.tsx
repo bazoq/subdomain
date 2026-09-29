@@ -12,6 +12,7 @@ import { employersCtaSection, featuredJobsSection, industriesSection } from "@/t
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
+import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -33,14 +34,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const h = section(ctx, heroSection);
   const c = ctx.settings.contact;
   return (
-    <div className="flex min-h-screen flex-col">
+    // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header, which otherwise
+    // widens the page so phones (Urdu/RTL especially) can scroll sideways. `clip` keeps sticky working.
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <div className="bg-t-secondary text-t-secondary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
           <ul className="flex items-center gap-4 overflow-hidden whitespace-nowrap">
             {h?.badges?.slice(0, 2).map((b, i) => (
-              <li key={i} className="flex items-center gap-1.5 opacity-90 [&_svg]:size-3.5">
-                <Icon name={b.icon} /> {b.text}
+              // only the first badge fits beside the phone number on phones; <bdi> keeps "10,000+ placed" in order in Urdu
+              <li key={i} className={`items-center gap-1.5 opacity-90 [&_svg]:size-3.5 ${i === 0 ? "flex" : "hidden sm:flex"}`}>
+                <Icon name={b.icon} /> <bdi>{b.text}</bdi>
               </li>
             ))}
           </ul>
@@ -52,13 +56,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ) : null}
             {c.email ? (
               <a href={`mailto:${c.email}`} className="hidden items-center gap-1.5 hover:text-t-accent sm:flex">
-                <Mail className="size-3.5" /> {c.email}
+                <Mail className="size-3.5" /> <span dir="ltr">{c.email}</span>
               </a>
             ) : null}
           </div>
         </Container>
       </div>
-      <SiteHeader ctx={ctx} variant="light" cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
+      {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones
+          (brand cut to "TalentBridge Ov…", button on two lines). Re-hide it below md; the drawer keeps its own CTA.
+          backdrop-filter makes the header the containing block of the "fixed inset-0" mobile drawer, which then
+          opened only 64px tall; drop the blur below lg where the drawer exists. */}
+      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]" cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
@@ -80,7 +88,8 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8">
-            <JobSearchBar ctx={ctx} className="text-t-fg" />
+            {/* ps-9!: the unlayered `.t-input` padding beats the bar's `pl-9`, so the search/pin icons overlapped the placeholder */}
+            <JobSearchBar ctx={ctx} className="text-t-fg [&_input]:ps-9!" />
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -96,7 +105,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="flex size-8 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{b.text}</bdi>
                 </li>
               ))}
             </ul>
@@ -142,7 +151,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         <div className="grid overflow-hidden rounded-[var(--t-radius)] bg-t-secondary text-t-secondary-fg shadow-xl lg:grid-cols-2">
           <div className="p-8 sm:p-12">
             <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-t-accent">
-              <Building2 className="size-4" /> {ctx.lang === "ur" ? "آجروں کے لیے" : "For employers"}
+              <Building2 className="size-4" aria-hidden="true" /> {ctx.lang === "ur" ? "آجروں کے لیے" : "For employers"}
             </span>
             <h2 className="font-heading mt-3 text-3xl font-bold sm:text-4xl">{t(d.title, ctx.lang)}</h2>
             <p className="mt-4 max-w-lg text-base leading-7 opacity-80">{t(d.text, ctx.lang)}</p>
@@ -158,8 +167,14 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
   const jobs = section(ctx, featuredJobsSection);
+  // Avoid orphan cards: 2 or 4 reviews read best as 2 columns, otherwise show whole rows of 3.
+  const reviewCount = (await getTestimonials(ctx.tenant.id, 12)).length;
+  const reviewCols: 2 | 3 = reviewCount === 2 || reviewCount === 4 ? 2 : 3;
+  const reviewTake = reviewCols === 3 && reviewCount > 3 ? reviewCount - (reviewCount % 3) : 12;
+  const teamCount = (await getTeam(ctx.tenant.id, 8)).length;
+  const teamCols: 2 | 3 | 4 = teamCount === 4 || teamCount === 8 ? 4 : teamCount === 2 ? 2 : 3;
   return (
     <>
       <Hero ctx={ctx} />
@@ -171,8 +186,8 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" className="bg-t-muted" />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamCols} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={reviewCols} take={reviewTake} className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" />,

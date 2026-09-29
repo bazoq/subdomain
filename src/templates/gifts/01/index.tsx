@@ -51,7 +51,11 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // Top the featured list up with the next best products so the 4-column grid never ends on a half-empty row.
+  const seen = new Set(featured.map((p) => p.id));
+  const more = (await getProducts(ctx.tenant.id, { sort: "featured", take: take + featured.length })).items.filter((p) => !seen.has(p.id));
+  return [...featured, ...more].slice(0, take);
 }
 
 /* ribbon-like divider (eyebrow text) */
@@ -59,7 +63,7 @@ function Ribbon({ text }: { text?: string }) {
   if (!text) return null;
   return (
     <div className="flex justify-center">
-      <span className="inline-block bg-t-primary px-8 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg [clip-path:polygon(0_0,100%_0,calc(100%-12px)_50%,100%_100%,0_100%,12px_50%)]">{text}</span>
+      <span className="inline-block bg-t-primary px-8 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg rtl:tracking-normal [clip-path:polygon(0_0,100%_0,calc(100%-12px)_50%,100%_100%,0_100%,12px_50%)]">{text}</span>
     </div>
   );
 }
@@ -74,7 +78,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          className="[&_nav_a]:rounded-full"
+          // backdrop-blur is dropped on purpose: a backdrop-filter makes the header the containing block of the
+          // fixed mobile drawer and clips the drawer to the header height.
+          className="bg-t-bg backdrop-blur-none [&_nav_a]:rounded-full [&_nav_a[aria-current=page]]:bg-t-primary/10"
           rightSlot={
             <>
               <span className="hidden items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold text-t-primary-fg sm:inline-flex">
@@ -105,7 +111,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg rtl:tracking-normal">
               <PartyPopper className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}

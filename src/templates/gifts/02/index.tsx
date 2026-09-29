@@ -16,15 +16,24 @@ import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getProducts } from "@/modules/ecommerce/queries";
 
 const CORPORATE = ls("Corporate orders", "کارپوریٹ آرڈرز");
 
+/*
+ * The gold accent is too light for small text on the white / mint sections (~2:1), so eyebrows there use a
+ * deepened gold (accent mixed with black, ~5:1). The `!` is needed on the shared blocks because `.t-eyebrow`
+ * sets its colour outside Tailwind's utilities layer.
+ */
+const GOLD_TEXT = "[color:color-mix(in_srgb,var(--t-accent)_60%,black)]";
+const BLOCK_EYEBROW = "[&_.t-eyebrow]:[color:color-mix(in_srgb,var(--t-accent)_60%,black)]! [&_.t-eyebrow]:tracking-[0.3em]";
+
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
-  const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
-  if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // Whole rows of 4 so the formal, symmetric grid never ends with empty slots.
+  const take = Math.min(16, Math.max(4, Math.round((Number(count) || 8) / 4) * 4));
+  // "featured" ordering lists featured products first and tops up with the rest, so a shop with only a few
+  // featured items still fills the rows.
+  return (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
 }
 
 /* gold ornament: rule — diamond — rule */
@@ -44,7 +53,7 @@ function FormalHeading({ eyebrow, title, light, lang }: { eyebrow?: LocalizedStr
   if (!ttl && !eb) return null;
   return (
     <div className="mx-auto mb-12 max-w-2xl text-center">
-      {eb ? <span className="text-xs font-bold uppercase tracking-[0.3em] text-t-accent">{eb}</span> : null}
+      {eb ? <span className={cn("text-xs font-bold uppercase tracking-[0.3em] rtl:tracking-normal", light ? "text-t-accent" : GOLD_TEXT)}>{eb}</span> : null}
       {ttl ? <h2 className={cn("font-heading mt-3 text-3xl font-semibold tracking-wide sm:text-4xl", light ? "text-t-dark-fg" : "text-t-fg")}>{ttl}</h2> : null}
       <GoldRule className="mt-5" />
     </div>
@@ -63,12 +72,18 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={null}
-          className="[&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.18em] [&>div>a>span]:text-t-accent"
+          /* gold logotype; active desktop nav link in gold (the shared dark header marks it with the emerald
+             primary, which is invisible on the emerald bar) */
+          className="[&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.18em] [&>div>a>span]:text-t-accent [&>div>nav_a[aria-current=page]]:text-t-accent"
           rightSlot={
             <>
-              <SmartLink href={bannerHref} ctx={ctx} className="t-btn t-btn-outline hidden px-4 py-2 text-sm text-t-accent md:inline-flex">
-                {t(CORPORATE, ctx.lang)}
-              </SmartLink>
+              {/* the wrapper carries the breakpoint: `.t-btn` sets display outside the utilities layer, so `hidden`
+                  on the button itself is ignored and it squeezed the logotype on phones */}
+              <span className="hidden md:inline-flex">
+                <SmartLink href={bannerHref} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap px-4 py-2 text-sm text-t-accent">
+                  {t(CORPORATE, ctx.lang)}
+                </SmartLink>
+              </span>
               <CartButton ctx={lc} mode="drawer" className="hover:bg-t-dark-fg/10" />
             </>
           }
@@ -93,7 +108,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-14 py-20 lg:grid-cols-2 lg:py-28">
         <div className="text-center lg:text-start">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.3em] text-t-accent">
+            <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.3em] text-t-accent rtl:tracking-normal">
               <span className="h-px w-8 bg-t-accent" aria-hidden="true" />
               {t(h.eyebrow, lang)}
               <span className="h-px w-8 bg-t-accent" aria-hidden="true" />
@@ -112,13 +127,14 @@ function Hero({ ctx }: TemplatePageProps) {
                   <span className="text-t-accent [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {t(b.text, lang)}
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto w-full max-w-md">
+        {/* narrower than the column on phones so the offset gold frame and corner diamonds are not clipped */}
+        <div className="relative mx-auto w-[calc(100%-2.5rem)] max-w-md">
           <div className="absolute -inset-4 border border-t-accent/50" aria-hidden="true" />
           <div className="absolute -inset-2 border border-t-accent" aria-hidden="true" />
           {["-start-5 -top-5", "-end-5 -top-5", "-start-5 -bottom-5", "-end-5 -bottom-5"].map((pos) => (
@@ -194,10 +210,10 @@ function CorporateBanner({ ctx }: TemplatePageProps) {
         <div className="border border-t-accent p-2">
           <div className={cn("grid items-center gap-8 border border-t-accent/40 bg-t-dark text-t-dark-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
             <div className="p-8 text-center sm:p-12 lg:text-start">
-              {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] text-t-accent">{t(d.eyebrow, lang)}</span> : null}
+              {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] text-t-accent rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
               <h2 className="font-heading mt-3 text-3xl font-semibold tracking-wide sm:text-4xl">{title}</h2>
               <GoldRule className="mt-5 justify-center lg:justify-start" />
-              <p className="mt-5 max-w-lg text-t-dark-fg/75">{t(d.text, lang)}</p>
+              <p className="mx-auto mt-5 max-w-lg text-t-dark-fg/75 lg:mx-0">{t(d.text, lang)}</p>
               <div className="mt-8">
                 <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               </div>
@@ -222,12 +238,13 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <CorporateBanner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_.t-eyebrow]:text-t-accent [&_.t-eyebrow]:tracking-[0.3em] [&_h3]:tracking-wide" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="border-y border-t-border bg-t-muted [&_.t-eyebrow]:text-t-accent [&_.t-eyebrow]:tracking-[0.3em]" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} className="[&_.t-eyebrow]:text-t-accent [&_.t-eyebrow]:tracking-[0.3em]" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(BLOCK_EYEBROW, "[&_h3]:tracking-wide")} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-border bg-t-muted", BLOCK_EYEBROW)} />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} className={BLOCK_EYEBROW} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y-2 border-t-accent" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted [&_.t-eyebrow]:text-t-accent [&_.t-eyebrow]:tracking-[0.3em]" />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="[&_.t-eyebrow]:text-t-accent [&_.t-eyebrow]:tracking-[0.3em]" />,
+        /* one full, symmetric row of three (five reviews left an orphan pair on a half-empty second row) */
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className={cn("bg-t-muted", BLOCK_EYEBROW)} />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={BLOCK_EYEBROW} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="border-t-2 border-t-accent" />,
       })}
     </>

@@ -2,20 +2,21 @@
  * printing-03 "QuickPrint 24" (#203)
  * Fast-turnaround orange & black shop: black header with an orange condensed wordmark and a
  * live turnaround badge, an urgent all-caps hero with the PriceEstimator card sitting beside
- * it on the dark band, services as compact rows with orange price + turnaround chips, a
+ * it on the dark band, services as compact rows with orange price + unit chips, a
  * compact process and a scrollable portfolio strip.
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Timer, Zap } from "lucide-react";
+import { ArrowRight, Zap } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { getServices } from "@/modules/shared/queries";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { getGallery, getServices } from "@/modules/shared/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -36,9 +37,52 @@ import type { GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared
 import { HowItWorks, PriceEstimator } from "@/modules/printing/ui";
 
 type ServicesHeading = HeadingData & { count?: number };
-type HeroBadge = { text: string; icon: string };
+type HeroBadge = { text: string | LocalizedString; icon: string };
 
-const PRINT_SUBJECTS = ["Business cards", "Flyers", "Posters", "Stickers", "Banners", "Binding & photocopy", "Other"];
+const PRINT_SUBJECTS: LocalizedString[] = [
+  { en: "Business cards", ur: "بزنس کارڈز" },
+  { en: "Flyers", ur: "فلائرز" },
+  { en: "Posters", ur: "پوسٹرز" },
+  { en: "Stickers", ur: "اسٹیکرز" },
+  { en: "Banners", ur: "بینرز" },
+  { en: "Binding & photocopy", ur: "بائنڈنگ اور فوٹو کاپی" },
+  { en: "Other", ur: "دیگر" },
+];
+
+const QUOTE_STRIP_TEXT: LocalizedString = {
+  en: "Need it by tomorrow? Send your file and get a price within the hour.",
+  ur: "کل تک چاہیے؟ اپنی فائل بھیجیں اور ایک گھنٹے میں قیمت حاصل کریں۔",
+};
+
+/** Uppercase and wide letter-spacing are Latin-only: letter-spaced Urdu breaks its joined script. */
+const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
+
+/**
+ * Hero trust badges are plain text in the section schema, so Urdu showed English (and "24-hr turnaround"
+ * reordered to "hr turnaround-24"). Translate the stock phrases; anything the owner typed is shown as
+ * written, bidi-isolated by the caller so its digits keep their order.
+ */
+const BADGE_UR: Record<string, string> = {
+  "24-hr turnaround": "24 گھنٹے میں تیاری",
+  "free design check": "ڈیزائن کی مفت جانچ",
+  "same-day pickup": "اسی دن پک اپ",
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+};
+function badgeText(text: HeroBadge["text"] | undefined, lang: Lang): string {
+  if (!text) return "";
+  if (typeof text !== "string") return t(text, lang);
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
+}
+
+/**
+ * Stats band on the dark background. The shared light row colours values with the theme accent, which
+ * is #111 here (invisible on the #111 band), and its divide-x rules sit on the outer edge of the 2-column
+ * phone grid and on the wrong side in Urdu. Values go orange, rules become logical borders between
+ * columns, and values stay left-to-right so "5,000+" does not become "+5,000" in Urdu.
+ */
+const STATS_FIX =
+  "[&_dd]:!text-t-primary [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dl>div]:border-0 [&_dl>div]:border-white/10 [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div]:border-e lg:[&_dl>div:last-child]:border-e-0";
 
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
@@ -49,14 +93,14 @@ function quoteLink(ctx: SiteContext): LinkData {
 /** Header badge built from the tenant's first hero trust badge (e.g. "24-hr turnaround"). */
 function TurnaroundBadge({ ctx }: TemplatePageProps) {
   const hero = ctx.sections.hero?.data as { badges?: HeroBadge[] } | undefined;
-  const b = hero?.badges?.find((x) => x.text?.trim());
+  const b = hero?.badges?.find((x) => badgeText(x.text, ctx.lang).trim());
   if (!b) return null;
   return (
-    <span className="hidden items-center gap-1.5 rounded-[var(--t-radius)] bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-t-primary-fg lg:inline-flex">
-      <span className="[&_svg]:size-3.5">
+    <span className={cn("hidden items-center gap-1.5 whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-t-primary-fg lg:inline-flex", RTL_PLAIN)}>
+      <span className="[&_svg]:size-3.5" aria-hidden="true">
         <Icon name={b.icon} />
       </span>
-      {b.text}
+      <bdi>{badgeText(b.text, ctx.lang)}</bdi>
     </span>
   );
 }
@@ -70,7 +114,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="dark"
         cta={quoteLink(ctx)}
-        className="[&>div>a>span]:uppercase [&>div>a>span]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
+        className="[&>div>a>span]:uppercase [&>div>a>span]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide rtl:[&_nav_a]:normal-case rtl:[&_nav_a]:tracking-normal"
         rightSlot={<TurnaroundBadge ctx={ctx} />}
       />
       <main id="main" className="flex-1">{children}</main>
@@ -93,36 +137,38 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">
-              <Zap className="size-4" /> {t(h.eyebrow, lang)}
+            <span className={cn("inline-flex items-center gap-2 bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg", RTL_PLAIN, "rtl:text-sm")}>
+              <Zap className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 break-words text-5xl font-bold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/75">{t(h.subtitle, lang)}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <CtaButton value={primary} ctx={ctx} className="t-btn t-btn-primary text-base font-bold uppercase tracking-wide" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wide text-t-primary" />
+            <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary text-base font-bold uppercase tracking-wide", RTL_PLAIN)} icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn t-btn-outline uppercase tracking-wide text-t-primary", RTL_PLAIN)} />
           </div>
           {h.badges?.length ? (
             <ul className="mt-8 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
-                <li key={i} className="inline-flex items-center gap-2 rounded-full border border-t-primary/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-t-primary">
-                  <span className="[&_svg]:size-3.5">
+                <li key={i} className={cn("inline-flex items-center gap-2 rounded-full border border-t-primary/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-t-primary", RTL_PLAIN, "rtl:text-sm")}>
+                  <span className="[&_svg]:size-3.5" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  <bdi>{badgeText(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
-        <PriceEstimator ctx={ctx} light quoteHref="/quote" className="shadow-2xl" />
+        {/* a white quote card on the dark band: the estimator's light (translucent) mode is not used, because
+            the unlayered .t-card background stays white and its light text became invisible */}
+        <PriceEstimator ctx={ctx} quoteHref="/quote" className="shadow-2xl" />
       </Container>
     </section>
   );
 }
 
-/* ---------- Signature: services as compact rows with price + turnaround chips ---------- */
+/* ---------- Signature: services as compact rows with price + unit chips ---------- */
 async function SpeedServices({ ctx }: TemplatePageProps) {
   const d = sectionData<ServicesHeading>(ctx, servicesSection);
   if (!d) return null;
@@ -142,22 +188,23 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
               <li key={s.id}>
                 <Link href={`/services/${s.slug}`} className="t-card group relative flex h-full items-start gap-4 overflow-hidden p-5 ps-7 transition hover:bg-t-muted">
                   <span className="absolute inset-y-0 start-0 w-1.5 bg-t-primary" aria-hidden="true" />
-                  <span className="flex size-11 shrink-0 items-center justify-center bg-t-primary/15 text-t-primary [&_svg]:size-5">
+                  <span className="flex size-11 shrink-0 items-center justify-center bg-t-primary/15 text-t-primary [&_svg]:size-5" aria-hidden="true">
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="font-heading block text-xl font-bold uppercase tracking-tight text-t-fg group-hover:text-t-primary">{name}</span>
+                    <span className={cn("font-heading block text-xl font-bold uppercase tracking-tight text-t-fg group-hover:text-t-primary", RTL_PLAIN)}>{name}</span>
                     {summary ? <span className="mt-1 line-clamp-2 block text-sm text-t-muted-fg">{summary}</span> : null}
                     <span className="mt-3 flex flex-wrap items-center gap-2">
-                      {price ? <span className="bg-t-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg">{price}</span> : null}
+                      {price ? <span className={cn("bg-t-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg", RTL_PLAIN)}>{price}</span> : null}
+                      {/* priceNote is the pricing unit ("per 100 cards"), not a turnaround time: no timer icon */}
                       {s.priceNote ? (
-                        <span className="inline-flex items-center gap-1 border border-t-border px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-muted-fg">
-                          <Timer className="size-3.5" /> {s.priceNote}
+                        <span className="border border-t-border px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-muted-fg">
+                          <bdi>{s.priceNote}</bdi>
                         </span>
                       ) : null}
                     </span>
                   </span>
-                  <ArrowRight className="mt-1 size-5 shrink-0 text-t-muted-fg transition group-hover:translate-x-1 group-hover:text-t-primary rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                  <ArrowRight className="mt-1 size-5 shrink-0 text-t-muted-fg transition group-hover:translate-x-1 group-hover:text-t-primary rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                 </Link>
               </li>
             );
@@ -169,18 +216,23 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Portfolio: scrollable strip of recent jobs ---------- */
-function PortfolioStrip({ ctx }: TemplatePageProps) {
+async function PortfolioStrip({ ctx }: TemplatePageProps) {
   const d = sectionData<GalleryHeadingData>(ctx, portfolioSection);
   if (!d) return null;
-  return <GalleryBlock ctx={ctx} id="portfolio" album={d.album || "portfolio"} heading={d} variant="strip" take={14} className="bg-t-muted py-14 sm:py-16 [&_h2]:uppercase" />;
+  // The strip must not vanish while the tenant has not filled the portfolio album yet: fall back to the
+  // general gallery album (GalleryBlock renders nothing for an empty album).
+  const own = d.album || "portfolio";
+  const album = (await getGallery(ctx.tenant.id, own, 1)).length ? own : "general";
+  return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className="bg-t-muted py-14 sm:py-16 [&_h2]:uppercase" />;
 }
 
 function QuoteStrip({ ctx }: TemplatePageProps) {
   return (
-    <section className="bg-t-dark py-6 text-t-dark-fg">
-      <Container className="flex justify-center">
-        <Link href="/quote" className="t-btn t-btn-primary text-base font-bold uppercase tracking-wide">
-          <Zap className="size-4" /> {t(ui.getQuote, ctx.lang)}
+    <section className="bg-t-dark py-8 text-t-dark-fg">
+      <Container className="flex flex-col items-center justify-center gap-4 text-center sm:flex-row sm:gap-6">
+        <p className={cn("font-heading text-xl font-bold uppercase tracking-wide", RTL_PLAIN)}>{t(QUOTE_STRIP_TEXT, ctx.lang)}</p>
+        <Link href="/quote" className={cn("t-btn t-btn-primary shrink-0 whitespace-nowrap text-base font-bold uppercase tracking-wide", RTL_PLAIN)}>
+          <Zap className="size-4" aria-hidden="true" /> {t(quoteLink(ctx).label, ctx.lang)}
         </Link>
       </Container>
     </section>
@@ -197,15 +249,18 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <HowItWorks ctx={ctx} variant="steps" className="bg-t-muted py-12 sm:py-14 [&_h2]:uppercase" />,
         portfolio: () => <PortfolioStrip ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="py-14 sm:py-16 [&_h2]:uppercase" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="[&_dd]:uppercase" />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("[&_dd]:uppercase", STATS_FIX)} />,
         about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:uppercase" />,
         brands: () => <BrandsMarquee ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="[&_h2]:uppercase" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:uppercase" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase" />,
+        // the banner button uses the theme accent (#111): a black button on the darkened photo. Use orange.
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg" />,
         contact: () => (
           <>
-            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS} className="[&_h2]:uppercase" />
+            {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section
+                over the quote strip, so it gets a fixed height on desktop */}
+            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className="[&_h2]:uppercase lg:[&_div:has(>iframe)]:h-72" />
             <QuoteStrip ctx={ctx} />
           </>
         ),

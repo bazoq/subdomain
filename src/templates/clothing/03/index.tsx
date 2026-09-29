@@ -10,15 +10,15 @@ import Link from "next/link";
 import { ArrowRight, Flower2, Quote, Sparkles } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, testimonialsSection } from "@/templates/shared/sections";
+import { footerSection, heroSection, testimonialsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, type LocalizedString } from "@/lib/i18n";
+import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
-import { getTestimonials } from "@/modules/shared/queries";
+import { getGallery, getTestimonials } from "@/modules/shared/queries";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
@@ -31,9 +31,33 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
-  if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  let items: ProductDTO[];
+  if (d.mode === "newest") items = (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  else {
+    items = await getFeaturedProducts(ctx.tenant.id, take);
+    // a shop with only a few flagged products left a half-empty row: top up with the rest of the catalogue
+    if (items.length < take) {
+      const seen = new Set(items.map((p) => p.id));
+      const more = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+      items = [...items, ...more].slice(0, take);
+    }
+  }
+  // keep full rows of the 4-column desktop grid (2 columns below lg)
+  return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
+}
+
+/**
+ * Hero trust badges are plain text in the section schema (not localized), so Urdu pages showed English.
+ * Translate the stock phrases; anything the owner typed is shown as written.
+ */
+const BADGE_UR: Record<string, string> = {
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+  "free exchanges": "مفت تبدیلی",
+  "7-day easy exchange": "7 دن میں آسان تبدیلی",
+};
+function badgeText(text: string, lang: Lang) {
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
 }
 
 /** blush floral divider */
@@ -50,7 +74,10 @@ function FloralDivider() {
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const tagline = t((ctx.sections.hero?.data as { eyebrow?: LocalizedString | string } | undefined)?.eyebrow, ctx.lang);
+  // the script strip under the logo carries the shop's short description; the hero eyebrow is only a fallback
+  // (using it always printed the same "New season" twice, a few pixels apart, on the home page)
+  const footer = section(ctx, footerSection);
+  const tagline = t(footer?.about, ctx.lang) || t((ctx.sections.hero?.data as { eyebrow?: LocalizedString | string } | undefined)?.eyebrow, ctx.lang);
   return (
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
@@ -59,7 +86,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="border-b-2 border-t-accent [&_nav_a]:rounded-full [&_nav_a]:px-4 [&_nav_a:hover]:bg-t-muted"
+          // no backdrop-blur: a backdrop-filter makes the header the containing block of the fixed mobile drawer,
+          // which then collapsed into the 64px header strip and widened the page to ~720px on phones
+          className="border-b-2 border-t-accent bg-t-bg backdrop-blur-none [&_nav_a]:rounded-full [&_nav_a]:px-4 [&_nav_a:hover]:bg-t-muted"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-full bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span]:bg-t-secondary [&>span]:text-t-secondary-fg" />}
         />
         {tagline ? (
@@ -103,7 +132,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-9 flex flex-wrap gap-3">
               {h.badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full bg-t-muted px-4 py-2 text-xs font-semibold text-t-secondary">
-                  <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                  <Icon name={b.icon} className="size-4 text-t-primary" /> {badgeText(b.text, lang)}
                 </li>
               ))}
             </ul>
@@ -162,7 +191,7 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="[&_article]:rounded-[1.5rem] [&_article]:border-t-accent/60 [&_article]:shadow-sm [&_article_button]:rounded-full" />
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.5rem] [&_article]:border-t-accent/60 [&_article]:shadow-sm [&_article_button]:rounded-full" />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -180,8 +209,8 @@ function Banner({ ctx }: TemplatePageProps) {
   return (
     <section id="banner" className="py-16 sm:py-20">
       <Container>
-        <div className={cn("grid items-center overflow-hidden rounded-[2rem] bg-t-accent/40 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="p-8 sm:p-12">
+        <div className={cn("grid items-stretch overflow-hidden rounded-[2rem] bg-t-accent/40 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
+          <div className="flex flex-col justify-center p-8 sm:p-12">
             {t(d.eyebrow, ctx.lang) ? <span className="font-heading text-base italic text-t-primary">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-2 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-md text-base text-t-muted-fg">{t(d.text, ctx.lang)}</p>
@@ -189,7 +218,10 @@ function Banner({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
+          {/* the image fills a fixed-height half: at its natural ratio it stretched the banner to ~1000px tall */}
+          <div className="relative aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[26rem]">
+            <Img src={d.image} alt="" className="absolute inset-0 size-full object-cover" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
+          </div>
         </div>
       </Container>
     </section>
@@ -203,14 +235,25 @@ async function Reviews({ ctx }: TemplatePageProps) {
   const h = sectionData<HeadingData>(ctx, testimonialsSection) ?? {};
   return (
     <section id="testimonials" className="relative overflow-hidden py-16 sm:py-20">
-      <Quote className="pointer-events-none absolute -start-4 top-6 size-40 text-t-accent/50 rtl:-scale-x-100" aria-hidden="true" />
-      <Quote className="pointer-events-none absolute -end-4 bottom-6 size-40 rotate-180 text-t-accent/50 rtl:-scale-x-100" aria-hidden="true" />
+      {/* lucide's Quote is a closing mark: turn the top-start one over so the section opens with an opening quote */}
+      <Quote className="pointer-events-none absolute -start-4 top-6 size-40 rotate-180 text-t-accent/50 rtl:-scale-x-100" aria-hidden="true" />
+      <Quote className="pointer-events-none absolute -end-4 bottom-2 size-40 text-t-accent/50 rtl:-scale-x-100" aria-hidden="true" />
       <Container className="relative">
         <SectionHeading eyebrow={h.eyebrow} title={h.title} subtitle={h.subtitle} lang={ctx.lang} />
-        <TestimonialsBlock ctx={ctx} variant="carousel" bare className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60" />
+        {/* stars default to the accent colour, pale blush on white here: use the rose primary instead */}
+        <TestimonialsBlock ctx={ctx} variant="carousel" bare className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60 [&_.t-card_[role=img]]:text-t-primary" />
       </Container>
     </section>
   );
+}
+
+/* ---------- Gallery ---------- */
+async function Lookbook({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  // the clothing pack asks for album "lookbook", but photos may live in another album: fall back to every album
+  const own = await getGallery(ctx.tenant.id, album, 6);
+  // 6 photos = full rows at 3 columns (desktop) and 2 columns (phone); the default 12 left an orphan pair
+  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} take={6} variant="grid" columns={3} className="[&_img]:rounded-[1.25rem]" />;
 }
 
 /* ---------- Home ---------- */
@@ -225,7 +268,7 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-[1.5rem] [&_li]:border-t-accent/60 [&_span]:rounded-full" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted [&_img]:rounded-[2rem]" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} className="[&_img]:rounded-[1.25rem]" />,
+        gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg [&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60" />,
         testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,

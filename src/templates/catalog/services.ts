@@ -17,6 +17,24 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Featured properties grid with purpose badges; areas as photo tiles; agents row.",
       layout: "Classic grid, navy/gold, serif headings.",
     },
+    overrides: {
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "For over two decades we have helped families and investors buy, sell and rent with confidence, with every listing verified for clear title and every deal handled through to transfer.",
+          ur: "بیس سال سے زیادہ عرصے سے ہم خاندانوں اور سرمایہ کاروں کو اعتماد کے ساتھ پراپرٹی خریدنے، بیچنے اور کرائے پر لینے میں مدد دے رہے ہیں۔ ہر لسٹنگ کی ملکیت کی تصدیق کی جاتی ہے اور ہر سودا ٹرانسفر تک مکمل کروایا جاتا ہے۔",
+        },
+      },
+      // "20 yrs" renders as "yrs 20" in Urdu (RTL); a numeric value plus a localized label reads right in both
+      stats: {
+        items: [
+          { value: "1,500+", label: { en: "Properties sold", ur: "پراپرٹیز فروخت" } },
+          { value: "20+", label: { en: "Years in business", ur: "سال سے کاروبار میں" } },
+          { value: "300+", label: { en: "Active listings", ur: "فعال لسٹنگز" } },
+          { value: "98%", label: { en: "Client satisfaction", ur: "کلائنٹ اطمینان" } },
+        ],
+      },
+    },
     demo: { name: "Estate Prime", city: "Lahore" },
   },
   {
@@ -33,7 +51,25 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Property cards with large photos and minimal meta; areas as text list with counts.",
       layout: "Minimal, rounded-lg cards, green accent.",
     },
-    overrides: { hero: { eyebrow: { en: "Apartments · Houses · Offices", ur: "اپارٹمنٹ · گھر · دفاتر" }, title: { en: "Find a place you'll love to live", ur: "ایسا گھر تلاش کریں جہاں رہنا آپ کو پسند ہو" } } },
+    overrides: {
+      hero: { eyebrow: { en: "Apartments · Houses · Offices", ur: "اپارٹمنٹ · گھر · دفاتر" }, title: { en: "Find a place you'll love to live", ur: "ایسا گھر تلاش کریں جہاں رہنا آپ کو پسند ہو" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We help city renters, buyers and landlords find the right apartment, house or office, with verified listings, honest rent and price guidance, and viewings arranged around your schedule.",
+          ur: "ہم شہر میں کرایہ داروں، خریداروں اور مالکان کو صحیح اپارٹمنٹ، گھر یا دفتر ڈھونڈنے میں مدد دیتے ہیں۔ تصدیق شدہ لسٹنگز، کرائے اور قیمت پر دیانت دار رہنمائی، اور آپ کے وقت کے مطابق وزٹ۔",
+        },
+      },
+      // "20 yrs" renders as "yrs 20" in Urdu (RTL); a numeric value plus a localized label reads right in both
+      stats: {
+        items: [
+          { value: "1,500+", label: { en: "Properties sold", ur: "پراپرٹیز فروخت" } },
+          { value: "20+", label: { en: "Years in business", ur: "سال سے کاروبار میں" } },
+          { value: "300+", label: { en: "Active listings", ur: "فعال لسٹنگز" } },
+          { value: "98%", label: { en: "Client satisfaction", ur: "کلائنٹ اطمینان" } },
+        ],
+      },
+    },
     demo: { name: "Urban Nest Realty", city: "Karachi" },
   },
   {
@@ -62,7 +98,7 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Dark, aggressive, red",
     description: "Black and red high-intensity look with big condensed type, plans and timetable for strength gyms.",
     style: ["dark", "intense", "red"],
-    theme: theme({ primary: "#ef4444", primaryFg: "#fff", secondary: "#f5f5f5", secondaryFg: "#0a0a0a", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0a0a0a", fg: "#f5f5f5", muted: "#161616", mutedFg: "#a3a3a3", card: "#121212", border: "#262626", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
+    theme: theme({ primary: "#ef4444", primaryFg: "#fff", secondary: "#7f1d1d", secondaryFg: "#fff", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0a0a0a", fg: "#f5f5f5", muted: "#161616", mutedFg: "#a3a3a3", card: "#121212", border: "#262626", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
     brief: {
       header: "Black header, Anton logo, red 'Join now'.",
       hero: "Dark gym photo, huge headline, red diagonal accent, stats row.",
@@ -101,7 +137,31 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Classes as a calm weekly list; plans as minimal cards; testimonials as quotes.",
       layout: "Calm, spacious, serif, sage.",
     },
-    overrides: { hero: { eyebrow: { en: "Yoga · Pilates · Meditation", ur: "یوگا · پیلاٹیز · مراقبہ" }, title: { en: "Move gently. Breathe deeply.", ur: "نرمی سے حرکت کریں۔ گہری سانس لیں۔" } } },
+    // Studio copy: the gym pack defaults talk about weights, cardio floors and "more than a gym".
+    overrides: {
+      hero: {
+        eyebrow: { en: "Yoga · Pilates · Meditation", ur: "یوگا · پیلاٹیز · مراقبہ" },
+        title: { en: "Move gently. Breathe deeply.", ur: "نرمی سے حرکت کریں۔ گہری سانس لیں۔" },
+        subtitle: { en: "Small, calm classes with certified instructors, separate ladies batches and flexible plans. Your first class is free.", ur: "سرٹیفائیڈ انسٹرکٹرز کے ساتھ چھوٹی، پُرسکون کلاسیں، خواتین کے علیحدہ بیچ اور لچکدار پلانز۔ پہلی کلاس مفت۔" },
+        badges: [{ text: "Certified instructors", icon: "BadgeCheck" }, { text: "Ladies batches", icon: "Clock" }],
+      },
+      stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "8", label: { en: "Certified instructors", ur: "سرٹیفائیڈ انسٹرکٹرز" } }, { value: "30+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Studios", ur: "اسٹوڈیوز" } }] },
+      features: {
+        eyebrow: { en: "The studio", ur: "اسٹوڈیو" },
+        title: { en: "A quiet space to practise", ur: "مشق کے لیے ایک پُرسکون جگہ" },
+        items: [
+          { icon: "Flower2", title: { en: "Yoga studio", ur: "یوگا اسٹوڈیو" }, text: { en: "Hatha, vinyasa and restorative classes.", ur: "ہتھا، وِنیاسا اور ریسٹوریٹو کلاسیں۔" } },
+          { icon: "Activity", title: { en: "Pilates reformers", ur: "پیلاٹیز ریفارمرز" }, text: { en: "Mat and reformer sessions in small groups.", ur: "چھوٹے گروپس میں میٹ اور ریفارمر سیشنز۔" } },
+          { icon: "Wind", title: { en: "Meditation room", ur: "مراقبہ روم" }, text: { en: "Guided breathing and mindfulness.", ur: "رہنمائی کے ساتھ سانس اور ذہن سازی۔" } },
+          { icon: "Users", title: { en: "Ladies batches", ur: "خواتین کے بیچ" }, text: { en: "Women-only classes with female instructors.", ur: "خواتین انسٹرکٹرز کے ساتھ صرف خواتین کی کلاسیں۔" } },
+        ],
+      },
+      about: {
+        title: { en: "A calm corner of the city", ur: "شہر کا ایک پُرسکون گوشہ" },
+        body: { en: "We opened our studio for people who want to move, stretch and breathe without the noise of a big gym. Classes stay small, instructors know you by name and every level is welcome.", ur: "ہم نے یہ اسٹوڈیو ان لوگوں کے لیے کھولا جو بڑے جم کے شور کے بغیر حرکت، اسٹریچ اور سانس کی مشق کرنا چاہتے ہیں۔ کلاسیں چھوٹی رہتی ہیں، انسٹرکٹرز آپ کو نام سے جانتے ہیں اور ہر سطح کے لوگ خوش آمدید ہیں۔" },
+      },
+      cta: { title: { en: "Your first class is on us", ur: "پہلی کلاس ہماری طرف سے" }, text: { en: "No commitment. Bring a mat or use ours.", ur: "کوئی پابندی نہیں۔ اپنا میٹ لائیں یا ہمارا استعمال کریں۔" }, cta: { label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" } },
+    },
     demo: { name: "Zen Studio", city: "Islamabad" },
   },
   {
@@ -153,6 +213,22 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Practice areas as icon cards with gold hairlines; attorneys grid; case results stats.",
       layout: "Formal, square corners, navy/gold.",
     },
+    overrides: {
+      // real chambers copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      about: {
+        body: {
+          en: "Founded in Lahore, our chambers have represented families, businesses and overseas Pakistanis before the district courts, the High Court and tribunals for over two decades. Every matter is handled personally by a senior advocate, with honest advice on merits, costs and timelines from the first meeting.",
+          ur: "لاہور میں قائم ہمارے چیمبرز دو دہائیوں سے زائد عرصے سے ضلعی عدالتوں، ہائی کورٹ اور ٹریبونلز میں خاندانوں، کاروباروں اور بیرونِ ملک پاکستانیوں کی پیروی کر رہے ہیں۔ ہر معاملہ ایک سینئر وکیل خود دیکھتا ہے، اور پہلی ملاقات سے ہی مقدمے کی نوعیت، اخراجات اور وقت کے بارے میں دیانت دارانہ مشورہ دیا جاتا ہے۔",
+        },
+        highlights: [
+          { text: { en: "Senior advocates on every case", ur: "ہر مقدمے پر سینئر وکلاء" }, icon: "Scale" },
+          { text: { en: "Written fee agreement upfront", ur: "پہلے سے تحریری فیس معاہدہ" }, icon: "FileText" },
+          { text: { en: "Hearing updates by phone & WhatsApp", ur: "فون اور واٹس ایپ پر سماعت کی اپ ڈیٹس" }, icon: "MessageCircle" },
+          { text: { en: "Strict client confidentiality", ur: "کلائنٹ کی مکمل رازداری" }, icon: "Lock" },
+        ],
+        cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+      },
+    },
     demo: { name: "Lex Chambers", city: "Lahore" },
   },
   {
@@ -168,6 +244,24 @@ export const serviceBlueprints: Blueprint[] = [
       hero: "Typographic hero with large headline and short intro; blue accent line.",
       signature: "Practice areas as numbered list; attorneys as wide cards.",
       layout: "Minimal, generous whitespace, black/white/blue.",
+    },
+    overrides: {
+      // real firm copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
+      about: {
+        body: {
+          en: "A Karachi practice built for businesses, founders and families who want straight answers. We handle corporate, civil and family matters before the High Court, district courts and tribunals, and every file is run by a named advocate who keeps you updated from the first meeting to the final order.",
+          ur: "کراچی میں قائم ہماری فرم ان کاروباروں، بانیوں اور خاندانوں کے لیے ہے جو صاف اور سیدھا جواب چاہتے ہیں۔ ہم ہائی کورٹ، ضلعی عدالتوں اور ٹریبونلز میں کارپوریٹ، دیوانی اور خاندانی مقدمات دیکھتے ہیں، اور ہر فائل ایک نامزد وکیل کے پاس ہوتی ہے جو پہلی ملاقات سے حتمی فیصلے تک آپ کو باخبر رکھتا ہے۔",
+        },
+        highlights: [
+          { text: { en: "A named advocate on every file", ur: "ہر فائل پر ایک نامزد وکیل" }, icon: "Scale" },
+          { text: { en: "Written fee agreement upfront", ur: "پہلے سے تحریری فیس معاہدہ" }, icon: "FileText" },
+          { text: { en: "Hearing updates by phone & WhatsApp", ur: "فون اور واٹس ایپ پر سماعت کی اپ ڈیٹس" }, icon: "MessageCircle" },
+          { text: { en: "Strict client confidentiality", ur: "کلائنٹ کی مکمل رازداری" }, icon: "Lock" },
+        ],
+        cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+      },
+      // a law firm has clients, not customers
+      testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
     },
     demo: { name: "Advocate Modern", city: "Karachi" },
   },
@@ -185,7 +279,34 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Practice areas with plain-language descriptions; FAQ prominent; team warm.",
       layout: "Rounded, warm, readable.",
     },
-    overrides: { hero: { eyebrow: { en: "Family · Inheritance · Property", ur: "خاندانی · وراثت · جائیداد" }, title: { en: "Legal help, explained in plain language", ur: "قانونی مدد، آسان زبان میں" } } },
+    overrides: {
+      hero: {
+        eyebrow: { en: "Family · Inheritance · Property", ur: "خاندانی · وراثت · جائیداد" },
+        title: { en: "Legal help, explained in plain language", ur: "قانونی مدد، آسان زبان میں" },
+        // the brief's "Confidential first consultation" badge (law-03 renders the Urdu for these texts)
+        badges: [
+          { text: "Confidential first consultation", icon: "Lock" },
+          { text: "High Court advocates", icon: "Scale" },
+          { text: "Family law specialists", icon: "Heart" },
+        ],
+      },
+      // real family-practice copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
+      about: {
+        body: {
+          en: "A Multan family-law practice for people facing some of the hardest moments of their lives. We handle khula and divorce, child custody and maintenance, inheritance (wirasat) and property disputes, and we explain every step in plain Urdu or English, with a written fee agreement from the first meeting.",
+          ur: "ملتان میں خاندانی قانون کی ایک پریکٹس، ان لوگوں کے لیے جو زندگی کے مشکل ترین مرحلے سے گزر رہے ہیں۔ ہم خلع اور طلاق، بچوں کی حوالگی اور نان نفقہ، وراثت اور جائیداد کے تنازعات دیکھتے ہیں، اور ہر قدم آسان اردو یا انگریزی میں سمجھاتے ہیں، پہلی ملاقات سے تحریری فیس معاہدے کے ساتھ۔",
+        },
+        highlights: [
+          { text: { en: "Confidential first consultation", ur: "پہلی مشاورت مکمل رازداری میں" }, icon: "Lock" },
+          { text: { en: "Written fee agreement upfront", ur: "پہلے سے تحریری فیس معاہدہ" }, icon: "FileText" },
+          { text: { en: "Sensitive handling of custody cases", ur: "حوالگی کے مقدمات میں ہمدردانہ رویہ" }, icon: "Heart" },
+          { text: { en: "Hearing updates by phone & WhatsApp", ur: "فون اور واٹس ایپ پر سماعت کی اپ ڈیٹس" }, icon: "MessageCircle" },
+        ],
+        cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+      },
+      // a law firm has clients, not customers
+      testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+    },
     demo: { name: "Family Counsel Associates", city: "Multan" },
   },
   {
@@ -271,7 +392,31 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Portfolio gallery central; services as letterpress-style cards with embossed borders (CSS).",
       layout: "Paper textures, square corners, serif.",
     },
-    overrides: { hero: { eyebrow: { en: "Wedding cards · Packaging · Stationery", ur: "شادی کارڈ · پیکیجنگ · اسٹیشنری" }, title: { en: "Printed with craft and care", ur: "مہارت اور خیال سے چھپا ہوا" } } },
+    overrides: {
+      hero: { eyebrow: { en: "Wedding cards · Packaging · Stationery", ur: "شادی کارڈ · پیکیجنگ · اسٹیشنری" }, title: { en: "Printed with craft and care", ur: "مہارت اور خیال سے چھپا ہوا" } },
+      // real press copy instead of the generic "Tell your story…" instruction and stock highlights
+      about: {
+        title: { en: "A family press, since 2010", ur: "ایک خاندانی پریس، 2010 سے" },
+        body: {
+          en: "From wedding cards to product boxes, every job is proofed by hand, printed on premium stock and finished in our own workshop. We help you pick the paper, foil and finish, and we never print until you have approved the proof.",
+          ur: "شادی کارڈ سے لے کر پروڈکٹ باکس تک، ہر کام کا پروف ہاتھ سے چیک ہوتا ہے، پریمیم کاغذ پر چھپتا ہے اور ہماری اپنی ورکشاپ میں فنش ہوتا ہے۔ ہم کاغذ، فوائل اور فنشنگ چننے میں مدد کرتے ہیں، اور آپ کی منظوری کے بغیر کبھی پرنٹ نہیں کرتے۔",
+        },
+        highlights: [
+          { text: { en: "Proof approved before printing", ur: "پرنٹ سے پہلے پروف کی منظوری" }, icon: "BadgeCheck" },
+          { text: { en: "Premium papers & foils", ur: "پریمیم کاغذ اور فوائل" }, icon: "Sparkles" },
+          { text: { en: "Delivery across Pakistan", ur: "پاکستان بھر میں ڈیلیوری" }, icon: "Truck" },
+        ],
+      },
+      // "15 yrs" / "24 hr" rendered as "yrs 15" / "hr 24" in Urdu (RTL): numeric values + localized labels
+      stats: {
+        items: [
+          { value: "5,000+", label: { en: "Clients", ur: "کلائنٹس" } },
+          { value: "1M+", label: { en: "Cards printed", ur: "کارڈز پرنٹ کیے" } },
+          { value: "24", label: { en: "Hour turnaround", ur: "گھنٹوں میں تیاری" } },
+          { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
+    },
     features: ["Portfolio-central home page", "Letterpress-style embossed service cards", "Kraft & black craft palette"],
     demo: { name: "Paper & Ink Press", city: "Karachi" },
   },
@@ -289,7 +434,31 @@ export const serviceBlueprints: Blueprint[] = [
       signature: "Price estimator on home; services with turnaround chips; process compact.",
       layout: "Urgent, condensed type, orange/black.",
     },
-    features: ["Price estimator on the home page", "Turnaround chips on services", "Compact process strip"],
+    overrides: {
+      // the pack's about body is the placeholder "Tell your story: …" instruction
+      about: {
+        title: { en: "Printed fast, printed right", ur: "تیز اور درست پرنٹنگ" },
+        body: {
+          en: "We run digital and offset presses from early morning to late night, so most business cards, flyers and banners are ready within 24 hours. Send your file on WhatsApp, approve the proof and pick it up the same day or get it couriered anywhere in Pakistan.",
+          ur: "ہمارے ڈیجیٹل اور آفسیٹ پریس صبح سے رات گئے تک چلتے ہیں، اس لیے زیادہ تر بزنس کارڈز، فلائرز اور بینرز 24 گھنٹے میں تیار ہو جاتے ہیں۔ اپنی فائل واٹس ایپ پر بھیجیں، پروف منظور کریں اور اسی دن پک اپ کریں یا پاکستان میں کہیں بھی کورئیر منگوائیں۔",
+        },
+        highlights: [
+          { text: { en: "Most jobs ready in 24 hours", ur: "زیادہ تر کام 24 گھنٹے میں تیار" }, icon: "Timer" },
+          { text: { en: "Same-day pickup in store", ur: "اسی دن اسٹور سے پک اپ" }, icon: "Store" },
+          { text: { en: "Courier across Pakistan", ur: "پاکستان بھر میں کورئیر" }, icon: "Truck" },
+        ],
+      },
+      // "15 yrs" / "24 hr" rendered as "yrs 15" / "hr 24" in Urdu (RTL): numeric values + localized labels
+      stats: {
+        items: [
+          { value: "5,000+", label: { en: "Clients", ur: "کلائنٹس" } },
+          { value: "1M+", label: { en: "Prints delivered", ur: "پرنٹس ڈیلیور کیے" } },
+          { value: "24", label: { en: "Hour turnaround", ur: "گھنٹوں میں تیاری" } },
+          { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
+    },
+    features: ["Price estimator on the home page", "Price and unit chips on services", "Compact process strip"],
     demo: { name: "QuickPrint 24", city: "Islamabad" },
   },
   {

@@ -27,8 +27,17 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // Top the featured list up with the next products so the 4-column grid never ends on a half-empty row.
+  const seen = new Set(featured.map((p) => p.id));
+  const more = (await getProducts(ctx.tenant.id, { sort: "featured", take: take + featured.length })).items.filter((p) => !seen.has(p.id));
+  const all = [...featured, ...more].slice(0, take);
+  // Whole rows of 4 (desktop) / 2 (mobile) when there are enough products.
+  return all.length > 4 ? all.slice(0, all.length - (all.length % 4)) : all;
 }
+
+/* the same photo often comes back with different size params (?w=800 / ?w=1600): compare without the query */
+const imgKey = (src: string) => src.replace(/[?#].*$/, "");
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -41,7 +50,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="border-b-0 bg-t-muted/95 [&>div]:h-14 lg:[&>div]:h-16 [&>div>a]:rounded-full [&>div>a]:bg-t-primary/10 [&>div>a]:px-4 [&>div>a]:py-1.5 [&>div>a>span]:text-lg [&>div>a>span]:text-t-primary [&_nav_a]:rounded-full [&_nav_a]:text-t-muted-fg [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary"
+          // Opaque bar without backdrop-blur: a backdrop-filter makes the header the containing block of the fixed
+          // mobile drawer, which then got clipped to the header height (and overflowed sideways in RTL).
+          // Bar/logo overrides target only .t-container so they never reach the #mobile-nav drawer; nav-link
+          // styling is lg-only (the drawer is lg:hidden) and keeps the active page highlighted.
+          className="border-b-0 bg-t-muted backdrop-blur-none [&>.t-container]:h-14 lg:[&>.t-container]:h-16 [&>.t-container>a]:rounded-full [&>.t-container>a]:bg-t-primary/10 [&>.t-container>a]:px-4 [&>.t-container>a]:py-1.5 [&>.t-container>a>span]:text-lg [&>.t-container>a>span]:text-t-primary lg:[&_nav_a]:rounded-full lg:[&_nav_a]:text-t-muted-fg lg:[&_nav_a:hover]:bg-t-primary/10 lg:[&_nav_a:hover]:text-t-primary lg:[&_nav_a[aria-current=page]]:bg-t-primary/10 lg:[&_nav_a[aria-current=page]]:text-t-primary"
           rightSlot={
             <span className="relative inline-flex">
               <CartButton ctx={lc} mode="drawer" className="hover:bg-t-primary/10 [&>svg]:opacity-0" />
@@ -64,13 +77,16 @@ async function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const tiles: string[] = [];
-  for (const src of [h.image, ...(h.slides ?? [])]) if (src && !tiles.includes(src) && tiles.length < 6) tiles.push(src);
+  const seen = new Set<string>();
+  const add = (src?: string) => {
+    if (!src || tiles.length >= 6 || seen.has(imgKey(src))) return;
+    seen.add(imgKey(src));
+    tiles.push(src);
+  };
+  for (const src of [h.image, ...(h.slides ?? [])]) add(src);
   if (tiles.length < 6) {
     const { items } = await getProducts(ctx.tenant.id, { sort: "featured", take: 12 });
-    for (const p of items) {
-      const src = p.images[0];
-      if (src && !tiles.includes(src) && tiles.length < 6) tiles.push(src);
-    }
+    for (const p of items) for (const src of p.images) add(src);
   }
   while (tiles.length < 6) tiles.push("");
   const tilt = ["rotate-1", "-rotate-2", "rotate-2", "-rotate-1", "rotate-1", "-rotate-2"];
@@ -78,8 +94,8 @@ async function Hero({ ctx }: TemplatePageProps) {
     <section className="bg-t-bg py-14 sm:py-20">
       <Container className="text-center">
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-t-accent/30 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-fg">
-            <Sparkles className="size-4 text-t-primary" /> {t(h.eyebrow, lang)}
+          <span className="inline-flex items-center gap-2 rounded-full bg-t-accent/30 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-fg rtl:tracking-normal">
+            <Sparkles className="size-4 text-t-primary" aria-hidden="true" /> {t(h.eyebrow, lang)}
           </span>
         ) : null}
         <h1 className={cn("font-heading mx-auto mt-6 max-w-3xl text-4xl font-bold leading-[1.1] text-t-fg sm:text-5xl lg:text-6xl", WAVY)}>{t(h.title, lang)}</h1>
@@ -102,7 +118,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                 <span className="text-t-primary [&_svg]:size-4">
                   <Icon name={b.icon} />
                 </span>
-                {b.text}
+                {t(b.text, lang)}
               </li>
             ))}
           </ul>
@@ -117,17 +133,22 @@ function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  const n = d.items.length;
+  // columns follow the item count so 3 (or 2) collections never leave an empty slot in a 4-col grid
+  const lgCols = n === 1 ? "lg:grid-cols-1 lg:max-w-sm" : n === 2 ? "lg:grid-cols-2 lg:max-w-3xl" : n === 3 || n === 6 ? "lg:grid-cols-3" : "lg:grid-cols-4";
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className={WAVY_H2} />
-        <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+        <ul className={cn("mx-auto grid grid-cols-2 gap-4 sm:gap-6", lgCols)}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
+            // an odd last card spans the full mobile row instead of sitting alone next to an empty cell
+            const wide = n % 2 === 1 && i === n - 1;
             return (
-              <li key={i}>
+              <li key={i} className={cn(wide && "col-span-2 lg:col-span-1")}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block rounded-[var(--t-radius)] border-2 border-dashed border-t-border bg-t-card p-3 transition hover:border-t-primary">
-                  <Img src={it.image} alt="" className="aspect-square w-full rounded-[var(--t-radius)] object-cover" fallback={<Sparkles className="size-10 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" className={cn("w-full rounded-[var(--t-radius)] object-cover", wide ? "aspect-[2/1] lg:aspect-square" : "aspect-square")} fallback={<Sparkles className="size-10 text-t-primary/40" />} />
                   <h3 className="font-heading mt-3 text-lg font-semibold text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
                   {sub ? <p className="text-sm text-t-muted-fg">{sub}</p> : null}
                 </SmartLink>
@@ -227,7 +248,7 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="centered" className={WAVY_H2} />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className={cn("bg-t-muted", WAVY_H2)} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className={cn("bg-t-muted", WAVY_H2)} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} take={3} className={cn("bg-t-muted", WAVY_H2)} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={WAVY_H2} />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
       })}

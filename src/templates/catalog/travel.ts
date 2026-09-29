@@ -20,6 +20,27 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Destinations as image tiles with 'from Rs' notes; Umrah block with Kaaba image.",
       layout: "Friendly grid, blue/orange, rounded cards.",
     },
+    overrides: {
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We arrange Umrah journeys, northern-areas tours, visas and air tickets for Pakistani families and groups, with honest prices, clear itineraries and a real person to call at every step of the trip.",
+          ur: "ہم پاکستانی خاندانوں اور گروپس کے لیے عمرہ، شمالی علاقوں کے ٹور، ویزا اور ایئر ٹکٹ کا انتظام کرتے ہیں، مناسب قیمتوں، واضح سفری پروگرام اور سفر کے ہر مرحلے پر رابطے کے لیے ایک ذمہ دار نمائندے کے ساتھ۔",
+        },
+      },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to.
+      destinations: {
+        items: [
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+    },
     demo: { name: "Horizon Travels", city: "Lahore" },
   },
   {
@@ -36,8 +57,32 @@ export const travelBlueprints: Blueprint[] = [
       signature: "Geometric pattern dividers (CSS); Umrah highlights with icon list; testimonials from pilgrims.",
       layout: "Formal, ornamental, emerald/gold.",
     },
-    order: ["hero", "umrah", "featuredPackages", "process", "features", "services", "stats", "testimonials", "faq", "cta", "contact", "footer", "seo"],
-    overrides: { hero: { eyebrow: { en: "Ministry approved · Umrah · Hajj", ur: "وزارت سے منظور شدہ · عمرہ · حج" }, title: { en: "Umrah packages with comfort and care", ur: "آرام اور خیال کے ساتھ عمرہ پیکجز" }, primaryCta: { label: { en: "View Umrah packages", ur: "عمرہ پیکجز دیکھیں" }, href: "/packages?kind=UMRAH" } }, featuredPackages: { title: { en: "Umrah & Hajj packages", ur: "عمرہ اور حج پیکجز" } } },
+    // destinations / about / gallery were missing from the order, so they were appended after the contact form
+    order: ["hero", "umrah", "featuredPackages", "destinations", "process", "features", "services", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact", "footer", "seo"],
+    overrides: {
+      hero: { eyebrow: { en: "Ministry approved · Umrah · Hajj", ur: "وزارت سے منظور شدہ · عمرہ · حج" }, title: { en: "Umrah packages with comfort and care", ur: "آرام اور خیال کے ساتھ عمرہ پیکجز" }, primaryCta: { label: { en: "View Umrah packages", ur: "عمرہ پیکجز دیکھیں" }, href: "/packages?kind=UMRAH" } },
+      // the featured grid mixes Umrah with tours (Hunza, Dubai, Skardu), so "Umrah & Hajj packages" was misleading
+      featuredPackages: { title: { en: "Umrah packages & tours", ur: "عمرہ پیکجز اور ٹورز" } },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
+      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // real starter copy instead of the generic "Tell your story…" instruction
+      about: {
+        body: {
+          en: "We are an Umrah and Hajj specialist serving Pakistani families and groups: Nusuk visas, direct flights, hotels near the Haram, Makkah–Madinah transport and guided ziyarat, with a named contact before, during and after the journey.",
+          ur: "ہم عمرہ اور حج کے ماہر ہیں اور پاکستانی خاندانوں اور گروپس کی خدمت کرتے ہیں: نسک ویزا، براہ راست پروازیں، حرم کے قریب ہوٹل، مکہ–مدینہ ٹرانسپورٹ اور رہنمائی کے ساتھ زیارات، سفر سے پہلے، دوران اور بعد میں ایک ذمہ دار نمائندے کے ساتھ۔",
+        },
+      },
+      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
+      // search") and its "from" price matches the cheapest starter package it leads to.
+      destinations: {
+        items: [
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+        ],
+      },
+    },
     demo: { name: "Noor Umrah Services", city: "Karachi" },
   },
   {

@@ -6,11 +6,13 @@
 import { ArrowRight, HeartPulse, Sparkles, Users } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, hoursSection } from "@/templates/shared/sections";
+import { featuresSection, heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
+import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
+import { getClasses, getPlans } from "@/modules/gym/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -41,7 +43,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={{ label: { en: "Free trial", ur: "مفت ٹرائل" }, href: "/join" }}
-        className="border-b-0 bg-t-bg/95 shadow-sm [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent [&_.t-btn-primary]:text-t-accent-fg [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
+        // backdrop-blur-none: a backdrop-filter makes the header the containing block of the fixed mobile
+        // drawer, so in RTL the closed drawer hung off the left edge and showed over the page.
+        className="border-b-0 bg-t-bg/95 shadow-sm backdrop-blur-none max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
@@ -64,10 +68,10 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-t-accent-fg">
-              <Sparkles className="size-3.5" /> {t(h.eyebrow, lang)}
+              <Sparkles className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 py-3" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -77,7 +81,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-8 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
                 <li key={i} className="inline-flex items-center gap-2 rounded-full border border-t-border bg-t-card px-4 py-2 text-sm font-semibold">
-                  <span className="text-t-primary [&_svg]:size-4">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
                   {b.text}
@@ -96,11 +100,21 @@ function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Section tones ----------
+ * Home sections alternate white / mint. The order is tenant-controlled and several blocks render
+ * nothing when their data is empty (e.g. no transformations album), so the tone is assigned from the
+ * list of sections that actually render instead of being hard-coded per block. */
+type Tone = "base" | "alt";
+const toneBg: Record<Tone, string> = { base: "bg-t-bg", alt: "bg-t-muted" };
+
 /* ---------- Facilities + BMI card ---------- */
-function FeaturesAndBmi({ ctx }: TemplatePageProps) {
+function FeaturesAndBmi({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
+  const count = sectionData<{ items: unknown[] }>(ctx, featuresSection)?.items?.length ?? 0;
+  // 4 (or 8) facilities fill a 4-column row; otherwise a 3-column grid avoids a lone orphan card.
+  const columns = count > 0 && count % 4 === 0 ? 4 : 3;
   return (
-    <div className="bg-t-bg">
-      <FeaturesBlock ctx={ctx} variant="grid" columns={3} className="pb-6 [&_.t-card]:rounded-[2rem] [&_span]:rounded-full" />
+    <div className={toneBg[tone]}>
+      <FeaturesBlock ctx={ctx} variant="grid" columns={columns} className="pb-6 [&_.t-card]:rounded-[2rem] [&_span]:rounded-full" />
       <Container className="pb-16 sm:pb-20">
         <BmiCalculator lang={ctx.lang} ctaHref="/join" className="mx-auto max-w-2xl rounded-[2rem] border-t-accent/40 [&_.t-btn]:rounded-full" />
       </Container>
@@ -109,13 +123,13 @@ function FeaturesAndBmi({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Hours: rounded card with the ladies-timings note ---------- */
-function Hours({ ctx }: TemplatePageProps) {
+function Hours({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
   const d = section(ctx, hoursSection);
   if (!d || !ctx.settings.hours.length) return null;
   return (
-    <section id="hours" className="bg-t-muted py-16 sm:py-20">
+    <section id="hours" className={`${toneBg[tone]} py-16 sm:py-20`}>
       <Container>
-        <div className="mx-auto max-w-xl rounded-[2rem] bg-t-card p-6 shadow-sm sm:p-9">
+        <div className={`mx-auto max-w-xl rounded-[2rem] p-6 shadow-sm sm:p-9 ${tone === "alt" ? "bg-t-card" : "border border-t-border bg-t-muted"}`}>
           <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-t-primary" />
         </div>
       </Container>
@@ -124,37 +138,95 @@ function Hours({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+const contactSubjects = [
+  ls("Membership", "ممبرشپ"),
+  ls("Group classes", "گروپ کلاسز"),
+  ls("Ladies timings", "خواتین کے اوقات"),
+  ls("Personal training", "پرسنل ٹریننگ"),
+  ls("Other", "دیگر"),
+];
+
+async function Home({ ctx }: TemplatePageProps) {
   const plans = sectionData<HeadingData>(ctx, plansSection);
   const classes = sectionData<HeadingData>(ctx, classesSection);
   const trans = section(ctx, transformationsSection);
+  const transAlbum = trans ? trans.album || "transformations" : "";
+  const hoursShown = Boolean(section(ctx, hoursSection) && ctx.settings.hours.length);
+
+  // Same (cached) queries the blocks run, so we know which data-driven sections render.
+  const id = ctx.tenant.id;
+  const [planRows, classRows, teamRows, transRows, reviewRows, faqRows] = await Promise.all([
+    getPlans(id),
+    getClasses(id),
+    getTeam(id, 8),
+    trans ? getGallery(id, transAlbum, 12) : Promise.resolve([]),
+    getTestimonials(id, 12),
+    getFaqs(id),
+  ]);
+  const renders: Record<string, boolean> = {
+    stats: Boolean(sectionData<{ items: unknown[] }>(ctx, statsSection)?.items?.length),
+    features: true,
+    plans: planRows.length > 0,
+    classes: classRows.length > 0,
+    team: teamRows.length > 0,
+    transformations: transRows.length > 0,
+    about: true,
+    hours: hoursShown,
+    testimonials: reviewRows.length > 0,
+    faq: faqRows.length > 0,
+    cta: true,
+    contact: true,
+  };
+  // The hero is mint, so the first section after it is white.
+  const tones: Record<string, Tone> = {};
+  let n = 0;
+  for (const s of ctx.orderedSections) if (renders[s.key]) tones[s.key] = n++ % 2 ? "alt" : "base";
+  const bg = (key: string) => toneBg[tones[key] ?? "base"];
+
   return (
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg [&_.t-card]:rounded-[2rem]" />,
-        features: () => <FeaturesAndBmi ctx={ctx} />,
-        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className="bg-t-muted [&_.t-btn]:rounded-full [&_.t-card]:rounded-[2rem]" />,
-        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className="bg-t-bg [&_button]:rounded-full" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={4} className="bg-t-muted" />,
+        stats: () => (
+          <StatsBlock
+            ctx={ctx}
+            variant="cards"
+            className={`${bg("stats")} [&_.t-card]:rounded-[2rem] [&_dd]:whitespace-nowrap [&_dd]:[direction:ltr] max-sm:[&_dd]:text-2xl`}
+          />
+        ),
+        features: () => <FeaturesAndBmi ctx={ctx} tone={tones.features ?? "base"} />,
+        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className={`${bg("plans")} [&_.t-btn]:rounded-full [&_.t-card]:rounded-[2rem]`} />,
+        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className={`${bg("classes")} [&_button]:rounded-full`} />,
+        team: () => <TeamBlock ctx={ctx} variant="circle" columns={4} className={bg("team")} />,
         transformations: () =>
           trans ? (
             <GalleryBlock
               ctx={ctx}
-              album={trans.album || "transformations"}
+              album={transAlbum}
               variant="grid"
               columns={4}
               id="transformations"
               heading={{ eyebrow: t(trans.eyebrow, ctx.lang), title: trans.title }}
-              className="bg-t-bg [&_button]:rounded-[2rem]"
+              className={`${bg("transformations")} [&_button]:rounded-[2rem]`}
             />
           ) : null,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted [&_img]:rounded-[2rem]" />,
-        hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-bg [&_.t-card]:rounded-[2rem]" />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-bg [&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" subjectOptions={["Membership", "Group classes", "Ladies timings", "Personal training", "Other"]} className="bg-t-muted [&_.t-card]:rounded-[2rem] [&_.t-btn]:rounded-full" />,
+        about: () => <AboutBlock ctx={ctx} variant="split" className={`${bg("about")} [&_img]:rounded-[2rem]`} />,
+        hours: () => <Hours ctx={ctx} tone={tones.hours ?? "alt"} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={`${bg("testimonials")} [&_.t-card]:rounded-[2rem]`} />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={bg("faq")} />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className={`${bg("cta")} [&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]`} />,
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="split"
+            subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))}
+            // The hours card and the footer already show the timetable; do not add a third copy.
+            showHours={!hoursShown}
+            // lg: the shared split layout gives the map h-full of its column, which pushes it past the
+            // section padding into the footer; give it a fixed ratio. The short info column stays in view.
+            className={`${bg("contact")} [&_.t-card]:rounded-[2rem] [&_.t-btn]:rounded-full lg:[&_div:has(>iframe)]:aspect-[16/9] lg:[&_div:has(>iframe)]:h-auto lg:[&_div:has(>iframe)]:rounded-[2rem] lg:[&>div>div.grid>div:first-child]:sticky lg:[&>div>div.grid>div:first-child]:top-28 lg:[&>div>div.grid>div:first-child]:self-start`}
+          />
+        ),
       })}
     </>
   );

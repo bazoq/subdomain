@@ -14,7 +14,7 @@ import { ctaSection, heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -32,10 +32,20 @@ import {
 } from "@/modules/shared/ui";
 import type { CtaData, GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { HowItWorks, PrintServicesGrid } from "@/modules/printing/ui";
+import { getGallery, getServices } from "@/modules/shared/queries";
 
 type ServicesHeading = HeadingData & { count?: number };
 
-const PRINT_SUBJECTS = ["Business cards", "Flyers & brochures", "Banners & flex", "Packaging", "Wedding cards", "Stickers & labels", "Other"];
+const PRINT_SUBJECTS = [
+  ls("Business cards", "بزنس کارڈز"),
+  ls("Flyers & brochures", "فلائرز اور بروشرز"),
+  ls("Banners & flex", "بینرز اور فلیکس"),
+  ls("Packaging", "پیکیجنگ"),
+  ls("Wedding cards", "شادی کارڈز"),
+  ls("Stickers & labels", "اسٹیکرز اور لیبلز"),
+  ls("Other", "دیگر"),
+];
+const ALL_SERVICES = ls("All services", "تمام خدمات");
 
 /** Quote button label: the tenant's own hero button text, falling back to the shared UI string. */
 function quoteLink(ctx: SiteContext): LinkData {
@@ -44,14 +54,17 @@ function quoteLink(ctx: SiteContext): LinkData {
   return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.getQuote, href: "/quote" };
 }
 
-/** Signature: CMYK registration bar (theme tokens stand in for C / M / Y / K). */
-function ColourBar({ className }: { className?: string }) {
+/**
+ * Signature: CMYK registration bar (theme tokens stand in for C / M / Y / K).
+ * `onDark`: the bar sits on the dark footer, where the dark "K" band would vanish, so it uses a mid grey.
+ */
+function ColourBar({ className, onDark }: { className?: string; onDark?: boolean }) {
   return (
     <div className={cn("flex h-1.5 w-full", className)} aria-hidden="true">
       <span className="flex-1 bg-t-primary" />
       <span className="flex-1 bg-t-accent" />
       <span className="flex-1 bg-t-primary/40" />
-      <span className="flex-1 bg-t-secondary" />
+      <span className={cn("flex-1", onDark ? "bg-t-muted-fg" : "bg-t-secondary")} />
     </div>
   );
 }
@@ -59,6 +72,7 @@ function ColourBar({ className }: { className?: string }) {
 /* ---------- Layout: colour bar + white header with a magenta quote button ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const q = quoteLink(ctx);
+  const qLabel = t(q.label, ctx.lang);
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar ctx={ctx} variant="dark" />
@@ -67,15 +81,19 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={null}
-        className="[&>div>a>span]:tracking-tight"
+        // backdrop-blur is dropped on purpose: a backdrop-filter makes the header the containing block of the
+        // fixed mobile drawer, which clips the drawer and (in RTL) widens the page to 722px on phones.
+        className="bg-t-bg backdrop-blur-none [&>div>a>span]:tracking-tight"
         rightSlot={
-          <Link href={q.href} className="t-btn t-btn-accent px-3 py-2 text-xs sm:px-4 sm:text-sm">
-            <Upload className="size-4" /> {t(q.label, ctx.lang)}
+          <Link href={q.href} aria-label={qLabel} className="t-btn t-btn-accent shrink-0 whitespace-nowrap px-3 py-2 text-sm sm:px-4">
+            <Upload className="size-4" aria-hidden="true" />
+            {/* phones: icon only, so the brand name is not truncated and the label does not wrap */}
+            <span className="hidden sm:inline">{qLabel}</span>
           </Link>
         }
       />
       <main id="main" className="flex-1">{children}</main>
-      <ColourBar />
+      <ColourBar onDark />
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -95,13 +113,13 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary">
-              <Printer className="size-4" /> {t(h.eyebrow, lang)}
+              <Printer className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={primary} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={primary} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
           </div>
           {h.badges?.length ? (
@@ -114,10 +132,11 @@ function Hero({ ctx }: TemplatePageProps) {
                     i % 2 ? "border-t-accent text-t-accent" : "border-t-primary text-t-primary",
                   )}
                 >
-                  <span className="[&_svg]:size-4">
+                  <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
-                  {b.text}
+                  {/* badge text is plain (often English) text: isolate it so "24-hr" keeps its order in RTL */}
+                  <bdi>{t(b.text, lang)}</bdi>
                 </li>
               ))}
             </ul>
@@ -135,13 +154,24 @@ function Hero({ ctx }: TemplatePageProps) {
                   key={i}
                   src={src}
                   alt=""
-                  className={cn("w-full rounded-[var(--t-radius)] object-cover shadow-md", i === 0 || i === 3 ? "aspect-[4/5]" : "aspect-square")}
+                  priority={i === 0}
+                  className={cn(
+                    "w-full rounded-[var(--t-radius)] bg-t-muted object-cover shadow-md",
+                    tiles.length === 3
+                      ? // 3 samples: one tall tile beside two squares, so the 2x2 grid has no hole
+                        i === 0
+                        ? "row-span-2 h-full min-h-0"
+                        : "aspect-square"
+                      : tiles.length === 2 || i === 0 || i === 3
+                        ? "aspect-[4/5]"
+                        : "aspect-square",
+                  )}
                   fallback={<Printer className="size-8 opacity-30" />}
                 />
               ))}
             </div>
           ) : (
-            <Img src={h.image} alt="" priority className="relative aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-lg" fallback={<Printer className="size-16 opacity-25" />} />
+            <Img src={h.image} alt="" priority className="relative aspect-[4/3] w-full rounded-[var(--t-radius)] bg-t-muted object-cover shadow-lg" fallback={<Printer className="size-16 opacity-25" />} />
           )}
         </div>
       </Container>
@@ -150,11 +180,38 @@ function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Services: whole rows only, plus a link to the full list ---------- */
+async function ServicesGrid({ ctx, heading }: { ctx: SiteContext; heading?: ServicesHeading }) {
+  const total = (await getServices(ctx.tenant.id)).length;
+  const wanted = Math.min(heading?.count ?? 8, total);
+  // 3-column grid: round down to whole rows so the last row has no orphan cards
+  const take = wanted > 3 ? wanted - (wanted % 3) : wanted;
+  return (
+    <div className="bg-t-muted">
+      <PrintServicesGrid ctx={ctx} columns={3} take={take} heading={heading} className="bg-t-muted" />
+      {total > take ? (
+        <div className="-mt-6 flex justify-center pb-16 sm:-mt-8 sm:pb-20">
+          <Link href="/services" className="t-btn t-btn-outline text-t-primary">
+            {t(ALL_SERVICES, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /* ---------- Portfolio: masonry of gallery album ---------- */
-function PortfolioMasonry({ ctx }: TemplatePageProps) {
+async function PortfolioMasonry({ ctx }: TemplatePageProps) {
   const d = sectionData<GalleryHeadingData>(ctx, portfolioSection);
   if (!d) return null;
-  return <GalleryBlock ctx={ctx} id="portfolio" album={d.album || "portfolio"} heading={d} variant="masonry" columns={3} take={12} className="border-t border-t-border" />;
+  // The signature masonry must not vanish while the tenant has not filled the portfolio album yet:
+  // fall back to the general gallery album.
+  const own = d.album || "portfolio";
+  const album = (await getGallery(ctx.tenant.id, own, 12)).length ? own : "general";
+  const count = (await getGallery(ctx.tenant.id, album, 12)).length;
+  // 3 masonry columns: whole rows only, so one column does not run a full tile longer than the others
+  const take = count > 3 ? count - (count % 3) : count;
+  return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="masonry" columns={3} take={take || 12} className="border-t border-t-border" />;
 }
 
 /* ---------- Signature CTA: magenta quote band ---------- */
@@ -172,7 +229,7 @@ function QuoteBand({ ctx }: TemplatePageProps) {
         </span>
         {title ? <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2> : null}
         {text ? <p className="max-w-2xl text-lg opacity-90">{text}</p> : null}
-        <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-secondary text-t-dark-fg" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+        <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-secondary text-t-dark-fg" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
       </Container>
     </section>
   );
@@ -180,11 +237,12 @@ function QuoteBand({ ctx }: TemplatePageProps) {
 
 /** Small strip under the contact section pointing at the quote page. */
 function QuoteStrip({ ctx }: TemplatePageProps) {
+  const q = quoteLink(ctx);
   return (
     <section className="border-t border-t-border bg-t-muted py-6">
       <Container className="flex justify-center">
-        <Link href="/quote" className="t-btn t-btn-accent">
-          <Upload className="size-4" /> {t(ui.getQuote, ctx.lang)}
+        <Link href={q.href} className="t-btn t-btn-accent">
+          <Upload className="size-4" aria-hidden="true" /> {t(q.label, ctx.lang)}
         </Link>
       </Container>
     </section>
@@ -198,11 +256,20 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        services: () => <PrintServicesGrid ctx={ctx} columns={3} take={svc?.count ?? 8} heading={svc ?? undefined} className="bg-t-muted" />,
+        services: () => <ServicesGrid ctx={ctx} heading={svc ?? undefined} />,
         process: () => <HowItWorks ctx={ctx} variant="steps" />,
         portfolio: () => <PortfolioMasonry ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" light />,
+        stats: () => (
+          <StatsBlock
+            ctx={ctx}
+            variant="cards"
+            light
+            // The unlayered .t-card background beats the block's bg-white/5, which left white labels on white
+            // cards. Values are isolated LTR so "24 hr" / "5,000+" keep their order in Urdu.
+            className="[&_.t-card]:!border-white/10 [&_.t-card]:!bg-white/5 [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate]"
+          />
+        ),
         about: () => <AboutBlock ctx={ctx} variant="split" />,
         brands: () => <BrandsMarquee ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
@@ -210,7 +277,15 @@ function Home({ ctx }: TemplatePageProps) {
         cta: () => <QuoteBand ctx={ctx} />,
         contact: () => (
           <>
-            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS} className="bg-t-muted" />
+            <ContactBlock
+              ctx={ctx}
+              layout="split"
+              formKey="contact"
+              subjectOptions={PRINT_SUBJECTS.map((s) => t(s, ctx.lang))}
+              // The split layout gives the map lg:h-full of the whole form column, so it overflowed the section
+              // by the form's height and covered the quote strip below; give it a fixed height instead.
+              className="bg-t-muted lg:[&_div:has(>iframe)]:h-72"
+            />
             <QuoteStrip ctx={ctx} />
           </>
         ),

@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ArrowRight, Swords } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection } from "@/templates/shared/sections";
+import { featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, craftSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, RichText, SmartLink, WhatsAppFloat } from "@/templates/ui";
@@ -96,10 +96,10 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="bg-t-bg py-16 sm:py-24">
       <Container className="text-center">
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-t-primary">
-            <span className="h-px w-10 bg-t-border" aria-hidden="true" />
+          <span className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary sm:gap-3 sm:text-xs sm:tracking-[0.35em]">
+            <span className="h-px w-5 shrink-0 bg-t-border sm:w-10" aria-hidden="true" />
             {t(h.eyebrow, lang)}
-            <span className="h-px w-10 bg-t-border" aria-hidden="true" />
+            <span className="h-px w-5 shrink-0 bg-t-border sm:w-10" aria-hidden="true" />
           </span>
         ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
@@ -118,7 +118,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <div className="mx-auto mt-8 inline-block border border-t-border bg-t-muted p-1.5">
             <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border border-t-accent/60 px-6 py-2 text-xs uppercase tracking-[0.25em] text-t-muted-fg">
               {h.badges.map((b, i) => (
-                <li key={i}>{b.text}</li>
+                <li key={i}>{t(b.text, lang)}</li>
               ))}
             </ul>
           </div>
@@ -137,17 +137,17 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
         <PlaqueHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className={cn("grid gap-6 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        <ul className="flex flex-wrap justify-center gap-3 sm:gap-6">
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i}>
-                <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block border border-t-border bg-t-card p-3 transition hover:border-t-primary">
+              <li key={i} className={cn("w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.75rem)]", d.items.length >= 4 ? "lg:w-[calc(25%-1.125rem)]" : "lg:w-[calc(33.333%-1rem)]")}>
+                <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block h-full border border-t-border bg-t-card p-2 transition hover:border-t-primary sm:p-3">
                   <div className="relative bg-t-muted">
                     <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Swords className="size-10 text-t-primary/40" />} />
                     <span className="absolute start-2 top-2 bg-t-card px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-t-muted-fg">{ROMAN[i] ?? i + 1}</span>
                   </div>
-                  <h3 className="font-heading mt-3 text-xl font-medium group-hover:text-t-primary">{t(it.title, lang)}</h3>
+                  <h3 className="font-heading mt-3 text-lg font-medium group-hover:text-t-primary sm:text-xl">{t(it.title, lang)}</h3>
                   {sub ? <p className="mt-0.5 text-sm text-t-muted-fg">{sub}</p> : null}
                 </SmartLink>
               </li>
@@ -168,26 +168,29 @@ function ExhibitCard({ product, ctx, index }: { product: ProductDTO; ctx: SiteCo
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
   const cat = product.sku || String(index + 1).padStart(3, "0");
+  const noLabel = lang === "ur" ? "نمبر" : "No.";
   return (
-    <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary">
+    <article className="group flex w-full flex-col border border-t-border bg-t-card transition hover:border-t-primary">
       <Link href={href} aria-label={name} className="relative block bg-t-muted p-6">
         <Img src={product.images[0]} alt={name} className="aspect-[4/3] w-full object-contain transition duration-500 group-hover:scale-[1.03]" fallback={<Swords className="size-12 text-t-primary/40" />} />
-        <span className="absolute start-3 top-3 font-mono text-[11px] uppercase tracking-widest text-t-muted-fg">No. {cat}</span>
+        <span className="absolute start-3 top-3 font-mono text-[11px] uppercase tracking-widest text-t-muted-fg">
+          {noLabel} <span dir="ltr">{cat}</span>
+        </span>
         {!inStock ? <span className="absolute end-3 top-3 bg-t-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span> : null}
       </Link>
-      <div className="flex flex-1 flex-col border-t border-t-border p-4">
+      <div className="flex flex-1 flex-col border-t border-t-border p-3 sm:p-4">
         {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] text-t-accent">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading mt-1 line-clamp-2 text-lg font-medium leading-snug">
+        <h3 className="font-heading mb-3 mt-1 line-clamp-2 text-lg font-medium leading-snug">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <div className="mt-auto flex items-end justify-between gap-2 border-t border-dashed border-t-border pt-3">
+        <div className="mt-auto flex flex-col gap-3 border-t border-dashed border-t-border pt-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-2">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" />
+            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap sm:ms-auto sm:w-auto" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline hidden px-3 py-2 text-sm sm:inline-flex">
+            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm sm:ms-auto sm:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : null}
@@ -206,9 +209,11 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="py-16 sm:py-20">
       <Container>
         <PlaqueHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-5">
           {products.map((p, i) => (
-            <ExhibitCard key={p.id} product={p} ctx={ctx} index={i} />
+            <div key={p.id} className={cn("flex w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.834rem)]", products.length === 3 ? "lg:w-[calc(33.333%-0.834rem)]" : "lg:w-[calc(25%-0.9375rem)]")}>
+              <ExhibitCard product={p} ctx={ctx} index={i} />
+            </div>
           ))}
         </div>
         <div className="mt-10 text-center">
@@ -234,7 +239,11 @@ function CraftEssay({ ctx }: TemplatePageProps) {
           <RichText
             value={d.body}
             lang={lang}
-            className="text-lg leading-8 text-t-fg/85 [&>p:first-child::first-letter]:float-start [&>p:first-child::first-letter]:me-2 [&>p:first-child::first-letter]:font-heading [&>p:first-child::first-letter]:text-6xl [&>p:first-child::first-letter]:leading-[0.8] [&>p:first-child::first-letter]:text-t-primary"
+            className={cn(
+              "text-lg leading-8 text-t-fg/85",
+              lang !== "ur" &&
+                "[&>p:first-child::first-letter]:float-start [&>p:first-child::first-letter]:me-2 [&>p:first-child::first-letter]:font-heading [&>p:first-child::first-letter]:text-6xl [&>p:first-child::first-letter]:leading-[0.8] [&>p:first-child::first-letter]:text-t-primary",
+            )}
           />
           {steps.length ? (
             <ol className="mt-8 divide-y divide-t-border border-y border-t-border">
@@ -297,6 +306,14 @@ function Banner({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
+/** grid columns that fill whole rows for the current number of feature items */
+function featureColumns(ctx: SiteContext): 2 | 3 | 4 {
+  const n = (section(ctx, featuresSection)?.items ?? []).length;
+  if (n === 2) return 2;
+  if (n % 4 === 0 || n % 3 === 1) return 4;
+  return 3;
+}
+
 const SERIF = "[&_h2]:font-medium [&_.t-eyebrow]:tracking-[0.3em]";
 
 function Home({ ctx }: TemplatePageProps) {
@@ -309,7 +326,7 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         craft: () => <CraftEssay ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={3} className={cn("bg-t-muted [&_li]:rounded-none [&_li_span]:rounded-none", SERIF)} />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={featureColumns(ctx)} className={cn("bg-t-muted [&_li]:rounded-none [&_li_span]:rounded-none [&_li_h3]:font-semibold", SERIF)} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className={cn("[&_img]:rounded-none [&_img]:border [&_img]:border-t-border [&_img]:p-2 [&_img]:shadow-none", SERIF)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={SERIF} />,

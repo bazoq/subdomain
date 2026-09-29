@@ -39,6 +39,18 @@ function Scallop({ token, flip, className }: { token: "bg" | "muted" | "accent" 
   );
 }
 
+/*
+ * Script (Pacifico) eyebrows and headings for the shared blocks. `.t-eyebrow` is an unlayered rule in
+ * globals.css, so its uppercase/tracking/size/weight beat plain layered utilities: those need `!`.
+ * Pacifico ships a single weight, so bold would be synthesised (smeared) — keep it at normal weight.
+ */
+const SCRIPT_EYEBROW =
+  "[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg! [&_.t-eyebrow]:font-normal! [&_.t-eyebrow]:normal-case! [&_.t-eyebrow]:tracking-normal! [&_.t-eyebrow]:text-t-primary";
+const SCRIPT_HEADINGS = `${SCRIPT_EYEBROW} [&_h2.font-heading]:font-normal [&_h3.font-heading]:font-normal`;
+
+const ORDER_CAKE = { en: "Order cake", ur: "کیک آرڈر کریں" };
+const DELIVERY_EYEBROW = { en: "Delivery", ur: "ڈیلیوری" };
+
 const OCCASIONS = [
   { icon: Cake, en: "Birthday", ur: "سالگرہ" },
   { icon: Heart, en: "Wedding", ur: "شادی" },
@@ -58,13 +70,24 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={{ label: { en: "Order cake", ur: "کیک آرڈر کریں" }, href: "/custom-cake" }}
-          rightSlot={<CartCountLink host={ctx.host} label={t(rs.yourOrder, ctx.lang)} className="rounded-full border border-t-border bg-t-card px-3 py-2 text-sm font-semibold text-t-primary" />}
-          className="border-b-0 bg-t-accent/40 backdrop-blur [&_.t-btn-primary]:rounded-full [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
+          cta={{ label: ORDER_CAKE, href: "/custom-cake" }}
+          rightSlot={
+            <CartCountLink
+              host={ctx.host}
+              label={t(rs.yourOrder, ctx.lang)}
+              /* icon-only pill on phones so the script logo and menu button fit on one line */
+              className="shrink-0 whitespace-nowrap rounded-full border border-t-border bg-t-card p-2.5 text-sm font-semibold text-t-primary sm:px-3 sm:py-2 max-sm:[&>span:not(.absolute)]:sr-only"
+            />
+          }
+          /* `.t-btn` (unlayered display:inline-flex) overrides the header CTA's `hidden md:inline-flex`,
+             so the desktop CTA leaked onto phones; re-hide it with an important utility. The drawer CTA
+             has no `.hidden` class and stays visible. */
+          className="border-b-0 bg-t-accent/40 backdrop-blur [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
         />
         <main id="main" className="flex-1">{children}</main>
-        <Scallop token="muted" />
-        <SiteFooter ctx={ctx} variant="light" className="border-t-0" />
+        {/* muted domes rising from the footer into the page background */}
+        <Scallop token="muted" flip />
+        <SiteFooter ctx={ctx} variant="light" className="border-t-0 [&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal [&_h3.font-heading]:normal-case [&_h3.font-heading]:tracking-normal [&_h3.font-heading]:text-t-primary" />
         <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -154,6 +177,7 @@ function CustomCake({ ctx }: TemplatePageProps) {
           </div>
         </div>
       </Container>
+      <Scallop token="bg" flip />
     </section>
   );
 }
@@ -168,12 +192,13 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
   return (
     <section id="menu" className="bg-t-bg py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className="[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary" />
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className={SCRIPT_HEADINGS} />
+        {/* centred flex rows: 1, 2, 4 or 5 featured items never leave an orphan card hugging one side */}
+        <ul className="flex flex-wrap justify-center gap-6">
           {items.map((item) => {
             const name = t(item.name, lang);
             return (
-              <li key={item.id} className="group flex flex-col items-center rounded-[2rem] border border-t-border bg-t-card p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+              <li key={item.id} className="group flex w-full flex-col items-center sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] rounded-[2rem] border border-t-border bg-t-card p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
                 <a href={`/menu#item-${item.slug}`} className="relative size-40 overflow-hidden rounded-full bg-t-muted ring-4 ring-t-accent">
                   <Img src={item.imageUrl ?? ""} alt={name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" fallback={<Cake className="size-10 text-t-primary/40" />} />
                 </a>
@@ -211,7 +236,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
     <section id="delivery" className="bg-t-bg py-16 sm:py-20">
       <Container className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
         <div>
-          <span className="font-heading text-xl text-t-primary">{t(rs.deliveringTo, lang)}</span>
+          <span className="font-heading text-xl text-t-primary">{t(DELIVERY_EYEBROW, lang)}</span>
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(d.title, lang)}</h2>
           <p className="mt-4 text-t-muted-fg">{t(d.text, lang)}</p>
         </div>
@@ -270,17 +295,17 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => (
           <div className="bg-t-muted">
             <Scallop token="bg" />
-            <ProcessBlock ctx={ctx} variant="steps" className="[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary [&_ol_span:first-child]:bg-t-accent [&_ol_span:first-child]:text-t-accent-fg" />
+            <ProcessBlock ctx={ctx} variant="steps" className={`${SCRIPT_HEADINGS} [&_ol_span:first-child]:bg-t-accent [&_ol_span:first-child]:text-t-accent-fg`} />
             <Scallop token="bg" flip />
           </div>
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-[3rem] [&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="[&_button]:rounded-[2rem] [&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={`[&_img]:rounded-[3rem] ${SCRIPT_HEADINGS}`} />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className={`[&_button]:rounded-[2rem] ${SCRIPT_HEADINGS}`} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-bg [&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={`bg-t-bg ${SCRIPT_HEADINGS}`} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={SCRIPT_HEADINGS} />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className={`[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem] ${SCRIPT_HEADINGS}`} />,
       })}
       <section className="py-8">
         <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
@@ -288,7 +313,7 @@ function Home({ ctx }: TemplatePageProps) {
             <Gift className="size-4 text-t-primary" /> {t(rs.customCake, ctx.lang)}
           </span>
           <SmartLink href="/custom-cake" ctx={ctx} className="font-semibold text-t-primary hover:underline">
-            {ctx.lang === "ur" ? "کیک آرڈر کریں" : "Order cake"} <ArrowRight className="inline size-4 rtl:rotate-180" />
+            {t(ORDER_CAKE, ctx.lang)} <ArrowRight className="inline size-4 rtl:rotate-180" />
           </SmartLink>
         </Container>
       </section>

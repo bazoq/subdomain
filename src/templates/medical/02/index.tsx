@@ -17,7 +17,7 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getProducts } from "@/modules/ecommerce/queries";
 
 /** Remap the dark surface to the primary green so the header renders green (tokens only). */
 const GREEN_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
@@ -26,9 +26,9 @@ const STEP_ICONS = [FileHeart, ShieldCheck, Truck, HeartHandshake];
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
-  if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up with the rest, so the 4-column grid is not
+  // left half-empty when only one or two products are marked featured.
+  return (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
 }
 
 /* ---------- Layout ---------- */
@@ -43,14 +43,25 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            className="[&_nav_a]:rounded-full [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-dark-fg/20"
+            /* The shared nav colours the active link text-t-primary, which is invisible on this green header:
+               keep it white and mark it with a soft pill instead. The closed drawer panel sits just off-screen and
+               its shadow-2xl bled a grey band down the right edge of every page, so drop the shadow while closed. */
+            className="[&_nav_a]:rounded-full [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-dark-fg/20 [&_nav_a[aria-current=page]]:bg-t-dark-fg/15 [&_nav_a[aria-current=page]]:text-t-dark-fg [&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none"
             rightSlot={
               <>
-                <SmartLink href="whatsapp" ctx={ctx} className="t-btn t-btn-accent hidden rounded-full px-4 py-2 text-sm font-bold lg:inline-flex">
+                {/* `.t-btn` sets display itself, so plain `hidden` lost and both buttons squeezed the brand off
+                   phones. WhatsApp shows from lg (the floating button covers phones and tablets); the prescription
+                   button is icon-only below md and on 1024-1279px, where the nav needs the room. */}
+                <SmartLink href="whatsapp" ctx={ctx} className="t-btn t-btn-accent shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold max-lg:hidden!">
                   {t(sui.orderOnWhatsApp, ctx.lang)}
                 </SmartLink>
-                <Link href="/upload-prescription" className="t-btn hidden rounded-full border border-t-dark-fg/40 bg-t-dark-fg/10 px-3 py-2 text-sm font-semibold text-t-dark-fg hover:bg-t-dark-fg/20 md:inline-flex">
-                  <FileHeart className="size-4" /> {t(ui.uploadPrescription, ctx.lang)}
+                <Link
+                  href="/upload-prescription"
+                  title={t(ui.uploadPrescription, ctx.lang)}
+                  className="t-btn shrink-0 whitespace-nowrap rounded-full border border-t-dark-fg/40 bg-t-dark-fg/10 px-3 py-2 text-sm font-semibold text-t-dark-fg hover:bg-t-dark-fg/20 max-md:size-10 max-md:gap-0! max-md:p-0! lg:max-xl:size-10 lg:max-xl:gap-0! lg:max-xl:p-0!"
+                >
+                  <FileHeart className="size-4" aria-hidden="true" />
+                  <span className="max-md:sr-only lg:max-xl:sr-only">{t(ui.uploadPrescription, ctx.lang)}</span>
                 </Link>
                 <CartButton ctx={lc} mode="drawer" className="hover:bg-t-dark-fg/20" />
               </>
@@ -80,7 +91,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Leaf className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -117,11 +128,12 @@ function WellnessTiles({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+        {/* centred wrapping rows: 3, 5 or 6 tiles never leave an empty slot hugging one side */}
+        <ul className="flex flex-wrap justify-center gap-4 sm:gap-6">
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i}>
+              <li key={i} className="w-[calc((100%-1rem)/2)] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]">
                 <SmartLink
                   href={it.href || "/shop"}
                   ctx={ctx}
@@ -160,7 +172,11 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="[&_article]:rounded-[1.5rem]" />
+        <ProductGrid products={products} ctx={ctx} showQuickAdd
+          columns={4}
+          /* price above the button on every card (the shared card only wraps them when a compare price is shown) */
+          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.5rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
+        />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -176,7 +192,7 @@ function PrescriptionCard({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const points = d.points ?? [];
   return (
-    <section id="prescription" className="py-16 sm:py-20">
+    <section id="prescription" className="py-10 sm:py-14">
       <Container>
         <div className="rounded-[2rem] border border-t-border bg-t-card p-8 shadow-sm sm:p-12">
           <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
@@ -195,7 +211,8 @@ function PrescriptionCard({ ctx }: TemplatePageProps) {
                 {points.map((p, i) => {
                   const I = STEP_ICONS[i % STEP_ICONS.length];
                   return (
-                    <li key={i} className={cn("flex flex-col gap-3 rounded-[1.5rem] p-5", PASTELS[i % PASTELS.length])}>
+                    /* an odd last point spans both columns instead of leaving an empty cell beside it */
+                    <li key={i} className={cn("flex flex-col gap-3 rounded-[1.5rem] p-5 sm:last:odd:col-span-2", PASTELS[i % PASTELS.length])}>
                       <span className="flex size-11 items-center justify-center rounded-full bg-t-card text-t-primary shadow-sm">
                         <I className="size-5" aria-hidden="true" />
                       </span>
@@ -220,7 +237,7 @@ function Banner({ ctx }: TemplatePageProps) {
   const title = t(d.title, lang);
   if (!title) return null;
   return (
-    <section id="banner" className="py-16 sm:py-20">
+    <section id="banner" className="py-10 sm:py-14">
       <Container>
         <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-8 text-t-secondary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
@@ -253,7 +270,9 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-[2rem]" />,
         stats: () => (
           <div className="contents" style={GREEN_BAND}>
-            <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-dark-fg/20" />
+            {/* the cards render white here, so the "light" amber numbers and white labels were unreadable
+                (labels invisible): use the green palette on the white cards */}
+            <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-dark-fg/20 [&_dd]:text-t-primary [&_dt]:text-t-muted-fg" />
           </div>
         ),
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted [&_figure]:rounded-[1.5rem]" />,

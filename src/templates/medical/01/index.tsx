@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Baby, BriefcaseMedical, CheckCircle2, Cross, HeartPulse, Phone, Pill, Search, Stethoscope, Syringe, Thermometer } from "lucide-react";
+import { ArrowRight, Baby, BriefcaseMedical, CheckCircle2, Cross, FileHeart, HeartPulse, Phone, Pill, Search, Stethoscope, Syringe, Thermometer } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
@@ -17,7 +17,7 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getProducts } from "@/modules/ecommerce/queries";
 
 const CHIP_ICONS = [Pill, Baby, HeartPulse, Stethoscope, Syringe, Thermometer, BriefcaseMedical];
 
@@ -27,15 +27,16 @@ function chipIcon(title: string, i: number) {
   if (/vitamin|wellness|supplement|nutri/.test(s)) return HeartPulse;
   if (/device|monitor|bp|sugar|thermo/.test(s)) return Stethoscope;
   if (/inject|syringe|vaccine/.test(s)) return Syringe;
+  if (/prescri|rx/.test(s)) return FileHeart;
   if (/medicine|tablet|capsule|pharma/.test(s)) return Pill;
   return CHIP_ICONS[i % CHIP_ICONS.length];
 }
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
-  if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up with the rest, so the 4-column grid is not
+  // left half-empty when only one or two products are marked featured.
+  return (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
 }
 
 /* ---------- Layout ---------- */
@@ -62,18 +63,25 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="[&_nav_a]:font-medium"
+          /* backdrop-blur would make the header the containing block of the fixed mobile drawer (clipped to 64px
+             and pushing the page to 722px wide on phones), so use an opaque background instead. */
+          className="bg-t-bg backdrop-blur-none [&_nav_a]:font-medium"
           rightSlot={
             <>
-              <form action="/shop" method="get" role="search" className="relative hidden w-56 lg:block">
+              <form action="/shop" method="get" role="search" className="relative hidden w-56 xl:block">
                 <label className="sr-only" htmlFor="careplus-q">
                   {t(ui.search, ctx.lang)}
                 </label>
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
-                <input id="careplus-q" type="search" name="q" placeholder={t(sui.searchPlaceholder, ctx.lang)} className="t-input h-10 w-full ps-9" maxLength={80} />
+                <input id="careplus-q" type="search" name="q" placeholder={t(sui.searchPlaceholder, ctx.lang)} className="t-input h-10 w-full ps-9!" maxLength={80} />
               </form>
-              <Link href="/upload-prescription" className="t-btn t-btn-accent hidden px-3 py-2 text-sm font-semibold md:inline-flex">
-                <Cross className="size-4" /> {t(ui.uploadPrescription, ctx.lang)}
+              {/* Icon-only on phones so the brand name and menu button keep their room; full label from md. */}
+              <Link
+                href="/upload-prescription"
+                className="t-btn t-btn-accent shrink-0 whitespace-nowrap px-3 py-2 text-sm font-semibold max-md:size-10 max-md:gap-0! max-md:p-0!"
+                title={t(ui.uploadPrescription, ctx.lang)}
+              >
+                <Cross className="size-4" aria-hidden="true" /><span className="max-md:sr-only">{t(ui.uploadPrescription, ctx.lang)}</span>
               </Link>
               <CartButton ctx={lc} mode="drawer" />
             </>
@@ -98,8 +106,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.15em] text-t-primary shadow-sm">
-              <BriefcaseMedical className="size-4" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.15em] text-t-primary shadow-sm rtl:tracking-normal">
+              <BriefcaseMedical className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl">{t(h.title, lang)}</h1>
@@ -139,21 +147,22 @@ function IconChips({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-14 sm:py-16">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {/* centred wrapping rows: 3, 5 or 6 chips never leave an empty slot hugging one side */}
+        <ul className="flex flex-wrap justify-center gap-3 sm:gap-4">
           {d.items.map((it, i) => {
             const I = chipIcon(t(it.title, "en"), i);
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i}>
+              <li key={i} className="w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]">
                 <SmartLink
                   href={it.href || "/shop"}
                   ctx={ctx}
-                  className="group flex h-full items-center gap-3 rounded-[var(--t-radius)] border border-t-border bg-t-card p-4 transition hover:border-t-primary hover:shadow-sm"
+                  className="group flex h-full items-center gap-3 rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 transition sm:p-4 hover:border-t-primary hover:shadow-sm"
                 >
                   {it.image ? (
-                    <Img src={it.image} alt="" className="size-14 shrink-0 rounded-full bg-t-muted object-cover" />
+                    <Img src={it.image} alt="" className="size-12 shrink-0 rounded-full bg-t-muted object-cover sm:size-14" />
                   ) : (
-                    <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-t-muted text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">
+                    <span className="flex size-12 shrink-0 items-center sm:size-14 justify-center rounded-full bg-t-muted text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">
                       <I className="size-6" aria-hidden="true" />
                     </span>
                   )}
@@ -184,7 +193,8 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} />
+        {/* Price above the button on every card (the shared card wraps them only when a compare price is shown). */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start" />
       </Container>
     </section>
   );
@@ -198,7 +208,7 @@ function PrescriptionSteps({ ctx }: TemplatePageProps) {
   const title = t(d.title, lang);
   const points = d.points ?? [];
   return (
-    <section id="prescription" className="py-14 sm:py-16">
+    <section id="prescription" className="py-10 sm:py-12">
       <Container>
         <div className="overflow-hidden rounded-[var(--t-radius)] bg-t-primary text-t-primary-fg">
           <div className="grid gap-8 p-8 sm:p-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
@@ -237,17 +247,17 @@ function Banner({ ctx }: TemplatePageProps) {
   const title = t(d.title, lang);
   if (!title) return null;
   return (
-    <section id="banner" className="py-14 sm:py-16">
+    <section id="banner" className="py-10 sm:py-12">
       <Container>
         <div className={cn("grid items-center overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
             {t(d.eyebrow, lang) ? <span className="t-eyebrow">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight text-t-secondary sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
-            <div className="mt-7 flex items-center gap-3">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-              <span className="flex items-center gap-1.5 text-sm font-medium text-t-accent">
-                <CheckCircle2 className="size-4" aria-hidden="true" /> {t(ui.cashOnDelivery, lang)}
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-t-secondary">
+                <CheckCircle2 className="size-4 text-t-accent" aria-hidden="true" /> {t(ui.cashOnDelivery, lang)}
               </span>
             </div>
           </div>
@@ -272,7 +282,15 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_li>span:first-child]:rounded-full" />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-14" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
+        testimonials: () => (
+          <TestimonialsBlock
+            ctx={ctx}
+            variant="grid"
+            columns={3}
+            /* centred wrapping rows so 4 or 5 reviews do not leave an empty slot at the end of the last row */
+            className="bg-t-muted [&>div>div.grid]:flex [&>div>div.grid]:flex-wrap [&>div>div.grid]:justify-center [&>div>div.grid>*]:w-full sm:[&>div>div.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&>div>div.grid>*]:w-[calc((100%-2.5rem)/3)]"
+          />
+        ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
       })}

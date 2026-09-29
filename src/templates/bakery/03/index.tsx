@@ -10,8 +10,8 @@ import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
-import { formatPKR } from "@/lib/utils";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { getDeliveryZones } from "@/modules/restaurant/queries";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
@@ -21,6 +21,22 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { FeaturedItems } from "@/modules/restaurant/ui/featured-items";
+
+const HEADER_CTA: LocalizedString = { en: "Order custom cake", ur: "کسٹم کیک آرڈر کریں" };
+const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری" };
+const FREE: LocalizedString = { en: "Free", ur: "مفت" };
+
+/** Bold uppercase section headings; Urdu keeps normal tracking and a taller line-height so Nastaliq does not collide. */
+const HEADING = "[&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter rtl:[&_h2]:tracking-normal rtl:[&_h2]:leading-[1.5]";
+
+/** Grid children as a centred flex-wrap (1/2/3 per row) so an incomplete last row does not hug one side; `h-auto` undoes the cards' `h-full` so each row stretches to equal height. */
+const CENTRED_GRID =
+  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:h-auto [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
+/** Desktop column count for the delivery tiles: 4 zones fill a 4-up row instead of leaving a 3+1 orphan. */
+function zoneCols(n: number) {
+  return n % 4 === 0 && n % 3 !== 0 ? "lg:grid-cols-4" : "lg:grid-cols-3";
+}
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -32,9 +48,20 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={{ label: { en: "Order custom cake", ur: "کسٹم کیک آرڈر کریں" }, href: "/custom-cake" }}
-          rightSlot={<CartCountLink host={ctx.host} className="px-2 py-2 text-sm font-bold text-t-fg" />}
-          className="border-b-2 border-t-fg bg-t-bg [&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
+          cta={{ label: HEADER_CTA, href: "/custom-cake" }}
+          rightSlot={
+            <CartCountLink
+              host={ctx.host}
+              label={t(rs.yourOrder, ctx.lang)}
+              /* icon-only; the localized label stays for screen readers */
+              className="shrink-0 px-2 py-2 text-sm font-bold text-t-fg [&>span:not(.absolute)]:sr-only"
+            />
+          }
+          /* `.t-btn` (unlayered display:inline-flex) beats the header CTA's `hidden md:inline-flex`, so the
+             desktop CTA leaked onto phones, wrapped to 2 lines and truncated the brand ("CAKE ST…"). It is
+             re-hidden below md (the drawer keeps its own CTA). The brand steps down to text-xl on phones, and
+             in Urdu the tight tracking is dropped because the Latin fallback font swallowed the word space. */
+          className="border-b-2 border-t-fg bg-t-bg max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn-primary]:whitespace-nowrap [&_a>span.font-heading]:text-xl lg:[&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
@@ -58,9 +85,9 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_1fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-block bg-t-primary px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-5xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-5xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl lg:text-7xl rtl:leading-[1.35] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3 text-base font-bold uppercase tracking-wide" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-fg bg-t-fg px-7 py-3 text-base font-bold uppercase tracking-wide text-t-bg hover:opacity-90" />
           </div>
@@ -97,8 +124,8 @@ function CustomCake({ ctx }: TemplatePageProps) {
       <Container className="grid items-stretch gap-0 lg:grid-cols-2">
         <div className="flex flex-col justify-center py-14 lg:py-20 lg:pe-14">
           <span className="text-xs font-black uppercase tracking-[0.3em] text-t-primary">{t(rs.customCake, lang)}</span>
-          <h2 className="font-heading mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-5xl">{t(d.title, lang)}</h2>
-          <p className="mt-6 max-w-lg text-lg text-t-dark-fg/70">{t(d.text, lang)}</p>
+          <h2 className="font-heading mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-5xl rtl:leading-[1.35] rtl:tracking-normal">{t(d.title, lang)}</h2>
+          <p className="mt-6 max-w-lg text-lg leading-8 text-t-dark-fg/70 rtl:leading-9">{t(d.text, lang)}</p>
           <div className="mt-9">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-8 py-4 text-base font-black uppercase tracking-wide" icon={<ArrowRight className="size-5 rtl:rotate-180" />} />
           </div>
@@ -128,7 +155,10 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
         take={d.count || 6}
         title={t(d.title, lang)}
         layout="cards"
-        className="pt-6 [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter"
+        /* FeaturedItems renders its own "See full menu" links (header + a mobile full-width one that leaks onto
+           desktop through the unlayered `.t-btn` display). With this section's own CTA below that made three
+           menu buttons in a row, so both built-in links are hidden and the editable section CTA is kept. */
+        className={`pt-4 pb-6 sm:pt-5 sm:pb-8 [&_a.t-btn[href='/menu']]:hidden! ${HEADING}`}
       />
       <Container className="pb-14">
         <CtaButton value={d.cta} ctx={ctx} className="t-btn border-2 border-t-fg px-6 py-3 text-sm font-bold uppercase tracking-wide text-t-fg hover:bg-t-fg hover:text-t-bg" />
@@ -147,23 +177,23 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
     <section id="delivery" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <div className="max-w-2xl">
-          <span className="text-xs font-black uppercase tracking-[0.3em] text-t-primary">{t(rs.deliveringTo, lang)}</span>
+          <span className="text-xs font-black uppercase tracking-[0.3em] text-t-primary">{t(DELIVERY_EYEBROW, lang)}</span>
           <h2 className="font-heading mt-3 text-3xl font-black uppercase tracking-tighter sm:text-4xl">{t(d.title, lang)}</h2>
           <p className="mt-4 text-t-muted-fg">{t(d.text, lang)}</p>
         </div>
         {zones.length ? (
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", zoneCols(zones.length))}>
             {zones.map((z) => (
               <li key={z.id} className="border-2 border-t-fg bg-t-card p-5">
                 <h3 className="font-heading flex items-center gap-2 text-lg font-black uppercase tracking-tight">
-                  <MapPin className="size-4 text-t-primary" /> {z.name}
+                  <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {z.name}
                 </h3>
                 <p className="mt-3 text-sm text-t-muted-fg">
-                  {t(ui.deliveryFee, lang)}: <strong className="text-t-primary">{z.fee ? formatPKR(z.fee) : t({ en: "Free", ur: "مفت" }, lang)}</strong>
+                  {t(ui.deliveryFee, lang)}: <strong className="text-t-primary">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
                 </p>
                 {z.etaMins ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-sm text-t-muted-fg">
-                    <Timer className="size-3.5" /> {z.etaMins} {t(rs.mins, lang)}
+                    <Timer className="size-3.5" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
                   </p>
                 ) : null}
               </li>
@@ -183,8 +213,10 @@ function Hours({ ctx }: TemplatePageProps) {
   if (!d || !ctx.settings.hours.length) return null;
   return (
     <section id="hours" className="bg-t-dark py-14 text-t-dark-fg sm:py-16">
-      <Container className="max-w-3xl">
-        <HoursTable ctx={ctx} light title={t(d.title, ctx.lang)} className="[&_h3]:font-black [&_h3]:uppercase [&_h3]:tracking-tight" />
+      <Container>
+        {/* `max-w-3xl` on Container lost to the unlayered `.t-container` max-width, so the table ran the full
+            1216px with days and times far apart; the width cap now sits on the table itself. */}
+        <HoursTable ctx={ctx} light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h3]:font-black [&_h3]:uppercase [&_h3]:tracking-tight" />
       </Container>
     </section>
   );
@@ -198,14 +230,18 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         customCake: () => <CustomCake ctx={ctx} />,
         featuredMenu: () => <FeaturedMenu ctx={ctx} />,
-        process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-bg [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter" />,
+        process: () => <ProcessBlock ctx={ctx} variant="steps" className={`bg-t-muted ${HEADING}`} />,
+        about: () => <AboutBlock ctx={ctx} variant="split" className={HEADING} />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className={`bg-t-bg ${HEADING}`} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-muted [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-bg [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter" />,
+        /* masonry columns left 5 reviews as 2/2/1 with a lone card in the last column; a centred wrap keeps
+           the last row balanced in LTR and RTL. */
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`bg-t-muted ${CENTRED_GRID} ${HEADING}`} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={HEADING} />,
+        /* the card CTA uses `.t-btn-accent`, which is this theme's near-black #111 on a dark photo overlay;
+           it is switched to the pink primary so the button is readable. */
+        cta: () => <CtaBlock ctx={ctx} variant="card" className={`bg-t-bg [&_.t-btn-accent]:bg-t-primary! [&_.t-btn-accent]:text-t-primary-fg! ${HEADING}`} />,
       })}
       <section className="border-t-2 border-t-fg bg-t-bg py-8">
         <Container className="flex flex-col items-center justify-between gap-3 text-sm font-bold uppercase tracking-wide sm:flex-row">

@@ -12,8 +12,8 @@ import { heroSection } from "@/templates/shared/sections";
 import { destinationsSection, featuredPackagesSection, umrahSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
-import { whatsappLink } from "@/lib/utils";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { cn, whatsappLink } from "@/lib/utils";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -31,6 +31,44 @@ import {
 } from "@/modules/shared/ui";
 import { FeaturedPackages, PackageSearch } from "@/modules/travel/ui";
 import { getDestinations } from "@/modules/travel/queries";
+import { getServices } from "@/modules/shared/queries";
+
+/* ---------- Copy ---------- */
+const UMRAH_HAJJ: LocalizedString = { en: "Umrah · Hajj", ur: "عمرہ · حج" };
+const UMRAH: LocalizedString = { en: "Umrah", ur: "عمرہ" };
+/** Contact-form subject choices per language (the chosen label is what the agency receives). */
+const SUBJECTS: Record<"en" | "ur", string[]> = {
+  en: ["Umrah", "Tour", "Visa", "Tickets", "Other"],
+  ur: ["عمرہ", "ٹور", "ویزا", "ٹکٹ", "دیگر"],
+};
+
+/* Literal class map so Tailwind sees every class it has to generate. */
+const LG_SPAN = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
+
+/**
+ * Destination tile spans. The old mosaic (first tile 2x2 on a 4-column grid) left holes for most counts
+ * (4 destinations -> an empty cell beside "Turkey"). Here every row is filled: on the 2-column grid an odd
+ * count lets the first tile span both columns; on lg the tiles after the big one fill the 2x2 block
+ * beside it, and a short last row is stretched with wider tiles.
+ */
+function destinationTile(i: number, n: number): string {
+  const sm = n % 2 === 1 && n > 1 && i === 0 ? "sm:col-span-2" : "";
+  if (n < 3) return sm;
+  if (i === 0) return cn(sm, "lg:col-span-2 lg:row-span-2");
+  const rest = n - 1;
+  const j = i - 1;
+  let span: 1 | 2 | 4 = 1;
+  if (j < 4) {
+    const block = Math.min(rest, 4);
+    if (block === 2 || (block === 3 && j === 2)) span = 2;
+  } else {
+    const extra = rest - 4;
+    const k = extra % 4;
+    const jj = j - 4;
+    if (k && jj >= extra - k) span = k === 1 ? 4 : k === 2 || jj === extra - 1 ? 2 : 1;
+  }
+  return cn(sm, LG_SPAN[span]);
+}
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -38,35 +76,44 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const hero = section(ctx, heroSection);
   const wa = c.whatsapp || c.phone;
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg">
+    // overflow-x-clip: the closed mobile drawer sits translated off-canvas, which otherwise lets phones scroll
+    // sideways (in Urdu the page even opened scrolled onto the empty drawer area). `clip` keeps sticky working.
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       {/* blue top bar: trust badges + phone */}
       <div className="bg-t-primary text-t-primary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
-          <ul className="flex items-center gap-4">
+          <ul className="flex min-w-0 items-center gap-4">
             {hero?.badges?.slice(0, 2).map((b, i) => (
               <li key={i} className="hidden items-center gap-1.5 font-semibold sm:flex">
-                <Icon name={b.icon} className="size-3.5" /> {b.text}
+                <Icon name={b.icon} className="size-3.5" /> <span dir="auto">{b.text}</span>
               </li>
             ))}
           </ul>
           <div className="flex items-center gap-4">
             {c.phone ? (
               <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 font-semibold hover:underline">
-                <Phone className="size-3.5" /> <span dir="ltr">{c.phone}</span>
+                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{c.phone}</span>
               </a>
             ) : null}
             {c.email ? (
               <a href={`mailto:${c.email}`} className="hidden items-center gap-1.5 hover:underline md:flex">
-                <Mail className="size-3.5" /> {c.email}
+                <Mail className="size-3.5" aria-hidden="true" /> {c.email}
               </a>
             ) : null}
           </div>
         </Container>
       </div>
+      {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so "Get a Quote" leaked
+          onto phones beside the menu button; re-hide it below md (the drawer keeps its own CTA).
+          backdrop-filter makes the header the containing block of the "fixed inset-0" mobile drawer, which then
+          opened only header-tall; the header is 95% opaque, so drop the blur below lg where the drawer exists.
+          The closed drawer only slides off-canvas: its shadow bled in as a dark strip on the screen edge and its links
+          stayed keyboard-focusable. Hide it once closed (visibility transitions after the 150ms slide-out). */}
       <SiteHeader
         ctx={ctx}
         variant="light"
+        className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none] [&_#mobile-nav]:transition-[visibility] [&_#mobile-nav]:duration-150 [&_#mobile-nav[aria-hidden=true]]:invisible"
         cta={{ label: ui.getQuote, href: "/contact" }}
         rightSlot={
           wa ? (
@@ -93,6 +140,9 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Nastaliq is much taller: Urdu gets one step smaller type (at text-6xl the headline broke onto 3 lines
+  // with "جگہ" alone) and no uppercase/letter-spacing on the eyebrow.
+  const ur = lang === "ur";
   const dests = (await getDestinations(ctx.tenant.id)).map((d) => d.destination);
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
@@ -100,12 +150,13 @@ async function Hero({ ctx }: TemplatePageProps) {
       <div className="absolute inset-0 bg-gradient-to-r from-t-dark/90 via-t-dark/60 to-t-dark/20 rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative py-20 lg:py-28">
         <div className="max-w-2xl t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {t(h.eyebrow, lang) ? <span className={cn("inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 font-bold text-t-accent-fg", ur ? "text-sm" : "text-xs uppercase tracking-widest")}>{t(h.eyebrow, lang)}</span> : null}
+          <h1 className={cn("font-heading mt-5 font-bold leading-[1.1] tracking-tight", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
         </div>
         <div className="mt-8 text-t-fg">
-          <PackageSearch ctx={ctx} destinations={dests} variant="card" className="rounded-[var(--t-radius)]" />
+          {/* the input's `pl-9` loses to the unlayered .t-input padding, so the pin icon sat on the placeholder */}
+          <PackageSearch ctx={ctx} destinations={dests} variant="card" className="rounded-[var(--t-radius)] [&_input.pl-9]:ps-9!" />
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -115,10 +166,11 @@ async function Hero({ ctx }: TemplatePageProps) {
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
             {h.badges.map((b, i) => (
               <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-dark-fg/90">
-                <span className="flex size-7 items-center justify-center rounded-full bg-t-dark-fg/15 [&_svg]:size-3.5">
+                <span className="flex size-7 items-center justify-center rounded-full bg-t-dark-fg/15 [&_svg]:size-3.5" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
-                {b.text}
+                {/* dir=auto: an English badge such as "24/7 support" read "support 24/7" inside the RTL page */}
+                <span dir="auto">{b.text}</span>
               </li>
             ))}
           </ul>
@@ -132,15 +184,16 @@ async function Hero({ ctx }: TemplatePageProps) {
 function Destinations({ ctx }: TemplatePageProps) {
   const d = section(ctx, destinationsSection);
   if (!d || !d.items?.length) return null;
+  const n = d.items.length;
   return (
     <section id="destinations" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className={cn("grid gap-5 sm:grid-cols-2", n >= 3 && "lg:grid-cols-4")}>
           {d.items.map((it, i) => (
-            <li key={i} className={i === 0 ? "sm:col-span-2 lg:col-span-2 lg:row-span-2" : ""}>
+            <li key={i} className={destinationTile(i, n)}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block h-full min-h-56 overflow-hidden rounded-[var(--t-radius)] bg-t-dark shadow-md">
-                <Img src={it.image} alt={t(it.name, ctx.lang)} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" />} />
+                <Img src={it.image} alt={t(it.name, ctx.lang)} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark/85 via-t-dark/20 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-5 text-t-dark-fg">
                   <span className="font-heading text-xl font-bold">{t(it.name, ctx.lang)}</span>
@@ -165,10 +218,10 @@ function Umrah({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className="relative">
           <Img src={u.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
-          <div className="absolute -bottom-4 -end-2 rounded-[var(--t-radius)] bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg shadow-lg sm:-end-6">{lang === "ur" ? "عمرہ · حج" : "Umrah · Hajj"}</div>
+          <div className="absolute -bottom-4 -end-2 rounded-[var(--t-radius)] bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg shadow-lg sm:-end-6">{t(UMRAH_HAJJ, lang)}</div>
         </div>
         <div>
-          <span className="t-eyebrow">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
+          <span className="t-eyebrow">{t(UMRAH, lang)}</span>
           <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(u.title, lang)}</h2>
           <p className="mt-4 text-lg text-t-muted-fg">{t(u.text, lang)}</p>
           {u.points?.length ? (
@@ -176,7 +229,7 @@ function Umrah({ ctx }: TemplatePageProps) {
               {u.points.map((p, i) => (
                 <li key={i} className="flex items-start gap-3">
                   <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
-                    <Check className="size-3.5" />
+                    <Check className="size-3.5" aria-hidden="true" />
                   </span>
                   <span className="font-medium">{t(p.text, lang)}</span>
                 </li>
@@ -193,8 +246,12 @@ function Umrah({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+async function Home({ ctx }: TemplatePageProps) {
   const fp = section(ctx, featuredPackagesSection);
+  // Pick the services grid width from the count so no card sits alone on a row (4 services in 3 columns
+  // left "Travel Insurance" orphaned). Same `take` as ServicesBlock's default.
+  const serviceCount = (await getServices(ctx.tenant.id, { take: 9 })).length;
+  const serviceColumns: 2 | 3 | 4 = serviceCount <= 2 ? 2 : serviceCount % 3 !== 0 && serviceCount % 4 === 0 ? 4 : 3;
   return (
     <>
       <Hero ctx={ctx} />
@@ -202,7 +259,7 @@ function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} /> : null),
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="bg-t-muted" />,
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
@@ -211,7 +268,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Umrah", "Tour", "Visa", "Tickets", "Other"]} />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]} />,
       })}
     </>
   );

@@ -6,11 +6,13 @@
 import { ArrowRight, Flower2, Leaf, MapPin } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, hoursSection } from "@/templates/shared/sections";
+import { featuresSection, heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
+import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
+import { getClasses, getPlans } from "@/modules/gym/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -43,7 +45,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={{ label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" }}
-        className="border-b-0 bg-t-bg/90 [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-[0.15em] [&_nav_a]:text-sm [&_nav_a]:font-normal [&_nav_a]:tracking-wide"
+        // backdrop-blur-none: a backdrop-filter makes the header the containing block of the fixed mobile
+        // drawer, so in Urdu the closed drawer covered the left of the page on phones.
+        // The header CTA is hidden below md (the drawer has its own); `!` because .t-btn beats `hidden`.
+        className="border-b-0 bg-t-bg/95 backdrop-blur-none max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-[0.15em] rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:text-sm [&_nav_a]:font-normal [&_nav_a]:tracking-wide"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
@@ -59,25 +64,25 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     <section className="bg-t-bg">
-      <Container className="py-20 text-center sm:py-28">
+      <Container className="pt-20 pb-16 text-center sm:pt-28 sm:pb-20">
         <div className="t-fade-up mx-auto max-w-3xl">
           <Leaf className="mx-auto size-7 text-t-primary" aria-hidden="true" />
-          {t(h.eyebrow, lang) ? <span className="mt-6 block text-xs font-medium uppercase tracking-[0.4em] text-t-muted-fg">{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? <span className="mt-6 block text-xs font-medium uppercase tracking-[0.4em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-6 text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-9 flex flex-col items-center gap-4">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8 py-3.5 text-base" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8 py-3.5 text-base" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="text-sm font-medium text-t-primary underline-offset-4 hover:underline" />
           </div>
         </div>
         <div className="relative mt-16">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[21/9] w-full rounded-[var(--t-radius)] object-cover" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-[21/9]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
         </div>
         {h.badges?.length ? (
           <ul className="mt-10 flex flex-wrap justify-center gap-x-10 gap-y-3 text-sm text-t-muted-fg">
             {h.badges.map((b, i) => (
               <li key={i} className="inline-flex items-center gap-2">
-                <span className="text-t-primary [&_svg]:size-4">
+                <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
                 {b.text}
@@ -90,63 +95,150 @@ function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Section tones ----------
+ * Home sections alternate cream / stone. The order is tenant-controlled and several blocks render
+ * nothing when their data is empty (e.g. no transformations album), so the tone is assigned from the
+ * sections that actually render instead of being hard-coded per block (which left two cream sections
+ * in a row with a doubled gap). */
+type Tone = "base" | "alt";
+const toneBg: Record<Tone, string> = { base: "bg-t-bg", alt: "bg-t-muted" };
+
 /* ---------- Hours + body check-in, side by side ---------- */
-function HoursAndCheckIn({ ctx }: TemplatePageProps) {
+function HoursAndCheckIn({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
   const d = section(ctx, hoursSection);
   if (!d) return null;
   const lang = ctx.lang;
+  const hasHours = ctx.settings.hours.length > 0;
+  // White cards on the stone band; stone cards on the cream band. The BMI form is a .t-card (unlayered
+  // CSS), so its background override needs `!`.
+  const card = tone === "alt" ? "bg-t-card" : "bg-t-muted";
+  const bmiCard = tone === "alt" ? "bg-t-card!" : "bg-t-muted!";
   return (
-    <section id="hours" className="bg-t-muted py-16 sm:py-24">
-      <Container className="grid gap-10 lg:grid-cols-2 lg:items-start">
-        {ctx.settings.hours.length ? (
-          <div className="rounded-[var(--t-radius)] bg-t-card p-7 sm:p-9">
+    <section id="hours" className={`${toneBg[tone]} py-16 sm:py-24`}>
+      <Container className={hasHours ? "grid gap-10 lg:grid-cols-2 lg:items-start" : "max-w-2xl"}>
+        {hasHours ? (
+          <div className={`rounded-[var(--t-radius)] p-7 sm:p-9 ${card}`}>
             <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:font-normal [&_h3]:text-xl" />
             {ctx.settings.contact.address ? (
               <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" /> {ctx.settings.contact.address}
+                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {ctx.settings.contact.address}
               </p>
             ) : null}
           </div>
         ) : null}
-        <BmiCalculator lang={lang} ctaHref="/join" className="bg-t-card" />
+        <BmiCalculator lang={lang} ctaHref="/join" className={`border-0! ${bmiCard} [&_h3]:font-normal [&_h3]:text-xl`} />
       </Container>
     </section>
   );
 }
 
 /* ---------- Home ---------- */
-function Home({ ctx }: TemplatePageProps) {
+const contactSubjects = [
+  ls("Yoga", "یوگا"),
+  ls("Pilates", "پیلاٹیز"),
+  ls("Meditation", "مراقبہ"),
+  ls("Private session", "پرائیویٹ سیشن"),
+  ls("Other", "دیگر"),
+];
+
+async function Home({ ctx }: TemplatePageProps) {
   const plans = sectionData<HeadingData>(ctx, plansSection);
   const classes = sectionData<HeadingData>(ctx, classesSection);
   const trans = section(ctx, transformationsSection);
+  const transAlbum = trans ? trans.album || "transformations" : "";
+  const hoursShown = Boolean(section(ctx, hoursSection) && ctx.settings.hours.length);
+  const featureCount = sectionData<{ items: unknown[] }>(ctx, featuresSection)?.items?.length ?? 0;
+
+  // Same (cached) queries the blocks run, so we know which data-driven sections render.
+  const id = ctx.tenant.id;
+  const [planRows, classRows, teamRows, transRows, reviewRows, faqRows] = await Promise.all([
+    getPlans(id),
+    getClasses(id),
+    getTeam(id, 8),
+    trans ? getGallery(id, transAlbum, 12) : Promise.resolve([]),
+    getTestimonials(id, 12),
+    getFaqs(id),
+  ]);
+  const renders: Record<string, boolean> = {
+    stats: Boolean(sectionData<{ items: unknown[] }>(ctx, statsSection)?.items?.length),
+    features: featureCount > 0,
+    plans: planRows.length > 0,
+    classes: classRows.length > 0,
+    team: teamRows.length > 0,
+    transformations: transRows.length > 0,
+    about: true,
+    hours: Boolean(section(ctx, hoursSection)),
+    testimonials: reviewRows.length > 0,
+    faq: faqRows.length > 0,
+    cta: true,
+    contact: true,
+  };
+  // The hero is cream, so the first section after it sits on the stone band.
+  const tones: Record<string, Tone> = {};
+  let n = 0;
+  for (const s of ctx.orderedSections) if (renders[s.key]) tones[s.key] = n++ % 2 ? "base" : "alt";
+  const bg = (key: string) => toneBg[tones[key] ?? "base"];
+
   return (
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        stats: () => <StatsBlock ctx={ctx} variant="row" className="bg-t-bg" />,
-        features: () => <FeaturesBlock ctx={ctx} variant="list" className={`bg-t-muted ${SERIF}`} />,
-        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className={`bg-t-bg ${SERIF} [&_.t-card]:shadow-none [&_h3]:font-normal`} />,
-        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className={`bg-t-muted ${SERIF}`} />,
-        team: () => <TeamBlock ctx={ctx} variant="wide" columns={2} className={`bg-t-bg ${SERIF}`} />,
+        stats: () => (
+          <StatsBlock
+            ctx={ctx}
+            variant="row"
+            // The shared row dividers (`divide-x rtl:divide-x-reverse`, logical borders) put a stray line at
+            // the outer edge in Urdu and at the end of the first mobile row. Draw them here instead: between
+            // the two columns on phones, between all four on desktop. Values stay on one LTR line.
+            className={`${bg("stats")} [&_dl>div]:border-0 [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div:not(:last-child)]:border-e [&_dd]:font-normal [&_dd]:whitespace-nowrap [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] max-sm:[&_dd]:text-2xl`}
+          />
+        ),
+        // Four facilities fill a 2 x 2 list instead of a narrow column with an empty right half.
+        features: () => (
+          <FeaturesBlock
+            ctx={ctx}
+            variant="list"
+            className={`${bg("features")} ${SERIF} ${featureCount > 1 ? "sm:[&_ul]:grid sm:[&_ul]:grid-cols-2 sm:[&_ul]:gap-x-10 sm:[&_ul]:gap-y-8 sm:[&_ul>li]:m-0" : ""} [&_h3]:font-semibold`}
+          />
+        ),
+        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className={`${bg("plans")} ${SERIF} [&_.t-card]:shadow-none [&_h3]:font-normal`} />,
+        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className={`${bg("classes")} ${SERIF}`} />,
+        team: () => <TeamBlock ctx={ctx} variant="wide" columns={2} className={`${bg("team")} ${SERIF}`} />,
         transformations: () =>
           trans ? (
             <GalleryBlock
               ctx={ctx}
-              album={trans.album || "transformations"}
+              album={transAlbum}
               variant="strip"
               id="transformations"
               heading={{ eyebrow: t(trans.eyebrow, ctx.lang), title: trans.title }}
-              className={`bg-t-muted ${SERIF}`}
+              className={`${bg("transformations")} ${SERIF}`}
             />
           ) : null,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={`bg-t-bg ${SERIF}`} />,
-        hours: () => <HoursAndCheckIn ctx={ctx} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={`${bg("about")} ${SERIF}`} />,
+        hours: () => <HoursAndCheckIn ctx={ctx} tone={tones.hours ?? "alt"} />,
+        // Brief: testimonials as quotes. The shared card is a .t-card (unlayered CSS), so the borderless
+        // overrides need `!`. The serif quote font is Latin-only; Urdu keeps the Nastaliq body font.
         testimonials: () => (
-          <TestimonialsBlock ctx={ctx} variant="masonry" columns={2} className={`bg-t-bg ${SERIF} [&_figure]:border-0 [&_figure]:bg-transparent [&_blockquote]:font-heading [&_blockquote]:text-xl`} />
+          <TestimonialsBlock
+            ctx={ctx}
+            variant="masonry"
+            columns={2}
+            className={`${bg("testimonials")} ${SERIF} [&_figure]:rounded-none! [&_figure]:border-x-0! [&_figure]:border-b-0! [&_figure]:border-t! [&_figure]:border-t-border! [&_figure]:bg-transparent! [&_figure]:px-0! [&_figure]:shadow-none! ltr:[&_blockquote]:font-heading ltr:[&_blockquote]:text-xl`}
+          />
         ),
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`bg-t-muted ${SERIF}`} />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" className={`bg-t-bg ${SERIF}`} />,
-        contact: () => <ContactBlock ctx={ctx} layout="stacked" subjectOptions={["Yoga", "Pilates", "Meditation", "Private session", "Other"]} className={`bg-t-muted ${SERIF}`} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`${bg("faq")} ${SERIF}`} />,
+        cta: () => <CtaBlock ctx={ctx} variant="split" className={`${bg("cta")} ${SERIF}`} />,
+        contact: () => (
+          <ContactBlock
+            ctx={ctx}
+            layout="stacked"
+            subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))}
+            // The hours card and the footer already show the timetable; do not add a third copy.
+            showHours={!hoursShown}
+            className={`${bg("contact")} ${SERIF}`}
+          />
+        ),
       })}
     </>
   );

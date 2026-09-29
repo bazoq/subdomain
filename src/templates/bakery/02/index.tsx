@@ -45,6 +45,10 @@ function WheatRule({ className }: { className?: string }) {
   );
 }
 
+const PICKUP_CTA = { en: "Order for pickup", ur: "پک اپ آرڈر کریں" };
+const DELIVERY_EYEBROW = { en: "Delivery", ur: "ڈیلیوری" };
+const FREE = { en: "Free", ur: "مفت" };
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
@@ -56,9 +60,19 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={{ label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu" }}
-          rightSlot={<CartCountLink host={ctx.host} className="rounded-none border border-t-border bg-t-card px-3 py-2 text-sm font-semibold text-t-primary" />}
-          className="border-b-2 border-t-border bg-t-muted/95 [&_a>span.font-heading]:tracking-tight [&_nav_a]:rounded-none"
+          cta={{ label: PICKUP_CTA, href: "/menu" }}
+          rightSlot={
+            <CartCountLink
+              host={ctx.host}
+              label={t(rs.yourOrder, ctx.lang)}
+              /* icon-only square; the localized label stays for screen readers */
+              className="shrink-0 rounded-none border border-t-border bg-t-card px-3 py-2 text-sm font-semibold text-t-primary [&>span:not(.absolute)]:sr-only"
+            />
+          }
+          /* `.t-btn` (unlayered display:inline-flex) beats the header CTA's `hidden md:inline-flex`, so the
+             desktop CTA leaked onto phones (wrapping to 2 lines and truncating the brand). Re-hide it below md;
+             the drawer CTA has no `.hidden` class and stays visible. */
+          className="border-b-2 border-t-border bg-t-muted/95 [&_.t-btn-primary]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_a>span.font-heading]:tracking-tight [&_nav_a]:rounded-none"
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
@@ -79,9 +93,12 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden border-b-2 border-t-border bg-t-muted">
       <Kraft />
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
-        <div className="relative order-2 lg:order-1">
-          <div className="absolute inset-0 translate-x-3 translate-y-3 border-2 border-t-primary/40 rtl:-translate-x-3" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full border-2 border-t-border object-cover" fallback={<Croissant className="size-14 text-t-primary/40" />} />
+        <div className="relative order-2 me-3 lg:order-1">
+          {/* offset kraft frame hugs the photo only (not the badge row below it) */}
+          <div className="relative">
+            <div className="absolute inset-0 translate-x-3 translate-y-3 border-2 border-t-primary/40 rtl:-translate-x-3" aria-hidden="true" />
+            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full border-2 border-t-border object-cover" fallback={<Croissant className="size-14 text-t-primary/40" />} />
+          </div>
           {h.badges?.length ? (
             <ul className="relative -mt-6 ms-4 flex flex-wrap gap-2">
               {h.badges.map((b, i) => (
@@ -154,21 +171,28 @@ async function Chalkboard({ ctx }: TemplatePageProps) {
       <Container>
         <div className="border-2 border-t-dark-fg/25 p-3 sm:p-5">
           <div className="border border-t-dark-fg/15 px-5 py-8 sm:px-10 sm:py-12">
-            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} light className="mb-10" />
+            {/* `.t-eyebrow` is unlayered, so SectionHeading's light `text-t-accent` loses (brown on brown): force it */}
+            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} light className="mb-10 [&_.t-eyebrow]:text-t-accent!" />
             <ul className="grid gap-x-14 gap-y-6 lg:grid-cols-2">
               {items.map((item) => {
                 const desc = t(item.description, lang);
                 return (
                   <li key={item.id}>
-                    <a href={`/menu#item-${item.slug}`} className="group flex items-baseline gap-2">
+                    <a href={`/menu#item-${item.slug}`} className="group flex items-baseline justify-between gap-2">
                       <span className="font-heading text-lg font-bold transition group-hover:text-t-accent">{t(item.name, lang)}</span>
-                      <span className="flex-1 self-end border-b border-dashed border-t-dark-fg/35 pb-1.5" aria-hidden="true" />
+                      {/* dotted leader; hidden on phones where a wrapped name would leave it dangling under the price */}
+                      <span className="hidden min-w-6 flex-1 self-end border-b border-dashed border-t-dark-fg/35 pb-1.5 sm:block" aria-hidden="true" />
                       <span className="font-heading whitespace-nowrap text-lg font-bold text-t-accent">
                         {item.sizes.length > 1 ? <span className="me-1 text-xs font-normal text-t-dark-fg/60">{t(rs.from, lang)}</span> : null}
                         {formatPKR(itemStartingPrice(item))}
                       </span>
                     </a>
-                    {desc ? <p className="mt-1 max-w-md text-sm text-t-dark-fg/60">{desc}</p> : null}
+                    {/* bdi: an untranslated (English) description keeps its own direction inside the RTL list */}
+                    {desc ? (
+                      <p className="mt-1 max-w-md text-sm text-t-dark-fg/70">
+                        <bdi>{desc}</bdi>
+                      </p>
+                    ) : null}
                     <TagBadges tags={item.tags} lang={lang} className="mt-2" />
                   </li>
                 );
@@ -191,11 +215,12 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const zones = await getDeliveryZones(ctx.tenant.id);
   const lang = ctx.lang;
   return (
-    <section id="delivery" className="relative overflow-hidden border-y-2 border-t-border bg-t-muted py-16 sm:py-20">
+    /* -mt-0.5 overlaps a preceding bordered band (gallery) so two 2px borders do not stack into a 4px line */
+    <section id="delivery" className="relative -mt-0.5 overflow-hidden border-y-2 border-t-border bg-t-muted py-16 sm:py-20">
       <Kraft />
       <Container className="relative grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <span className="t-eyebrow">{t(rs.deliveringTo, lang)}</span>
+          <span className="t-eyebrow">{t(DELIVERY_EYEBROW, lang)}</span>
           <h2 className="font-heading mt-2 text-3xl font-bold sm:text-4xl">{t(d.title, lang)}</h2>
           <p className="mt-4 text-t-muted-fg">{t(d.text, lang)}</p>
         </div>
@@ -207,7 +232,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                   <MapPin className="size-4 text-t-primary" /> {z.name}
                 </span>
                 <span className="ms-auto text-sm text-t-muted-fg">
-                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t({ en: "Free", ur: "مفت" }, lang)}</strong>
+                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
                 </span>
                 {z.minOrder ? (
                   <span className="text-sm text-t-muted-fg">
@@ -243,7 +268,6 @@ function Hours({ ctx }: TemplatePageProps) {
         <WheatRule className="mx-auto mb-10 max-w-md" />
         <div className="mx-auto max-w-2xl border-2 border-t-border bg-t-card p-6 shadow-sm sm:p-10">
           <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:text-xl" />
-          <OpenBadge ctx={ctx} className="mt-6 justify-center" showHours={false} />
           {ctx.settings.contact.address ? (
             <p className="mt-6 flex items-start justify-center gap-2 text-center text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" /> {ctx.settings.contact.address}
@@ -254,6 +278,13 @@ function Hours({ ctx }: TemplatePageProps) {
     </section>
   );
 }
+
+/*
+ * Turns the shared testimonials grid into centred flex rows (1 / 2 / 3 per row), so 4 or 5 reviews do not
+ * leave an orphan card hugging one side of a half-empty row.
+ */
+const CENTRED_GRID =
+  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
@@ -268,7 +299,7 @@ function Home({ ctx }: TemplatePageProps) {
         gallery: () => <GalleryBlock ctx={ctx} variant="strip" className="border-y-2 border-t-border bg-t-muted" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="border-y-2 border-t-border bg-t-muted" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`border-y-2 border-t-border bg-t-muted ${CENTRED_GRID}`} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-muted" />,
       })}

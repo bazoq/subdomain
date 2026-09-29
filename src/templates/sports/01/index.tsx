@@ -8,11 +8,11 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Trophy } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection } from "@/templates/shared/sections";
+import { brandsSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
+import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -30,7 +30,7 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductCard } from "@/modules/ecommerce/ui";
-import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- section data shapes (ecommerce pack) ---------- */
@@ -43,9 +43,15 @@ const CATEGORIES = ls("Categories", "زمرے");
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
-  if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up from the catalogue, so the scroller is never half empty.
+  return (await getProducts(ctx.tenant.id, { sort: d.mode === "newest" ? "newest" : "featured", take })).items;
+}
+
+/** Shown when the brands section is enabled but has no logos yet, so the brief's brands strip still appears (names render as text). */
+const FALLBACK_BRANDS = ["CA Sports", "MB Malik", "Ihsan", "Gray-Nicolls", "Kookaburra", "Adidas", "Puma", "Yonex"].map((name) => ({ name, image: "" }));
+function Brands({ ctx }: TemplatePageProps) {
+  const logos = sectionData<{ logos?: unknown[] }>(ctx, brandsSection)?.logos;
+  return <BrandsMarquee ctx={ctx} data={logos?.length ? undefined : { logos: FALLBACK_BRANDS }} />;
 }
 
 /** Remap the "dark" surface to the primary green so kit blocks render as green bands (tokens only). */
@@ -65,15 +71,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            className="[&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
-            rightSlot={
-              <>
-                <Link href="/shop" className="t-btn t-btn-accent hidden px-4 py-2 text-sm font-bold uppercase md:inline-flex">
-                  {t(ui.shop, ctx.lang)}
-                </Link>
-                <CartButton ctx={lang} mode="drawer" className="bg-t-accent text-t-accent-fg hover:bg-t-accent/90 [&>span]:bg-t-dark [&>span]:text-t-dark-fg" />
-              </>
-            }
+            // The shared nav marks the active link with text-t-primary, which is invisible on this green header: use the yellow accent.
+            className="[&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-wide [&_nav_a[aria-current=page]]:text-t-accent"
+            // Yellow cart only (brief). "Shop" is already the first nav item, so no duplicate Shop button here.
+            rightSlot={<CartButton ctx={lang} mode="drawer" className="bg-t-accent text-t-accent-fg hover:bg-t-accent/90 [&>span]:bg-t-dark [&>span]:text-t-dark-fg" />}
           />
         </div>
         <main id="main" className="flex-1">{children}</main>
@@ -86,11 +87,19 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
 }
 
 /* ---------- Hero: action photo + heavy headline + quick links ---------- */
-function Hero({ ctx }: TemplatePageProps) {
+async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const quick = sectionData<CollectionsData>(ctx, collectionsSection)?.items?.slice(0, 4) ?? [];
+  // Quick links: the shop's own sport categories (Cricket, Football, Fitness...), per the brief; collection tiles are the fallback.
+  const categories = (await getCategories(ctx.tenant.id)).filter((c) => c.productCount > 0).slice(0, 4);
+  const quick: { title: LocalizedString; href: string }[] = categories.length
+    ? categories.map((c) => ({ title: c.name, href: `/shop/c/${c.slug}` }))
+    : (sectionData<CollectionsData>(ctx, collectionsSection)?.items?.slice(0, 4) ?? []);
+  // The angled bottom edge takes the colour of the section right below, so a yellow promo strip does not get a white wedge above it.
+  const nextKey = ctx.orderedSections.find((s) => !["hero", "seo", "footer"].includes(s.key))?.key;
+  const wedge = nextKey === "promo" ? "bg-t-accent" : "bg-t-bg";
+  const promoBg = nextKey === "promo" ? (ctx.sections.promo?.data as { bg?: string } | undefined)?.bg : undefined;
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover" /> : null}
@@ -106,7 +115,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent font-bold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline border-t-dark-fg/40 text-t-dark-fg hover:bg-t-dark-fg/10" />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline border-t-dark-fg/40 font-bold uppercase text-t-dark-fg hover:bg-t-dark-fg/10" />
           </div>
           {quick.length ? (
             <nav aria-label={t(CATEGORIES, lang)} className="mt-10 flex flex-wrap gap-2">
@@ -132,7 +141,7 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
       </Container>
-      <div className="absolute inset-x-0 bottom-0 h-10 bg-t-bg [clip-path:polygon(0_100%,100%_0,100%_100%)]" aria-hidden="true" />
+      <div className={cn("absolute inset-x-0 bottom-0 h-10 [clip-path:polygon(0_100%,100%_0,100%_100%)]", wedge)} style={promoBg ? { backgroundColor: promoBg } : undefined} aria-hidden="true" />
     </section>
   );
 }
@@ -151,7 +160,7 @@ function Collections({ ctx }: TemplatePageProps) {
               <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Trophy className="size-10 opacity-30" />} />
               <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/30 to-transparent" aria-hidden="true" />
               <div className="absolute inset-x-0 bottom-0 p-5 pb-10 text-t-dark-fg">
-                {t(c.subtitle, ctx.lang) ? <span className="inline-block bg-t-accent px-2 py-0.5 text-xs font-bold uppercase text-t-accent-fg">{t(c.subtitle, ctx.lang)}</span> : null}
+                {t(c.subtitle, ctx.lang) ? <span className="inline-block bg-t-accent px-2 py-0.5 text-xs font-bold uppercase text-t-accent-fg rtl:leading-loose">{t(c.subtitle, ctx.lang)}</span> : null}
                 <h3 className="font-heading mt-2 text-2xl font-extrabold uppercase">{t(c.title, ctx.lang)}</h3>
               </div>
             </Link>
@@ -176,9 +185,11 @@ async function TopPicks({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <div className="hidden sm:block">{more}</div>
         </div>
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        {/* scroll-px keeps the 16px gutter when snapping to the first card on phones */}
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} ctx={ctx} showQuickAdd className="w-64 shrink-0 snap-start sm:w-72" />
+            // Price and Add button always stack, whether or not a compare price widens the price row.
+            <ProductCard key={p.id} product={p} ctx={ctx} showQuickAdd className="w-64 shrink-0 snap-start sm:w-72 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
           ))}
         </div>
         <div className="mt-6 sm:hidden">{more}</div>
@@ -198,7 +209,7 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(imgLeft && "lg:order-2")}>
-          {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-primary px-2 py-0.5 text-xs font-bold uppercase tracking-widest text-t-primary-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
+          {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-primary px-2 py-0.5 text-xs font-bold uppercase tracking-widest text-t-primary-fg rtl:leading-loose rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
           <h2 className="font-heading mt-4 text-3xl font-black uppercase tracking-tight sm:text-4xl">{title}</h2>
           <p className="mt-4 text-lg text-t-muted-fg">{t(d.text, ctx.lang)}</p>
           <div className="mt-6">
@@ -226,10 +237,11 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
-        brands: () => <BrandsMarquee ctx={ctx} />,
+        brands: () => <Brands ctx={ctx} />,
         stats: () => (
           <div className="contents" style={GREEN_BAND}>
-            <StatsBlock ctx={ctx} variant="row" light className={cn("py-20 sm:py-24", ANGLE_BOTH)} />
+            {/* the 2x2 mobile grid would show a stray divider at the end of each row */}
+            <StatsBlock ctx={ctx} variant="row" light className={cn("py-20 sm:py-24 max-lg:[&_dl>div:nth-child(even)]:border-e-0", ANGLE_BOTH)} />
           </div>
         ),
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,

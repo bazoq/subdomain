@@ -34,7 +34,14 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
 import { PropertySearch, propertyPrice, purposeLabel, realestateStrings as rs, typeLabel } from "@/modules/realestate/ui";
-import { getFeaturedProperties, getPropertyCities } from "@/modules/realestate/queries";
+import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modules/realestate/queries";
+import { getTeam, getTestimonials } from "@/modules/shared/queries";
+
+/** Contact form subjects, localized so Urdu visitors do not get an English-only dropdown. */
+const SUBJECTS = {
+  en: ["Rent", "Buy", "List a property", "Other"],
+  ur: ["کرایہ", "خریداری", "پراپرٹی لسٹ کروائیں", "دیگر"],
+};
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
@@ -59,9 +66,19 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     </div>
   );
   return (
-    <div className="flex min-h-screen flex-col">
+    // overflow-x-clip: the closed mobile drawer sits off-canvas and otherwise widens the page on phones
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      <SiteHeader ctx={ctx} variant="light" cta={null} rightSlot={toggle} className="border-b-0 [&>div>a>span]:tracking-tighter" />
+      {/* Below lg: no backdrop-filter (it made the header the containing block of the fixed mobile drawer)
+          and no drawer shadow while closed (it bled in from the right edge). Tight wordmark tracking is
+          for the Latin font only; in Urdu it ran the brand words together. */}
+      <SiteHeader
+        ctx={ctx}
+        variant="light"
+        cta={null}
+        rightSlot={toggle}
+        className="border-b-0 max-lg:bg-t-bg max-lg:backdrop-blur-none [&>div>a>span]:tracking-tighter rtl:[&>div>a>span]:tracking-normal [&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none"
+      />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
       <WhatsAppFloat ctx={ctx} />
@@ -77,7 +94,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   const [cities, stats] = [await getPropertyCities(ctx.tenant.id), sectionData<StatsData>(ctx, statsSection)];
   return (
     <section className="relative overflow-hidden bg-t-bg">
-      <Container className="pb-14 pt-10 sm:pt-16 lg:pb-20">
+      <Container className="pb-8 pt-10 sm:pt-16 lg:pb-10">
         <div className="t-fade-up mx-auto max-w-2xl text-center">
           {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-2 rounded-full bg-t-muted px-3 py-1 text-xs font-semibold text-t-muted-fg">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-4 text-3xl font-extrabold tracking-tight text-t-fg sm:text-4xl">{t(h.title, lang)}</h1>
@@ -127,29 +144,32 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
         <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((p) => {
             const title = t(p.title as LocalizedString, lang);
+            // seed/admin locations often already end with the city ("DHA Phase 6, Lahore"): do not repeat it
+            const place = p.city && !p.location.toLowerCase().includes(p.city.toLowerCase()) ? `${p.location}, ${p.city}` : p.location;
             return (
-              <li key={p.id} className="group relative">
+              // min-w-0: without it the single-column grid item grows to the untruncated title and the card
+              // (and its price) ran off the right edge on phones
+              <li key={p.id} className="group relative min-w-0">
                 <div className="relative overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
                   <Img src={p.images[0]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
                   <span className={cn("absolute start-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide", p.purpose === "RENT" ? "bg-t-accent text-t-accent-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>
                 </div>
-                <div className="mt-4 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-heading truncate text-lg font-bold text-t-fg">
-                      <Link href={`/properties/${p.slug}`} className="after:absolute after:inset-0">
-                        {title}
-                      </Link>
-                    </h3>
-                    <p className="mt-0.5 flex items-center gap-1 text-sm text-t-muted-fg">
-                      <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {p.location}, {p.city}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">{typeLabel(p.type, lang)}</span>
+                <div className="mt-4 min-w-0">
+                  <h3 className="font-heading truncate text-lg font-bold text-t-fg" title={title}>
+                    <Link href={`/properties/${p.slug}`} className="after:absolute after:inset-0">
+                      {title}
+                    </Link>
+                  </h3>
+                  <p className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-t-muted-fg">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{place}</span>
+                  </p>
+                  <div className="mt-2 flex items-baseline justify-between gap-3">
+                    <p className="font-heading text-base font-extrabold text-t-fg">
+                      <bdi>{propertyPrice(p, lang)}</bdi>
                     </p>
+                    <span className="shrink-0 text-xs font-medium text-t-muted-fg">{typeLabel(p.type, lang)}</span>
                   </div>
-                  <p className="font-heading shrink-0 text-base font-extrabold text-t-fg">{propertyPrice(p, lang)}</p>
                 </div>
               </li>
             );
@@ -164,23 +184,37 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
 async function AreaList({ ctx }: TemplatePageProps) {
   const d = sectionData<AreasData>(ctx, areasSection);
   if (!d || !d.items?.length) return null;
-  const cities = await getPropertyCities(ctx.tenant.id);
-  const countFor = (name: string) => cities.find((c) => name.toLowerCase().includes(c.value.toLowerCase()) || c.value.toLowerCase().includes(name.toLowerCase()))?.count;
+  // Count what each row's own link actually lists (its /properties filters), not a whole-city total:
+  // matching area names against cities gave "DHA Lahore" every Lahore listing and the other areas nothing.
+  const counts = await Promise.all(
+    d.items.map(async (a) => {
+      const href = a.href || "/properties";
+      if (!href.startsWith("/properties")) return 0;
+      const q = new URL(href, "http://x").searchParams;
+      const res = await getProperties(ctx.tenant.id, { purpose: q.get("purpose") ?? undefined, type: q.get("type") ?? undefined, city: q.get("city") ?? undefined, q: q.get("q") ?? undefined, take: 1 });
+      return res.total;
+    }),
+  );
   return (
     <section id="areas" className="border-t border-t-border py-16 sm:py-20">
       <Container className="grid gap-10 lg:grid-cols-3">
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} align="left" lang={ctx.lang} className="mb-0" />
         <ul className="divide-y divide-t-border lg:col-span-2">
           {d.items.map((a, i) => {
-            const n = countFor(a.name);
+            const n = counts[i];
             return (
               <li key={i}>
                 <SmartLink href={a.href || "/properties"} ctx={ctx} className="group flex items-center gap-4 py-4 transition hover:text-t-accent">
                   <span className="font-heading w-8 text-sm font-bold text-t-muted-fg">{String(i + 1).padStart(2, "0")}</span>
                   <span className="font-heading flex-1 text-xl font-bold">{a.name}</span>
                   {t(a.note, ctx.lang) ? <span className="hidden text-sm text-t-muted-fg sm:block">{t(a.note, ctx.lang)}</span> : null}
-                  {n ? <span className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg">{n}</span> : null}
-                  <ArrowUpRight className="size-5 text-t-muted-fg transition group-hover:text-t-accent rtl:-scale-x-100" />
+                  {n ? (
+                    <span className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg" title={`${n} ${t(rs.found, ctx.lang)}`}>
+                      {n}
+                      <span className="sr-only"> {t(rs.found, ctx.lang)}</span>
+                    </span>
+                  ) : null}
+                  <ArrowUpRight className="size-5 shrink-0 text-t-muted-fg transition group-hover:text-t-accent rtl:-scale-x-100" aria-hidden="true" />
                 </SmartLink>
               </li>
             );
@@ -191,9 +225,26 @@ async function AreaList({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Agents: columns follow the agent count so the row never has an empty slot ---------- */
+async function Agents({ ctx }: TemplatePageProps) {
+  const n = (await getTeam(ctx.tenant.id, 8)).length;
+  const columns = n % 4 === 0 ? 4 : n % 3 === 0 || n === 5 ? 3 : n <= 2 ? 2 : 4;
+  // three agents: keep them on one row from sm up instead of 2 + an orphan on tablets
+  return <TeamBlock ctx={ctx} variant="circle" columns={columns} take={8} showSpecialties={false} className={cn("bg-t-muted", n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
+}
+
+/* ---------- Reviews: two-column masonry needs an even count, or one column ends a card short ---------- */
+async function Reviews({ ctx }: TemplatePageProps) {
+  const n = (await getTestimonials(ctx.tenant.id, 12)).length;
+  const take = n > 2 && n % 2 ? n - 1 : n;
+  return <TestimonialsBlock ctx={ctx} variant="masonry" columns={2} take={take} />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   const services = sectionData<ServicesHeading>(ctx, servicesSection);
+  // the hero already shows the stats row; a second stats band further down repeated the same four numbers
+  const heroShowsStats = !!section(ctx, heroSection);
   return (
     <>
       <Hero ctx={ctx} />
@@ -201,15 +252,16 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProperties: () => <MinimalListings ctx={ctx} />,
         areas: () => <AreaList ctx={ctx} />,
         services: () => (services ? <ServicesBlock ctx={ctx} variant="list" take={services.count ?? 6} heading={services} showPrice={false} className="bg-t-muted" /> : null),
-        features: () => <FeaturesBlock ctx={ctx} variant="list" />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
+        // list items are short, so a single centred column left the right half empty: 2 columns from sm up
+        features: () => <FeaturesBlock ctx={ctx} variant="list" className="[&_ul]:grid [&_ul]:gap-8 [&_ul]:space-y-0 sm:[&_ul]:grid-cols-2" />,
+        stats: () => (heroShowsStats ? null : <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />),
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={4} showSpecialties={false} className="bg-t-muted" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={2} />,
+        team: () => <Agents ctx={ctx} />,
+        testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Rent", "Buy", "List a property", "Other"]} showHours={false} />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={ctx.lang === "ur" ? SUBJECTS.ur : SUBJECTS.en} showHours={false} />,
       })}
     </>
   );

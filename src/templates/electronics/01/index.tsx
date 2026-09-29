@@ -17,13 +17,13 @@ import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
-import { getCategories, getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
-  if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  // "featured" sort lists flagged products first and tops up with the rest, so the 4-column grid is never
+  // left with an orphan gap when only a few products are marked featured.
+  return (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
 }
 
 /** Up to three spec rows for the card (spec table first, then attributes). */
@@ -37,7 +37,7 @@ function SearchForm({ ctx, className }: { ctx: SiteContext; className?: string }
       <label className="relative flex-1">
         <span className="sr-only">{t(ui.search, ctx.lang)}</span>
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg" aria-hidden="true" />
-        <input type="search" name="q" placeholder={t(sui.searchPlaceholder, ctx.lang)} className="t-input h-11 w-full ps-9" maxLength={80} />
+        <input type="search" name="q" placeholder={t(sui.searchPlaceholder, ctx.lang)} className="t-input h-11 w-full ps-9!" maxLength={80} />
       </label>
       <button type="submit" className="t-btn t-btn-primary h-11 shrink-0 px-4">
         {t(ui.search, ctx.lang)}
@@ -82,7 +82,7 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
           className="[&_nav_a]:font-medium"
           rightSlot={
             <>
-              <SearchForm ctx={ctx} className="hidden w-72 lg:flex" />
+              <SearchForm ctx={ctx} className="hidden w-80 lg:flex xl:w-96" />
               <CartButton ctx={lc} mode="drawer" />
             </>
           }
@@ -107,28 +107,34 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const tiles = section(ctx, collectionsSection)?.items?.slice(0, 2) ?? [];
-  const featured = await getFeaturedProducts(ctx.tenant.id, 12);
-  const from = featured.length ? Math.min(...featured.map((p) => minPrice(p))) : null;
+  // Side tiles: the first two shop categories (e.g. Mobiles, Laptops); fall back to collection tiles.
+  const categories = (await getCategories(ctx.tenant.id)).filter((c) => c.productCount > 0).slice(0, 2);
+  const tiles: { title: string; subtitle: string; image?: string | null; href: string }[] = categories.length
+    ? categories.map((c) => ({ title: t(c.name, lang), subtitle: `${c.productCount} ${t(sui.results, lang)}`, image: c.imageUrl, href: `/shop/c/${c.slug}` }))
+    : (section(ctx, collectionsSection)?.items ?? []).slice(0, 2).map((c) => ({ title: t(c.title, lang), subtitle: t(c.subtitle, lang), image: c.image, href: c.href || "/shop" }));
+  // "From" price = cheapest product in the whole catalogue, not just the featured ones.
+  const cheapest = (await getProducts(ctx.tenant.id, { sort: "price_asc", take: 4 })).items;
+  const from = cheapest.length ? Math.min(...cheapest.map((p) => minPrice(p))) : null;
   const slides = [...(h.slides ?? []), h.image].filter(Boolean).slice(0, 5);
   const tileIcons = [Smartphone, Laptop];
   return (
     <section className="bg-t-muted py-6 sm:py-8">
       <Container className="grid gap-4 lg:grid-cols-[1.55fr_0.45fr]">
-        <div className="relative overflow-hidden rounded-[var(--t-radius)] bg-t-card">
+        {/* The copy sits in normal flow and sets the height, so it is never clipped on small screens. */}
+        <div className="relative isolate flex min-h-80 overflow-hidden rounded-[var(--t-radius)] bg-t-card lg:min-h-[26rem]">
           {slides.length ? (
-            <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto">
+            <div className="no-scrollbar absolute inset-0 -z-10 flex snap-x snap-mandatory overflow-x-auto">
               {slides.map((src, i) => (
-                <Img key={i} src={src} alt="" priority={i === 0} className="h-64 w-full shrink-0 snap-center object-cover sm:h-80 lg:h-[26rem]" />
+                <Img key={i} src={src} alt="" priority={i === 0} className="h-full w-full shrink-0 snap-center object-cover" />
               ))}
             </div>
           ) : (
-            <div className="flex h-64 items-center justify-center bg-t-muted sm:h-80 lg:h-[26rem]">
+            <div className="absolute inset-0 -z-10 flex items-center justify-end bg-t-muted p-10">
               <Cpu className="size-16 text-t-primary/30" aria-hidden="true" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-t-secondary/90 via-t-secondary/60 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
-          <div className="absolute inset-y-0 start-0 flex max-w-xl flex-col justify-center p-6 text-t-secondary-fg sm:p-10">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-t-secondary/90 via-t-secondary/60 to-transparent max-sm:via-t-secondary/75 rtl:bg-gradient-to-l" aria-hidden="true" />
+          <div className="flex max-w-xl flex-col justify-center p-6 text-t-secondary-fg sm:p-10">
             {t(h.eyebrow, lang) ? <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
             <h1 className="font-heading mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
             <p className="mt-3 max-w-md text-sm leading-6 opacity-85 sm:text-base">{t(h.subtitle, lang)}</p>
@@ -156,21 +162,21 @@ async function Hero({ ctx }: TemplatePageProps) {
             </div>
           </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-1">
           {tiles.map((c, i) => {
             const I = tileIcons[i % tileIcons.length];
             return (
               <SmartLink
                 key={i}
-                href={c.href || "/shop"}
+                href={c.href}
                 ctx={ctx}
-                className="group relative flex min-h-36 flex-1 flex-col justify-between overflow-hidden rounded-[var(--t-radius)] bg-t-card p-5 transition hover:shadow-md"
+                className="group relative flex min-h-36 flex-1 flex-col justify-between overflow-hidden rounded-[var(--t-radius)] bg-t-card p-4 transition sm:p-5 hover:shadow-md"
               >
                 {c.image ? <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20 transition group-hover:opacity-30" /> : null}
                 <div className="relative">
                   <I className="size-7 text-t-primary" aria-hidden="true" />
-                  <h2 className="font-heading mt-3 text-lg font-bold">{t(c.title, lang)}</h2>
-                  {t(c.subtitle, lang) ? <p className="text-sm text-t-muted-fg">{t(c.subtitle, lang)}</p> : null}
+                  <h2 className="font-heading mt-3 text-lg font-bold">{c.title}</h2>
+                  {c.subtitle ? <p className="text-sm text-t-muted-fg">{c.subtitle}</p> : null}
                 </div>
                 <span className="relative mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary">
                   {t(ui.shop, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
@@ -196,10 +202,12 @@ function Collections({ ctx }: TemplatePageProps) {
         <ul className={cn("grid grid-cols-2 gap-4", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
+            // An odd last tile spans both mobile columns instead of leaving a half-empty row.
+            const lone = d.items.length % 2 === 1 && i === d.items.length - 1;
             return (
-              <li key={i}>
+              <li key={i} className={cn(lone && "col-span-2 lg:col-span-1")}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:border-t-primary hover:shadow-md">
-                  <Img src={it.image} alt="" className="aspect-[4/3] w-full bg-t-muted object-cover" fallback={<Cpu className="size-10 text-t-primary/30" />} />
+                  <Img src={it.image} alt="" className={cn("aspect-[4/3] w-full bg-t-muted object-cover", lone && "max-lg:aspect-[16/7]")}fallback={<Cpu className="size-10 text-t-primary/30" />} />
                   <div className="p-4">
                     <h3 className="font-heading text-base font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-0.5 text-sm text-t-muted-fg">{sub}</p> : null}
@@ -241,17 +249,20 @@ function SpecCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         </h3>
         {specs.length ? (
           <ul className="mt-2.5 space-y-1 text-xs text-t-muted-fg">
-            {specs.map((s) => (
-              <li key={s.key} className="flex items-center gap-1.5">
+            {specs.map((s, i) => (
+              <li key={`${s.key}-${i}`} className="flex items-center gap-1.5">
                 <span className="size-1 shrink-0 rounded-full bg-t-primary" aria-hidden="true" />
-                <span className="truncate">
-                  {s.key}: <span className="font-medium text-t-fg">{s.value}</span>
-                </span>
+                {/* Spec keys/values are free-form Latin text: isolate them so RTL pages keep "key: value" order,
+                    and give the truncated line enough height for Urdu fallback fonts. */}
+                <bdi dir="ltr" className="truncate py-0.5 leading-4">
+                  <span className="capitalize">{s.key}</span>: <span className="font-medium text-t-fg">{s.value}</span>
+                </bdi>
               </li>
             ))}
           </ul>
         ) : null}
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-4">
+        {/* Price and button stack the same way on every card, whether or not a compare price is shown. */}
+        <div className="mt-auto flex flex-col items-start gap-3 pt-4">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
           {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" /> : null}
         </div>

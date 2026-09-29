@@ -14,12 +14,13 @@ import { heroSection, promoSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, PromoData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -30,10 +31,42 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
-  if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
-  const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  let items: ProductDTO[];
+  if (d.mode === "newest") items = (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  else {
+    items = await getFeaturedProducts(ctx.tenant.id, take);
+    // a shop with only a few flagged products would leave a half-empty row: top up with the rest of the catalogue
+    if (items.length < take) {
+      const seen = new Set(items.map((p) => p.id));
+      const more = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !seen.has(p.id));
+      items = [...items, ...more].slice(0, take);
+    }
+  }
+  // keep full rows of the 4-column desktop grid (2 columns below lg)
+  return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
+
+/**
+ * Hero trust badges are plain text in the section schema (not localized), so the Urdu marquee showed English.
+ * Translate the stock phrases; anything the owner typed is shown as written.
+ */
+const BADGE_UR: Record<string, string> = {
+  "cash on delivery": "کیش آن ڈیلیوری",
+  "nationwide delivery": "ملک بھر میں ڈیلیوری",
+  "free delivery above rs 3000": "3000 روپے سے زائد پر مفت ڈیلیوری",
+  "7-day easy exchange": "7 دن میں آسان تبدیلی",
+  "new drops every friday": "ہر جمعہ نئے ڈراپس",
+};
+function badgeText(text: string, lang: Lang) {
+  return lang === "ur" ? (BADGE_UR[text.trim().toLowerCase()] ?? text) : text;
+}
+/** After Urdu words a percentage renders as "%10": isolate each "10%" as a left-to-right run. */
+function isolatePercents(text: string, lang: Lang) {
+  return lang === "ur" ? text.replace(/\d+(?:\.\d+)?\s?%/g, (m) => `⁦${m}⁩`) : text;
+}
+
+/** Bebas Neue is already condensed: the shared headings' tight tracking made the letters touch. */
+const HEAD = "[&_h2]:uppercase [&_h2]:tracking-normal";
 
 /** film-grain / halftone overlay built only from theme tokens */
 const GRAIN: React.CSSProperties = {
@@ -58,13 +91,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Bebas Neue only ships a 400 weight: stop the browser smearing a synthetic bold onto font-bold headings */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
           variant="dark"
           cta={null}
-          className="border-b border-t-border [&>div>a_span]:text-3xl [&>div>a_span]:uppercase [&>div>a_span]:tracking-tight lg:[&>div>a_span]:text-4xl [&_nav_a]:rounded-none [&_nav_a]:text-xs [&_nav_a]:font-normal [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em] [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
+          className="border-b border-t-border [&>div>a_span]:text-3xl [&>div>a_span]:uppercase [&>div>a_span]:tracking-normal lg:[&>div>a_span]:text-4xl [&_nav_a]:rounded-none [&_nav_a]:text-xs [&_nav_a]:font-normal [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em] [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
           rightSlot={
             <>
               <Link href="/shop" className="hidden border border-t-primary px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg md:inline-flex">
@@ -75,7 +109,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           }
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border [&_h3]:text-t-primary" />
+        <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border [&_h3]:text-t-primary [&_h3]:tracking-[0.12em]" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -88,7 +122,7 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const ticker = (h.badges ?? []).map((b) => b.text).filter(Boolean);
+  const ticker = (h.badges ?? []).map((b) => (b.text ? badgeText(b.text, lang) : "")).filter(Boolean);
   const loop = ticker.length ? [...ticker, ...ticker, ...ticker, ...ticker] : [];
   return (
     <>
@@ -99,7 +133,15 @@ function Hero({ ctx }: TemplatePageProps) {
         <Container className="relative py-20 sm:py-28 lg:py-36">
           <div className="t-fade-up">
             {t(h.eyebrow, lang) ? <span className="inline-block bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
-            <h1 className="font-heading mt-6 max-w-4xl break-words text-5xl font-normal uppercase leading-[0.88] tracking-tight sm:text-7xl lg:text-[8rem]">{t(h.title, lang)}</h1>
+            <h1
+              className={cn(
+                "font-heading mt-6 max-w-4xl break-words font-normal uppercase text-balance",
+                // Nastaliq needs room above and below each line: the 0.88 condensed leading made Urdu lines collide
+                lang === "ur" ? "text-5xl leading-[1.6] sm:text-6xl lg:text-7xl" : "text-5xl leading-[0.88] tracking-tight sm:text-7xl lg:text-[8rem]",
+              )}
+            >
+              {t(h.title, lang)}
+            </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-t-muted-fg">{t(h.subtitle, lang)}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 text-sm font-bold uppercase tracking-[0.18em]" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -132,7 +174,7 @@ function Hero({ ctx }: TemplatePageProps) {
 function DiagonalTicker({ ctx }: TemplatePageProps) {
   const d = sectionData<PromoData>(ctx, promoSection);
   if (!d) return null;
-  const text = t(d.text, ctx.lang);
+  const text = isolatePercents(t(d.text, ctx.lang), ctx.lang);
   if (!text) return null;
   const line = d.code ? `${text} · ${d.code}` : text;
   const loop = [line, line, line, line, line, line];
@@ -160,20 +202,24 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="relative py-16 sm:py-24">
       <div className="pointer-events-none absolute inset-0 opacity-70" style={GRID} aria-hidden="true" />
       <Container className="relative">
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-10 [&_h2]:uppercase [&_h2]:tracking-tight" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className={cn("mb-10", HEAD)} />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {d.items.map((c, i) => (
-            <li key={i}>
-              <Link href={c.href || "/shop"} className="group relative block aspect-[4/5] overflow-hidden border border-t-border bg-t-card transition hover:border-t-primary">
-                <Img src={c.image} alt="" className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" fallback={<Shirt className="size-12 opacity-25" />} />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" aria-hidden="true" />
-                <span className="absolute inset-x-0 bottom-0 p-5">
-                  {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent">{t(c.subtitle, ctx.lang)}</span> : null}
-                  <span className="font-heading mt-1 block text-3xl font-normal uppercase leading-none text-white transition group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+          {d.items.map((c, i, all) => {
+            // an odd last card spans the 2-column tablet row as a wide banner instead of leaving half of it empty
+            const wide = all.length % 2 === 1 && i === all.length - 1;
+            return (
+              <li key={i} className={cn(wide && "sm:max-lg:col-span-2")}>
+                <Link href={c.href || "/shop"} className={cn("group relative block aspect-[4/5] overflow-hidden border border-t-border bg-t-card transition hover:border-t-primary", wide && "sm:max-lg:aspect-[16/7]")}>
+                  <Img src={c.image} alt="" className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" fallback={<Shirt className="size-12 opacity-25" />} />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" aria-hidden="true" />
+                  <span className="absolute inset-x-0 bottom-0 p-5">
+                    {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent">{t(c.subtitle, ctx.lang)}</span> : null}
+                    <span className="font-heading mt-1 block text-3xl font-normal uppercase leading-none text-white transition group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>
@@ -190,15 +236,20 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="border-y border-t-border bg-t-muted py-16 sm:py-24">
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0 [&_h2]:uppercase [&_h2]:tracking-tight" />
+          <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className={cn("mb-0", HEAD)} />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary px-5 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />
         </div>
+        {/*
+          Both card actions (QUICK ADD button for simple products, "View details" link for products with variants)
+          share the hard-edged style and appear on hover, so a row never mixes visible and hidden buttons. The
+          shared card hides both below sm, but the unlayered .t-btn display rule kept the link visible there.
+        */}
         <ProductGrid
           products={products}
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="[&_article]:rounded-none [&_article]:border-t-border [&_article_button]:rounded-none [&_article_button]:uppercase [&_article_button]:tracking-[0.15em] [@media(hover:hover)]:[&_article_button]:opacity-0 [&_article_button]:transition [&_article:hover_button]:opacity-100 [&_article_button:focus-visible]:opacity-100 [&_article_span.font-heading]:text-t-primary"
+          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 max-sm:[&_article_a.t-btn]:hidden! [&_article_span.font-heading]:text-t-primary"
         />
       </Container>
     </section>
@@ -213,19 +264,33 @@ function Banner({ ctx }: TemplatePageProps) {
   if (!title) return null;
   return (
     <section id="banner" className="py-16 sm:py-24">
-      <Container className="grid items-stretch gap-0 border border-t-border lg:grid-cols-2">
-        <div className={cn("bg-t-card p-8 sm:p-12", d.align === "left" && "lg:order-2")}>
-          {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-5 text-4xl font-normal uppercase leading-[0.95] tracking-tight sm:text-5xl">{title}</h2>
-          <p className="mt-4 max-w-md text-sm leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
-          <div className="mt-8">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 text-sm font-bold uppercase tracking-[0.18em]" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+      {/* the border sits on an inner grid (not the padded Container) so it hugs both halves without side gaps */}
+      <Container>
+        <div className="grid items-stretch border border-t-border lg:grid-cols-2">
+          <div className={cn("flex flex-col justify-center bg-t-card p-8 sm:p-12", d.align === "left" && "lg:order-2")}>
+            {t(d.eyebrow, ctx.lang) ? <span className="inline-block self-start bg-t-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
+            <h2 className="font-heading mt-5 text-4xl font-normal uppercase leading-[0.95] sm:text-5xl">{title}</h2>
+            <p className="mt-4 max-w-md text-sm leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
+            <div className="mt-8">
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 text-sm font-bold uppercase tracking-[0.18em]" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            </div>
+          </div>
+          {/* the photo fills its half at a fixed height instead of stretching the row to the image's natural height */}
+          <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-[28rem]">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-16 opacity-25" />} />
           </div>
         </div>
-        <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Shirt className="size-16 opacity-25" />} />
       </Container>
     </section>
   );
+}
+
+/* ---------- Lookbook strip from the gallery ---------- */
+async function Lookbook({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  // the clothing pack asks for album "lookbook", but photos may live in another album: fall back to every album
+  const own = await getGallery(ctx.tenant.id, album, 8);
+  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="strip" columns={4} className={HEAD} />;
 }
 
 /* ---------- Home ---------- */
@@ -241,15 +306,16 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => (
           <div className="relative">
             <div className="pointer-events-none absolute inset-0 opacity-70" style={GRID} aria-hidden="true" />
-            <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="relative [&_h2]:uppercase [&_h2]:tracking-tight [&_li]:rounded-none [&_li]:border-t-border [&_span]:rounded-none [&_span]:bg-t-primary/15 [&_span]:text-t-primary" />
+            <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn("relative [&_h3]:font-normal [&_h3]:uppercase [&_h3]:tracking-wide [&_li]:rounded-none! [&_li]:border-t-border [&_span]:rounded-none [&_span]:bg-t-primary/15 [&_span]:text-t-primary", HEAD)} />
           </div>
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_img]:rounded-none" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="strip" columns={4} className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border py-16" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-border bg-t-muted [&_img]:rounded-none", HEAD)} />,
+        gallery: () => <Lookbook ctx={ctx} />,
+        // the row variant's divide-x leaves a stray divider at the end of each 2-column mobile row
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border py-16 max-lg:[&_dl>div:nth-child(even)]:border-e-0" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={cn("bg-t-muted", HEAD)} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={HEAD} />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={HEAD} />,
       })}
     </>
   );

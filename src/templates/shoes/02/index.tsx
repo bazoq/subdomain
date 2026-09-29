@@ -21,6 +21,7 @@ import type { AboutData, HeadingData, LinkData } from "@/modules/shared/ui/secti
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
+import { getGallery, getTestimonials } from "@/modules/shared/queries";
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };
@@ -31,13 +32,29 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
   if (d.mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
+  // the demo flags only a few products as featured: top the grid up so it never shows a half-empty row
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  const rest = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !featured.some((f) => f.id === p.id));
+  return [...featured, ...rest].slice(0, take);
+}
+
+/** a variant saved with a price of 0 has no price of its own: use the base price so cards never read "From Rs 0" */
+function withRealVariantPrices(products: ProductDTO[]): ProductDTO[] {
+  return products.map((p) => ({ ...p, variants: p.variants.map((v) => (v.price != null && v.price <= 0 ? { ...v, price: null } : v)) }));
+}
+
+/** the gallery section's album, or every album when that one is empty (the pack points at "lookbook") */
+async function galleryAlbum(ctx: SiteContext): Promise<string> {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  return (await getGallery(ctx.tenant.id, album, 1)).length ? album : "all";
 }
 
 /** leather-brown band: remap the "dark" surface onto the primary brown */
 const BROWN = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const STITCH = "border-2 border-dashed border-t-primary/40";
+/** small uppercase labels: Urdu keeps normal tracking and a readable size so Nastaliq letters stay joined */
+const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] text-t-primary rtl:text-sm rtl:tracking-normal";
 
 /** stitched divider between sections */
 function Stitch() {
@@ -59,11 +76,16 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="border-b-2 border-dashed border-t-border bg-t-bg [&>div>a_span]:font-normal [&_nav_a]:rounded-none [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:border-b-2 [&_nav_a:hover]:border-t-primary [&_nav_a:hover]:text-t-primary"
+          // Opaque, no backdrop-blur: a backdrop-filter makes the header the containing block of the fixed mobile
+          // drawer, which clipped the drawer to the header height and, in Urdu, pushed the closed panel into the page
+          // as sideways overflow. The closed panel casts no shadow. The underline overrides target the desktop nav
+          // only (a transparent 2px border is always there, so hover does not shift the links). The brand name is
+          // bidi-isolated so "Kolhapuri Co." keeps its trailing period at the end in Urdu.
+          className="border-b-2 border-dashed border-t-border bg-t-bg backdrop-blur-none [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-muted" />}
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent" />
+        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent [&_span.text-2xl]:[unicode-bidi:plaintext]" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -83,11 +105,12 @@ function Hero({ ctx }: TemplatePageProps) {
           <Img src={h.image} alt="" priority className="aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover" fallback={<Hammer className="size-16 text-t-primary/30" />} />
           <div className="t-fade-up">
             {t(h.eyebrow, lang) ? (
-              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary">
-                <Scissors className="size-4" /> {t(h.eyebrow, lang)}
+              <span className={cn("flex items-center gap-2", EYEBROW)}>
+                <Scissors className="size-4 shrink-0" aria-hidden="true" /> {t(h.eyebrow, lang)}
               </span>
             ) : null}
-            <h1 className="font-heading mt-5 text-3xl font-bold leading-[1.15] text-t-secondary sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
+            {/* Nastaliq needs more line height than the Latin serif, or the two title lines touch */}
+            <h1 className="font-heading mt-5 text-3xl font-bold leading-[1.15] text-t-secondary sm:text-4xl lg:text-5xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
             <p className="mt-5 max-w-lg text-base leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -97,7 +120,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <ul className="mt-9 flex flex-wrap gap-3">
                 {h.badges.map((b, i) => (
                   <li key={i} className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3.5 py-2 text-xs font-bold text-t-secondary", STITCH)}>
-                    <Icon name={b.icon} className="size-4 text-t-primary" /> {b.text}
+                    <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> {b.text}
                   </li>
                 ))}
               </ul>
@@ -117,10 +140,11 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* three tiles share one row from sm up: a 2-column tablet grid left the third tile alone */}
+        <ul className={cn("grid gap-5", d.items.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3")}>
           {d.items.map((c, i) => (
             <li key={i}>
-              <Link href={c.href || "/shop"} className={cn("group block rounded-[var(--t-radius)] bg-t-card p-3 transition hover:border-t-primary hover:shadow-md", STITCH)}>
+              <Link href={c.href || "/shop"} className={cn("group block h-full rounded-[var(--t-radius)] bg-t-card p-3 transition hover:border-t-primary hover:shadow-md", STITCH)}>
                 <span className="block overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
                   <Img src={c.image} alt="" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Hammer className="size-10 text-t-primary/30" />} />
                 </span>
@@ -141,13 +165,21 @@ function Collections({ ctx }: TemplatePageProps) {
 async function Products({ ctx }: TemplatePageProps) {
   const d = sectionData<FeaturedData>(ctx, featuredProductsSection);
   if (!d) return null;
-  const products = await loadProducts(ctx, d);
+  const products = withRealVariantPrices(await loadProducts(ctx, d));
   if (!products.length) return null;
   return (
     <section id="featured" className="bg-t-muted py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="[&_article]:border-2 [&_article]:border-dashed [&_article]:border-t-primary/40" />
+        <ProductGrid
+          products={products}
+          ctx={ctx}
+          columns={4}
+          showQuickAdd
+          // important: the unlayered .t-card border otherwise beats the stitched dashed border. The discount
+          // badge (the accent pill) is LTR so Urdu reads "-13%" and not "13%-".
+          className="[&_article]:border-2! [&_article]:border-dashed! [&_article]:border-t-primary/40! [&_article_span.bg-t-accent]:[direction:ltr]"
+        />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -167,8 +199,8 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-8 rounded-[var(--t-radius)] bg-t-muted p-5 sm:p-10 lg:grid-cols-2", STITCH, d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
-            {t(d.eyebrow, ctx.lang) ? <span className="text-xs font-bold uppercase tracking-[0.2em] text-t-primary">{t(d.eyebrow, ctx.lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-2xl font-bold leading-tight text-t-secondary sm:text-3xl">{title}</h2>
+            {t(d.eyebrow, ctx.lang) ? <span className={EYEBROW}>{t(d.eyebrow, ctx.lang)}</span> : null}
+            <h2 className="font-heading mt-4 text-2xl font-bold leading-tight text-t-secondary sm:text-3xl rtl:leading-normal">{title}</h2>
             <p className="mt-4 max-w-md text-base leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -182,9 +214,12 @@ function Banner({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- About: "made by hand" with three process images ---------- */
-function Craft({ ctx }: TemplatePageProps) {
+async function Craft({ ctx }: TemplatePageProps) {
   const d = sectionData<AboutData>(ctx, aboutSection);
   if (!d) return null;
+  // the three process shots: always one even row of three (the shared strip scrolled sideways and, pointed at the
+  // empty "lookbook" album, rendered nothing at all)
+  const process = (await getGallery(ctx.tenant.id, await galleryAlbum(ctx), 3)).filter((g) => g.imageUrl);
   return (
     <section id="about" className="border-y-2 border-dashed border-t-border bg-t-muted py-14 sm:py-20">
       <Container>
@@ -196,7 +231,7 @@ function Craft({ ctx }: TemplatePageProps) {
               <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                 {d.highlights.map((hl, i) => (
                   <li key={i} className="flex items-center gap-3 text-sm font-medium text-t-secondary">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary [&_svg]:size-4">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary [&_svg]:size-4" aria-hidden="true">
                       <Icon name={hl.icon} />
                     </span>
                     {t(hl.text, ctx.lang)}
@@ -210,11 +245,50 @@ function Craft({ ctx }: TemplatePageProps) {
           </div>
           <div className="space-y-4">
             <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<Hammer className="size-14 text-t-primary/30" />} />
-            <GalleryBlock ctx={ctx} variant="strip" take={3} bare className="[&_img]:rounded-[var(--t-radius)]" />
+            {process.length === 3 ? (
+              <ul className="grid grid-cols-3 gap-3 sm:gap-4">
+                {process.map((g) => (
+                  <li key={g.id} className={cn("overflow-hidden rounded-[var(--t-radius)] bg-t-card p-1", STITCH)}>
+                    <Img src={g.imageUrl} alt={t(g.caption as LocalizedString, ctx.lang) || ""} className="aspect-square w-full rounded-[calc(var(--t-radius)-2px)] object-cover" />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         </div>
       </Container>
     </section>
+  );
+}
+
+/* ---------- Gallery: even square grid ---------- */
+async function Gallery({ ctx }: TemplatePageProps) {
+  const album = await galleryAlbum(ctx);
+  const n = (await getGallery(ctx.tenant.id, album, 12)).length;
+  // square tiles in whole rows (2 columns on mobile, 3 from md): masonry with mixed photo ratios left one column
+  // ending a tile earlier than the others, a large empty hole above the stats band
+  const take = n >= 6 ? n - (n % 6) : n;
+  return <GalleryBlock ctx={ctx} album={album} variant="grid" columns={3} take={take || 12} className="py-14 sm:py-20 [&_img]:rounded-[var(--t-radius)]" />;
+}
+
+/* ---------- Testimonials: leather-brown cards on the primary band ---------- */
+async function Reviews({ ctx }: TemplatePageProps) {
+  // same (cached) query TestimonialsBlock runs; 3 columns: show one or two full rows, never a half-empty one
+  const n = (await getTestimonials(ctx.tenant.id, 12)).length;
+  const take = n >= 6 ? 6 : 3;
+  return (
+    <div className="contents" style={BROWN}>
+      {/* important: the unlayered .t-card white background otherwise wins over the translucent "light" card, which
+          left white text on white cards. A stitched top line separates this band from the brown stats band above. */}
+      <TestimonialsBlock
+        ctx={ctx}
+        variant="grid"
+        columns={3}
+        take={take}
+        light
+        className="border-t-2 border-dashed border-t-dark-fg/20 py-14 sm:py-20 [&_figure]:border-2! [&_figure]:border-dashed! [&_figure]:border-t-accent/45! [&_figure]:bg-t-secondary/35!"
+      />
+    </div>
   );
 }
 
@@ -235,24 +309,28 @@ function Home({ ctx }: TemplatePageProps) {
           </>
         ),
         about: () => <Craft ctx={ctx} />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="py-14 sm:py-20 [&_img]:rounded-[var(--t-radius)]" />,
+        gallery: () => <Gallery ctx={ctx} />,
         stats: () => (
           <div className="contents" style={BROWN}>
-            <StatsBlock ctx={ctx} variant="row" light className="py-14" />
+            {/* values stay LTR ("10,000+" in Urdu); logical start borders between items at lg only replace the shared
+                divide-x, which put dividers on the wrong side in RTL and inside the 2x2 mobile grid */}
+            <StatsBlock
+              ctx={ctx}
+              variant="row"
+              light
+              className="py-14 [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:first-child)]:border-s lg:[&_dl>div:not(:first-child)]:border-white/15"
+            />
           </div>
         ),
-        testimonials: () => (
-          <div className="contents" style={BROWN}>
-            <TestimonialsBlock ctx={ctx} variant="grid" columns={3} light className="py-14 sm:py-20 [&_.t-card]:border-t-dark-fg/25 [&_.t-card]:border-dashed" />
-          </div>
-        ),
+        testimonials: () => <Reviews ctx={ctx} />,
         faq: () => (
           <>
             <Stitch />
             <FaqBlock ctx={ctx} variant="two-column" className="py-14 sm:py-20" />
           </>
         ),
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-16" />,
+        // leather-tinted overlay: the plain black/60 wash left white text weak over the light photo
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-16 [&_img+div]:bg-t-secondary/80" />,
       })}
     </>
   );

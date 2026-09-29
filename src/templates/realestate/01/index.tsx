@@ -33,6 +33,7 @@ import {
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { FeaturedProperties, PropertySearch } from "@/modules/realestate/ui";
 import { getPropertyCities } from "@/modules/realestate/queries";
+import { getTeam, getTestimonials } from "@/modules/shared/queries";
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
@@ -53,9 +54,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         className="[&>div>a>span]:text-t-primary"
         rightSlot={
           list && listLabel ? (
-            <SmartLink href={list.href || "/contact"} ctx={ctx} className="t-btn t-btn-accent hidden px-4 py-2.5 text-sm md:inline-flex">
-              {listLabel}
-            </SmartLink>
+            // the wrapper carries the breakpoint: .t-btn sets display itself and would override `hidden`
+            <span className="hidden md:inline-flex">
+              <SmartLink href={list.href || "/contact"} ctx={ctx} className="t-btn t-btn-accent px-4 py-2.5 text-sm">
+                {listLabel}
+              </SmartLink>
+            </span>
           ) : null
         }
       />
@@ -71,6 +75,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // Nastaliq glyphs are much taller: Urdu gets one step smaller type (the global RTL rule sets line-height 2)
+  const ur = lang === "ur";
   const cities = await getPropertyCities(ctx.tenant.id);
   return (
     <section className="relative isolate overflow-hidden bg-t-dark text-t-dark-fg">
@@ -81,8 +87,8 @@ async function Hero({ ctx }: TemplatePageProps) {
       <div className="absolute inset-x-0 top-0 h-1 bg-t-accent" aria-hidden="true" />
       <Container className="pb-10 pt-20 lg:pt-28">
         <div className="t-fade-up mx-auto max-w-3xl text-center">
-          {t(h.eyebrow, lang) ? <span className="inline-block border-b border-t-accent pb-1 text-xs font-bold uppercase tracking-[0.3em] text-t-accent">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {t(h.eyebrow, lang) ? <span className={cn("inline-block border-b border-t-accent pb-1 font-bold text-t-accent", ur ? "text-sm" : "text-xs uppercase tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span> : null}
+          <h1 className={cn("font-heading mt-6 font-bold leading-[1.1]", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -113,22 +119,37 @@ async function Hero({ ctx }: TemplatePageProps) {
 function AreaTiles({ ctx }: TemplatePageProps) {
   const d = sectionData<AreasData>(ctx, areasSection);
   if (!d || !d.items?.length) return null;
+  const n = d.items.length;
+  // Count-aware grid so rows always fill: 5 -> big 2x2 tile + four small; 3/6/9 -> three columns; else four.
+  const mosaic = n === 5;
+  const lgCols = mosaic || n % 3 !== 0 ? "lg:grid-cols-4" : "lg:grid-cols-3";
+  // odd counts on the 2-column (sm/md) grid: the first tile spans both columns instead of leaving an orphan
+  const spanFirstSm = n % 2 === 1 && n > 1;
   return (
     <section id="areas" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={ctx.lang} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className={cn("grid gap-5 sm:grid-cols-2", lgCols)}>
           {d.items.map((a, i) => (
-            <li key={i} className={cn(i === 0 && d.items.length > 3 && "sm:col-span-2 lg:col-span-2")}>
-              <SmartLink href={a.href || "/properties"} ctx={ctx} className="group relative block overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-sm">
-                <Img src={a.image} alt={a.name} className="aspect-[4/3] w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" fallback={<Building2 className="size-12 opacity-30" />} />
+            <li key={i} className={cn(i === 0 && spanFirstSm && "sm:col-span-2", i === 0 && (mosaic ? "lg:col-span-2 lg:row-span-2" : "lg:col-span-1"))}>
+              <SmartLink href={a.href || "/properties"} ctx={ctx} className="group relative block h-full overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-sm">
+                <Img
+                  src={a.image}
+                  alt={a.name}
+                  className={cn(
+                    "aspect-[4/3] h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105",
+                    i === 0 && spanFirstSm && "sm:aspect-[8/3]",
+                    i === 0 && (mosaic ? "lg:aspect-auto" : "lg:aspect-[4/3]"),
+                  )}
+                  fallback={<Building2 className="size-12 opacity-30" />}
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark/90 via-t-dark/30 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
                   <div>
                     <h3 className="font-heading text-xl font-bold">{a.name}</h3>
                     {t(a.note, ctx.lang) ? (
                       <p className="mt-1 flex items-center gap-1 text-sm text-t-dark-fg/75">
-                        <MapPin className="size-3.5 text-t-accent" /> {t(a.note, ctx.lang)}
+                        <MapPin className="size-3.5 shrink-0 text-t-accent" aria-hidden="true" /> {t(a.note, ctx.lang)}
                       </p>
                     ) : null}
                   </div>
@@ -144,6 +165,25 @@ function AreaTiles({ ctx }: TemplatePageProps) {
     </section>
   );
 }
+
+/* ---------- Agents row: columns follow the agent count so the row never has an empty slot ---------- */
+async function AgentsRow({ ctx }: TemplatePageProps) {
+  const n = (await getTeam(ctx.tenant.id, 8)).length;
+  const columns = n % 4 === 0 ? 4 : n % 3 === 0 || n === 5 ? 3 : n <= 2 ? 2 : 4;
+  return <TeamBlock ctx={ctx} variant="circle" columns={columns} take={8} showSpecialties={false} />;
+}
+
+/* ---------- Reviews: show whole rows of three (5 reviews would leave a half-empty second row) ---------- */
+async function Reviews({ ctx }: TemplatePageProps) {
+  const n = (await getTestimonials(ctx.tenant.id, 12)).length;
+  const take = n > 3 ? n - (n % 3) : n;
+  return <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={take} className="bg-t-muted" />;
+}
+
+const SUBJECTS = {
+  en: ["Buy", "Sell", "Rent", "Valuation", "Other"],
+  ur: ["خریدنا", "بیچنا", "کرایہ", "قیمت کا تخمینہ", "دیگر"],
+};
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
@@ -161,11 +201,11 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-t-4 border-t-accent" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={4} showSpecialties={false} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
+        team: () => <AgentsRow ctx={ctx} />,
+        testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={["Buy", "Sell", "Rent", "Valuation", "Other"]} />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={ctx.lang === "ur" ? SUBJECTS.ur : SUBJECTS.en} />,
       })}
     </>
   );

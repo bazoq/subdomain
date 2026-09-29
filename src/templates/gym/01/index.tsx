@@ -10,7 +10,7 @@ import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -35,13 +35,15 @@ import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+    /* Anton ships a single 400 weight: without font-synthesis:none every font-bold/extrabold heading
+     * gets a smeared faux-bold. Inter (body) has real weights, so only the headings change. */
+    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}
         variant="dark"
         cta={{ label: { en: "Join now", ur: "ابھی شامل ہوں" }, href: "/join" }}
-        className="border-b-2 border-t-primary [&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wider"
+        className="border-b-2 border-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wider"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-primary" />
@@ -64,10 +66,10 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up max-w-3xl">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary-fg">
-              <Flame className="size-3.5" /> {t(h.eyebrow, lang)}
+              <Flame className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.9] tracking-tight sm:text-6xl lg:text-8xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.9] tracking-tight rtl:leading-[1.4] sm:text-6xl lg:text-8xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/75">{t(h.subtitle, lang)}</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -96,7 +98,13 @@ function StatsAndBmi({ ctx }: TemplatePageProps) {
   return (
     <section id="stats" className="bg-t-dark py-14 text-t-dark-fg sm:py-16">
       <Container className="grid items-center gap-10 lg:grid-cols-[1.35fr_1fr]">
-        <StatsBlock ctx={ctx} variant="row" light bare />
+        <StatsBlock
+          ctx={ctx}
+          variant="row"
+          light
+          bare
+          className="[&_dd]:whitespace-nowrap [&_dd]:[direction:ltr] [&_dd]:text-3xl xl:[&_dd]:text-4xl"
+        />
         <BmiCalculator lang={ctx.lang} light ctaHref="/join" className="rounded-none border-2 border-t-primary/40" />
       </Container>
     </section>
@@ -104,6 +112,8 @@ function StatsAndBmi({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Hours strip ---------- */
+const trainAnytime = ls("Train on your schedule", "اپنے وقت پر ٹریننگ کریں");
+
 function Hours({ ctx }: TemplatePageProps) {
   const d = section(ctx, hoursSection);
   if (!d || !ctx.settings.hours.length) return null;
@@ -116,9 +126,10 @@ function Hours({ ctx }: TemplatePageProps) {
         </div>
         <div className="flex flex-col gap-4">
           <Dumbbell className="size-9 text-t-primary" aria-hidden="true" />
+          <p className="font-heading text-4xl uppercase leading-none tracking-tight sm:text-5xl rtl:leading-tight">{t(trainAnytime, lang)}</p>
           {ctx.settings.contact.phone ? (
             <a href={`tel:${ctx.settings.contact.phone}`} className="inline-flex items-center gap-2 font-heading text-2xl uppercase tracking-wide hover:text-t-primary">
-              <Phone className="size-5 text-t-primary" /> <span dir="ltr">{ctx.settings.contact.phone}</span>
+              <Phone className="size-5 text-t-primary" aria-hidden="true" /> <span dir="ltr">{ctx.settings.contact.phone}</span>
             </a>
           ) : null}
           <SmartLink href="/join" ctx={ctx} className="t-btn t-btn-primary w-fit px-6 py-3 text-sm font-bold uppercase tracking-wider">
@@ -131,7 +142,16 @@ function Hours({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
+const contactSubjects = [
+  ls("Membership", "ممبرشپ"),
+  ls("Personal training", "پرسنل ٹریننگ"),
+  ls("Group classes", "گروپ کلاسز"),
+  ls("Other", "دیگر"),
+];
+
 function Home({ ctx }: TemplatePageProps) {
+  // The hours strip already shows the full table; do not repeat it inside the contact block.
+  const hoursShown = Boolean(section(ctx, hoursSection) && ctx.settings.hours.length);
   const plans = sectionData<HeadingData>(ctx, plansSection);
   const classes = sectionData<HeadingData>(ctx, classesSection);
   const trans = sectionData<HeadingData>(ctx, transformationsSection);
@@ -150,7 +170,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" light className="bg-t-dark text-t-dark-fg [&_h2]:uppercase [&_h2]:tracking-tight" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-bg [&_h2]:uppercase [&_h2]:tracking-tight" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" subjectOptions={["Membership", "Personal training", "Group classes", "Other"]} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-tight" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))} showHours={!hoursShown} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-tight" />,
       })}
     </>
   );
