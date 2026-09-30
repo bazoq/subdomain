@@ -60,6 +60,16 @@ const HEADINGS_CLS = "[&_h2]:font-medium [&_h3]:font-medium";
    hard-code font-bold, so page headings inside <main> are set to medium here as well. */
 const PAGE_WEIGHT_CLS = "[--t-heading-weight:500] [&_main_:is(h1,h2,h3).font-heading]:font-medium";
 
+/* Inner-page hero (/services, /contact …): the shared PageHero "gradient" variant painted a solid mustard band
+   with dark text, which broke the black-and-gold-hairline look. Here it is dark, closed by a gold hairline.
+   (Class strings are written out in full so Tailwind's scanner picks them up.) */
+const PAGE_HERO_CLS =
+  "[&_main>section.bg-gradient-to-br]:bg-none! [&_main>section.bg-gradient-to-br]:bg-t-bg! [&_main>section.bg-gradient-to-br]:text-t-fg! [&_main>section.bg-gradient-to-br]:border-b [&_main>section.bg-gradient-to-br]:border-t-primary/40 [&_main>section.bg-gradient-to-br>.blur-3xl]:hidden";
+
+/* Shared section eyebrows ("SERVICES", "TEAM" …) get the template's wide Latin tracking so they match its own
+   Eyebrow; Urdu keeps normal tracking (shared RTL rule). */
+const EYEBROW_CLS = "ltr:[&_.t-eyebrow]:tracking-[0.35em] [&_.t-eyebrow]:font-semibold";
+
 /* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
    RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
    per item instead. Values ("15 yrs", "250+") are Latin data: kept LTR in the Latin heading font in Urdu. */
@@ -79,7 +89,7 @@ const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:ha
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS}`}>
+    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS}`}>
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
@@ -144,7 +154,7 @@ async function JobRows({ ctx }: TemplatePageProps) {
         <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
           <div>
             {t(d.eyebrow, lang) ? <Eyebrow>{t(d.eyebrow, lang)}</Eyebrow> : null}
-            <h2 className="font-heading mt-4 text-4xl font-medium tracking-tight sm:text-5xl">{t(d.title, lang)}</h2>
+            <h2 className="font-heading mt-4 text-4xl font-medium tracking-tight rtl:leading-[1.7] sm:text-5xl">{t(d.title, lang)}</h2>
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="text-sm font-semibold uppercase tracking-[0.2em] text-t-primary hover:underline rtl:tracking-normal" />
         </div>
@@ -185,7 +195,7 @@ function Industries({ ctx }: TemplatePageProps) {
     <section id="industries" className="border-y border-t-border bg-t-muted py-20 lg:py-28">
       <Container>
         {t(d.eyebrow, ctx.lang) ? <Eyebrow>{t(d.eyebrow, ctx.lang)}</Eyebrow> : null}
-        <h2 className="font-heading mt-4 max-w-2xl text-4xl font-medium tracking-tight sm:text-5xl">{t(d.title, ctx.lang)}</h2>
+        <h2 className="font-heading mt-4 max-w-2xl text-4xl font-medium tracking-tight rtl:leading-[1.7] sm:text-5xl">{t(d.title, ctx.lang)}</h2>
         <ol className="mt-12 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
           {d.items.map((it, i) => (
             <li key={i} className="border-t border-t-primary/30">
@@ -210,7 +220,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         <div className="grid border border-t-primary lg:grid-cols-2">
           <div className="p-7 sm:p-10 lg:p-16">
             <Eyebrow>{t(FOR_EMPLOYERS, ctx.lang)}</Eyebrow>
-            <h2 className="font-heading mt-6 text-3xl font-medium sm:text-4xl">{t(d.title, ctx.lang)}</h2>
+            <h2 className="font-heading mt-6 text-3xl font-medium rtl:leading-[1.7] sm:text-4xl">{t(d.title, ctx.lang)}</h2>
             <p className="mt-6 max-w-lg rtl:mt-8 rtl:leading-10 leading-8 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-10">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />
@@ -231,7 +241,7 @@ function QuietCta({ ctx }: TemplatePageProps) {
   return (
     <section id="cta" className="border-y border-t-primary/60 bg-t-dark py-20 text-center text-t-dark-fg">
       <Container>
-        <h2 className="font-heading mx-auto max-w-3xl text-3xl font-medium sm:text-5xl">{title}</h2>
+        <h2 className="font-heading mx-auto max-w-3xl text-3xl font-medium rtl:leading-[1.7] sm:text-5xl">{title}</h2>
         {t(d.text, ctx.lang) ? <p className="mx-auto mt-6 max-w-xl text-t-dark-fg/70">{t(d.text, ctx.lang)}</p> : null}
         <div className="mt-10">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />

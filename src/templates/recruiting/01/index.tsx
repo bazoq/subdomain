@@ -10,7 +10,7 @@ import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
@@ -36,6 +36,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const c = ctx.settings.contact;
   // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
   const badges = (h?.badges ?? []).filter((b) => badgeLabel(b.text, ctx.lang));
+  // "Submit your CV" used to open /jobs, the same target as the hero's "Browse jobs" and search bar. Pakistani
+  // agencies take CVs on WhatsApp (the CTA band says so too), so send it there; fall back to the job list.
+  const cta = whatsappNumber(ctx)
+    ? { label: { en: "WhatsApp your CV", ur: "سی وی واٹس ایپ کریں" }, href: "whatsapp" }
+    : { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" };
   return (
     // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header, which otherwise
     // widens the page so phones (Urdu/RTL especially) can scroll sideways. `clip` keeps sticky working.
@@ -69,7 +74,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           (brand cut to "TalentBridge Ov…", button on two lines). Re-hide it below md; the drawer keeps its own CTA.
           backdrop-filter makes the header the containing block of the "fixed inset-0" mobile drawer, which then
           opened only 64px tall; drop the blur below lg where the drawer exists. */}
-      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]" cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
+      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]" cta={cta} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
@@ -92,8 +97,13 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8">
-            {/* ps-9!: the unlayered `.t-input` padding beats the bar's `pl-9`, so the search/pin icons overlapped the placeholder */}
-            <JobSearchBar ctx={ctx} className="text-t-fg [&_input]:ps-9!" />
+            {/* ps-9! keeps the icons clear of the placeholder (round-1 workaround, harmless now that .t-input is layered).
+                The lg hero column is only ~500px wide, which cut the keyword placeholder to "Job title, comp…": between lg
+                and xl the keyword field takes its own row; from xl the location field is narrowed so the keyword fits. */}
+            <JobSearchBar
+              ctx={ctx}
+              className="text-t-fg [&_input]:ps-9! lg:max-xl:flex-wrap lg:max-xl:[&>label:first-of-type]:basis-full lg:max-xl:[&>label:nth-of-type(2)]:max-w-none xl:[&>label:nth-of-type(2)]:max-w-44"
+            />
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -105,7 +115,8 @@ function Hero({ ctx }: TemplatePageProps) {
           {badges.length ? (
             <ul className="absolute -bottom-6 start-6 flex gap-3">
               {badges.slice(0, 2).map((b, i) => (
-                <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-card px-4 py-3 text-sm font-semibold text-t-fg shadow-xl">
+                // one line per chip; the second chip only fits beside the first from xl (at lg both wrapped onto two lines)
+                <li key={i} className={`${i === 0 ? "flex" : "hidden xl:flex"} items-center gap-2 whitespace-nowrap rounded-[var(--t-radius)] bg-t-card px-4 py-3 text-sm font-semibold text-t-fg shadow-xl`}>
                   <span className="flex size-8 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>

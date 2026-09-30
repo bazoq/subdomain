@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { slugify } from "@/lib/utils";
+import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { toCategoryDTO, toOrderDTO, toProductDTO, toShippingZoneDTO } from "./mappers";
 import type { CategoryDTO, OrderDTO, ProductDTO, ShippingZoneDTO } from "./types";
 
@@ -80,6 +81,21 @@ export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {
       { genericName: { contains: q, mode: "insensitive" } },
       { manufacturer: { contains: q, mode: "insensitive" } },
       { tags: { has: q.toLowerCase() } },
+      // "laptop" also finds the products of the "Laptops" category (name in EN / UR, or its slug)
+      {
+        category: {
+          is: {
+            tenantId,
+            OR: [
+              ...(slugQ ? [{ slug: { contains: slugQ } }] : []),
+              { name: { path: ["en"], string_contains: q } },
+              { name: { path: ["en"], string_contains: q.toLowerCase() } },
+              { name: { path: ["en"], string_contains: capitalise(q.toLowerCase()) } },
+              { name: { path: ["ur"], string_contains: q } },
+            ],
+          },
+        },
+      },
     ];
   }
   const [total, rows] = await Promise.all([
@@ -124,10 +140,15 @@ export const getShippingZones = cache(async (tenantId: string): Promise<Shipping
 });
 
 /** Order by number for the public order page (caller must verify the phone before showing details). */
-export const getOrderByNumber = cache(async (tenantId: string, number: number): Promise<OrderDTO | null> => {
+export const getOrderByNumber = cache(async (tenantId: string, number: number, lang?: Lang): Promise<OrderDTO | null> => {
   if (!Number.isFinite(number) || number <= 0) return null;
-  const row = await db.order.findFirst({ where: { tenantId, number }, include: { items: { include: { product: { select: { slug: true } } } } } });
-  return row ? toOrderDTO(row) : null;
+  const row = await db.order.findFirst({ where: { tenantId, number }, include: { items: { include: { product: { select: { slug: true, name: true } } } } } });
+  if (!row) return null;
+  const dto = toOrderDTO(row);
+  if (!lang) return dto;
+  // item names are snapshotted in the checkout language; show the product's current name in the visitor's language
+  const names = new Map(row.items.map((i) => [i.id, i.product ? t(i.product.name as LocalizedString, lang) : ""]));
+  return { ...dto, items: dto.items.map((i) => ({ ...i, name: names.get(i.id) || i.name })) };
 });
 
 export const getCategoryBySlug = cache(async (tenantId: string, slug: string): Promise<CategoryDTO | null> => {

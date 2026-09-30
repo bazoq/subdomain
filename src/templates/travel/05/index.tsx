@@ -95,15 +95,18 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
   const lang = ctx.lang;
   const title = t(pkg.title as LocalizedString, lang);
   return (
-    <article className={`group grid gap-0 border border-t-border lg:grid-cols-2 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
-      <div className="relative overflow-hidden">
-        <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] h-full w-full object-cover transition duration-700 group-hover:scale-105 lg:aspect-auto" fallback={<Sparkles className="size-12 opacity-30" aria-hidden="true" />} />
+    <article className={`group grid gap-0 border border-t-border md:grid-cols-2 ${flip ? "md:[&>*:first-child]:order-2" : ""}`}>
+      {/* the image fills the row instead of setting its height: a portrait photo at lg:aspect-auto made
+          the first card ~1,300px tall with the text floating at the bottom of an empty half.
+          Side by side from md: stacked 4:3 cards were ~840px each on tablets */}
+      <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto md:min-h-[22rem] lg:min-h-[26rem]">
+        <Img src={pkg.images[0]} alt={title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sparkles className="size-12 opacity-30" aria-hidden="true" />} />
       </div>
-      <div className="flex flex-col justify-center p-8 lg:p-12">
+      <div className="flex flex-col justify-center p-8 md:p-10 lg:p-12">
         <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-xs rtl:tracking-normal">
           {kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi>
         </p>
-        <h3 className="font-heading mt-4 text-3xl font-medium leading-tight sm:text-4xl">
+        <h3 className="font-heading mt-4 text-3xl font-medium leading-tight sm:text-4xl md:text-3xl lg:text-4xl">
           <Link href={`/packages/${pkg.slug}`} className="hover:text-t-primary">
             {title}
           </Link>
@@ -111,7 +114,10 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
         <div className="my-6 h-px w-12 bg-t-primary" aria-hidden="true" />
         <p className="text-sm text-t-muted-fg">{durationText(pkg, lang)}</p>
         <p className="mt-2 text-sm text-t-muted-fg">
-          {t(travelStrings.from, lang)} <span className="font-heading whitespace-nowrap text-2xl text-t-fg">{formatPKR(pkg.price)}</span> {localizedText(pkg.priceNote, lang) ? <span>· <bdi>{localizedText(pkg.priceNote, lang)}</bdi></span> : null}
+          {/* Urdu "سے شروع" is a postposition: it follows the price (as in the shared PackageCard) */}
+          {lang === "ur" ? null : <>{t(travelStrings.from, lang)} </>}
+          <span className="font-heading whitespace-nowrap text-2xl text-t-fg">{formatPKR(pkg.price)}</span>
+          {lang === "ur" ? <> {t(travelStrings.from, lang)}</> : null} {localizedText(pkg.priceNote, lang) ? <span>· <bdi>{localizedText(pkg.priceNote, lang)}</bdi></span> : null}
         </p>
         {/* every card had an identical "View package" link; name it after the package for screen readers */}
         <Link href={`/packages/${pkg.slug}`} className="mt-8 inline-flex items-center gap-2 self-start whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:font-normal rtl:tracking-normal" aria-label={`${t(travelStrings.viewPackage, lang)}: ${title}`}>
@@ -165,7 +171,7 @@ function Destinations({ ctx }: TemplatePageProps) {
                     <Img src={it.image} alt="" className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" />
                   </div>
                 </div>
-                <p className="font-heading mt-3 text-center text-xl sm:mt-4 sm:text-2xl">{t(it.name, ctx.lang)}</p>
+                <h3 className="font-heading mt-3 text-center text-xl font-normal sm:mt-4 sm:text-2xl">{t(it.name, ctx.lang)}</h3>
                 {t(it.note, ctx.lang) ? <p className="mt-1 text-center text-[10px] uppercase tracking-[0.15em] text-t-primary sm:text-[11px] sm:tracking-[0.25em] rtl:text-xs rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
               </SmartLink>
             </li>
@@ -184,11 +190,12 @@ function Umrah({ ctx }: TemplatePageProps) {
   return (
     <section id="umrah" className="py-20 sm:py-28">
       <Container className="grid items-center gap-12 lg:grid-cols-2">
+        {/* 4:3 on phones: the 4:5 frame was ~470px of photo before the Umrah copy */}
         <div className="border border-t-primary p-2">
-          <Img src={u.image} alt="" className="aspect-[4/5] w-full object-cover" fallback={<Sparkles className="size-14 opacity-30" aria-hidden="true" />} />
+          <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[4/5]" fallback={<Sparkles className="size-14 opacity-30" aria-hidden="true" />} />
         </div>
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary rtl:tracking-normal">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary rtl:tracking-normal">{lang === "ur" ? "مقدس سفر" : "Sacred journeys"}</span>
           <h2 className="font-heading mt-4 text-4xl font-medium leading-tight sm:text-5xl">{t(u.title, lang)}</h2>
           <div className="my-6 h-px w-16 bg-t-primary" aria-hidden="true" />
           <p className="text-lg text-t-muted-fg">{t(u.text, lang)}</p>

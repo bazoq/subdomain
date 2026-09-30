@@ -55,7 +55,7 @@ const OPTS = {
 type Attached = { id: string; name: string };
 
 /** Print quote request → Lead(formKey "quote") with product/spec fields in `data` and private files in `fileIds`. */
-export function QuoteFormClient({ lang, services, defaultServiceId, className }: { lang: "en" | "ur"; services: QuoteServiceOption[]; defaultServiceId?: string; className?: string }) {
+export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, className }: { lang: "en" | "ur"; services: QuoteServiceOption[]; defaultServiceId?: string; defaultQty?: number; className?: string }) {
   const s = OPTS[lang];
   const uid = React.useId();
   const fid = (k: string) => `${uid}-${k}`;
@@ -143,7 +143,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, className }:
           <label htmlFor={fid("qty")} className={lbl}>
             {s.qty} *
           </label>
-          <input id={fid("qty")} name="x_quantity" type="number" min={1} max={10_000_000} inputMode="numeric" required className="t-input" placeholder="500" />
+          <input id={fid("qty")} name="x_quantity" type="number" min={1} max={10_000_000} inputMode="numeric" required className="t-input" placeholder="500" defaultValue={defaultQty} />
         </div>
         <div>
           <label htmlFor={fid("size")} className={lbl}>

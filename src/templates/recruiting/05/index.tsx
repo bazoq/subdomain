@@ -51,7 +51,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-muted">
-      <div className="pointer-events-none absolute -end-24 -top-24 size-96 rounded-full bg-t-primary/10" aria-hidden="true" />
+      {/* decorative disc: only with the 2-column hero; on phones and tablets it sat behind the headline and cut through the text */}
+      <div className="pointer-events-none absolute -end-24 -top-24 hidden size-96 rounded-full bg-t-primary/10 lg:block" aria-hidden="true" />
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
@@ -59,9 +60,11 @@ function Hero({ ctx }: TemplatePageProps) {
               <HeartPulse className="size-4 shrink-0" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.45]">{t(h.title, lang)}</h1>
+          {/* Nastaliq runs much wider and taller: at 1024 the 6xl Urdu headline took 5 lines of a half-width column */}
+          <h1 className={cn("font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl rtl:leading-[1.45]", lang === "ur" ? "xl:text-6xl" : "lg:text-6xl")}>{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-[2.1]">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* phones: full-width stacked buttons instead of two ragged widths */}
+          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
           </div>

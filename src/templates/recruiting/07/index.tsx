@@ -34,7 +34,7 @@ import { CommunityHeader } from "./header";
 
 /* Large-type sections. The 12px letter-spaced eyebrow was tiny next to the 48px titles (and barely legible
    in Nastaliq), so it is larger here, in line with the large-type brief. */
-const big = "[&_h2]:text-4xl sm:[&_h2]:text-5xl [&_p]:text-lg [&_h3]:text-xl [&_.t-eyebrow]:text-sm rtl:[&_.t-eyebrow]:text-base";
+const big = "[&_h2]:text-4xl sm:[&_h2]:text-5xl [&_p]:text-lg rtl:[&_p]:leading-loose [&_h3]:text-xl [&_.t-eyebrow]:text-sm rtl:[&_.t-eyebrow]:text-base";
 
 /* Stats cards: "15 yrs" broke onto 2 lines and "10,000+" overflowed its card on phones at text-5xl. Values are
    Latin data, so in Urdu they stay LTR in the Nunito heading font ("yrs 15" / "+250" otherwise). */
@@ -153,7 +153,7 @@ async function PhotoTestimonials({ ctx }: TemplatePageProps) {
                 </div>
               </div>
               <Quote className="mt-5 size-8 text-t-accent" aria-hidden="true" />
-              <blockquote className="mt-2 text-lg leading-8">{t(r.text as LocalizedString, ctx.lang)}</blockquote>
+              <blockquote className="mt-2 text-lg leading-8 rtl:leading-loose">{t(r.text as LocalizedString, ctx.lang)}</blockquote>
             </li>
           ))}
         </ul>

@@ -8,9 +8,17 @@ import { cn, formatPKR } from "@/lib/utils";
 import { rs } from "../strings";
 import type { RestaurantCtx } from "../types";
 import { useOrder } from "./order-provider";
+import { useCartChromeSlot } from "./cart-bar";
+import { sizeLabel } from "./item-customizer";
 
-export function CartDrawer({ ctx }: { ctx: RestaurantCtx }) {
-  const { lines, count, subtotal, updateQty, remove, clear, drawerOpen, closeDrawer } = useOrder();
+/**
+ * `fallback`: render only when no other (layout) CartDrawer is mounted. The shared /menu page passes it, so a layout
+ * that owns the drawer does not get a second, stacked dialog.
+ */
+export function CartDrawer({ ctx, fallback = false }: { ctx: RestaurantCtx; fallback?: boolean }) {
+  const { lines, count, subtotal, updateQty, remove, clear, drawerOpen: open, closeDrawer } = useOrder();
+  const superseded = useCartChromeSlot("drawer", fallback);
+  const drawerOpen = open && !superseded;
   const lang = ctx.lang;
 
   React.useEffect(() => {
@@ -62,7 +70,12 @@ export function CartDrawer({ ctx }: { ctx: RestaurantCtx }) {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium leading-snug">
                       {l.name}
-                      {l.sizeName ? <span className="text-t-muted-fg"> · {l.sizeName}</span> : null}
+                      {l.sizeName ? (
+                        <span className="text-t-muted-fg">
+                          {" · "}
+                          <bdi>{sizeLabel(l.sizeName, lang)}</bdi>
+                        </span>
+                      ) : null}
                     </p>
                     {l.modifiers.length ? <p className="mt-0.5 text-xs text-t-muted-fg">{l.modifiers.map((m) => m.name).join(", ")}</p> : null}
                     {l.note ? <p className="mt-0.5 text-xs italic text-t-muted-fg">“{l.note}”</p> : null}

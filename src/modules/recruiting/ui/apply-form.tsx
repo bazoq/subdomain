@@ -101,7 +101,7 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
           <label htmlFor={fid("city")} className="mb-1 block text-sm font-medium">
             {t(rs.yourCity, lang)}
           </label>
-          <input id={fid("city")} name="city" autoComplete="address-level2" maxLength={80} placeholder="Lahore, Karachi, Islamabad…" value={value.city} onChange={(e) => set("city", e.target.value)} className="t-input" {...aria("city")} />
+          <input id={fid("city")} name="city" autoComplete="address-level2" maxLength={80} placeholder={lang === "ur" ? "لاہور، کراچی، اسلام آباد…" : "Lahore, Karachi, Islamabad…"} value={value.city} onChange={(e) => set("city", e.target.value)} className="t-input" {...aria("city")} />
           {err("city")}
         </div>
         <div>

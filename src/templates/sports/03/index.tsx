@@ -25,6 +25,18 @@ const BLUE_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-prim
 const BLOB = "[border-radius:58%_42%_46%_54%/48%_52%_48%_52%]";
 const BADGE_TONES = ["bg-t-accent text-t-accent-fg", "bg-t-primary text-t-primary-fg", "bg-t-muted text-t-fg"];
 
+/**
+ * Pill nav. Desktop (lg, where the drawer is hidden): the active link is a white pill with navy text (about 9.6:1)
+ * instead of orange on blue (about 1.8:1); hover tints only inactive links. Drawer (white panel, below lg): the
+ * active link gets the muted pill and navy text so it never inherits the on-blue colours.
+ */
+const NAV_CLS = cn(
+  "[&_nav_a]:rounded-full [&_nav_a]:font-bold",
+  "lg:[&_nav_a:not([aria-current]):hover]:bg-t-dark-fg/20",
+  "lg:[&_nav_a[aria-current=page]]:bg-t-dark-fg lg:[&_nav_a[aria-current=page]]:text-t-secondary lg:[&_nav_a[aria-current=page]]:no-underline",
+  "[&_#mobile-nav_a[aria-current=page]]:bg-t-muted [&_#mobile-nav_a[aria-current=page]]:text-t-secondary",
+);
+
 /** Centred wrapping rows: 2 per row on phones, 3 on tablets, 4 on desktop, so a short last row sits in the middle. */
 const TILE_W = "w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]";
 
@@ -48,7 +60,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            className="[&_nav_a]:rounded-full [&_nav_a]:font-bold [&_nav_a:hover]:bg-t-dark-fg/20 [&_nav_a[aria-current=page]]:text-t-accent"
+            className={NAV_CLS}
             rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="bg-t-accent px-4 text-t-accent-fg hover:bg-t-accent/90" />}
           />
         </div>
@@ -73,11 +85,11 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-sm font-extrabold text-t-accent-fg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-sm font-extrabold text-t-accent-fg rtl:pb-0.5 rtl:pt-1.5 rtl:leading-loose">
               <Smile className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 rtl:mt-8 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full text-base font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -86,7 +98,7 @@ function Hero({ ctx }: TemplatePageProps) {
           {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-3">
               {badges.map((b, i) => (
-                <li key={i} className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold shadow-sm", BADGE_TONES[i % BADGE_TONES.length])}>
+                <li key={i} className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold shadow-sm rtl:pb-1 rtl:pt-2 rtl:leading-loose", BADGE_TONES[i % BADGE_TONES.length])}>
                   <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
@@ -171,7 +183,7 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2.5rem] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
             {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:text-sm rtl:leading-loose rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold sm:text-4xl">{title}</h2>
+            <h2 className="font-heading mt-4 text-3xl font-extrabold sm:text-4xl rtl:mt-9">{title}</h2>
             <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />

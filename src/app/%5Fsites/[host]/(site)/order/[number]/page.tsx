@@ -29,7 +29,7 @@ export default async function OrderRoute({ params, searchParams }: { params: Pro
   requireModulePage(ctx, "ecommerce");
   const n = orderNo(number);
   const verified = verifyOrderToken("shop", ctx.tenant.id, n, firstParam(sp.t));
-  const order = verified ? await getOrderByNumber(ctx.tenant.id, n) : null;
+  const order = verified ? await getOrderByNumber(ctx.tenant.id, n, ctx.lang) : null;
   const store = toStoreCtx(ctx);
   const label = Number.isFinite(n) && n > 0 ? orderLabel(ctx.settings.commerce.orderPrefix, n) : "";
   const isNew = firstParam(sp.new) === "1";
@@ -37,7 +37,8 @@ export default async function OrderRoute({ params, searchParams }: { params: Pro
   return (
     <EcommerceProviders ctx={ctx}>
       <PageTitle
-        title={order ? `${t(ui.orderNumber, ctx.lang)} ${label}` : t(sui.trackTitle, ctx.lang)}
+        // the order number itself is shown (once, unbreakable) in the success banner / summary card, not repeated in the h1
+        title={order ? t(isNew ? sui.orderConfirmation : sui.orderStatus, ctx.lang) : t(sui.trackTitle, ctx.lang)}
         subtitle={order ? undefined : t(sui.verifyPhone, ctx.lang)}
         crumbs={[{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.trackOrder, ctx.lang) }]}
       />

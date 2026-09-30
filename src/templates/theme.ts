@@ -80,9 +80,28 @@ const ARABIC_SCRIPT_FONTS = new Set(
   ].map((f) => f.toLowerCase()),
 );
 
-/** `"Family"` for use before the Urdu stack in RTL, or null when the family has Arabic-script glyphs. */
+/**
+ * Sans members of ARABIC_SCRIPT_FONTS. Their Latin text in Urdu mode would otherwise fall through to the
+ * Nastaliq font's serif-looking Latin glyphs, so they get the Latin-only system sans alias from globals.css
+ * instead. Serif/calligraphic families (Amiri, Markazi…) keep that fallback, which is closer to their look.
+ */
+const ARABIC_SCRIPT_SANS = new Set(
+  [
+    "Alexandria", "Almarai", "Baloo Bhaijaan 2", "Cairo", "Cairo Play", "Changa", "IBM Plex Sans Arabic", "Kufam", "Lemonada",
+    "Mada", "Marhey", "Noto Kufi Arabic", "Noto Sans Arabic", "Readex Pro", "Reem Kufi", "Rubik", "Tajawal", "Vazirmatn",
+  ].map((f) => f.toLowerCase()),
+);
+const LATIN_SANS_ALIAS = `"Baxoq Latin Sans"`;
+
+/**
+ * `"Family"` for use before the Urdu stack in RTL; for an Arabic-script family, the Latin-only sans alias
+ * (sans families) or null (the stack is then the Urdu stack alone).
+ */
 function latinOnly(name: string | null): string | null {
-  return name && !ARABIC_SCRIPT_FONTS.has(name.toLowerCase()) ? `"${name}"` : null;
+  if (!name) return null;
+  const key = name.toLowerCase();
+  if (!ARABIC_SCRIPT_FONTS.has(key)) return `"${name}"`;
+  return ARABIC_SCRIPT_SANS.has(key) ? LATIN_SANS_ALIAS : null;
 }
 
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";

@@ -3,4 +3,4 @@
  * The logic lives in src/server/super/provision.ts so the super admin's
  * createTenant action and this seed share one implementation.
  */
-export { provisionTenantSections, migrateTenantSections, sectionRowsForTemplate } from "@/server/super/provision";
+export { provisionTenantSections, resetTenantSections, migrateTenantSections, sectionRowsForTemplate } from "@/server/super/provision";

@@ -13,6 +13,7 @@ import { placeFoodOrder } from "../actions";
 import { rs } from "../strings";
 import { orderTypeLabel, type DeliveryZoneDto, type OrderType, type RestaurantCtx } from "../types";
 import { useOrder } from "./order-provider";
+import { sizeLabel } from "./item-customizer";
 
 function localDateTimeValue(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -44,6 +45,8 @@ export function CheckoutForm({
   const router = useRouter();
   const order = useOrder();
   const rest = ctx.restaurant;
+  const uid = React.useId();
+  const fid = (k: string) => `${uid}-${k}`;
 
   const enabledTypes = React.useMemo(() => {
     const types: OrderType[] = [];
@@ -76,9 +79,25 @@ export function CheckoutForm({
   const total = order.subtotal + deliveryFee;
   const belowMin = type === "DELIVERY" && order.subtotal < minOrder;
   const eta = rest.prepTimeMins + (type === "DELIVERY" ? (zone?.etaMins ?? 0) : 0);
+  // delivery before an area is picked: the range over the zones' travel times, so the estimate never reads as prep
+  // time only ("~30 min") and then jumps on the tracking page ("~65 min")
+  const zoneEtas = zones.map((z) => z.etaMins ?? 0);
+  const etaText =
+    type === "DELIVERY" && !zone && zones.length && Math.max(...zoneEtas) > 0
+      ? Math.min(...zoneEtas) === Math.max(...zoneEtas)
+        ? `~${rest.prepTimeMins + zoneEtas[0]}`
+        : `${rest.prepTimeMins + Math.min(...zoneEtas)}–${rest.prepTimeMins + Math.max(...zoneEtas)}`
+      : `~${eta}`;
   const blocked = !rest.acceptingOrders || (isOpen === false && !schedule);
 
-  const err = (k: string) => (fieldErrors[k] ? <p className="mt-1 text-xs text-red-600">{fieldErrors[k]}</p> : null);
+  const err = (k: string) =>
+    fieldErrors[k] ? (
+      <p id={`${fid(k)}-err`} className="mt-1 text-xs text-red-600" role="alert">
+        {fieldErrors[k]}
+      </p>
+    ) : null;
+  /** id + name + error wiring for a field (labels point at the id with htmlFor) */
+  const field = (k: string) => ({ id: fid(k), name: k, "aria-invalid": fieldErrors[k] ? true : undefined, "aria-describedby": fieldErrors[k] ? `${fid(k)}-err` : undefined });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -179,8 +198,10 @@ export function CheckoutForm({
         {type === "DELIVERY" ? (
           <section className="space-y-4">
             <div>
-              <label className="mb-1 block text-sm font-medium">{t(rs.deliveryArea, lang)}</label>
-              <select value={zone?.id ?? ""} onChange={(e) => order.setZoneId(e.target.value || null)} className="t-input" required>
+              <label htmlFor={fid("zoneId")} className="mb-1 block text-sm font-medium">
+                {t(rs.deliveryArea, lang)}
+              </label>
+              <select {...field("zoneId")} value={zone?.id ?? ""} onChange={(e) => order.setZoneId(e.target.value || null)} className="t-input" required>
                 <option value="" disabled>
                   {t(rs.selectArea, lang)}
                 </option>
@@ -195,13 +216,15 @@ export function CheckoutForm({
               {zone ? (
                 <p className="mt-1 text-xs text-t-muted-fg">
                   {t(rs.minOrder, lang)}: {formatPKR(minOrder)}
-                  {zone.etaMins ? ` · ${t(rs.eta, lang)}: ${eta} ${t(rs.mins, lang)}` : ""}
+                  {zone.etaMins ? ` · ${t(rs.eta, lang)}: ~${eta} ${t(rs.mins, lang)}` : ""}
                 </p>
               ) : null}
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">{t(rs.deliveryAddress, lang)}</label>
-              <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={3} className="t-input" required placeholder={lang === "ur" ? "گھر / فلیٹ نمبر، گلی، بلاک، علاقہ" : "House / flat no., street, block, landmark"} />
+              <label htmlFor={fid("address")} className="mb-1 block text-sm font-medium">
+                {t(rs.deliveryAddress, lang)}
+              </label>
+              <textarea {...field("address")} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} rows={3} className="t-input" required placeholder={lang === "ur" ? "گھر / فلیٹ نمبر، گلی، بلاک، علاقہ" : "House / flat no., street, block, landmark"} />
               {err("address")}
             </div>
           </section>
@@ -209,8 +232,10 @@ export function CheckoutForm({
 
         {type === "DINE_IN" ? (
           <section>
-            <label className="mb-1 block text-sm font-medium">{t(rs.tableNumber, lang)}</label>
-            <input value={table} onChange={(e) => setTable(e.target.value)} className="t-input max-w-xs" required placeholder="e.g. 7" />
+            <label htmlFor={fid("tableNumber")} className="mb-1 block text-sm font-medium">
+              {t(rs.tableNumber, lang)}
+            </label>
+            <input {...field("tableNumber")} value={table} onChange={(e) => setTable(e.target.value)} className="t-input max-w-xs" required placeholder={lang === "ur" ? "مثلاً 7" : "e.g. 7"} />
             {err("tableNumber")}
           </section>
         ) : null}
@@ -218,18 +243,24 @@ export function CheckoutForm({
         {/* contact */}
         <section className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium">{t(ui.name, lang)}</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} className="t-input" required autoComplete="name" />
+            <label htmlFor={fid("name")} className="mb-1 block text-sm font-medium">
+              {t(ui.name, lang)}
+            </label>
+            <input {...field("name")} value={name} onChange={(e) => setName(e.target.value)} className="t-input" required autoComplete="name" />
             {err("name")}
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">{t(ui.phone, lang)}</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="t-input" required inputMode="tel" autoComplete="tel" placeholder="03XX-XXXXXXX" />
+            <label htmlFor={fid("phone")} className="mb-1 block text-sm font-medium">
+              {t(ui.phone, lang)}
+            </label>
+            <input {...field("phone")} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="t-input" required inputMode="tel" autoComplete="tel" placeholder="03XX-XXXXXXX" />
             {err("phone")}
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-sm font-medium">{t(ui.notes, lang)}</label>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="t-input" />
+            <label htmlFor={fid("notes")} className="mb-1 block text-sm font-medium">
+              {t(ui.notes, lang)}
+            </label>
+            <textarea {...field("notes")} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="t-input" />
           </div>
         </section>
 
@@ -238,6 +269,7 @@ export function CheckoutForm({
           <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
             <input
               type="checkbox"
+              name="schedule"
               checked={schedule}
               onChange={(e) => {
                 setSchedule(e.target.checked);
@@ -250,8 +282,11 @@ export function CheckoutForm({
           </label>
           {schedule ? (
             <div className="mt-3">
-              <label className="mb-1 block text-xs text-t-muted-fg">{t(rs.scheduleTime, lang)}</label>
+              <label htmlFor={fid("scheduledFor")} className="mb-1 block text-xs text-t-muted-fg">
+                {t(rs.scheduleTime, lang)}
+              </label>
               <input
+                {...field("scheduledFor")}
                 type="datetime-local"
                 value={when}
                 min={minWhen || undefined}
@@ -276,7 +311,13 @@ export function CheckoutForm({
                 <span className="min-w-0">
                   <span className="font-medium">{l.qty} × </span>
                   {l.name}
-                  {l.sizeName ? <span className="text-t-muted-fg"> ({l.sizeName})</span> : null}
+                  {l.sizeName ? (
+                    <span className="text-t-muted-fg">
+                      {" ("}
+                      <bdi>{sizeLabel(l.sizeName, lang)}</bdi>
+                      {")"}
+                    </span>
+                  ) : null}
                   {l.modifiers.length ? <span className="block text-xs text-t-muted-fg">{l.modifiers.map((m) => m.name).join(", ")}</span> : null}
                 </span>
                 <span className="shrink-0 tabular-nums">{formatPKR(l.unitPrice * l.qty)}</span>
@@ -309,7 +350,7 @@ export function CheckoutForm({
           </p>
           {!schedule ? (
             <p className="mt-2 text-xs text-t-muted-fg">
-              {t(rs.estimated, lang)}: ~{eta} {t(rs.mins, lang)}
+              {t(rs.estimated, lang)}: <bdi>{etaText}</bdi> {t(rs.mins, lang)}
             </p>
           ) : null}
           {error ? <div className="mt-3 rounded-[var(--t-radius)] bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}

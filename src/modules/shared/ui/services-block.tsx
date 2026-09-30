@@ -18,9 +18,12 @@ type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString
 type PricedService = Pick<Service, "priceFrom"> & { priceNote?: unknown };
 
 export function servicePriceLabel(s: PricedService, lang: "en" | "ur"): string {
-  const note = localizedText(s.priceNote, lang);
+  // Urdu: the amount and the note (often with Latin runs such as "100 (A5)") are each wrapped in first-strong
+  // isolates (U+2068 … U+2069), the plain-text <bdi>, so "2,500 روپے سے · فی 100 (A5)" does not reorder.
+  const iso = (x: string) => (lang === "ur" && x ? `⁨${x}⁩` : x);
+  const note = iso(localizedText(s.priceNote, lang));
   if (s.priceFrom == null) return note;
-  const amount = formatPKR(s.priceFrom, { lang });
+  const amount = iso(formatPKR(s.priceFrom, { lang }));
   const from = lang === "ur" ? `${amount} سے` : `From ${amount}`;
   return note ? `${from} · ${note}` : from;
 }
@@ -106,10 +109,10 @@ export function ServiceCard({
               {summary}
             </span>
           ) : null}
-          {price ? <span className={cn("mt-1 block text-sm font-semibold text-t-primary", !compact && "sm:hidden")}>{price}</span> : null}
+          {price ? <span className={cn("mt-1 block text-sm font-semibold text-t-primary rtl:leading-7", !compact && "sm:hidden")}>{price}</span> : null}
         </span>
         <span className="flex shrink-0 items-center gap-3 self-center">
-          {price && !compact ? <span className="hidden text-sm font-semibold text-t-primary sm:inline">{price}</span> : null}
+          {price && !compact ? <span className="hidden text-sm font-semibold text-t-primary sm:inline rtl:leading-7">{price}</span> : null}
           <ArrowRight aria-hidden className={cn("size-5 text-t-muted-fg group-hover:text-t-primary", ARROW_MOTION)} />
         </span>
       </Link>
@@ -143,8 +146,9 @@ export function ServiceCard({
               ))}
             </ul>
           ) : null}
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
-            {price ? <span className="min-w-0 text-sm font-bold text-t-primary">{price}</span> : null}
+          {/* items-end: a price note that wraps to 2 lines keeps "View details" on the bottom line, level with the other cards */}
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-4">
+            {price ? <span className="min-w-0 text-sm font-bold text-t-primary rtl:leading-7">{price}</span> : null}
             <Link href={href} className="ms-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline">
               {t(ui.viewDetails, ctx.lang)} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
             </Link>
@@ -173,7 +177,7 @@ export function ServiceCard({
           ))}
         </ul>
       ) : null}
-      <span className="mt-auto flex items-center justify-between gap-3 pt-4 text-sm font-semibold text-t-primary">
+      <span className="mt-auto flex items-end justify-between gap-3 pt-4 text-sm font-semibold text-t-primary rtl:leading-7">
         {price ?? t(ui.readMore, ctx.lang)}
         <ArrowRight aria-hidden className={cn("size-4 shrink-0", ARROW_MOTION)} />
       </span>
@@ -188,12 +192,30 @@ export function ServiceCard({
 export function serviceGridClass(count: number): string {
   if (count === 1) return "mx-auto grid max-w-md gap-6";
   if (count === 2 || count === 4) return "mx-auto grid max-w-4xl gap-6 sm:grid-cols-2";
-  if (count % 3 === 0) return "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
+  // 6, 12 …: whole rows at 2 and at 3 columns. 3, 9 … would leave a lone card in the 2-column tablet grid, so they
+  // take the centred flex-wrap path below.
+  if (count % 6 === 0) return "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
   return "flex flex-wrap justify-center gap-6";
 }
 export function serviceGridItemClass(count: number): string | undefined {
-  if (count === 1 || count === 2 || count === 4 || count % 3 === 0) return undefined;
+  if (count === 1 || count === 2 || count === 4 || count % 6 === 0) return undefined;
   return "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
+}
+
+/**
+ * Centres an odd last card at column width where a block's card grid is 2 columns wide: from sm up for a
+ * 2-column grid, and between sm and lg (the tablet step of 3- and 4-column grids). The grid stays a `.grid`, so
+ * template overrides written against it keep working; a caller whose className already restyles the grid or its
+ * last card (`.grid`, `grid-cols-*`, `last-child`) is left alone (see `orphanFreeGrid`).
+ */
+const TABLET_ORPHAN =
+  "sm:max-lg:[&>:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&>:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&>:last-child:nth-child(odd)]:w-[calc((100%-1.5rem)/2)]";
+const TWO_COL_ORPHAN =
+  "sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:mx-auto sm:[&>:last-child:nth-child(odd)]:w-[calc((100%-1.5rem)/2)]";
+
+export function orphanFreeGrid(columns: 2 | 3 | 4, callerClassName?: string): string | undefined {
+  if (/grid|last-child/.test(callerClassName ?? "")) return undefined;
+  return columns === 2 ? TWO_COL_ORPHAN : TABLET_ORPHAN;
 }
 
 export async function ServicesBlock({
@@ -235,7 +257,7 @@ export async function ServicesBlock({
         ))}
       </div>
     ) : (
-      <div className={cn("grid gap-6", cols)}>
+      <div className={cn("grid gap-6", cols, orphanFreeGrid(columns, className))}>
         {rows.map((s) => (
           <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} light={light} showFeatures={showFeatures} showPrice={showPrice} />
         ))}

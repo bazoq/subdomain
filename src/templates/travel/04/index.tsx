@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Plane, Ticket } from "lucide-react";
+import { ArrowRight, Check, MapPin, Plane, Ticket } from "lucide-react";
 import type { Service } from "@/generated/prisma/client";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
@@ -50,10 +50,13 @@ import { SnapRow } from "./snap-row";
 const HEADER_CLS =
   "bg-t-bg backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_nav>a]:rounded-full [&_nav>a]:px-4 [&_nav>a]:whitespace-nowrap [&_nav>a[aria-current=page]]:bg-t-muted [&_a.t-btn]:rounded-full max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
 
-/** Contact-form subjects, localized (they were English in Urdu mode). */
+/**
+ * Contact-form subjects, localized (they were English in Urdu mode). Ticketing and visa lead (the brand), and Umrah
+ * is listed because the hero and the Umrah band lead with it (the old list had only a generic "Package").
+ */
 const SUBJECTS = {
-  en: ["Air ticket", "Visa", "Package", "Hotel", "Other"],
-  ur: ["ایئر ٹکٹ", "ویزا", "پیکج", "ہوٹل", "دیگر"],
+  en: ["Air ticket", "Visa", "Umrah / Hajj package", "Tour booking", "Hotel booking", "Other"],
+  ur: ["ایئر ٹکٹ", "ویزا", "عمرہ / حج پیکج", "ٹور بکنگ", "ہوٹل بکنگ", "دیگر"],
 };
 
 /* ---------- Layout ---------- */
@@ -75,8 +78,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
 }
 
 /* ---------- Ticket shell: perforated edges via CSS mask ---------- */
+/**
+ * The notches sit at `--notch-y` (default: the vertical middle). When a ticket stacks on small screens its callers set
+ * `--notch-y` to the dashed divider between stub and body, so the notches mark the tear line instead of biting into
+ * the body text or the inputs.
+ */
 const TICKET_MASK =
-  "radial-gradient(circle at 0 50%, transparent 13px, #000 14px), radial-gradient(circle at 100% 50%, transparent 13px, #000 14px)";
+  "radial-gradient(circle at 0 var(--notch-y, 50%), transparent 13px, #000 14px), radial-gradient(circle at 100% var(--notch-y, 50%), transparent 13px, #000 14px)";
 
 function TicketShell({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -99,11 +107,11 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-primary-fg/15 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-primary-fg/15 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur rtl:tracking-normal">
               <Plane className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/85">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -111,15 +119,17 @@ async function Hero({ ctx }: TemplatePageProps) {
           </div>
         </div>
         <div className="relative">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-4 ring-t-primary-fg/20" fallback={<Plane className="size-16 opacity-40" />} />
+          {/* 2:1 on tablets: a full-width 4:3 photo was 540px tall at 768 and pushed the search ticket below the fold */}
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-4 ring-t-primary-fg/20 sm:aspect-[2/1] lg:aspect-[4/3]" fallback={<Plane className="size-16 opacity-40" />} />
         </div>
       </Container>
-      {/* ticket-shaped search card */}
+      {/* ticket-shaped search card: side by side only from lg (at 768 the stub squeezed the destination input to
+          "Any destir"); stacked, the notches sit on the dashed tear line under the 72px stub */}
       <Container className="relative pb-6">
-        <TicketShell className="flex flex-col sm:flex-row">
-          <div className="flex items-center gap-3 border-b border-dashed border-t-border px-6 py-4 sm:w-44 sm:shrink-0 sm:border-b-0 sm:border-e">
+        <TicketShell className="flex flex-col max-lg:[--notch-y:72px] lg:flex-row">
+          <div className="flex h-[72px] items-center gap-3 border-b border-dashed border-t-border px-6 lg:h-auto lg:w-auto lg:shrink-0 lg:border-b-0 lg:border-e lg:py-4">
             <TicketIcon />
-            <div className="text-xs font-bold uppercase tracking-widest text-t-muted-fg">
+            <div className="whitespace-nowrap text-xs font-bold uppercase tracking-widest text-t-muted-fg rtl:tracking-normal">
               <span className="block text-t-primary">{lang === "ur" ? "بورڈنگ پاس" : "Boarding pass"}</span>
               {t(ui.search, lang)}
             </div>
@@ -160,8 +170,9 @@ function StubCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }) {
   const price = servicePriceLabel(s, lang);
   return (
     <Link href={`/services/${s.slug}`} className="group block h-full">
-      <TicketShell className="flex h-full flex-col border border-t-border transition group-hover:shadow-xl sm:flex-row">
-        <div className="flex items-center justify-center bg-t-primary p-4 text-t-primary-fg sm:w-20 sm:shrink-0 [&_svg]:size-7">
+      {/* stacked on phones: the notches sit on the stub/body tear line (60px stub + 1px border) */}
+      <TicketShell className="flex h-full flex-col border border-t-border transition max-sm:[--notch-y:61px] group-hover:shadow-xl sm:flex-row">
+        <div className="flex h-[60px] items-center justify-center bg-t-primary text-t-primary-fg sm:h-auto sm:w-20 sm:shrink-0 sm:p-4 [&_svg]:size-7">
           <Icon name={s.icon ?? undefined} />
         </div>
         <div className="flex flex-1 flex-col border-t border-dashed border-t-border p-5 sm:border-s sm:border-t-0">
@@ -242,14 +253,16 @@ function Destinations({ ctx }: TemplatePageProps) {
   const d = section(ctx, destinationsSection);
   if (!d || !d.items?.length) return null;
   return (
-    <section id="destinations" className="py-16 sm:py-20">
+    // muted band: packages, destinations and the Umrah section were three white sections in a row, which read as
+    // one long stretch with ~250px of blank space between the carousel and this heading
+    <section id="destinations" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group flex items-center gap-4 rounded-full border border-t-border bg-t-card p-2 pe-5 transition hover:border-t-primary hover:shadow-md">
-                <Img src={it.image} alt="" className="size-16 shrink-0 rounded-full object-cover" />
+                <Img src={it.image} alt="" className="size-16 shrink-0 rounded-full object-cover" fallback={<MapPin className="size-6 text-t-primary" aria-hidden="true" />} />
                 <span className="min-w-0">
                   <span className="font-heading block truncate font-bold group-hover:text-t-primary">{t(it.name, ctx.lang)}</span>
                   {t(it.note, ctx.lang) ? <span className="block truncate text-xs text-t-muted-fg">{t(it.note, ctx.lang)}</span> : null}
@@ -292,8 +305,10 @@ function Umrah({ ctx }: TemplatePageProps) {
           <Img src={u.image} alt="" className="h-full min-h-64 w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
         </div>
       </Container>
-      {/* id={null}: nested inside this section's own #umrah, a second id="umrah" would duplicate it */}
-      <UmrahHighlights ctx={ctx} id={null} showPackages={false} className="pb-0 pt-14 sm:pb-0" />
+      {/* id={null}: nested inside this section's own #umrah, a second id="umrah" would duplicate it.
+          showHeading={false}: the band above is the heading; the shared "Umrah with peace of mind" heading and
+          subtitle repeated it word for word right underneath */}
+      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pb-0 pt-6 sm:pb-0 sm:pt-8" />
     </section>
   );
 }

@@ -15,9 +15,19 @@ export default async function SiteNotFound() {
   const tc = await getCurrentTenant().catch(() => null);
   const lang: Lang = tc?.settings.languages.urduEnabled ? await currentLang() : "en";
   const nav = tc ? (getTemplateMeta(tc.tenant.templateId)?.nav ?? []) : [];
+  const seen = new Set<string>();
   const popular = nav
-    .map((item) => ({ label: t(item.label, lang), link: safeLinkHref(item.href) }))
-    .filter((x): x is { label: string; link: { href: string; external: false } } => Boolean(x.label && x.link && !x.link.external && x.link.href !== "/"))
+    .map((item) => {
+      const link = safeLinkHref(item.href);
+      // Nav anchors like "#about" point at home-page sections; on the 404 page they must go back to "/#about".
+      if (link && !link.external && (link.href.startsWith("#") || link.href.startsWith("?"))) link.href = `/${link.href}`;
+      return { label: t(item.label, lang), link };
+    })
+    .filter((x): x is { label: string; link: { href: string; external: false } } => {
+      if (!x.label || !x.link || x.link.external || x.link.href === "/" || x.link.href === "/#" || seen.has(x.link.href)) return false;
+      seen.add(x.link.href);
+      return true;
+    })
     .slice(0, 5);
 
   return (

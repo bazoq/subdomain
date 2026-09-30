@@ -32,9 +32,17 @@ export function PackageTabs({
   const countOf = (k: string) => counts?.find((c) => c.value === k)?.count ?? 0;
   const kinds = PACKAGE_KINDS.filter((k) => showEmpty || !counts || countOf(k) > 0);
   const total = counts?.reduce((n, c) => n + c.count, 0);
-  const tabs = [{ value: "", label: t(ts.allKinds, lang), count: total }, ...kinds.map((k) => ({ value: k, label: kindLabel(k, lang), count: counts ? countOf(k) : undefined }))];
+  const tabs = [{ value: "", label: t(ts.allKinds, lang), count: total }, ...kinds.map((k) => ({ value: k, label: kindLabel(k, lang, { plural: true }), count: counts ? countOf(k) : undefined }))];
   return (
-    <nav className={cn("no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0", className)} aria-label={t(ts.packageType, lang)}>
+    // Phones scroll the chips sideways: the trailing edge fades out so a cut-off chip reads as "more this way".
+    <nav
+      className={cn(
+        "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0",
+        "max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%_-_3rem),transparent)] max-sm:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_3rem),transparent)]",
+        className,
+      )}
+      aria-label={t(ts.packageType, lang)}
+    >
       {tabs.map((tab) => {
         const active = (current ?? "") === tab.value;
         return (

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const L = {
@@ -44,11 +45,17 @@ export function BmiCalculator({ lang = "en", className, ctaHref = "/join", light
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           {s.height}
-          <input type="number" inputMode="decimal" min={50} max={260} step="0.1" required value={height} onChange={(e) => setHeight(e.target.value)} placeholder="170" className="t-input mt-1.5 text-t-fg" />
+          <input type="number" inputMode="decimal" min={50} max={260} step="0.1" required value={height} onChange={(e) => {
+              setHeight(e.target.value);
+              setBmi(null); // the shown result must always match the inputs (an emptied field blocks re-submit)
+            }} placeholder="170" className="t-input mt-1.5 text-t-fg" />
         </label>
         <label className="block text-sm font-medium">
           {s.weight}
-          <input type="number" inputMode="decimal" min={10} max={400} step="0.1" required value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="70" className="t-input mt-1.5 text-t-fg" />
+          <input type="number" inputMode="decimal" min={10} max={400} step="0.1" required value={weight} onChange={(e) => {
+              setWeight(e.target.value);
+              setBmi(null);
+            }} placeholder="70" className="t-input mt-1.5 text-t-fg" />
         </label>
       </div>
       <button type="submit" className="t-btn t-btn-primary mt-5 w-full sm:w-auto">
@@ -64,8 +71,8 @@ export function BmiCalculator({ lang = "en", className, ctaHref = "/join", light
             <div className="h-full w-1 bg-black/70 transition-all" style={{ marginInlineStart: `${pct}%` }} />
           </div>
           <p className="mt-3 text-xs opacity-70">{s.hint}</p>
-          <a href={ctaHref} className="mt-4 inline-block text-sm font-semibold text-t-primary underline-offset-4 hover:underline">
-            {s.cta} →
+          <a href={ctaHref} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary underline-offset-4 hover:underline">
+            {s.cta} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </a>
         </div>
       ) : null}

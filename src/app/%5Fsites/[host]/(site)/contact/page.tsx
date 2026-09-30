@@ -5,11 +5,14 @@ import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import type { CategoryKey } from "@/lib/categories";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { ContactBlock } from "@/modules/shared/ui/contact-block";
+import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { hasModule } from "@/modules/shared/module-gate";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
 
 /**
  * Subject choices for the /contact form (rendered as a select by ContactForm). Always starts with a general
- * enquiry and ends with complaint / other; the middle options follow the tenant's category.
+ * enquiry and ends with complaint / other; the middle options follow the tenant's category. Subjects stored on
+ * the `contact` section (`data.subjects`) override this list in ContactBlock, on /contact and on the home page.
  */
 const orderDelivery = ls("Order / delivery", "آرڈر / ڈیلیوری");
 const returnsExchange = ls("Return / exchange", "واپسی / تبدیلی");
@@ -40,9 +43,17 @@ function contactSubjects(category: CategoryKey, lang: Lang): string[] {
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const c = ctx.settings.contact;
+  const name = ctx.tenant.name;
+  const phone = formatPhone(c.phone || c.whatsapp);
+  const address = formatAddress(c.address, c.city);
+  // A sentence with the display phone ("0321 1234567"), not the raw E.164 value joined to the address.
+  const description =
+    ctx.lang === "ur"
+      ? [`${name} سے رابطہ کریں`, phone && `فون / واٹس ایپ: ${phone}`, address && `پتہ: ${address}`].filter(Boolean).join("۔ ") + "۔"
+      : `Contact ${name}${phone ? `: call or WhatsApp ${phone}` : ""}${address ? `${phone ? " or visit us at" : ": visit us at"} ${address}` : ""}.`;
   return tenantPageMetadata(tc, ctx.lang, {
     title: t(ui.contactUs, ctx.lang),
-    description: [c.phone, c.address, c.city].filter(Boolean).join(" · ") || `Contact ${ctx.tenant.name}.`,
+    description,
     path: "/contact",
   });
 }
@@ -52,7 +63,8 @@ export default async function ContactPage() {
   const title = t(ui.contactUs, ctx.lang);
   return (
     <>
-      <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant="gradient" />
+      {/* stores and restaurants use the muted inner-page header (shop, PDP, menu); service sites keep the gradient hero of their services/team pages */}
+      <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant={hasModule(ctx, "ecommerce") || hasModule(ctx, "restaurant") ? "simple" : "gradient"} />
       <ContactBlock
         ctx={ctx}
         layout="split"

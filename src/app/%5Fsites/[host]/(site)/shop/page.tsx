@@ -9,6 +9,7 @@ import { getCategories, getProducts, type ProductPage, type ProductSort } from "
 import { salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { SALE_TAG, parseShopSearch, shopHref, type ShopSearch } from "@/modules/ecommerce/shop-params";
+import { tagLabel } from "@/modules/ecommerce/ui/strings";
 import { EcommerceProviders, CategoryChips, PageTitle, ProductGrid, ShopFilters, ShopPagination, sui } from "@/modules/ecommerce/ui";
 
 const PAGE_SIZE = 24;
@@ -47,7 +48,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   if (category && categories.some((c) => c.slug === category)) redirect(shopHref(`/shop/c/${category}`, { q, sort, tags }));
   const isSale = tags.includes(SALE_TAG);
   const result = isSale ? await getSaleProducts(ctx.tenant.id, { q, sort, page, tags }) : await getProducts(ctx.tenant.id, { q, sort, page, tags, take: PAGE_SIZE });
-  const title = isSale ? t(saleTitle, ctx.lang) : t(sui.shopTitle, ctx.lang);
+  // a collection link (`?tags=eid`, `?tags=sale`) gets its own heading; several tags join as "Eid collection · Corporate gifts"
+  const title = isSale ? t(saleTitle, ctx.lang) : tags.length ? tags.map((tag) => tagLabel(tag, ctx.lang)).join(" · ") : t(sui.shopTitle, ctx.lang);
+  const isCollection = isSale || tags.length > 0;
 
   return (
     <EcommerceProviders ctx={ctx}>
@@ -55,7 +58,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <PageTitle
         title={title}
         subtitle={t(sui.shopSubtitle, ctx.lang)}
-        crumbs={isSale ? [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang), href: "/shop" }, { label: title }] : [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang) }]}
+        crumbs={isCollection ? [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang), href: "/shop" }, { label: title }] : [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang) }]}
       />
       <div className="t-container space-y-6 py-8 sm:py-10">
         <CategoryChips categories={categories} ctx={ctx} pageLevel />

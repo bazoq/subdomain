@@ -28,7 +28,7 @@ function gridClass(variant: "wide" | "card", n: number) {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: pageTitle(ctx), description: `Meet the people behind ${ctx.tenant.name}.`, path: "/team" });
+  return tenantPageMetadata(tc, ctx.lang, { title: pageTitle(ctx), description: ctx.lang === "ur" ? `${ctx.tenant.name} کی ٹیم سے ملیں۔` : `Meet the people behind ${ctx.tenant.name}.`, path: "/team" });
 }
 
 export default async function TeamPage() {

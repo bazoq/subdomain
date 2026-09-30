@@ -13,6 +13,8 @@ import { idle } from "@/lib/action-result";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+const CORE_FIELDS = new Set(["name", "phone", "email", "subject", "message"]);
+
 export function ContactForm({
   lang,
   formKey = "contact",
@@ -40,11 +42,16 @@ export function ContactForm({
   const fid = (k: string) => `${uid}-${k}`;
   const ur = lang === "ur";
 
+  // Clear the form only after a successful submission (every new result object, so a second success clears too).
   React.useEffect(() => {
     if (state.ok) formRef.current?.reset();
-  }, [state.ok]);
+  }, [state]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    // React 19 resets an uncontrolled <form action> after every action, so a server validation error
+    // (e.g. phone "12") would wipe what the visitor typed. Submit through a transition instead and reset
+    // ourselves on success only. Without JS the native form action still posts (progressive enhancement).
+    e.preventDefault();
     // collect x_* fields into hidden `extra` JSON (unchecked checkboxes are skipped)
     const form = e.currentTarget;
     const extra: Record<string, string> = {};
@@ -55,6 +62,8 @@ export function ContactForm({
       if (input.value) extra[input.name.slice(2)] = input.value;
     }
     (form.elements.namedItem("extra") as HTMLInputElement).value = JSON.stringify(extra);
+    const fd = new FormData(form);
+    React.startTransition(() => action(fd));
   }
 
   const fieldError = (k: string) => (!state.ok && state.fieldErrors?.[k]) || null;
@@ -69,6 +78,9 @@ export function ContactForm({
   const aria = (k: string) => ({ "aria-invalid": fieldError(k) ? true : undefined, "aria-describedby": fieldError(k) ? `${fid(k)}-err` : undefined });
   const labelCls = showLabels ? "mb-1 block text-xs font-medium text-t-muted-fg" : "sr-only";
   const subjectLabel = ur ? "موضوع" : "Subject";
+  // errors for required extra fields (x_goal …) have no inline slot of their own; list them under extraFields
+  // unless the banner already says the same thing
+  const extraErrors = !state.ok && state.fieldErrors ? Object.entries(state.fieldErrors).filter(([k, m]) => !CORE_FIELDS.has(k) && m !== state.message) : [];
 
   return (
     <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-4", className)} noValidate>
@@ -78,7 +90,7 @@ export function ContactForm({
       {state.message ? (
         <div
           role={state.ok ? "status" : "alert"}
-          className={cn("rounded-[var(--t-radius)] px-4 py-3 text-sm", state.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}
+          className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}
         >
           {state.message}
         </div>
@@ -129,6 +141,11 @@ export function ContactForm({
         </div>
       </div>
       {extraFields}
+      {extraErrors.map(([k, m]) => (
+        <p key={k} className="-mt-2 text-xs text-red-600" role="alert">
+          {m}
+        </p>
+      ))}
       <div>
         <label htmlFor={fid("message")} className={labelCls}>
           {t(ui.message, lang)}

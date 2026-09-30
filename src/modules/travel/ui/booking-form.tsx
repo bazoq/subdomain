@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { createBooking } from "../actions";
 import { ts } from "../strings";
@@ -17,6 +17,36 @@ interface FormState {
   travellers: number;
   date: string;
   message: string;
+}
+
+/** Sentence-case submit label (the site's buttons are sentence case). */
+const SUBMIT = ls("Request booking", "بکنگ کی درخواست بھیجیں");
+
+/**
+ * Bilingual fallbacks for the booking validation messages. `createBooking` validates the payload with the
+ * English schema messages before it knows the page language, so on an Urdu page any server message that has
+ * no Urdu text in it is replaced here, per field (and the banner), by its Urdu counterpart.
+ */
+const MSG = {
+  fixFields: ls("Please fix the highlighted fields.", "براہ کرم نشان زد خانوں کو درست کریں۔"),
+  name: ls("Please enter your name.", "براہ کرم اپنا نام درج کریں۔"),
+  phone: ls("Please enter a valid mobile number (03XX-XXXXXXX).", "براہ کرم درست موبائل نمبر درج کریں (03XX-XXXXXXX)۔"),
+  email: ls("Please enter a valid email address.", "براہ کرم درست ای میل ایڈریس درج کریں۔"),
+  travellers: ls("Please enter the number of travellers (1–200).", "براہ کرم مسافروں کی تعداد درج کریں (1 سے 200)۔"),
+  date: ls("Please choose a valid date.", "براہ کرم درست تاریخ منتخب کریں۔"),
+  message: ls("This entry is too long.", "یہ اندراج بہت طویل ہے۔"),
+};
+const hasUrdu = (s: string) => /[؀-ۿ]/.test(s);
+
+function localizeFailure(lang: Lang, message: string, fieldErrors: Record<string, string>): { message: string; fieldErrors: Record<string, string> } {
+  if (lang !== "ur") return { message, fieldErrors };
+  const fixed: Record<string, string> = {};
+  for (const [k, v] of Object.entries(fieldErrors)) {
+    const fallback = MSG[k as keyof typeof MSG];
+    fixed[k] = hasUrdu(v) || !fallback ? v : t(fallback, lang);
+  }
+  const hasFields = Object.keys(fieldErrors).length > 0;
+  return { message: message && !hasUrdu(message) && hasFields ? t(MSG.fixFields, lang) : message, fieldErrors: fixed };
 }
 
 function todayIso(): string {
@@ -73,8 +103,9 @@ export function BookingForm({
       setDone(true);
       setMessage(res.message ?? t(ts.booked, lang));
     } else {
-      setErrors(res.fieldErrors ?? {});
-      setMessage(res.message || t(ui.somethingWrong, lang));
+      const loc = localizeFailure(lang, res.message, res.fieldErrors ?? {});
+      setErrors(loc.fieldErrors);
+      setMessage(loc.message || t(ui.somethingWrong, lang));
     }
   }
 
@@ -161,7 +192,7 @@ export function BookingForm({
           <span className="text-t-muted-fg">
             {t(ts.estimatedTotal, lang)} · {value.travellers} {t(ts.forTravellers, lang)}
           </span>
-          <span className="font-heading font-bold text-t-primary">{formatPKR(total)}</span>
+          <span className="font-heading font-bold text-t-primary">{formatPKR(total, { lang })}</span>
         </p>
       ) : null}
       <div>
@@ -172,7 +203,7 @@ export function BookingForm({
         {err("message")}
       </div>
       <button type="submit" disabled={pending} className="t-btn t-btn-primary w-full disabled:opacity-60">
-        {pending ? t(ui.loading, lang) : t(ts.requestBooking, lang)}
+        {pending ? t(ui.loading, lang) : t(SUBMIT, lang)}
       </button>
     </form>
   );

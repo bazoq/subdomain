@@ -34,8 +34,8 @@ import { getTeam } from "@/modules/shared/queries";
 
 /*
  * Countries. `aliases` lists the spellings found in job data ("UAE" vs "United Arab Emirates", "KSA"), so the
- * hero chips can link to the value the jobs really use (the /jobs country filter is an exact match; the old
- * "United Arab Emirates" chip found 0 of the demo's "UAE" jobs) and job groups get an Urdu label.
+ * hero chips link to the value the jobs really use (a clean `?country=UAE` URL whose filter select shows the
+ * chosen option), job groups merge spellings and get an Urdu label, and groups can be ordered Gulf-first.
  * Flags are small inline SVGs: Windows has no flag emoji, so the emoji showed as plain "SA" / "AE" letters.
  */
 type CountryKey = "sa" | "ae" | "qa" | "om" | "kw" | "bh" | "pk";
@@ -126,21 +126,22 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     // overflow-x-clip: the closed mobile drawer sits off-canvas inside the header; `clip` keeps sticky working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      {/* Header fixes (shared HeaderNav quirks, patched locally):
+      {/* Header styling:
           - gold logotype only on the header brand, not on the white mobile drawer's title;
-          - the active nav link was text-t-primary (green) on the green header, near invisible: use gold;
-          - the CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn`, so it leaked onto phones
-            ("GulfGate Re…" + a 2-line button): re-hide it below md, the drawer keeps its own CTA;
-          - the closed drawer's shadow bled in at the screen edge on phones. */}
+          - the active nav link is gold (the shared dark variant only tints it);
+          - the desktop CTA is a gold button: the default green t-btn-primary nearly vanished on the green bar.
+            `>div>div>.t-btn` matches only the bar's CTA, not the drawer's full-width one (inside #mobile-nav). */}
       <SiteHeader
         ctx={ctx}
         variant="dark"
-        className="[&>div>a_.font-heading]:text-t-accent [&_nav_a[aria-current=page]]:text-t-accent max-md:[&_.t-btn.hidden]:hidden! [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none"
+        className="[&>div>a_.font-heading]:text-t-accent [&_nav_a[aria-current=page]]:text-t-accent [&>div>div>.t-btn]:bg-t-accent [&>div>div>.t-btn]:text-t-accent-fg"
         cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }}
         rightSlot={
           wa ? (
-            <SmartLink href="whatsapp" ctx={ctx} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] border border-t-accent/50 text-t-accent hover:bg-t-primary-fg/10" aria-label={t(ui.whatsapp, ctx.lang)}>
-              <MessageCircle className="size-5" />
+            // hidden on phones: the floating WhatsApp button is always there, and the Cinzel brand needs the room
+            // (it was truncated to "GulfGate Recruit…" at 390px)
+            <SmartLink href="whatsapp" ctx={ctx} className="hidden size-10 items-center justify-center rounded-[var(--t-radius)] border border-t-accent/50 text-t-accent hover:bg-t-primary-fg/10 sm:inline-flex" aria-label={t(ui.whatsapp, ctx.lang)}>
+              <MessageCircle className="size-5" aria-hidden="true" />
             </SmartLink>
           ) : null
         }
@@ -177,7 +178,7 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-24 text-center lg:py-36">
         {t(h.eyebrow, lang) ? <p className="text-xs font-bold uppercase tracking-[0.35em] text-t-accent rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</p> : null}
         <GoldRule className="mx-auto mt-4 max-w-xs" />
-        <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.15] text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+        <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.15] text-t-accent sm:text-5xl lg:text-6xl rtl:leading-[2] rtl:lg:text-5xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -223,12 +224,16 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
     if (g) g.list.push(j);
     else groups.set(k, { value, code, list: [j] });
   }
+  // Gulf-first agency: Gulf groups lead (Saudi, UAE, Qatar, Oman, Kuwait, Bahrain), other countries follow and
+  // Pakistan comes last (it led the section before, only because its jobs were posted first).
+  const rank = (code?: CountryKey) => (code === "pk" ? 99 : code ? (Object.keys(COUNTRY_INFO) as CountryKey[]).indexOf(code) : 50);
+  const ordered = Array.from(groups.entries()).sort(([, a], [, b]) => rank(a.code) - rank(b.code));
   return (
     <section id="jobs" className="bg-t-bg py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <div className="space-y-12">
-          {Array.from(groups.entries()).map(([k, { value, code, list }]) => (
+          {ordered.map(([k, { value, code, list }]) => (
             <div key={k}>
               <div className="mb-5 flex items-center gap-3 sm:gap-4">
                 <h3 className="font-heading flex min-w-0 items-center gap-2 text-xl font-bold text-t-secondary">
@@ -262,9 +267,8 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
 function GoldProcess({ ctx }: TemplatePageProps) {
   const d = section(ctx, processSection);
   if (!d || !d.steps.length) return null;
-  // the unlayered .t-eyebrow colour beats SectionHeading's light text-t-accent: the eyebrow was green on green
   return (
-    <section id="process" className="bg-t-dark py-16 text-t-dark-fg sm:py-20 [&_.t-eyebrow]:text-t-accent!">
+    <section id="process" className="bg-t-dark py-16 text-t-dark-fg sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} light />
         <ol className="grid gap-px overflow-hidden border border-t-accent/30 bg-t-accent/30 sm:grid-cols-2 lg:grid-cols-4">
@@ -299,7 +303,8 @@ function Industries({ ctx }: TemplatePageProps) {
                   <Icon name={it.icon} />
                 </span>
                 <span className="font-heading flex-1 text-base font-bold">{t(it.title, ctx.lang)}</span>
-                <ArrowRight className="size-4 text-t-accent opacity-0 transition group-hover:opacity-100 rtl:rotate-180" />
+                {/* hover-only reveal; touch screens (no hover) and keyboard focus always show the arrow */}
+                <ArrowRight className="size-4 text-t-accent opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 rtl:rotate-180 [@media(hover:none)]:opacity-100" aria-hidden="true" />
               </SmartLink>
             </li>
           ))}
@@ -318,7 +323,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         <div className="grid items-stretch border border-t-accent lg:grid-cols-[1fr_1.1fr]">
           <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Globe className="size-14 opacity-30" aria-hidden="true" />} />
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
-            <h2 className="font-heading text-3xl font-bold text-t-accent">{t(d.title, ctx.lang)}</h2>
+            <h2 className="font-heading text-3xl font-bold text-t-accent rtl:text-2xl rtl:leading-[2] sm:rtl:text-3xl">{t(d.title, ctx.lang)}</h2>
             <GoldRule className="my-5 max-w-xs" />
             <p className="max-w-lg leading-7 opacity-85">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">

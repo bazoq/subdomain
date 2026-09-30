@@ -47,8 +47,9 @@ export default async function MenuPage() {
           <MenuBrowser ctx={rc} categories={categories} layout="cards" columns={3} />
         )}
       </div>
-      <CartBar ctx={rc} />
-      <CartDrawer ctx={rc} />
+      {/* fallback: the template layout normally owns the bar and drawer; these only show when it does not */}
+      <CartBar ctx={rc} fallback />
+      <CartDrawer ctx={rc} fallback />
     </OrderProvider>
   );
 }

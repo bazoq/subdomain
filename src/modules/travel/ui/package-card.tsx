@@ -60,7 +60,7 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
             {/* Urdu "سے شروع" reads after the amount; English "From" sits above it */}
             {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
             <p className="font-heading text-xl font-bold text-t-primary">
-              <bdi>{formatPKR(pkg.price)}</bdi>
+              <bdi>{formatPKR(pkg.price, { lang })}</bdi>
               {lang === "ur" ? <span className="ms-1.5 font-sans text-xs font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
             </p>
             {priceNote ? (

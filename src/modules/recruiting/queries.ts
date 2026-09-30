@@ -42,9 +42,16 @@ export const getJobs = cache(async (tenantId: string, opts: JobListOptions = {})
   const q = opts.q?.trim();
   if (q) {
     const qs = slugify(q);
+    // JSON string filters are case-sensitive, so the localized title/description are matched as typed, in lower
+    // case and capitalized ("construction" finds "Civil Engineer – Construction"). The description lets industry
+    // links (?q=hotel, ?q=construction) find jobs whose title does not name the industry; `ur` serves Urdu searches.
+    const variants = [...new Set([q, q.toLowerCase(), q.charAt(0).toUpperCase() + q.slice(1).toLowerCase()])];
+    const jsonMatches: Prisma.JobWhereInput[] = variants.flatMap((v) =>
+      (["en", "ur"] as const).flatMap((l) => [{ title: { path: [l], string_contains: v } }, { description: { path: [l], string_contains: v } }]),
+    );
     and.push({
       OR: [
-        { title: { path: ["en"], string_contains: q } },
+        ...jsonMatches,
         ...(qs ? [{ slug: { contains: qs } }] : []),
         { company: { contains: q, mode: "insensitive" } },
         { department: { contains: q, mode: "insensitive" } },

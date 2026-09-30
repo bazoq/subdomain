@@ -22,17 +22,19 @@ export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const honeypot = (e.currentTarget.elements.namedItem("website") as HTMLInputElement | null)?.value ?? "";
-    setBusy(true);
     setErrors({});
     setMessage(null);
+    setBusy(true);
     const res = await submitPrescription({ ...form, mediaId: file.id, website: honeypot });
     setBusy(false);
     if (res.ok) {
       setDone(true);
       setMessage(res.message ?? t(sui.uploadRxDone, lang));
     } else {
-      setErrors(res.fieldErrors ?? {});
+      // the button stays enabled without a file, so an empty submit explains what is missing (with the other field errors)
+      setErrors({ ...(res.fieldErrors ?? {}), ...(file.id ? {} : { mediaId: t(sui.attachRx, lang) }) });
       setMessage(res.message);
     }
   }
@@ -89,7 +91,7 @@ export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?
         <textarea id="rx-notes" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="t-input" />
         {err("notes")}
       </div>
-      <button type="submit" disabled={busy || !file.id} className="t-btn t-btn-primary w-full disabled:opacity-60">
+      <button type="submit" disabled={busy} className="t-btn t-btn-primary w-full disabled:opacity-60">
         {busy ? t(ui.loading, lang) : t(ui.uploadPrescription, lang)}
       </button>
     </form>

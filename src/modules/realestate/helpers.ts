@@ -36,9 +36,9 @@ export function isMonthly(p: Pick<Property, "purpose" | "priceUnit">): boolean {
   return p.priceUnit === "MONTHLY" || p.purpose === "RENT";
 }
 
-/** "Rs 2.5 Crore" or "Rs 85,000/month". */
+/** "Rs 2.5 Crore" or "Rs 85,000/month" (Urdu: "2.5 کروڑ روپے", "85,000 روپے/ماہ"). */
 export function propertyPrice(p: Pick<Property, "price" | "purpose" | "priceUnit">, lang: Lang): string {
-  const base = formatPKR(p.price, { compact: true });
+  const base = formatPKR(p.price, { compact: true, lang });
   return isMonthly(p) ? `${base}${t(rs.perMonth, lang)}` : base;
 }
 
@@ -47,6 +47,68 @@ export function areaText(p: Pick<Property, "areaValue" | "areaUnit">, lang: Lang
   if (p.areaValue == null || p.areaValue <= 0) return null;
   const n = Number.isInteger(p.areaValue) ? p.areaValue.toLocaleString("en-PK") : p.areaValue.toLocaleString("en-PK", { maximumFractionDigits: 2 });
   return `${n} ${areaUnitLabel(p.areaUnit, lang)}`;
+}
+
+/** Urdu names of the common Pakistani cities; other values are shown as typed. */
+const CITY_UR: Record<string, string> = {
+  lahore: "لاہور",
+  karachi: "کراچی",
+  islamabad: "اسلام آباد",
+  rawalpindi: "راولپنڈی",
+  faisalabad: "فیصل آباد",
+  multan: "ملتان",
+  peshawar: "پشاور",
+  gujranwala: "گوجرانوالہ",
+  sialkot: "سیالکوٹ",
+  hyderabad: "حیدرآباد",
+  quetta: "کوئٹہ",
+  bahawalpur: "بہاولپور",
+};
+
+/** City for display: the Urdu name of a known city on Urdu pages, otherwise the stored text. */
+export function cityLabel(city: string, lang: Lang): string {
+  return lang === "ur" ? (CITY_UR[city.trim().toLowerCase()] ?? city) : city;
+}
+
+/** Urdu labels for the admin's COMMON_FEATURES chips and the demo listings' features (keyed lower-case). */
+const FEATURE_UR: Record<string, string> = {
+  "corner plot": "کارنر پلاٹ",
+  corner: "کارنر",
+  "park facing": "پارک فیسنگ",
+  "near park": "پارک کے قریب",
+  "main boulevard": "مین بلیوارڈ",
+  gas: "گیس",
+  electricity: "بجلی",
+  "sui gas connection": "سوئی گیس کنکشن",
+  boring: "بورنگ",
+  "water supply": "پانی کی فراہمی",
+  "servant quarter": "سرونٹ کوارٹر",
+  basement: "بیسمنٹ",
+  lift: "لفٹ",
+  parking: "پارکنگ",
+  generator: "جنریٹر",
+  "backup generator": "بیک اپ جنریٹر",
+  "solar panels": "سولر پینلز",
+  lawn: "لان",
+  "drawing room": "ڈرائنگ روم",
+  "dining room": "ڈائننگ روم",
+  "study room": "اسٹڈی روم",
+  "store room": "اسٹور روم",
+  "powder room": "پاؤڈر روم",
+  terrace: "ٹیرس",
+  "roof top": "روف ٹاپ",
+  "security guard": "سیکیورٹی گارڈ",
+  "gated community": "گیٹڈ کمیونٹی",
+  possession: "قبضہ دستیاب",
+  "possession available": "قبضہ دستیاب",
+  furnished: "فرنشڈ",
+  "semi-furnished": "سیمی فرنشڈ",
+  "near mosque & school": "مسجد اور اسکول کے قریب",
+};
+
+/** Feature for display: the Urdu label of a known feature on Urdu pages, otherwise the stored text. */
+export function featureLabel(feature: string, lang: Lang): string {
+  return lang === "ur" ? (FEATURE_UR[feature.trim().toLowerCase()] ?? feature) : feature;
 }
 
 /**

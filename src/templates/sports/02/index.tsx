@@ -39,6 +39,17 @@ function specChips(p: ProductDTO): { key: string; value: string; valueUr?: strin
 const ANTON = "[&_.font-heading]:font-normal [&_.font-heading]:tracking-normal";
 /** `.t-btn` is an unlayered rule (border-radius: var(--t-radius)), so square buttons need `!`. */
 const SQUARE_BTN = "[&_.t-btn]:rounded-none!";
+/*
+ * Red-underline caps nav, scoped to the desktop bar (`>div>nav`): the phone drawer keeps its own
+ * readable 16px links (the old `[&_nav_a]` turned them into 12px tracked caps with a full-width red
+ * underline). Urdu drops the tracking and gets a larger size, since Nastaliq at 12px is unreadable.
+ */
+const HEADER_CLS = [
+  "[&>div>a>span]:uppercase",
+  "[&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-[3px] [&>div>nav_a]:border-transparent [&>div>nav_a]:text-xs [&>div>nav_a]:font-bold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em]",
+  "rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
+  "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-t-primary",
+].join(" ");
 
 const SPEC_UR: Record<string, string> = { size: "سائز", weight: "وزن", length: "لمبائی", load: "لوڈ", resistance: "مزاحمت", material: "میٹیریل" };
 /** A bare number ("5") says nothing on its own: prefix it with its spec name ("Size 5"). */
@@ -60,7 +71,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={null}
-          className="[&>div>a>span]:uppercase [&_nav_a]:rounded-none [&_nav_a]:border-b-[3px] [&_nav_a]:border-transparent [&_nav_a]:text-xs [&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.18em] [&_nav_a:hover]:border-t-primary [&_nav_a:hover]:bg-transparent [&_nav_a[aria-current=page]]:border-t-primary [&_nav_a[aria-current=page]]:text-t-primary"
+          className={HEADER_CLS}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none bg-t-primary text-t-primary-fg hover:bg-t-primary/90" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -83,7 +94,8 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-dark">
       <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-45" fallback={<Dumbbell className="size-24 text-t-primary/30" />} />
       <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/70 to-t-bg/20" aria-hidden="true" />
-      <div className="absolute -start-24 top-1/3 h-24 w-[140%] -rotate-6 bg-t-primary/80" aria-hidden="true" />
+      {/* mirrored in RTL so the stripe dips under the (right-aligned) headline instead of running through the eyebrow chip */}
+      <div className="absolute -start-24 top-1/3 h-24 w-[140%] -rotate-6 bg-t-primary/80 rtl:rotate-6" aria-hidden="true" />
       <Container className="relative py-24 lg:py-32">
         <div className="max-w-3xl">
           {t(h.eyebrow, lang) ? (
@@ -129,7 +141,14 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase" />
-        <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {/* 3 tiles sit in one row from sm (a 2-col tablet grid left the third tile orphaned); larger odd counts let the last tile span */}
+        <ul
+          className={cn(
+            "grid gap-4",
+            d.items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 max-lg:sm:[&>li:last-child:nth-child(odd)]:col-span-2",
+            d.items.length >= 4 && "lg:grid-cols-4",
+          )}
+        >
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
@@ -254,7 +273,8 @@ function Banner({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-none uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Dumbbell className="size-16 text-t-primary/40" />} />
+          {/* stacked below lg: a wide crop (a 4:3 image was ~580px tall on tablets); beside the slab from lg it fills the row height */}
+          <Img src={d.image} alt="" className="aspect-[16/9] h-full w-full object-cover lg:aspect-auto" fallback={<Dumbbell className="size-16 text-t-primary/40" />} />
         </div>
       </Container>
     </section>
@@ -325,7 +345,7 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <NumberedFeatures ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_.t-btn]:uppercase [&_.t-btn]:tracking-wider [&_h2]:uppercase" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_.t-btn]:uppercase [&_.t-btn]:tracking-wider [&_h2]:uppercase [&_img]:rounded-none" />,
         brands: () => <BrandBoxes ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted [&_h2]:uppercase sm:[&_.grid>*:last-child:nth-child(odd)]:col-span-2" />,

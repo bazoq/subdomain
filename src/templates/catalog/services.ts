@@ -25,13 +25,14 @@ export const serviceBlueprints: Blueprint[] = [
           ur: "بیس سال سے زیادہ عرصے سے ہم خاندانوں اور سرمایہ کاروں کو اعتماد کے ساتھ پراپرٹی خریدنے، بیچنے اور کرائے پر لینے میں مدد دے رہے ہیں۔ ہر لسٹنگ کی ملکیت کی تصدیق کی جاتی ہے اور ہر سودا ٹرانسفر تک مکمل کروایا جاتا ہے۔",
         },
       },
-      // "20 yrs" renders as "yrs 20" in Urdu (RTL); a numeric value plus a localized label reads right in both
-      stats: {
+      // Lahore demo: every tile is scoped to the city (the pack's "Bahria" / "Gulberg" links also listed
+      // Islamabad and Karachi homes) and "Johar Town", which had no listings, is replaced by Bedian Road farmhouses
+      areas: {
         items: [
-          { value: "1,500+", label: { en: "Properties sold", ur: "پراپرٹیز فروخت" } },
-          { value: "20+", label: { en: "Years in business", ur: "سال سے کاروبار میں" } },
-          { value: "300+", label: { en: "Active listings", ur: "فعال لسٹنگز" } },
-          { value: "98%", label: { en: "Client satisfaction", ur: "کلائنٹ اطمینان" } },
+          { name: "DHA Lahore", image: "", href: "/properties?city=Lahore&q=DHA", note: { en: "Plots, houses, commercial", ur: "پلاٹ، گھر، کمرشل" } },
+          { name: "Bahria Town Lahore", image: "", href: "/properties?city=Lahore&q=Bahria", note: { en: "Ready houses & plots", ur: "تیار گھر اور پلاٹ" } },
+          { name: "Gulberg", image: "", href: "/properties?city=Lahore&q=Gulberg", note: { en: "Apartments & offices", ur: "اپارٹمنٹ اور دفاتر" } },
+          { name: "Bedian Road", image: "", href: "/properties?city=Lahore&q=Bedian", note: { en: "Farmhouses", ur: "فارم ہاؤسز" } },
         ],
       },
     },
@@ -87,7 +88,9 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Plots & investment, green & earth",
     description: "Earthy green and sand for plot dealers and investment advisors in Bahria Town, DHA and new housing societies.",
     style: ["investment", "earthy", "plots"],
-    theme: theme({ primary: "#15803d", primaryFg: "#fff", secondary: "#14532d", accent: "#d97706", accentFg: "#fff", bg: "#fbfaf6", fg: "#1c1917", muted: "#f0f4ee", mutedFg: "#5f6b5a", border: "#e2e6dc", heading: "Sora", body: "Inter", radius: "sm", dark: "#14532d" }),
+    // AA contrast: white on the amber accent was 3.2:1 (WhatsApp button, "Featured" badges, CTA button);
+    // stone-900 text on the same amber is 5.4:1 and keeps the green/amber look.
+    theme: theme({ primary: "#15803d", primaryFg: "#fff", secondary: "#14532d", accent: "#d97706", accentFg: "#1c1917", bg: "#fbfaf6", fg: "#1c1917", muted: "#f0f4ee", mutedFg: "#5f6b5a", border: "#e2e6dc", heading: "Sora", body: "Inter", radius: "sm", dark: "#14532d" }),
     brief: {
       header: "Green header, logo, nav, WhatsApp button.",
       hero: "Map-style background (CSS grid lines), headline about investment, society chips.",
@@ -888,6 +891,34 @@ export const serviceBlueprints: Blueprint[] = [
           { value: "1M+", label: { en: "Prints delivered", ur: "پرنٹس ڈیلیور کیے" } },
           { value: "24", label: { en: "Hour turnaround", ur: "گھنٹوں میں تیاری" } },
           { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
+      // the generic footer had a stock blurb and an "#about" link that does nothing off the home page;
+      // link the shop's real pages and its fastest-selling jobs instead
+      footer: {
+        about: {
+          en: "Business cards, flyers, banners and stickers printed fast in Islamabad: most jobs ready within 24 hours, with same-day pickup or courier across Pakistan.",
+          ur: "اسلام آباد میں بزنس کارڈز، فلائرز، بینرز اور اسٹیکرز کی تیز پرنٹنگ: زیادہ تر کام 24 گھنٹے میں تیار، اسی دن پک اپ یا پاکستان بھر میں کورئیر۔",
+        },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "Recent work", ur: "حالیہ کام" }, href: "/gallery" },
+              { label: { en: "Get a quote", ur: "کوٹ حاصل کریں" }, href: "/quote" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+          {
+            title: { en: "Printed in 24 hours", ur: "24 گھنٹے میں پرنٹ" },
+            links: [
+              { label: { en: "Business cards", ur: "بزنس کارڈز" }, href: "/services/business-cards" },
+              { label: { en: "Flyers & brochures", ur: "فلائرز اور بروشرز" }, href: "/services/flyers-brochures" },
+              { label: { en: "Banners & standees", ur: "بینرز اور اسٹینڈیز" }, href: "/services/banners-standees" },
+              { label: { en: "Stickers & labels", ur: "اسٹیکرز اور لیبلز" }, href: "/services/stickers-labels" },
+            ],
+          },
         ],
       },
     },

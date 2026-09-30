@@ -10,7 +10,7 @@ import { CtaBlock, FeaturesBlock } from "@/modules/shared/ui/section-blocks";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.plans, ctx.lang), description: `Membership plans and pricing at ${ctx.tenant.name}.`, path: "/plans" });
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.plans, ctx.lang), description: ctx.lang === "ur" ? `${ctx.tenant.name} کے ممبرشپ پلانز اور فیس۔` : `Membership plans and pricing at ${ctx.tenant.name}.`, path: "/plans" });
 }
 
 export default async function PlansPage() {
@@ -19,7 +19,7 @@ export default async function PlansPage() {
   const title = t(ui.plans, ctx.lang);
   return (
     <>
-      <PageHero ctx={ctx} title={title} subtitle={ctx.lang === "ur" ? "کوئی چھپی ہوئی فیس نہیں۔ کسی بھی وقت اپ گریڈ کریں۔" : "No hidden charges. Upgrade or pause any time."} breadcrumbs={[{ label: title }]} variant="gradient" align="center" />
+      <PageHero ctx={ctx} title={title} subtitle={ctx.lang === "ur" ? "کوئی چھپی ہوئی فیس نہیں۔ کسی بھی وقت اپ گریڈ کریں۔" : "No hidden charges. Upgrade or pause any time."} breadcrumbs={[{ label: title }]} variant="gradient" />
       <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10" />
       <FeaturesBlock ctx={ctx} variant="grid" className="bg-t-muted" />
       <FaqBlock ctx={ctx} take={6} />

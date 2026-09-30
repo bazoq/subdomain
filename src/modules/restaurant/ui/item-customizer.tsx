@@ -31,6 +31,47 @@ function groupMin(g: MenuModifierGroupDto) {
   return g.required ? Math.max(1, g.minSelect) : g.minSelect;
 }
 
+const SIZE_WORDS_UR: Record<string, string> = {
+  small: "چھوٹا",
+  regular: "ریگولر",
+  medium: "درمیانہ",
+  large: "بڑا",
+  "extra large": "بہت بڑا",
+  xl: "بہت بڑا",
+  family: "فیملی",
+  jumbo: "جمبو",
+  half: "ہاف",
+  full: "فل",
+  single: "سنگل",
+  double: "ڈبل",
+};
+const SIZE_UNITS_UR: Record<string, string> = { lb: "پاؤنڈ", lbs: "پاؤنڈ", pound: "پاؤنڈ", pounds: "پاؤنڈ", kg: "کلو", pc: "پیس", pcs: "پیس", pieces: "پیس", piece: "پیس", g: "گرام", gm: "گرام", ml: "ملی لیٹر", l: "لیٹر", ltr: "لیٹر", inch: "انچ", in: "انچ", '"': "انچ" };
+
+/**
+ * Display name of a size in the site language. Size names are owner-typed (usually English, e.g. "Large", "2 lb",
+ * "6 pcs"); the stored name stays the cart/order key. In Urdu the common words and "<n> <unit>" sizes are translated
+ * ("2 lb" → "2 پاؤنڈ", so the number no longer bidi-flips to "lb 2"); anything else is shown as typed. Render it inside
+ * a <bdi> so a Latin name keeps its own direction in RTL text.
+ */
+export function sizeLabel(name: string, lang: RestaurantCtx["lang"]): string {
+  if (lang !== "ur") return name;
+  const key = name.trim().toLowerCase();
+  if (SIZE_WORDS_UR[key]) return SIZE_WORDS_UR[key];
+  const m = /^(\d+(?:[.,]\d+)?)\s*(lbs?|pounds?|kg|pcs?|pieces?|g|gm|ml|l|ltr|inch|in|")$/.exec(key);
+  return m ? `${m[1]} ${SIZE_UNITS_UR[m[2]]}` : name;
+}
+
+/** Required single-choice groups start on their first free option (e.g. the standard crust), like a default pick. */
+function initialSelection(item: MenuItemDto | null): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const g of item?.modifierGroups ?? []) {
+    if (g.maxSelect !== 1 || groupMin(g) !== 1) continue;
+    const free = g.modifiers.find((m) => m.price === 0);
+    if (free) out[g.id] = [free.id];
+  }
+  return out;
+}
+
 /**
  * Item customizer modal. State is initialised from `item`; the parent should pass a fresh
  * `key` each time it opens (e.g. `${item.id}:${n}`) so selections reset per opening.
@@ -50,10 +91,11 @@ export function ItemCustomizer({
 }) {
   const lang = ctx.lang;
   const [sizeName, setSizeName] = React.useState<string | undefined>(() => item?.sizes[0]?.name);
-  const [selected, setSelected] = React.useState<Record<string, string[]>>({});
+  const [selected, setSelected] = React.useState<Record<string, string[]>>(() => initialSelection(item));
   const [qty, setQty] = React.useState(1);
   const [note, setNote] = React.useState("");
   const [touched, setTouched] = React.useState(false);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!open) return;
@@ -90,7 +132,13 @@ export function ItemCustomizer({
 
   function submit() {
     setTouched(true);
-    if (invalidGroups.length) return;
+    if (invalidGroups.length) {
+      // the first invalid group is often below the fold on phones: bring it into view and focus its first option
+      const el = bodyRef.current?.querySelector<HTMLElement>(`[data-group="${invalidGroups[0].id}"]`);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus({ preventScroll: true });
+      return;
+    }
     onAdd(line);
     onClose();
   }
@@ -113,7 +161,7 @@ export function ItemCustomizer({
           <X className="size-4" />
         </button>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div ref={bodyRef} className="flex-1 overflow-y-auto px-5 py-4">
           <h2 className="font-heading text-xl font-bold">{name}</h2>
           {desc ? <p className="mt-1 text-sm text-t-muted-fg">{desc}</p> : null}
           {!item.imageUrl ? <TagBadges tags={item.tags} lang={lang} className="mt-2" /> : null}
@@ -136,8 +184,8 @@ export function ItemCustomizer({
                       )}
                     >
                       <input type="radio" name="size" className="sr-only" checked={active} onChange={() => setSizeName(s.name)} />
-                      <span>{s.name}</span>
-                      <span className="text-xs text-t-muted-fg">{formatPKR(s.price)}</span>
+                      <bdi>{sizeLabel(s.name, lang)}</bdi>
+                      <bdi className="text-xs text-t-muted-fg">{formatPKR(s.price)}</bdi>
                     </label>
                   );
                 })}
@@ -151,7 +199,7 @@ export function ItemCustomizer({
             const invalid = touched && (cur.length < min || cur.length > g.maxSelect);
             const single = g.maxSelect === 1;
             return (
-              <fieldset key={g.id} className="mt-5">
+              <fieldset key={g.id} data-group={g.id} className="mt-5 scroll-mt-4">
                 <legend className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
                   {t(g.name, lang)}
                   <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium uppercase", min > 0 ? "bg-t-primary/10 text-t-primary" : "bg-t-muted text-t-muted-fg")}>
@@ -178,12 +226,20 @@ export function ItemCustomizer({
                           onClick={single && checked && !g.required ? () => toggle(g, m.id) : undefined}
                         />
                         <span className="flex-1">{t(m.name, lang)}</span>
-                        {m.price > 0 ? <span className="text-xs text-t-muted-fg">+{formatPKR(m.price)}</span> : null}
+                        {m.price > 0 ? (
+                          <bdi dir="ltr" className="whitespace-nowrap text-xs text-t-muted-fg">
+                            +{formatPKR(m.price)}
+                          </bdi>
+                        ) : null}
                       </label>
                     );
                   })}
                 </div>
-                {invalid ? <p className="mt-1 text-xs text-red-600">{t(rs.tooFewSelected, lang)}</p> : null}
+                {invalid ? (
+                  <p className="mt-1 text-xs text-red-600" role="alert">
+                    {t(rs.tooFewSelected, lang)}
+                  </p>
+                ) : null}
               </fieldset>
             );
           })}
@@ -206,7 +262,7 @@ export function ItemCustomizer({
           </div>
           <button type="button" onClick={submit} className="t-btn t-btn-primary h-11 flex-1 justify-between px-4 text-sm">
             <span>{t(rs.addToOrder, lang)}</span>
-            <span className="font-bold">{formatPKR(total)}</span>
+            <bdi className="font-bold">{formatPKR(total)}</bdi>
           </button>
         </div>
       </div>

@@ -43,6 +43,8 @@ const SELECT_COUNTRY: LocalizedString = { en: "Select a country", ur: "ملک م
 const APPROVED: LocalizedString = { en: "Approved", ur: "منظور شدہ" };
 const DOCS_REQUIRED: LocalizedString = { en: "Documents required", ur: "درکار دستاویزات" };
 const STEP: LocalizedString = { en: "Step", ur: "مرحلہ" };
+/** Services-section button (a bare "Services" under the services heading read like a nav item). */
+const ALL_SERVICES: LocalizedString = { en: "All services", ur: "تمام خدمات" };
 /** Contact-form subject choices per language (the chosen label is what the agency receives). */
 const SUBJECTS: Record<"en" | "ur", string[]> = {
   en: ["Visit visa", "Study visa", "Work visa", "Tickets", "Package", "Other"],
@@ -124,10 +126,16 @@ function fullRows(n: number): { take: number; columns: 2 | 3 } {
   return { take: n - (n % 3), columns: 3 };
 }
 
+/**
+ * Urdu form controls site-wide (hero country select, contact and booking forms): Chrome clips Nastaliq inside
+ * `<select>`/`<input>` ("ملک منتخب کریں" came apart in the hero card), so controls use a Naskh stack.
+ */
+const RTL_CONTROLS = "rtl:[&_.t-input]:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif]";
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg">
+    <div className={cn("flex min-h-screen flex-col bg-t-bg", RTL_CONTROLS)}>
       <AnnouncementBar ctx={ctx} variant="primary" />
       <VisaHeader ctx={ctx} />
       <main id="main" className="flex-1">{children}</main>
@@ -177,7 +185,8 @@ async function Hero({ ctx }: TemplatePageProps) {
               <FileCheck2 className="size-4" aria-hidden="true" /> {t(HEADER_CTA.label, lang)}
             </button>
           </form>
-          <div className="mt-6 flex flex-wrap gap-3">
+          {/* phones: stacked full-width buttons (the wrapped ghost "Get a quote" looked indented under the outline one) */}
+          <div className="mt-6 flex max-w-lg flex-col gap-3 sm:flex-row sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-ghost text-t-fg" />
           </div>
@@ -270,7 +279,7 @@ async function Services({ ctx }: TemplatePageProps) {
         </div>
         <div className="mt-10 text-center">
           <Link href="/services" className="t-btn t-btn-primary">
-            {t(ui.services, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+            {t(ALL_SERVICES, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </Link>
         </div>
       </Container>
@@ -321,7 +330,7 @@ function Destinations({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="t-card group flex items-center gap-4 p-3 transition hover:border-t-primary">
-                <Img src={it.image} alt="" className="size-16 shrink-0 rounded-[var(--t-radius)] object-cover" fallback={<Stamp className="size-6 opacity-30" />} />
+                <Img src={it.image} alt="" className="size-16 shrink-0 rounded-[var(--t-radius)] bg-t-muted object-cover" fallback={<Stamp className="size-6 opacity-30" />} />
                 <span className="min-w-0">
                   <span className="font-heading block truncate font-bold group-hover:text-t-primary">{t(it.name, ctx.lang)}</span>
                   {t(it.note, ctx.lang) ? <span className="block truncate text-xs text-t-muted-fg">{t(it.note, ctx.lang)}</span> : null}
@@ -382,7 +391,15 @@ async function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} /> : null),
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="list" className="bg-t-muted" />,
+        // The shared list is one narrow column in a centred 48rem box, so short items left its right half empty.
+        // Two columns of reasons on sm+ fill the box evenly.
+        features: () => (
+          <FeaturesBlock
+            ctx={ctx}
+            variant="list"
+            className="bg-t-muted sm:[&_ul]:grid sm:[&_ul]:grid-cols-2 sm:[&_ul]:gap-x-10 sm:[&_ul]:gap-y-8 sm:[&_ul>li]:m-0!"
+          />
+        ),
         stats: () => <StatsBlock ctx={ctx} variant="row" className="bg-t-bg" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,

@@ -3,8 +3,12 @@ import { t, type LocalizedString } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import { QuoteFormClient } from "@/modules/printing/ui/quote-form-client";
 
-/** Server wrapper: loads the service list for the select and renders the client quote form. */
-export async function QuoteForm({ ctx, defaultServiceId, className }: { ctx: SiteContext; defaultServiceId?: string; className?: string }) {
+/**
+ * Server wrapper: loads the service list for the select and renders the client quote form.
+ * `defaultServiceId` may be a service id or a slug (`/quote?service=business-cards`); it is resolved to the id here.
+ */
+export async function QuoteForm({ ctx, defaultServiceId, defaultQty, className }: { ctx: SiteContext; defaultServiceId?: string; defaultQty?: number; className?: string }) {
   const services = await getServices(ctx.tenant.id, { take: 100 });
-  return <QuoteFormClient lang={ctx.lang} services={services.map((s) => ({ id: s.id, label: t(s.name as LocalizedString, ctx.lang) }))} defaultServiceId={defaultServiceId} className={className} />;
+  const preselected = defaultServiceId ? services.find((s) => s.id === defaultServiceId || s.slug === defaultServiceId)?.id : undefined;
+  return <QuoteFormClient lang={ctx.lang} services={services.map((s) => ({ id: s.id, label: t(s.name as LocalizedString, ctx.lang) }))} defaultServiceId={preselected} defaultQty={defaultQty} className={className} />;
 }

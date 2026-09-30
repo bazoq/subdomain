@@ -40,6 +40,11 @@ const TIERS: { key: string; label: LocalizedString }[] = [
   { key: "standard", label: { en: "Standard", ur: "اسٹینڈرڈ" } },
   { key: "premium", label: { en: "Premium", ur: "پریمیم" } },
 ];
+/**
+ * The global focus ring is var(--t-primary) (emerald), and accent buttons switch it to --t-fg (near black):
+ * both vanish on the emerald header/footer and the dark hero/CTA bands. Gold stays visible on all of them.
+ */
+const DARK_FOCUS = "[&_:is(a,button,select):focus-visible]:outline-t-accent!";
 const GROUP_DEPARTURES: LocalizedString = { en: "Group departures", ur: "گروپ روانگیاں" };
 const UMRAH_HAJJ: LocalizedString = { en: "Umrah · Hajj", ur: "عمرہ · حج" };
 const PILGRIMS: LocalizedString = { en: "Pilgrims", ur: "زائرین" };
@@ -85,6 +90,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         variant="dark"
         cta={{ label: HEADER_CTA, href: "/packages?kind=UMRAH" }}
         className={cn(
+          DARK_FOCUS,
           "[&_a>span.font-heading]:text-t-accent",
           // gold CTA: `.t-btn-primary` is unlayered CSS, so plain utilities lost and the button stayed green
           "[&_a.t-btn]:bg-t-accent! [&_a.t-btn]:text-t-accent-fg!",
@@ -101,7 +107,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <GeoDivider className="bg-t-dark" />
       <main id="main" className="flex-1">{children}</main>
       <GeoDivider className="bg-t-dark" />
-      <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-accent" />
+      <SiteFooter ctx={ctx} variant="dark" className={cn("[&_h3]:text-t-accent", DARK_FOCUS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -121,7 +127,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   );
   const dateFmt = new Intl.DateTimeFormat(lang === "ur" ? "ur-PK" : "en-PK", { day: "numeric", month: "short", timeZone: "UTC" });
   return (
-    <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
+    <section className={cn("relative overflow-hidden bg-t-dark text-t-dark-fg", DARK_FOCUS)}>
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Moon className="size-24 opacity-20" aria-hidden="true" />} />
       <div className="absolute inset-0 bg-gradient-to-b from-t-dark/70 via-t-dark/60 to-t-dark" aria-hidden="true" />
       <Container className="relative py-24 text-center lg:py-32">
@@ -129,13 +135,18 @@ async function Hero({ ctx }: TemplatePageProps) {
           <span className={cn("inline-block text-balance border-y border-t-accent/60 px-4 py-1 font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span>
         ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-tight text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
+        <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
         {/* tier chips */}
         {tiers.length ? (
           <ul className="mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
             {tiers.map((tier) => (
               <li key={tier.key}>
-                <Link href={`/packages?kind=UMRAH&q=${tier.key}`} className="inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark-fg/5 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg sm:px-5 sm:tracking-widest">
+                <Link href={`/packages?kind=UMRAH&q=${tier.key}`} className={cn(
+                    "inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark-fg/5 px-4 py-2 text-sm font-semibold text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg sm:px-5",
+                    // letter-spacing breaks Nastaliq joining ("پریمیم" rendered as "پر یمیم")
+                    lang === "ur" ? "text-base" : "uppercase tracking-wider sm:tracking-widest",
+                  )}
+                >
                   {t(tier.label, lang)}
                 </Link>
               </li>
@@ -160,7 +171,7 @@ async function Hero({ ctx }: TemplatePageProps) {
       {departures.length ? (
         <div className="relative border-t border-t-accent/30 bg-t-dark/80 backdrop-blur">
           <Container className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 py-3 text-sm">
-            <span className="flex items-center gap-2 font-semibold uppercase tracking-widest text-t-accent">
+            <span className={cn("flex items-center gap-2 font-semibold text-t-accent", lang === "ur" ? "text-base" : "uppercase tracking-widest")}>
               <CalendarDays className="size-4" aria-hidden="true" /> {t(GROUP_DEPARTURES, lang)}
             </span>
             {departures.map((d) => (
@@ -212,8 +223,9 @@ function Umrah({ ctx }: TemplatePageProps) {
         </div>
       </Container>
       {/* The highlight cards continue the intro box above, so their own heading ("Umrah" + "Umrah with peace of mind")
-          only repeated it: hide it. id={null}: this already sits inside the template's own #umrah section. */}
-      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pb-0 pt-0 sm:pb-0 sm:pt-0" />
+          only repeated it: hide it. id={null}: this already sits inside the template's own #umrah section.
+          A small top gap keeps the first card row from sitting flush on the box border. */}
+      <UmrahHighlights ctx={ctx} id={null} showHeading={false} showPackages={false} className="pb-0 pt-4 sm:pb-0 sm:pt-6" />
     </section>
   );
 }
@@ -233,7 +245,7 @@ function Destinations({ ctx }: TemplatePageProps) {
                 <Img src={it.image} alt={t(it.name, ctx.lang)} className="aspect-[4/3] w-full object-cover" />
                 <div className="px-2 pb-2 pt-3">
                   <p className="font-heading text-lg font-bold group-hover:text-t-primary">{t(it.name, ctx.lang)}</p>
-                  {t(it.note, ctx.lang) ? <p className="text-sm text-t-muted-fg">{t(it.note, ctx.lang)}</p> : null}
+                  {t(it.note, ctx.lang) ? <p className="mt-1 text-sm text-t-muted-fg">{t(it.note, ctx.lang)}</p> : null}
                 </div>
               </SmartLink>
             </li>
@@ -278,7 +290,7 @@ async function Home({ ctx }: TemplatePageProps) {
           />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:text-t-accent" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn("[&_h2]:text-t-accent", DARK_FOCUS)} />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={SUBJECTS[ctx.lang]} className="bg-t-muted" />,
       })}
     </>

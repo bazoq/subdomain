@@ -12,7 +12,8 @@ export function periodLabel(period: string, lang: "en" | "ur"): string {
   const map: Record<string, [string, string]> = {
     DAY: ["/ day", "/ دن"],
     MONTH: ["/ month", "/ ماہ"],
-    QUARTER: ["/ 3 months", "/ ۳ ماہ"],
+    // Latin digit on purpose: the price on the same line (and every other number on the site) is Latin.
+    QUARTER: ["/ 3 months", "/ 3 ماہ"],
     YEAR: ["/ year", "/ سال"],
   };
   const m = map[period] ?? [`/ ${period.toLowerCase()}`, `/ ${period.toLowerCase()}`];
@@ -88,7 +89,14 @@ export async function PlansGrid({
   if (!plans.length) return null;
   const h = heading ?? ((ctx.sections.plans?.data as { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString } | undefined) ?? { eyebrow: "Pricing", title: { en: "Membership plans", ur: "ممبرشپ پلانز" } });
   const n = columns ?? (plans.length >= 4 ? 4 : plans.length === 2 ? 2 : 3);
-  const cols = n === 2 ? "sm:grid-cols-2 lg:max-w-4xl lg:mx-auto" : n === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3";
+  // 3 columns are only 2 between sm and lg, so an odd last card would sit alone at the start edge:
+  // span it across the row and centre it at one-column width (gap-6 → half the row minus 0.75rem).
+  const cols =
+    n === 2
+      ? "sm:grid-cols-2 lg:max-w-4xl lg:mx-auto"
+      : n === 4
+        ? "sm:grid-cols-2 xl:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-3 sm:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&>*:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]";
   const body = (
     <div className={cn("grid items-stretch gap-6 pt-4", cols)}>
       {plans.map((p) => (

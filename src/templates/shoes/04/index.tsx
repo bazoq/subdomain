@@ -53,10 +53,20 @@ async function galleryAlbum(ctx: SiteContext): Promise<string> {
 
 /** uppercase micro-label; Urdu has no capitals and wide tracking pulls Nastaliq letters apart, so it reads at text-sm */
 const MICRO = "text-[10px] font-medium uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal";
-/** section headings: normal-weight serif titles, no letter-spacing on Urdu eyebrows */
-const HEADING = "[&_h2]:font-normal rtl:[&_span]:tracking-normal";
+/**
+ * Readable gold for small text: the theme champagne (#c9a96e) is only ~2.3:1 on the ivory ground, so micro-labels
+ * mix it with the text colour (~5.5:1 on ivory, ~5:1 on champagne); pure accent stays for rules, frames and icons.
+ */
+const GOLD_TEXT = "text-[color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))]";
+/** section headings: normal-weight serif titles; gold micro-label eyebrows (were bold black), untracked in Urdu */
+const HEADING = cn(
+  "[&_h2]:font-normal [&_.t-eyebrow]:text-[10px] [&_.t-eyebrow]:font-medium [&_.t-eyebrow]:tracking-[0.3em]",
+  "[&_.t-eyebrow]:text-[color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))] rtl:[&_.t-eyebrow]:text-sm rtl:[&_span]:tracking-normal",
+);
 /** the single black CTA style */
 const BLACK_BTN = cn("t-btn bg-t-secondary px-8 text-t-secondary-fg hover:opacity-90", MICRO);
+/** shared blocks that render their own button (about): same micro-label button shape */
+const BTN_MICRO = "[&_.t-btn]:px-8 [&_.t-btn]:text-[10px] [&_.t-btn]:font-medium [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.3em] rtl:[&_.t-btn]:text-sm rtl:[&_.t-btn]:tracking-normal";
 
 /* ---------- Layout: centred logotype + micro-nav ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -65,27 +75,36 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="dark" />
-        <SiteHeader
-          ctx={ctx}
-          variant="light"
-          cta={null}
-          // Opaque header without backdrop-blur: the blur made <header> the containing block of the fixed mobile
-          // drawer, which added ~330px of sideways scroll on phones. At lg+ the row is a 1fr|auto|1fr grid, so the
-          // logotype sits truly centred whatever the width of the language switch and cart.
-          className={cn(
-            "border-b border-t-accent bg-t-bg backdrop-blur-none [&>div>nav]:hidden [&>div>a_span]:font-normal [&>div>a_span]:tracking-[0.3em]",
-            "lg:[&>.t-container]:grid lg:[&>.t-container]:grid-cols-[1fr_auto_1fr] lg:[&>.t-container>a]:col-start-2 lg:[&>.t-container>div]:col-start-3 lg:[&>.t-container>div]:justify-self-end",
-          )}
-          rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-muted" />}
-        />
-        <div className="hidden border-b border-t-border bg-t-bg lg:block">
-          {/* client island only for the active-page mark (the shared header nav it replaces is hidden above) */}
-          <Container>
-            <MicroNav items={ctx.nav.map((n) => ({ href: n.href, label: t(n.label, ctx.lang) }))} className={MICRO} label={t(ui.mainNavigation, ctx.lang)} />
-          </Container>
+        {/* Logotype row and micro-nav stick together: with only the header sticky, the micro-nav (the sole desktop
+            navigation) scrolled away and a scrolled desktop page had no menu. Sticky does not trap the fixed drawer. */}
+        <div className="sticky top-0 z-50">
+          <SiteHeader
+            ctx={ctx}
+            variant="light"
+            cta={null}
+            sticky={false}
+            // Opaque ivory header, no blur layer. At lg+ the row is a 1fr|auto|1fr grid, so the logotype sits truly
+            // centred whatever the width of the language switch and cart.
+            className={cn(
+              "border-b border-t-accent bg-t-bg backdrop-blur-none before:hidden [&>div>nav]:hidden [&>div>a_span]:font-normal [&>div>a_span]:tracking-[0.3em]",
+              "lg:[&>.t-container]:grid lg:[&>.t-container]:grid-cols-[1fr_auto_1fr] lg:[&>.t-container>a]:col-start-2 lg:[&>.t-container>div]:col-start-3 lg:[&>.t-container>div]:justify-self-end",
+            )}
+            rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-muted" />}
+          />
+          <div className="hidden border-b border-t-border bg-t-bg lg:block">
+            {/* client island only for the active-page mark (the shared header nav it replaces is hidden above) */}
+            <Container>
+              <MicroNav items={ctx.nav.map((n) => ({ href: n.href, label: t(n.label, ctx.lang) }))} className={MICRO} label={t(ui.mainNavigation, ctx.lang)} />
+            </Container>
+          </div>
         </div>
-        <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:tracking-[0.25em] [&_h3]:text-t-accent rtl:[&_h3]:tracking-normal" />
+        {/* serif display type stays regular weight on the shared inner pages too (shop, product, contact, cart) */}
+        <main id="main" className="flex-1 [&_.font-heading]:font-normal">{children}</main>
+        <SiteFooter
+          ctx={ctx}
+          variant="dark"
+          className="[&_.font-heading]:font-normal [&_h3]:tracking-[0.25em] [&_h3]:text-t-accent rtl:[&_h3]:tracking-normal [&_span.font-heading]:tracking-[0.2em]"
+        />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -108,8 +127,8 @@ function Hero({ ctx }: TemplatePageProps) {
         <Img src={pics[0]} alt="" priority className="order-2 aspect-[3/4] w-full object-cover lg:order-1" fallback={<Gem className="size-12 text-t-accent" aria-hidden="true" />} />
         <div className="t-fade-up order-1 col-span-2 flex flex-col items-center justify-center border border-t-accent/60 bg-t-bg p-8 text-center sm:p-10 lg:order-2 lg:col-span-1">
           {t(h.eyebrow, lang) ? (
-            <span className={cn(MICRO, "flex items-center gap-2 text-t-accent")}>
-              <Sparkle className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
+            <span className={cn(MICRO, "flex items-center gap-2", GOLD_TEXT)}>
+              <Sparkle className="size-3.5 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 text-3xl font-normal leading-[1.1] tracking-tight text-t-fg sm:text-4xl lg:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
@@ -202,7 +221,7 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-24">
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className={cn(d.align === "left" && "lg:order-2")}>
-          {t(d.eyebrow, ctx.lang) ? <span className={cn(MICRO, "block text-t-accent")}>{t(d.eyebrow, ctx.lang)}</span> : null}
+          {t(d.eyebrow, ctx.lang) ? <span className={cn(MICRO, "block", GOLD_TEXT)}>{t(d.eyebrow, ctx.lang)}</span> : null}
           <h2 className="font-heading mt-5 text-3xl font-normal leading-tight tracking-tight sm:text-4xl rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
           <span className="my-6 block h-px w-20 bg-t-accent" aria-hidden="true" />
           <p className="max-w-md text-sm leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
@@ -234,13 +253,42 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="bg-t-secondary text-t-accent [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-[0.25em] rtl:[&_p]:text-sm rtl:[&_p]:tracking-normal [&_span]:rounded-none" />,
+        // the link reads as a micro-label too (was bold sentence-case "Shop Now" next to the tracked caps)
+        promo: () => (
+          <PromoStrip
+            ctx={ctx}
+            className="bg-t-secondary text-t-accent [&_a]:text-xs [&_a]:font-medium [&_a]:uppercase [&_a]:tracking-[0.25em] [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-[0.25em] rtl:[&_a]:text-sm rtl:[&_a]:tracking-normal rtl:[&_p]:text-sm rtl:[&_p]:tracking-normal [&_span]:rounded-none"
+          />
+        ),
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        // icon tiles only (li > span): the broad [&_span] also painted a champagne box behind the "WHY US" eyebrow
-        features: () => <FeaturesBlock ctx={ctx} variant="list" className={cn("py-16 sm:py-24 [&_li>span]:rounded-none [&_li>span]:bg-t-accent/25 [&_li>span]:text-t-secondary", HEADING)} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-accent/60 bg-t-muted py-16 sm:py-24 [&_img]:rounded-none", HEADING)} />,
+        // icon tiles only (li > span): the broad [&_span] also painted a champagne box behind the "WHY US" eyebrow.
+        // Two columns from sm: the single left-aligned column left the right half of the desktop section empty.
+        features: () => (
+          <FeaturesBlock
+            ctx={ctx}
+            variant="list"
+            className={cn(
+              "py-16 sm:py-24 [&_li>span]:rounded-none [&_li>span]:bg-t-accent/25 [&_li>span]:text-t-secondary [&_h3]:font-normal",
+              "sm:[&_ul]:grid sm:[&_ul]:max-w-4xl sm:[&_ul]:grid-cols-2 sm:[&_ul]:gap-x-12 sm:[&_ul]:gap-y-8 sm:[&_ul]:space-y-0",
+              HEADING,
+            )}
+          />
+        ),
+        // square highlight tiles and a gold-framed photo (were rounded icon discs and a drop shadow); micro-label button
+        about: () => (
+          <AboutBlock
+            ctx={ctx}
+            variant="image-left"
+            className={cn(
+              "border-y border-t-accent/60 bg-t-muted py-16 sm:py-24 [&_img]:rounded-none [&_img]:border [&_img]:border-t-accent [&_img]:p-3 [&_img]:shadow-none",
+              "[&_li>span]:rounded-none [&_li>span]:bg-t-accent/25 [&_li>span]:text-t-secondary",
+              HEADING,
+              BTN_MICRO,
+            )}
+          />
+        ),
         gallery: () => <Lookbook ctx={ctx} />,
         // Hairlines only between the four columns at lg (the 2-column phone grid drew one on the outer edge);
         // border-e is logical, so RTL is right too. Numbers stay LTR in Urdu ("10,000+", not "+10,000").
@@ -252,9 +300,17 @@ function Home({ ctx }: TemplatePageProps) {
             className="py-16 [&_dd]:font-normal [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:last-child)]:border-e [&_dt]:uppercase [&_dt]:tracking-[0.2em] rtl:[&_dt]:tracking-normal"
           />
         ),
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={cn("py-16 sm:py-24", HEADING)} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={cn("py-16 sm:py-24 [&_figure>p>span]:text-t-accent", HEADING)} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn("border-t border-t-accent/60 py-16 sm:py-24", HEADING)} />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-20 [&>div>div]:bg-t-secondary [&>div>div]:rounded-none" />,
+        // regular-weight serif title and the micro-label button shape (was bold title + bold sentence-case button)
+        cta: () => (
+          <CtaBlock
+            ctx={ctx}
+            variant="card"
+            className="pb-20 [&>div>div]:rounded-none [&>div>div]:bg-t-secondary"
+            buttonClassName={cn("t-btn t-btn-accent px-8", MICRO)}
+          />
+        ),
       })}
     </>
   );

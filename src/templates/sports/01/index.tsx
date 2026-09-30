@@ -58,6 +58,9 @@ function Brands({ ctx }: TemplatePageProps) {
 const GREEN_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const ANGLE_BOTTOM = "[clip-path:polygon(0_0,100%_0,100%_calc(100%-2.5rem),0_100%)]";
 const ANGLE_BOTH = "[clip-path:polygon(0_2rem,100%_0,100%_calc(100%-2rem),0_100%)]";
+/** The shared focus outline is primary green, invisible on the green bar and the dark hero/footer: use the yellow accent there. */
+// `!` because the shared outline rule is unlayered, so it beats any layered utility regardless of specificity.
+const ACCENT_FOCUS = "[&_:focus-visible]:outline-t-accent!";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -71,14 +74,16 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            // The shared nav marks the active link with text-t-primary, which is invisible on this green header: use the yellow accent.
-            className="[&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-wide [&_nav_a[aria-current=page]]:text-t-accent"
+            // Yellow active link on the green bar only (lg+, where the desktop nav shows). Below lg the only nav is the
+            // white mobile drawer, where yellow on white is unreadable, so it keeps the shared primary-green active state.
+            className="[&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-wide lg:[&_nav_a[aria-current=page]]:text-t-accent [&>div:first-child_:focus-visible]:outline-t-accent!"
             // Yellow cart only (brief). "Shop" is already the first nav item, so no duplicate Shop button here.
-            rightSlot={<CartButton ctx={lang} mode="drawer" className="bg-t-accent text-t-accent-fg hover:bg-t-accent/90 [&>span]:bg-t-dark [&>span]:text-t-dark-fg" />}
+            // Count bubble: deep ink with a green ring, so it reads as a badge on the green bar instead of blending into it.
+            rightSlot={<CartButton ctx={lang} mode="drawer" className="bg-t-accent text-t-accent-fg hover:bg-t-accent/90 [&>span]:bg-t-secondary [&>span]:text-t-secondary-fg [&>span]:ring-2 [&>span]:ring-t-primary" />}
           />
         </div>
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" />
+        <SiteFooter ctx={ctx} variant="dark" className={ACCENT_FOCUS} />
         <CartDrawer ctx={lang} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -103,8 +108,9 @@ async function Hero({ ctx }: TemplatePageProps) {
   // Label first, then drop emptied badges ({ en: "" } is truthy and would render a lone icon).
   const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
-    <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
-      {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover" /> : null}
+    <section className={cn("relative overflow-hidden bg-t-dark text-t-dark-fg", ACCENT_FOCUS)}>
+      {/* mirrored in RTL: the overlay fades the other way, so the photo subject stays on the uncovered side */}
+      {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover rtl:-scale-x-100" /> : null}
       <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/85 to-t-dark/30 rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative py-24 lg:py-36">
         <div className="t-fade-up max-w-2xl">
@@ -114,7 +120,7 @@ async function Hero({ ctx }: TemplatePageProps) {
             </span>
           ) : null}
           {/* letter-spacing breaks Nastaliq joining; the Urdu line-height comes from the global RTL heading rule */}
-          <h1 className="font-heading mt-5 break-words text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance break-words text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent font-bold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -159,12 +165,15 @@ function Collections({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {d.items.map((c, i) => (
-            <Link key={i} href={c.href || "/shop"} className={cn("group relative block aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] bg-t-dark", ANGLE_BOTTOM)}>
-              <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Trophy className="size-10 opacity-30" />} />
-              <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/30 to-transparent" aria-hidden="true" />
-              <div className="absolute inset-x-0 bottom-0 p-5 pb-10 text-t-dark-fg">
-                {t(c.subtitle, ctx.lang) ? <span className="inline-block bg-t-accent px-2 py-0.5 text-xs font-bold uppercase text-t-accent-fg rtl:leading-loose">{t(c.subtitle, ctx.lang)}</span> : null}
-                <h3 className="font-heading mt-2 text-2xl font-extrabold uppercase">{t(c.title, ctx.lang)}</h3>
+            // The angled cut lives on an inner box: clip-path also clips outlines, so on the link it hid the keyboard focus ring.
+            <Link key={i} href={c.href || "/shop"} className="group block rounded-[var(--t-radius)]">
+              <div className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] bg-t-dark", ANGLE_BOTTOM)}>
+                <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Trophy className="size-10 opacity-30" />} />
+                <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/30 to-transparent" aria-hidden="true" />
+                <div className="absolute inset-x-0 bottom-0 p-5 pb-10 text-t-dark-fg">
+                  {t(c.subtitle, ctx.lang) ? <span className="inline-block bg-t-accent px-2 py-0.5 text-xs font-bold uppercase text-t-accent-fg rtl:leading-loose">{t(c.subtitle, ctx.lang)}</span> : null}
+                  <h3 className="font-heading mt-2 text-2xl font-extrabold uppercase">{t(c.title, ctx.lang)}</h3>
+                </div>
               </div>
             </Link>
           ))}
@@ -249,7 +258,7 @@ function Home({ ctx }: TemplatePageProps) {
         ),
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={ACCENT_FOCUS} />,
       })}
     </>
   );

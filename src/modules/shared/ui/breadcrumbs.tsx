@@ -45,7 +45,8 @@ export function Breadcrumbs({
                     "transition hover:underline",
                     mode === "light" && "hover:text-t-dark-fg",
                     mode === "default" && "hover:text-t-fg",
-                    mode === "inherit" && "opacity-80 hover:opacity-100",
+                    // full opacity: 80% dropped small white crumbs on bright primaries (coral, red) below 4.5:1
+                    mode === "inherit" && "underline-offset-2",
                   )}
                 >
                   {c.label}

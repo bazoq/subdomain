@@ -41,10 +41,11 @@ import { getServices } from "@/modules/shared/queries";
  *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is an opaque sand bar with no blur;
  * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Explore packages" leaked onto phones, wrapped onto
  *   2 lines and cut the brand to "Desert Rose To…"; it is hidden below md (the drawer has its own CTA);
- * - CTA and nav links never wrap.
+ * - CTA and nav links never wrap;
+ * - the drawer brand is terracotta like the header brand (it was plain ink).
  */
 const HEADER_CLS =
-  "bg-t-muted backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+  "bg-t-muted backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_#mobile-nav_span.font-heading]:text-t-primary [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
 
 const HEADER_CTA = { label: { en: "Explore packages", ur: "پیکجز دیکھیں" }, href: "/packages" };
 
@@ -60,7 +61,8 @@ const UMRAH_EYEBROW: LocalizedString = { en: "Umrah", ur: "عمرہ" };
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     // Marcellus ships one weight: without font-synthesis:none every bold heading got a smeared faux-bold
-    <div className="flex min-h-screen flex-col bg-t-bg [font-synthesis:none]">
+    // Urdu: the Nastaliq ascenders of section titles touched the small eyebrow above them (8px gap); give them room
+    <div className="flex min-h-screen flex-col bg-t-bg [font-synthesis:none] rtl:[&_.t-eyebrow+h2]:mt-4">
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="light" cta={HEADER_CTA} className={HEADER_CLS} />
       <main id="main" className="flex-1">{children}</main>
@@ -100,7 +102,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           </span>
         ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-primary-fg/85">{t(h.subtitle, lang)}</p>
+        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-balance text-t-primary-fg/85 rtl:leading-10">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary-fg" />
@@ -146,8 +148,11 @@ function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ct
         </h3>
         <p className="text-sm text-t-muted-fg">{durationText(pkg, lang)}</p>
         <div className="mt-auto flex items-end justify-between border-t border-dashed border-t-border pt-3">
+          {/* Urdu puts the label after the amount ("Rs 38,000 سے شروع"); "سے شروع Rs 38,000" read backwards */}
           <p className="text-sm text-t-muted-fg">
-            {t(travelStrings.from, lang)} <span className="font-heading text-xl text-t-primary">{formatPKR(pkg.price)}</span>
+            {lang === "ur" ? null : <>{t(travelStrings.from, lang)} </>}
+            <bdi className="font-heading text-xl text-t-primary">{formatPKR(pkg.price)}</bdi>
+            {lang === "ur" ? <> {t(travelStrings.from, lang)}</> : null}
           </p>
           <Stamp className="size-5 text-t-accent" aria-hidden="true" />
         </div>
@@ -186,11 +191,12 @@ function Destinations({ ctx }: TemplatePageProps) {
     <section id="destinations" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        {/* 2 per row on phones: 4 full-width 3:4 tiles were about 2,000px of scrolling */}
+        {/* 2 per row on phones: 4 full-width 3:4 tiles were about 2,000px of scrolling. Tablets (2 per row, 350px
+            wide) use landscape tiles: 3:4 made the strip about 950px tall at 768. */}
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {d.items.map((it, i) => (
             <li key={i}>
-              <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-secondary">
+              <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block aspect-[3/4] overflow-hidden sm:aspect-[4/3] lg:aspect-[3/4] rounded-[var(--t-radius)] bg-t-secondary">
                 <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-secondary via-t-primary/50 to-t-accent/10 opacity-90 transition group-hover:opacity-75" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 p-3 text-t-primary-fg sm:p-5">

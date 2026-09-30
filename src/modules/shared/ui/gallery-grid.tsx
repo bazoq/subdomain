@@ -29,6 +29,7 @@ export function GalleryGrid({
   lang = "en",
   className,
   rounded = true,
+  legacyMasonry = false,
 }: {
   items: GalleryImage[];
   variant?: "grid" | "masonry" | "strip";
@@ -36,6 +37,8 @@ export function GalleryGrid({
   lang?: Lang;
   className?: string;
   rounded?: boolean;
+  /** masonry: keep the old CSS-columns layout with natural photo heights (callers that restyle its columns or images) */
+  legacyMasonry?: boolean;
 }) {
   const [active, setActive] = React.useState<number | null>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -80,7 +83,7 @@ export function GalleryGrid({
       aria-haspopup="dialog"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={img.src} alt="" loading="lazy" className={cn("h-full w-full object-cover transition duration-500 group-hover:scale-105", variant === "masonry" ? "h-auto" : "")} />
+      <img src={img.src} alt="" loading="lazy" className={cn("h-full w-full object-cover transition duration-500 group-hover:scale-105", variant === "masonry" && (legacyMasonry ? "h-auto" : "absolute inset-0"))} />
       <span className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-3 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
         <span className="flex w-full items-center justify-between text-xs font-medium text-white">
           <span className="line-clamp-1">{img.caption}</span>
@@ -90,15 +93,40 @@ export function GalleryGrid({
     </button>
   );
 
+  /**
+   * Masonry as `n` flex columns filled round-robin (reading order stays row by row). Tiles alternate tall 4:5 and
+   * square in a checkerboard, so each column mixes heights and a tile reserves its box (grey placeholder) before
+   * its photo loads instead of collapsing to 0px. The last tile of every column grows to the tallest column, so
+   * the columns end level. Photos are object-cover in their box.
+   */
+  const masonry = (n: number, display: string) => {
+    const cols = Array.from({ length: Math.min(n, items.length) }, (_, c) => items.map((img, i) => ({ img, i })).filter(({ i }) => i % n === c));
+    return (
+      <div className={cn(display, "items-stretch gap-3")}>
+        {cols.map((col, c) => (
+          <div key={c} className="flex min-w-0 flex-1 flex-col gap-3">
+            {col.map(({ img, i }, k) => tile(img, i, cn((Math.floor(i / n) + c) % 2 ? "aspect-square" : "aspect-[4/5]", k === col.length - 1 && "flex-1")))}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <>
-      {variant === "masonry" ? (
+      {variant === "masonry" && legacyMasonry ? (
         <div className={cn("gap-3 space-y-3", columns === 2 ? "columns-2" : columns === 4 ? "columns-2 md:columns-4" : "columns-2 md:columns-3", className)}>
           {items.map((img, i) => (
             <div key={img.id} className="break-inside-avoid">
               {tile(img, i)}
             </div>
           ))}
+        </div>
+      ) : variant === "masonry" ? (
+        // 2 columns on phones, `columns` from md up (one layout per step; the hidden one's lazy images never load)
+        <div className={className}>
+          {masonry(2, columns === 2 ? "flex" : "flex md:hidden")}
+          {columns === 2 ? null : masonry(columns, "hidden md:flex")}
         </div>
       ) : variant === "strip" ? (
         <div className={cn("flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]", className)} role="region" aria-roledescription="carousel" aria-label={t(ui.gallery, lang)}>

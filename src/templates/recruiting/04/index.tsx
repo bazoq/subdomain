@@ -38,9 +38,10 @@ const QUICK = [
 
 /* Header tweaks: condensed uppercase nav; the desktop CTA is hidden on phones (the unlayered .t-btn
    beats the shared `hidden md:inline-flex`, and the Urdu label wrapped and squeezed the brand) and never
-   wraps; the closed mobile drawer is invisible so its off-screen shadow does not bleed onto the page. */
+   wraps; the closed mobile drawer is invisible so its off-screen shadow does not bleed onto the page. Focus rings
+   are yellow: the default orange/charcoal outline disappears on the charcoal bar (and on the orange CTA). */
 const HEADER_CLS =
-  "font-heading uppercase tracking-wide [&_nav_a]:text-base [&_nav_a]:tracking-wider [&_.t-btn]:text-base [&_.t-btn]:tracking-wider rtl:tracking-normal rtl:[&_nav_a]:tracking-normal rtl:[&_.t-btn]:tracking-normal [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible";
+  "font-heading uppercase tracking-wide [&_nav_a]:text-base [&_nav_a]:tracking-wider [&_.t-btn]:text-base [&_.t-btn]:tracking-wider rtl:tracking-normal rtl:[&_nav_a]:tracking-normal rtl:[&_.t-btn]:tracking-normal [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible [&_:focus-visible]:outline-t-accent!";
 
 /* ---------- Layout: charcoal header, condensed uppercase nav ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -55,7 +56,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       />
       <div className="h-1.5 w-full bg-t-primary" aria-hidden="true" />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" />
+      {/* yellow focus ring: the default orange one is too faint on the charcoal footer */}
+      <SiteFooter ctx={ctx} variant="dark" className="[&_:focus-visible]:outline-t-accent!" />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -86,10 +88,12 @@ function Hero({ ctx }: TemplatePageProps) {
               </li>
             ))}
           </ul>
+          {/* Condensed uppercase labels like the header CTA; full width on phones so the two stacked
+              buttons line up instead of showing two different widths. */}
           <div className="mt-6 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8! py-4! text-lg uppercase" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8! py-4! font-heading text-xl uppercase tracking-wider rtl:tracking-normal max-sm:w-full" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
             {phone ? (
-              <a href={`tel:${phone}`} className="t-btn t-btn-outline px-8! py-4! text-lg">
+              <a href={`tel:${phone}`} className="t-btn t-btn-outline px-8! py-4! text-lg max-sm:w-full">
                 <Phone className="size-5" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
               </a>
             ) : null}
@@ -128,7 +132,8 @@ function Industries({ ctx }: TemplatePageProps) {
                 href={it.href || "/jobs"}
                 ctx={ctx}
                 className={cn(
-                  "flex h-full min-h-40 flex-col items-center justify-center gap-3 px-4 py-8 text-center font-heading text-xl font-bold uppercase tracking-wide transition rtl:tracking-normal hover:scale-[1.02] [&_svg]:size-12",
+                  // charcoal focus ring: the default orange ring vanished next to the orange tiles
+                  "flex h-full min-h-40 flex-col items-center justify-center gap-3 px-4 py-8 text-center font-heading text-xl font-bold uppercase tracking-wide transition rtl:tracking-normal hover:scale-[1.02] focus-visible:outline-3! focus-visible:outline-t-dark! [&_svg]:size-12",
                   i % 3 === 0 ? "bg-t-primary text-t-primary-fg" : i % 3 === 1 ? "bg-t-dark text-t-dark-fg" : "bg-t-accent text-t-accent-fg",
                 )}
               >
@@ -182,9 +187,10 @@ function HugeCta({ ctx }: TemplatePageProps) {
     <section id="cta" className="bg-t-primary py-16 text-center text-t-primary-fg sm:py-24">
       <Container>
         <h2 className="font-heading text-4xl font-bold uppercase leading-tight sm:text-6xl">{title}</h2>
-        {t(d.text, ctx.lang) ? <p className="mx-auto mt-4 max-w-2xl text-xl opacity-90 rtl:mt-6">{t(d.text, ctx.lang)}</p> : null}
+        {t(d.text, ctx.lang) ? <p className="mx-auto mt-4 max-w-2xl text-xl opacity-90 rtl:mt-6 rtl:leading-[2.1]">{t(d.text, ctx.lang)}</p> : null}
         <div className="mt-10">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-dark px-10! py-6! font-heading text-2xl uppercase tracking-wider text-t-dark-fg shadow-2xl rtl:tracking-normal hover:bg-t-accent hover:text-t-accent-fg sm:text-3xl" icon={<MessageCircle className="size-8" aria-hidden="true" />} />
+          {/* white focus ring: the default one is orange/charcoal and vanishes on this orange band */}
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-dark px-10! py-6! font-heading text-2xl uppercase tracking-wider text-t-dark-fg shadow-2xl rtl:tracking-normal hover:bg-t-accent hover:text-t-accent-fg focus-visible:outline-3! focus-visible:outline-t-primary-fg! sm:text-3xl" icon={<MessageCircle className="size-8" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -199,10 +205,12 @@ function EmployersCta({ ctx }: TemplatePageProps) {
       <div className="grid lg:grid-cols-2">
         <Img src={d.image} alt="" className="min-h-64 w-full object-cover" />
         <div className="flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-16">
-          <h2 className="font-heading text-4xl font-bold uppercase leading-tight">{t(d.title, ctx.lang)}</h2>
-          <p className="mt-4 max-w-lg text-lg text-t-dark-fg/75 rtl:mt-6">{t(d.text, ctx.lang)}</p>
+          {/* Urdu: Nastaliq needs more line room than the Latin `leading-tight` / text-lg defaults */}
+          <h2 className="font-heading text-4xl font-bold uppercase leading-tight rtl:leading-[2.3]">{t(d.title, ctx.lang)}</h2>
+          <p className="mt-4 max-w-lg text-lg text-t-dark-fg/75 rtl:mt-6 rtl:leading-[2.1]">{t(d.text, ctx.lang)}</p>
           <div className="mt-8">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-8! py-4! text-lg uppercase" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
+            {/* yellow focus ring: the accent button's default charcoal ring is invisible on the charcoal band */}
+            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-8! py-4! font-heading text-xl uppercase tracking-wider rtl:tracking-normal focus-visible:outline-t-accent!" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
           </div>
         </div>
       </div>
@@ -215,10 +223,11 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 const STATS_CLS =
   "bg-t-bg [&_dd]:whitespace-nowrap [&_dd]:text-4xl sm:[&_dd]:text-5xl max-sm:[&_.t-card]:px-2 rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:leading-tight! rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
 
-/* Featured jobs: big buttons. The shared JobCard now localizes salary/experience/dates and isolates them in
-   <bdi>, so the old RTL `direction:ltr` override on the values is gone (it would misorder Urdu values). */
+/* Featured jobs: big condensed uppercase "Browse all jobs" button, like the other CTAs. The shared JobCard
+   now localizes salary/experience/dates and isolates them in <bdi>, so the old RTL
+   `direction:ltr` override on the values is gone (it would misorder Urdu values). */
 const JOBS_CLS =
-  "bg-t-muted [&_h2]:uppercase [&_.t-btn]:px-8! [&_.t-btn]:py-4! [&_.t-btn]:text-lg!";
+  "bg-t-muted [&_h2]:uppercase [&_.t-btn]:px-8! [&_.t-btn]:py-4! [&_.t-btn]:font-heading [&_.t-btn]:text-xl! [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal";
 
 /* Testimonials: centred wrapping rows, so 5 reviews give 3 + 2 centred instead of an orphan gap. */
 const TESTIMONIALS_CLS =

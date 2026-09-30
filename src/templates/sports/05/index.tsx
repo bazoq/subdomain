@@ -99,8 +99,9 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className={cn("inline-block rounded-full bg-t-accent px-3.5 py-1.5 text-t-accent-fg", EYEBROW)}>{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:mt-10 rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          {/* Urdu: extra room above and below the h1, whose tall Nastaliq ascenders/descenders touched the pill and subtitle */}
+          <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:mt-7 rtl:leading-9">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
@@ -144,7 +145,7 @@ function Collections({ ctx }: TemplatePageProps) {
             return (
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-muted transition hover:shadow-lg">
-                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Shirt className="size-10 text-t-primary/30" aria-hidden="true" />} />
+                  <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover sm:aspect-[4/3]" fallback={<Shirt className="size-10 text-t-primary/30" aria-hidden="true" />} />
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="font-heading text-lg font-extrabold text-t-secondary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
@@ -173,7 +174,8 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} layout="minimal" showQuickAdd columns={4} />
+        {/* 2 columns on tablets instead of the grid's default 3, so the rows trimmed to multiples of 4 never leave an orphan row */}
+        <ProductGrid products={products} ctx={ctx} layout="minimal" showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4" />
       </Container>
     </section>
   );
@@ -189,16 +191,17 @@ function TeamKitsBanner({ ctx }: TemplatePageProps) {
   return (
     <section id="banner" className="py-16 sm:py-20">
       <Container>
-        <div className={cn("relative grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-8 text-t-secondary-fg sm:p-12 lg:grid-cols-[1.05fr_0.95fr]", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="absolute -end-16 -top-16 size-56 rounded-full bg-t-accent/25" aria-hidden="true" />
+        <div className={cn("relative grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-6 text-t-secondary-fg sm:p-12 lg:grid-cols-[1.05fr_0.95fr]", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
+          {/* Blue glow instead of a 25% neon fill (it turned muddy olive on navy); smaller on phones, where it sat behind the title */}
+          <div className="absolute -end-20 -top-20 size-40 rounded-full bg-t-primary/60 sm:-end-16 sm:-top-16 sm:size-56" aria-hidden="true" />
           <div className="relative">
             {t(d.eyebrow, lang) ? (
               <span className={cn("inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 text-t-accent-fg", EYEBROW)}>
                 <Users className="size-3.5" aria-hidden="true" /> {t(d.eyebrow, lang)}
               </span>
             ) : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-6 rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
-            <p className="mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
+            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-11 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
+            <p className="mt-4 max-w-lg opacity-85 rtl:mt-6 rtl:leading-8">{t(d.text, lang)}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <SmartLink href="/shop" ctx={ctx} className="t-btn t-btn-outline border-t-secondary-fg/40 text-t-secondary-fg hover:bg-t-secondary-fg/10">
@@ -255,7 +258,8 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatCards ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" />,
+        /* navy wash over the photo keeps the band on brand (the default black/60 left a red sneaker photo reading as maroon) */
+        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/90" />,
       })}
     </>
   );

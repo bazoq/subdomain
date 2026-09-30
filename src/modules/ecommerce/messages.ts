@@ -36,7 +36,46 @@ export const checkoutMessages = {
   tooManyRequests: ls("Too many attempts. Please try again later.", "بہت زیادہ کوششیں۔ بعد میں دوبارہ کوشش کریں۔"),
   notAvailable: ls("This feature is not available on this store.", "یہ سہولت اس اسٹور پر دستیاب نہیں۔"),
   storeUnavailable: ls("This store is currently unavailable. Please try again later.", "یہ اسٹور فی الحال دستیاب نہیں۔ براہ کرم بعد میں دوبارہ کوشش کریں۔"),
+  // field messages for the checkout / prescription zod schemas (schemas.ts keeps English defaults for other callers)
+  cartEmpty: ls("Your cart is empty.", "آپ کا کارٹ خالی ہے۔"),
+  nameRequired: ls("Please enter your full name.", "براہ کرم اپنا پورا نام درج کریں۔"),
+  phoneRequired: ls("Please enter a valid mobile number.", "براہ کرم درست موبائل نمبر درج کریں۔"),
+  emailInvalid: ls("Invalid email address.", "ای میل ایڈریس درست نہیں۔"),
+  addressRequired: ls("Please enter your complete address.", "براہ کرم اپنا مکمل پتہ درج کریں۔"),
+  cityRequired: ls("Please select your city.", "براہ کرم اپنا شہر منتخب کریں۔"),
+  tooLong: ls("This is too long.", "یہ بہت لمبا ہے۔"),
+  rxUploadRequired: ls("Please attach your prescription.", "براہ کرم اپنا نسخہ منسلک کریں۔"),
 } as const;
+
+/**
+ * Timeline note written when a storefront order is created. Stored in English (the admin reads it); the customer
+ * order page shows it through `timelineNote()` in the visitor's language.
+ */
+export const ORDER_PLACED_NOTE = "Order placed from website";
+const TIMELINE_NOTES: Record<string, LocalizedString> = {
+  [ORDER_PLACED_NOTE]: ls(ORDER_PLACED_NOTE, "ویب سائٹ سے آرڈر دیا گیا"),
+};
+
+export function timelineNote(note: string, lang: Lang): string {
+  const known = TIMELINE_NOTES[note.trim()];
+  return known ? t(known, lang) : note;
+}
+
+/** Localised zod field messages for `fromZod(err, { messages })` (keys are the schema's field paths). */
+export function checkoutFieldMessages(lang: Lang): Record<string, string> {
+  return {
+    items: m("cartEmpty", lang),
+    name: m("nameRequired", lang),
+    phone: m("phoneRequired", lang),
+    email: m("emailInvalid", lang),
+    address: m("addressRequired", lang),
+    city: m("cityRequired", lang),
+    notes: m("tooLong", lang),
+    couponCode: m("couponInvalid", lang),
+    giftMessage: m("tooLong", lang),
+    mediaId: m("rxUploadRequired", lang),
+  };
+}
 
 export type CheckoutMessageKey = keyof typeof checkoutMessages;
 

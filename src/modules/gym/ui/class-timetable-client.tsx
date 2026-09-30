@@ -32,9 +32,72 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
   const [day, setDay] = React.useState(today);
   const list = classes.filter((c) => c.day === day).sort((a, b) => a.start.localeCompare(b.start));
   const base = React.useId();
+  const listRef = React.useRef<HTMLDivElement>(null);
+  // Which physical edges have hidden tabs (the scrollbar is hidden, so a fade is the scroll affordance).
+  const [fade, setFade] = React.useState({ left: false, right: false });
+
+  const updateFade = React.useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    // RTL scrollLeft runs 0 → -max; LTR 0 → max. Work in physical left/right.
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const fromLeft = rtl ? max + el.scrollLeft : el.scrollLeft;
+    setFade(max <= 1 ? { left: false, right: false } : { left: fromLeft > 2, right: fromLeft < max - 2 });
+  }, []);
+
+  /** Scroll a tab clear of the 2rem edge fade, horizontally only (never scrolls the page vertically). */
+  const reveal = React.useCallback((tab: HTMLElement | null) => {
+    const el = listRef.current;
+    if (!el || !tab) return;
+    const a = el.getBoundingClientRect();
+    const r = tab.getBoundingClientRect();
+    if (r.left < a.left + 32) el.scrollLeft += r.left - a.left - 32;
+    else if (r.right > a.right - 32) el.scrollLeft += r.right - a.right + 32;
+  }, []);
+
+  React.useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    reveal(el.querySelector<HTMLElement>('[aria-selected="true"]')); // today's tab
+    updateFade();
+    window.addEventListener("resize", updateFade);
+    return () => window.removeEventListener("resize", updateFade);
+  }, [updateFade, reveal]);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const i = order.indexOf(day);
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    let next: number | null = null;
+    if (e.key === "ArrowRight") next = rtl ? i - 1 : i + 1;
+    else if (e.key === "ArrowLeft") next = rtl ? i + 1 : i - 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = order.length - 1;
+    if (next == null) return;
+    e.preventDefault();
+    const d = order[(next + order.length) % order.length];
+    setDay(d);
+    const tab = document.getElementById(`${base}-tab-${d}`);
+    tab?.focus({ preventScroll: true });
+    reveal(tab);
+  }
+
+  const edge = "transparent 0, #000 2rem";
+  const mask =
+    fade.left || fade.right
+      ? `linear-gradient(to right, ${fade.left ? edge : "#000 0, #000 2rem"}, #000 calc(100% - 2rem), ${fade.right ? "transparent 100%" : "#000 100%"})`
+      : undefined;
   return (
     <div className={className}>
-      <div role="tablist" aria-label={lang === "ur" ? "ہفتے کا دن" : "Weekday"} className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={lang === "ur" ? "ہفتے کا دن" : "Weekday"}
+        onKeyDown={onKeyDown}
+        onScroll={updateFade}
+        style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+        className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {order.map((d) => {
           const count = classes.filter((c) => c.day === d).length;
           const active = d === day;
@@ -45,6 +108,7 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
               role="tab"
               id={`${base}-tab-${d}`}
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               aria-controls={`${base}-panel`}
               onClick={() => setDay(d)}
               className={cn(
@@ -69,7 +133,7 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
               <li key={c.id} className={cn("t-card flex items-center gap-4 p-4", light && "border-white/10 bg-white/5 text-t-dark-fg")}>
                 <div className={cn("flex w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-[var(--t-radius)] py-2 text-center", light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")} dir="ltr">
                   <span className="text-sm font-bold leading-tight">{to12h(c.start)}</span>
-                  <span className="text-[10px] uppercase opacity-70">{lang === "ur" ? "تا" : "to"}</span>
+                  <span className="text-[10px] font-semibold uppercase">{lang === "ur" ? "تا" : "to"}</span>
                   <span className="text-xs font-semibold leading-tight">{to12h(c.end)}</span>
                 </div>
                 <div className="min-w-0 flex-1">

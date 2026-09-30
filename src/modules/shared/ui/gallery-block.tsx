@@ -41,7 +41,10 @@ export async function GalleryBlock({
   if (!rows.length) return null;
   const h = heading ?? sec;
   const items: GalleryImage[] = rows.map((r) => ({ id: r.id, src: r.imageUrl, caption: t(r.caption as LocalizedString, ctx.lang) }));
-  const body = <GalleryGrid items={items} variant={variant} columns={columns} lang={ctx.lang} />;
+  // Templates that restyle the old CSS-columns masonry (its `.columns-*` wrapper, `.break-inside-avoid` tiles or the
+  // photos' heights) keep that layout; everyone else gets the level-ended flex masonry.
+  const legacyMasonry = /columns-|break-inside|_img/.test(className ?? "");
+  const body = <GalleryGrid items={items} variant={variant} columns={columns} lang={ctx.lang} legacyMasonry={legacyMasonry} />;
   if (bare) return <div className={className}>{body}</div>;
   return (
     <section id={id} className={cn("py-16 sm:py-20", light && "bg-t-dark text-t-dark-fg", className)}>

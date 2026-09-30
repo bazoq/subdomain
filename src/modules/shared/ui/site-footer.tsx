@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SiteContext } from "@/templates/types";
 import { footerSection } from "@/templates/shared/sections";
-import { Container, PoweredBy, SmartLink } from "@/templates/ui";
+import { Container, PoweredBy, SmartLink, whatsappNumber } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ContactInfo } from "@/modules/shared/ui/contact-info";
@@ -13,8 +13,12 @@ import { hasModule } from "@/modules/shared/module-gate";
 
 type FooterColumn = FooterData["columns"][number];
 
-/** Static class names (Tailwind must see them literally): brand + N link columns + contact. */
-const LG_COLS = ["lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"] as const;
+/**
+ * Static class names (Tailwind must see them literally): brand + N link columns + contact. With a single
+ * link column it takes only its content width, so brand and contact share the rest instead of leaving a
+ * wide empty middle third.
+ */
+const LG_COLS = ["lg:grid-cols-2", "lg:grid-cols-[minmax(0,5fr)_minmax(10rem,3fr)_minmax(0,6fr)]", "lg:grid-cols-4"] as const;
 
 /**
  * Stores and restaurants must always link their catalogue from the footer. Older / custom
@@ -98,7 +102,7 @@ export function SiteFooter({
 
         <div>
           <h3 className={heading}>{t(ui.contact, ctx.lang)}</h3>
-          <ContactInfo ctx={ctx} light={light} iconStyle="plain" className="space-y-3 text-sm [&_span.block:first-child]:hidden" />
+          <ContactInfo ctx={ctx} light={light} iconStyle="plain" mergeWhatsapp className="space-y-3 text-sm [&_span.block:first-child]:hidden" />
           {showHours && ctx.settings.hours.length ? (
             <div className="mt-6">
               <h3 className={heading}>{ctx.lang === "ur" ? "اوقات کار" : "Opening hours"}</h3>
@@ -108,14 +112,22 @@ export function SiteFooter({
         </div>
       </Container>
       <div className={cn("border-t", light ? "border-white/10" : "border-t-border")}>
-        <Container className={cn("flex flex-col items-center justify-between gap-2 py-5 text-xs sm:flex-row", muted)}>
+        {/* phones: the fixed WhatsApp button (bottom corner) covered the credit line, so leave room under it */}
+        <Container className={cn("flex flex-col items-center justify-between gap-2 py-5 text-center text-xs sm:flex-row sm:text-start", whatsappNumber(ctx) && "pb-24 sm:pb-5", muted)}>
           <p>
-            {/* isolated so a Latin brand in Urdu keeps "© 2026 Brand" order; no double full stop for "Co." */}
+            {/* "© 2026 Brand" is its own isolate (LTR for a Latin brand) followed by the localized sentence; in
+                Urdu a "·" separator instead of "۔" glued to the Latin name; no double full stop for "Co." */}
             <bdi dir="auto">
               © {year} {ctx.tenant.name.replace(/[.۔\s]+$/u, "")}
             </bdi>
-            {ur ? "۔" : "."} {t(ui.allRightsReserved, ctx.lang)}
-            {d.bottomNote ? ` ${d.bottomNote}` : ""}
+            {ur ? " · " : ". "}
+            {t(ui.allRightsReserved, ctx.lang)}
+            {d.bottomNote ? (
+              <>
+                {" "}
+                <bdi dir="auto">{d.bottomNote}</bdi>
+              </>
+            ) : null}
           </p>
           <PoweredBy ctx={ctx} />
         </Container>

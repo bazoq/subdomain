@@ -13,7 +13,7 @@ type Props = { searchParams: Promise<{ album?: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.gallery, ctx.lang), description: `Photos from ${ctx.tenant.name}.`, path: "/gallery" });
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.gallery, ctx.lang), description: ctx.lang === "ur" ? `${ctx.tenant.name} کی تصاویر۔` : `Photos from ${ctx.tenant.name}.`, path: "/gallery" });
 }
 
 function albumLabel(a: string) {

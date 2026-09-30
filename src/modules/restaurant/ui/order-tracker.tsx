@@ -4,10 +4,21 @@
 import * as React from "react";
 import { Check, XCircle } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { getFoodOrderStatus } from "../actions";
 import { rs } from "../strings";
+import { sizeLabel } from "./item-customizer";
 import { ACTIVE_FOOD_STATUSES, statusLabel, type FoodOrderStatusKey, type OrderType, type RestaurantCtx, type TimelineEntry } from "../types";
+
+/** "09:27 PM" in Pakistan time for the site language (from formatDate, so server and browser render the same string). */
+function pkTime(d: Date | string, lang: RestaurantCtx["lang"]): string {
+  return formatDate(d, true, lang).split(/[،,] /).pop() ?? "";
+}
+
+/** Size name of an order line in the site language (sizeLabel lives in a client module, so server pages render it through this). */
+export function OrderSizeLabel({ name, lang }: { name: string; lang: RestaurantCtx["lang"] }) {
+  return <>{sizeLabel(name, lang)}</>;
+}
 
 export function OrderTracker({
   ctx,
@@ -95,7 +106,7 @@ export function OrderTracker({
               {etaAt ? (
                 <>
                   {" "}
-                  {t(rs.estimated, lang)}: ~{estimatedMins} {t(rs.mins, lang)} ({etaAt.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" })})
+                  {t(rs.estimated, lang)}: ~{estimatedMins} {t(rs.mins, lang)} (<bdi>{pkTime(etaAt, lang)}</bdi>)
                 </>
               ) : null}
             </p>
@@ -111,7 +122,7 @@ export function OrderTracker({
                 {statusLabel(e.status, lang)}
                 {e.note ? <span className="italic"> — {e.note}</span> : null}
               </span>
-              <span className="shrink-0 tabular-nums">{new Date(e.at).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="shrink-0 tabular-nums"><bdi>{pkTime(e.at, lang)}</bdi></span>
             </li>
           ))}
         </ul>

@@ -117,9 +117,10 @@ function Hero({ ctx }: TemplatePageProps) {
       <div className="pointer-events-none absolute bottom-4 start-0 hidden h-20 w-[45%] opacity-70 lg:block rtl:-scale-x-100" style={SPEED} aria-hidden="true" />
       <Container className="relative grid gap-10 py-16 lg:grid-cols-2 lg:py-28">
         <div className="t-fade-up text-t-primary-fg">
+          {/* white label, cyan icon: cyan text on the blue panel was about 2.2:1 */}
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-primary-fg/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-t-accent backdrop-blur rtl:text-sm rtl:tracking-normal">
-              <Zap className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-primary-fg/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary-fg backdrop-blur rtl:text-sm rtl:tracking-normal">
+              <Zap className="size-4 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 max-w-xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
@@ -139,7 +140,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="relative lg:hidden">
-          <Img src={h.image} alt="" priority className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Gauge className="size-16 text-t-primary/30" />} />
+          {/* 16:9 from sm: a full-width 4:3 photo pushed the tablet hero past 1100px */}
+          <Img src={h.image} alt="" priority className="aspect-[4/3] w-full sm:aspect-[16/9] rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Gauge className="size-16 text-t-primary/30" />} />
         </div>
       </Container>
     </section>
@@ -154,7 +156,8 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* three tiles go 3-up from sm: in 2 columns the third one sat alone on tablets */}
+        <ul className={cn("grid gap-5", d.items.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3")}>
           {d.items.map((c, i) => (
             <li key={i}>
               <Link href={c.href || "/shop"} className={cn("group relative block rounded-[var(--t-radius)] p-[2px] transition hover:-translate-y-1.5", GRADIENT)}>
@@ -231,7 +234,8 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className={cn("bg-t-muted py-20 sm:py-24", ANGLE)}>
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+        {/* 2 then 4 columns: the grid holds 8 products, and a 3-column step left an orphan row on tablets */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
           {products.map((p) => (
             <StrideCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -254,10 +258,11 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("relative grid items-center overflow-hidden rounded-[var(--t-radius)] text-t-primary-fg lg:grid-cols-2", GRADIENT, d.align === "left" && "lg:[&>*:nth-child(2)]:order-2")}>
-          {/* speed lines along the bottom edge of the copy panel, clear of the heading and text */}
-          <div className="pointer-events-none absolute bottom-3 start-0 h-16 w-1/3 opacity-60 rtl:-scale-x-100" style={SPEED} aria-hidden="true" />
           <div className="relative p-8 pb-14 sm:p-12 sm:pb-16">
-            {t(d.eyebrow, ctx.lang) ? <span className="inline-block rounded-full bg-t-primary-fg/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-t-accent rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
+            {/* speed lines along the bottom edge of the copy panel (inside it, so they also show on phones, where the
+                photo stacks below), clear of the heading and text */}
+            <div className="pointer-events-none absolute bottom-3 start-0 h-10 w-1/2 opacity-60 lg:w-2/3 rtl:-scale-x-100" style={SPEED} aria-hidden="true" />
+            {t(d.eyebrow, ctx.lang) ? <span className="inline-block rounded-full bg-t-primary-fg/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-t-primary-fg rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-5 text-3xl font-extrabold leading-tight sm:text-4xl rtl:leading-[1.6]">{title}</h2>
             <p className="mt-4 max-w-md text-base text-t-primary-fg/85">{t(d.text, ctx.lang)}</p>
             <div className="mt-7">
@@ -265,7 +270,7 @@ function Banner({ ctx }: TemplatePageProps) {
             </div>
           </div>
           {/* the photo fills its half at the copy's height: at its natural ratio it stretched the banner to ~1000px */}
-          <div className="relative aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[24rem]">
+          <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[24rem]">
             <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Gauge className="size-14 opacity-30" />} />
           </div>
         </div>
@@ -278,8 +283,9 @@ function Banner({ ctx }: TemplatePageProps) {
 function StatTiles({ ctx }: TemplatePageProps) {
   const d = sectionData<StatsData>(ctx, statsSection);
   if (!d?.items?.length) return null;
+  // a heading-less tile row: a full top padding stacked on the gallery's left a ~160px blank band
   return (
-    <section id="stats" className="py-16 sm:py-20">
+    <section id="stats" className="pb-16 pt-10 sm:pb-20 sm:pt-12">
       <Container>
         <dl className={cn("grid gap-4", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
@@ -288,7 +294,8 @@ function StatTiles({ ctx }: TemplatePageProps) {
                   Urdu; text-3xl on phones, where "10,000+" was clipped in the 2-column grid */}
               <div className="flex h-full flex-col-reverse justify-end rounded-[calc(var(--t-radius)-1px)] bg-t-bg px-3 py-6 text-center sm:p-6">
                 <dt className="mt-2 text-sm font-semibold text-t-muted-fg">{t(it.label, ctx.lang)}</dt>
-                <dd dir="ltr" className="font-heading bg-gradient-to-br from-t-primary to-t-accent bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+                {/* gradient ends at a primary/cyan mix: pure cyan on white was 1.8:1 at the tail of "10,000+" */}
+                <dd dir="ltr" className="font-heading bg-gradient-to-br from-t-primary to-[color-mix(in_srgb,var(--t-primary)_60%,var(--t-accent))] bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
                   {it.value}
                 </dd>
               </div>

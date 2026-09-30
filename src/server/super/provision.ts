@@ -41,6 +41,21 @@ export async function provisionTenantSections(db: ProvisionDb, tenantId: string,
 }
 
 /**
+ * Replace ALL of a tenant's SiteSection rows with the template's current defaults (content, order, enabled).
+ * Destructive: any edit made in the page builder is lost. Only the demo seed uses it, when a demo's content
+ * is stale, so changed section defaults (copy, footer links, order) reach existing demo sites.
+ */
+export async function resetTenantSections(db: ProvisionDb, tenantId: string, templateId: string): Promise<number> {
+  const meta = getTemplateMeta(templateId);
+  if (!meta) throw new Error(`Unknown template "${templateId}". Run \`npm run gen:templates\` first.`);
+  await db.siteSection.deleteMany({ where: { tenantId } });
+  const rows = sectionRowsForTemplate(meta);
+  if (rows.length === 0) return 0;
+  const res = await db.siteSection.createMany({ data: rows.map((r) => ({ tenantId, ...r })) });
+  return res.count;
+}
+
+/**
  * Switch a tenant to another template. Rows whose keys also exist in the new
  * template are kept (content survives), rows for unknown keys are deleted, and
  * defaults are inserted for keys the tenant does not have yet.

@@ -11,11 +11,12 @@ import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { audit } from "@/server/audit";
 import type { TenantContext } from "@/server/tenant";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
-import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
+import { fail, success, type ActionResult } from "@/lib/action-result";
 import { notifyNewLead } from "@/server/notify";
-import { publicFailure, publicFormGuard, publicMessages } from "@/modules/shared/public-form";
+import { currentLang } from "@/server/site";
+import { publicFailure, publicFormGuard, publicMessages, publicZodFailure } from "@/modules/shared/public-form";
 import { hasModule } from "@/modules/shared/module-gate";
 import { ISO_DATE, normalizeContactPhone, parseExtraFields, zEmailOptional, zPhone } from "@/modules/shared/validation";
 
@@ -96,9 +97,42 @@ async function enrichExtra(tc: TenantContext, formKey: string, extra: Record<str
   return { extra: out };
 }
 
+/** Extra fields each form marks as required (`*`), keyed by the `extra` key (input name without "x_"). */
+const REQUIRED_EXTRA: Record<string, { key: string; msg: LocalizedString; ok?: (x: Record<string, string>) => boolean }[]> = {
+  gym_trial: [{ key: "goal", msg: ls("Please select your fitness goal.", "براہ کرم اپنا مقصد منتخب کریں۔") }],
+  quote: [
+    { key: "service", msg: ls("Please choose what you need printed.", "براہ کرم منتخب کریں کہ کیا پرنٹ کروانا ہے۔"), ok: (x) => !!(x.serviceId || x.service) },
+    { key: "quantity", msg: ls("Please enter the quantity.", "براہ کرم تعداد درج کریں۔"), ok: (x) => Number.parseInt(x.quantity ?? "", 10) > 0 },
+  ],
+  employer_request: [
+    { key: "company", msg: ls("Please enter your company name.", "براہ کرم اپنی کمپنی کا نام درج کریں۔") },
+    { key: "positions", msg: ls("Please enter the positions you need.", "براہ کرم مطلوبہ آسامیاں درج کریں۔") },
+  ],
+};
+
+function requiredExtraErrors(formKey: unknown, rawExtra: unknown, lang: Lang): Record<string, string> {
+  const rules = typeof formKey === "string" ? REQUIRED_EXTRA[formKey] : undefined;
+  if (!rules) return {};
+  const extra = parseExtraFields(typeof rawExtra === "string" ? rawExtra : undefined);
+  const out: Record<string, string> = {};
+  for (const r of rules) if (!(r.ok ? r.ok(extra) : !!extra[r.key]?.trim())) out[r.key] = t(r.msg, lang);
+  return out;
+}
+
 export async function submitLead(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const parsed = leadSchema.safeParse(Object.fromEntries(fd));
-  if (!parsed.success) return fromZod(parsed.error);
+  const raw = Object.fromEntries(fd);
+  const parsed = leadSchema.safeParse(raw);
+  // Validation runs before the rate limiter (as before), in the page language, and reports every missing field
+  // at once. `currentLang` is request-cached, so the guard below reuses the same lookup.
+  const vLang = await currentLang();
+  const extraErrors = requiredExtraErrors(parsed.success ? parsed.data.formKey : raw.formKey, raw.extra, vLang);
+  if (!parsed.success) {
+    const res = publicZodFailure(parsed.error, vLang, { formKey: t(publicMessages.unavailable, vLang) });
+    return res.ok ? res : fail(res.message, { ...extraErrors, ...res.fieldErrors });
+  }
+  const extraMsgs = Object.values(extraErrors);
+  // a single missing extra field names itself in the banner (forms that do not render extra-field errors inline)
+  if (extraMsgs.length) return fail(extraMsgs.length === 1 && extraMsgs[0] ? extraMsgs[0] : t(publicMessages.fixFields, vLang), extraErrors);
   const d = parsed.data;
 
   const guard = await publicFormGuard({ bucket: `form:${d.formKey}`, honeypot: d.website, limit: 5, windowSec: 600 });

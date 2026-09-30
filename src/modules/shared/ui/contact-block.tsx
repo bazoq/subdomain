@@ -1,6 +1,6 @@
 import type { SiteContext } from "@/templates/types";
 import { Container, SectionHeading } from "@/templates/ui";
-import type { LocalizedString } from "@/lib/i18n";
+import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 import { ContactInfo, formatAddress } from "@/modules/shared/ui/contact-info";
@@ -9,6 +9,20 @@ import { HoursTable } from "@/modules/shared/ui/hours-table";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 
 type ContactData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString; showForm?: boolean; showMap?: boolean };
+
+/**
+ * Contact-form subjects stored on the tenant's `contact` section (`data.subjects`, localized). When present
+ * they win over the caller's list, so the home contact block and /contact always offer the same subjects.
+ */
+export function sectionSubjects(ctx: SiteContext): string[] | undefined {
+  const raw = (ctx.sections.contact?.data as { subjects?: unknown } | undefined)?.subjects;
+  if (!Array.isArray(raw)) return undefined;
+  const list = raw
+    .filter((s): s is LocalizedString | string => typeof s === "string" || (!!s && typeof s === "object" && "en" in s))
+    .map((s) => t(s, ctx.lang).trim())
+    .filter(Boolean);
+  return list.length ? list : undefined;
+}
 
 /** Heading from the `contact` section + ContactInfo + ContactForm + MapEmbed. */
 export function ContactBlock({
@@ -40,6 +54,7 @@ export function ContactBlock({
   const showForm = d.showForm !== false;
   const showMap = d.showMap !== false;
   const mapUrl = ctx.settings.contact.mapEmbedUrl;
+  const subjects = sectionSubjects(ctx) ?? subjectOptions;
   const info = (
     <div className="space-y-8">
       <ContactInfo ctx={ctx} light={light} />
@@ -49,16 +64,17 @@ export function ContactBlock({
   );
   const form = showForm ? (
     <div className={cn("t-card p-6 sm:p-8", light && "border-white/10 bg-white/5")}>
-      <ContactForm lang={ctx.lang} formKey={formKey} subjectOptions={subjectOptions} />
+      <ContactForm lang={ctx.lang} formKey={formKey} subjectOptions={subjects} />
     </div>
   ) : null;
   const address = formatAddress(ctx.settings.contact.address, ctx.settings.contact.city);
   // Split layout: the right column is a flex column, so the map takes only the height left under the form
   // (never the full column height, which overflowed into the next section).
+  const ur = ctx.lang === "ur";
   const map = showMap ? (
     <MapEmbed
       url={mapUrl}
-      title={`${ctx.tenant.name} map`}
+      title={ur ? `${ctx.tenant.name} کا نقشہ` : `${ctx.tenant.name} map`}
       aspect={layout === "split" ? "aspect-[4/3] lg:aspect-auto lg:min-h-64 lg:flex-1" : "aspect-[21/9]"}
       fallbackQuery={address || null}
       fallbackLabel={ctx.lang === "ur" ? "گوگل میپس پر دیکھیں" : "View on Google Maps"}
@@ -89,6 +105,8 @@ export function ContactBlock({
     <section id={id} className={cn("py-16 sm:py-20", light && "bg-t-dark text-t-dark-fg", className)}>
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={ctx.lang} light={light} />
+        {/* no visible title (e.g. /contact, where the page hero is the h1): keep the outline h1 > h2 > h3 */}
+        {t(d.title, ctx.lang) ? null : <h2 className="sr-only">{ur ? "رابطے کی تفصیلات" : "Contact details"}</h2>}
         {body}
       </Container>
     </section>

@@ -52,6 +52,13 @@ const slug = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
 
+/** Latin-only slug for decorative code tokens (file names, "./paths"); empty when nothing Latin is left. */
+const codeSlug = (s: string) =>
+  slug(s)
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 /** Mono label like "// heading" used above every section. */
 function MonoHeading({ eyebrow, title, subtitle, lang, className }: { eyebrow?: LocalizedString | string; title?: LocalizedString | string; subtitle?: LocalizedString | string; lang: "en" | "ur"; className?: string }) {
   const ttl = t(title, lang);
@@ -101,7 +108,10 @@ function Hero({ ctx }: TemplatePageProps) {
             <span className="size-3 rounded-full bg-t-primary/60" aria-hidden="true" />
             <span className="size-3 rounded-full bg-t-accent/60" aria-hidden="true" />
             <span className="size-3 rounded-full bg-t-muted-fg/40" aria-hidden="true" />
-            <span className="ms-3 min-w-0 truncate font-mono text-xs text-t-muted-fg">{slug(t(h.eyebrow, lang)) || "hero"}.tsx</span>
+            {/* decorative file name: always a Latin kebab-case slug (an Urdu slug read "tsx.…" right-to-left) */}
+            <bdi dir="ltr" className="ms-3 min-w-0 truncate font-mono text-xs text-t-muted-fg" aria-hidden="true">
+              {codeSlug(t(h.eyebrow, "en")) || "hero"}.tsx
+            </bdi>
           </div>
           <div className="p-6 sm:p-10">
             {/* code decoration stays left-to-right in Urdu ("const nextRole = {" not "} = const nextRole") */}
@@ -122,8 +132,8 @@ function Hero({ ctx }: TemplatePageProps) {
               <JobSearchBar ctx={ctx} variant="plain" className="tt-search min-w-0 max-w-none flex-1 [&_.t-input]:text-sm" />
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
-              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-accent" />
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-mono max-sm:w-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-accent max-sm:w-full" />
               {badges.length ? (
                 <ul className="flex flex-wrap gap-2 sm:ms-auto">
                   {badges.map((b, i) => (
@@ -208,7 +218,7 @@ function Pipeline({ ctx }: TemplatePageProps) {
     <section id="process" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
         <MonoHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ol className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-0">
+        <ol className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:items-stretch lg:gap-0">
           {d.steps.map((s, i) => (
             <li key={i} className="flex flex-1 flex-col items-stretch lg:flex-row">
               <div className="flex-1 rounded-[var(--t-radius)] border border-t-border bg-t-card p-6">
@@ -222,7 +232,7 @@ function Pipeline({ ctx }: TemplatePageProps) {
                 <p className="mt-1.5 text-sm leading-6 text-t-muted-fg">{t(s.text, ctx.lang)}</p>
               </div>
               {i < d.steps.length - 1 ? (
-                <span className="flex items-center justify-center self-center pt-2 text-t-primary lg:px-2 lg:pt-0" aria-hidden="true">
+                <span className="flex items-center justify-center self-center pt-2 text-t-primary sm:hidden lg:flex lg:px-2 lg:pt-0" aria-hidden="true">
                   <ChevronRight className="size-6 rotate-90 lg:rotate-0 rtl:lg:rotate-180" />
                 </span>
               ) : null}
@@ -276,7 +286,9 @@ function Industries({ ctx }: TemplatePageProps) {
                 <span className="text-t-primary [&_svg]:size-6" aria-hidden="true">
                   <Icon name={it.icon} />
                 </span>
-                <span className="font-mono text-xs text-t-muted-fg group-hover:text-t-primary">./{slug(t(it.title, ctx.lang))}</span>
+                <bdi dir="ltr" className="font-mono text-xs text-t-muted-fg group-hover:text-t-primary" aria-hidden="true">
+                  ./{codeSlug(t(it.title, "en")) || i + 1}
+                </bdi>
                 <span className="font-heading text-sm font-bold">{t(it.title, ctx.lang)}</span>
               </SmartLink>
             </li>
@@ -337,6 +349,10 @@ function CodeCta({ ctx }: TemplatePageProps) {
 const TESTIMONIALS_CLS =
   "sm:[&_.grid.gap-5]:flex sm:[&_.grid.gap-5]:flex-wrap sm:[&_.grid.gap-5]:justify-center sm:[&_.grid.gap-5>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid.gap-5>*]:w-[calc((100%-2.5rem)/3)]";
 
+/** Services grid: 3 (or 5, 7…) cards in 2 tablet columns left an orphan; rows are centred instead. */
+const SERVICES_CLS =
+  "sm:[&_.grid.gap-6]:flex sm:[&_.grid.gap-6]:flex-wrap sm:[&_.grid.gap-6]:justify-center sm:[&_.grid.gap-6>*]:w-[calc((100%-1.5rem)/2)] lg:[&_.grid.gap-6>*]:w-[calc((100%-3rem)/3)]";
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -346,7 +362,7 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <MonoStats ctx={ctx} />,
         featuredJobs: () => <JobsGrid ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="border-y border-t-border bg-t-muted" />,
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className={cn("border-y border-t-border bg-t-muted", SERVICES_CLS)} />,
         process: () => <Pipeline ctx={ctx} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,

@@ -60,7 +60,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           {t(rs.rent, lang)}
         </Link>
       </div>
-      <Link href="/properties" aria-label={t(rs.search, lang)} className="flex size-10 items-center justify-center rounded-full transition hover:bg-t-muted">
+      {/* Below 360px the search icon squeezed the wordmark to "Urban Nest R…"; Properties stays in the drawer */}
+      <Link href="/properties" aria-label={t(rs.search, lang)} className="flex size-10 items-center justify-center rounded-full transition hover:bg-t-muted max-[359px]:hidden">
         <Search className="size-5" />
       </Link>
     </div>
@@ -160,7 +161,11 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
                 </div>
                 <div className="mt-4 min-w-0">
                   <h3 className="font-heading truncate text-lg font-bold text-t-fg" title={title}>
-                    <Link href={`/properties/${p.slug}`} className="after:absolute after:inset-0">
+                    {/* the stretched link covers the whole card, so the keyboard focus ring goes on the card too */}
+                    <Link
+                      href={`/properties/${p.slug}`}
+                      className="after:absolute after:inset-0 after:rounded-[var(--t-radius)] focus-visible:outline-none! focus-visible:after:ring-2 focus-visible:after:ring-t-fg focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-t-bg"
+                    >
                       {title}
                     </Link>
                   </h3>
@@ -235,8 +240,19 @@ async function AreaList({ ctx }: TemplatePageProps) {
 async function Agents({ ctx }: TemplatePageProps) {
   const n = (await getTeam(ctx.tenant.id, 8)).length;
   const columns = n % 4 === 0 ? 4 : n % 3 === 0 || n === 5 ? 3 : n <= 2 ? 2 : 4;
-  // three agents: keep them on one row from sm up instead of 2 + an orphan on tablets
-  return <TeamBlock ctx={ctx} variant="circle" columns={columns} take={8} showSpecialties={false} className={cn("bg-t-muted", n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
+  // three agents: keep them on one row from sm up instead of 2 + an orphan on tablets.
+  // The role line sits flush under the name; in Urdu its tall Nastaliq letters touched the name, so it gets
+  // a small gap and a taller line box.
+  return (
+    <TeamBlock
+      ctx={ctx}
+      variant="circle"
+      columns={columns}
+      take={8}
+      showSpecialties={false}
+      className={cn("bg-t-muted [&_.text-center>a+p]:mt-0.5 rtl:[&_.text-center>a+p]:mt-1.5 rtl:[&_.text-center>a+p]:leading-7", n === 3 && "sm:[&_.grid]:grid-cols-3")}
+    />
+  );
 }
 
 /* ---------- Reviews: two-column masonry needs an even count, or one column ends a card short ---------- */

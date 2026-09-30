@@ -1,6 +1,6 @@
 "use client";
 
-import type * as React from "react";
+import * as React from "react";
 import { ImageIcon, Plus } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
@@ -9,6 +9,38 @@ import { itemStartingPrice, type MenuItemDto, type RestaurantCtx } from "../type
 import { TagBadges } from "./tag-badges";
 
 export type MenuLayout = "cards" | "list" | "compact";
+
+/** Item photo with an icon placeholder when there is no image or it fails to load (instead of an empty pale box). */
+function ItemImage({ src, alt }: { src: string | null | undefined; alt: string }) {
+  const [failed, setFailed] = React.useState(false);
+  const ref = React.useRef<HTMLImageElement>(null);
+  // a server-rendered <img> can fail before hydration attaches onError: check it once on mount
+  React.useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      const id = window.setTimeout(() => setFailed(true), 0);
+      return () => window.clearTimeout(id);
+    }
+  }, []);
+  if (!src || failed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-t-muted text-t-muted-fg" role={alt ? "img" : undefined} aria-label={alt || undefined}>
+        <ImageIcon className="size-8 opacity-40" aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+    />
+  );
+}
 
 export function needsCustomizer(item: MenuItemDto): boolean {
   return item.sizes.length > 1 || item.modifierGroups.length > 0;
@@ -97,14 +129,7 @@ export function MenuItemCard({
     </a>
   );
 
-  const image = item.imageUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={item.imageUrl} alt={name} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
-  ) : (
-    <div className="flex h-full w-full items-center justify-center bg-t-muted text-t-muted-fg">
-      <ImageIcon className="size-8 opacity-40" />
-    </div>
-  );
+  const image = <ItemImage key={item.imageUrl ?? ""} src={item.imageUrl} alt={name} />;
 
   if (layout === "compact") {
     return (

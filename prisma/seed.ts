@@ -26,7 +26,7 @@ import { CATEGORIES, getCategory } from "@/lib/categories";
 import { DEFAULT_HOURS } from "@/lib/tenant-settings";
 import { hashPassword, generatePassword, passwordPolicy } from "@/server/auth/password";
 import { buildTenantSettings } from "@/server/super/provision";
-import { provisionTenantSections } from "./seed/sections";
+import { provisionTenantSections, resetTenantSections } from "./seed/sections";
 import {
   DEMO_DATA_VERSION,
   DEMO_SOCIAL,
@@ -143,12 +143,16 @@ async function seedDemoTenants(db: PrismaClient) {
     const hostname = `${slug}.${ROOT_DOMAIN}`;
     const city = meta.demo.city || "Lahore";
     const phone = DEMO_PHONES[i % DEMO_PHONES.length];
+    // a separate WhatsApp line, so the contact block and footer do not list the same number twice
+    const whatsapp = DEMO_PHONES[(i + 3) % DEMO_PHONES.length];
+    // No SEO title/description: the category description is platform feature copy (English only, e.g. "live
+    // kitchen order board"), so the site falls back to the localized describeTenant / defaultTitle, or to the
+    // template's own customer-facing `defaultSettings.seo`.
     const built = buildTenantSettings(meta, {
       // the address has no city: the contact block and footer append the city themselves
-      contact: { phone, whatsapp: phone, email: `hello@${slug}.pk`, address: demoAddress(city), city, mapEmbedUrl: demoMapEmbed(city) },
+      contact: { phone, whatsapp, email: `hello@${slug}.pk`, address: demoAddress(city, meta.category), city, mapEmbedUrl: demoMapEmbed(city) },
       urduEnabled: true,
       hours: demoHoursFor(meta.id) ?? DEFAULT_HOURS,
-      seo: { title: `${meta.demo.name} – ${category.name} in ${city}`, description: `${meta.demo.name}: ${category.description}` },
     });
     const hasSocial = Object.values(built.social ?? {}).some(Boolean);
     const settings = { ...built, social: hasSocial ? built.social : DEMO_SOCIAL };
@@ -182,8 +186,15 @@ async function seedDemoTenants(db: PrismaClient) {
     else created++;
 
     // demo content from an older version of prisma/seed/demo-data.ts is replaced (idempotent: once per version)
-    if (stale) await resetDemoContent(db, tenant.id);
-    await provisionTenantSections(db, tenant.id, meta.id);
+    // The section rows are part of that content: they are re-provisioned from the template's current defaults
+    // (copy, order, footer links; provisionTenantSections alone never updates an existing row), and
+    // fillDemoSectionImages then picks their photos again.
+    if (stale) {
+      await resetDemoContent(db, tenant.id);
+      await resetTenantSections(db, tenant.id, meta.id);
+    } else {
+      await provisionTenantSections(db, tenant.id, meta.id);
+    }
     await seedCategoryData(db, tenant.id, meta.category, { templateId: meta.id, city, albums: galleryAlbumsFor(meta.sections) });
     await fillDemoSectionImages(db, tenant.id, meta.category, meta.sections, i, { templateId: meta.id, refresh: stale });
     await repairDemoMenuSizes(db, tenant.id);

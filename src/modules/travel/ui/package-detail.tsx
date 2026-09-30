@@ -53,7 +53,8 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
           </p>
         </header>
 
-        <PackageGallery images={pkg.images} alt={title} />
+        {/* The gallery's "1 / 2" counter (the only span in its image region) must read left to right in Urdu too, else it shows "2 / 1". */}
+        <PackageGallery images={pkg.images} alt={title} className="[&_[role=region]>span]:[direction:ltr]" />
 
         {t(summary, lang) ? (
           <section className="mt-8">
@@ -121,7 +122,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
         <div id="book" className="t-card scroll-mt-24 p-5 shadow-lg">
           {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
           <p className="font-heading text-3xl font-bold text-t-primary">
-            <bdi>{formatPKR(pkg.price)}</bdi>
+            <bdi>{formatPKR(pkg.price, { lang })}</bdi>
             {lang === "ur" ? <span className="ms-2 font-sans text-sm font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
           </p>
           <p className="text-xs text-t-muted-fg">

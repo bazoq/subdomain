@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, FileHeart, MessageCircle, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
+import { ArrowRight, Check, FileHeart, MessageCircle, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { availableStock, effectivePrice, maxQtyFor } from "../pricing";
@@ -11,7 +11,7 @@ import type { ProductDTO, StoreCtx, VariantDTO } from "../types";
 import { useCart } from "./cart-provider";
 import { PriceTag } from "./price-tag";
 import { StockBadge } from "./stock-badge";
-import { fmt, sui } from "./strings";
+import { fmt, optionLabel, sui } from "./strings";
 
 function optionNames(variants: VariantDTO[]): string[] {
   const names: string[] = [];
@@ -96,14 +96,14 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
   return (
     <div className={cn("space-y-5", className)}>
       <div className="flex flex-wrap items-center gap-3">
-        <PriceTag price={price} comparePrice={variant?.price != null ? null : product.comparePrice} size="lg" />
+        <PriceTag price={price} comparePrice={variant?.price != null ? null : product.comparePrice} size="lg" lang={lang} />
         <StockBadge product={product} variant={needsVariant ? variant : undefined} ctx={ctx} lowThreshold={ctx.commerce.lowStockThreshold} />
       </div>
 
       {names.map((name) => (
         <fieldset key={name}>
           <legend className="mb-2 text-sm font-medium">
-            {name}: <span className="text-t-muted-fg">{selected[name] ?? fmt(t(sui.selectOption, lang), { name })}</span>
+            {optionLabel(name, lang)}: <span className="text-t-muted-fg">{selected[name] ? <bdi>{optionLabel(selected[name], lang)}</bdi> : fmt(t(sui.selectOption, lang), { name: optionLabel(name, lang) })}</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {valuesFor(variants, name).map((value) => {
@@ -121,7 +121,7 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
                     !avail && "opacity-50 line-through",
                   )}
                 >
-                  {value}
+                  <bdi>{optionLabel(value, lang)}</bdi>
                 </button>
               );
             })}
@@ -139,7 +139,7 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="inline-flex h-12 items-center rounded-[var(--t-radius)] border border-t-border bg-t-card" role="group" aria-label={t(ui.quantity, lang)}>
-          <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={safeQty <= 1} className="flex h-full w-11 items-center justify-center disabled:opacity-40" aria-label="Decrease quantity">
+          <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={safeQty <= 1} className="flex h-full w-11 items-center justify-center disabled:opacity-40" aria-label={t(sui.decreaseQty, lang)}>
             <Minus className="size-4" />
           </button>
           <input
@@ -152,23 +152,24 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
             aria-label={t(ui.quantity, lang)}
             className="h-full w-12 border-x border-t-border bg-transparent text-center text-sm font-semibold outline-none"
           />
-          <button type="button" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={safeQty >= maxQty} className="flex h-full w-11 items-center justify-center disabled:opacity-40" aria-label="Increase quantity">
+          <button type="button" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={safeQty >= maxQty} className="flex h-full w-11 items-center justify-center disabled:opacity-40" aria-label={t(sui.increaseQty, lang)}>
             <Plus className="size-4" />
           </button>
         </div>
-        <button type="button" onClick={add} disabled={!canBuy} className={cn("t-btn h-12 flex-1 disabled:cursor-not-allowed disabled:opacity-50", added ? "bg-emerald-600 text-white" : "t-btn-primary")}>
+        <button type="button" onClick={add} disabled={!canBuy} className={cn("t-btn h-12 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50", added ? "bg-emerald-600 text-white" : "t-btn-primary")}>
           {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" />}
           {added ? t(sui.added, lang) : canBuy ? t(ui.addToCart, lang) : t(ui.outOfStock, lang)}
         </button>
-        <button type="button" onClick={buyNow} disabled={!canBuy} className="t-btn t-btn-accent h-12 flex-1 disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" onClick={buyNow} disabled={!canBuy} className="t-btn t-btn-accent h-12 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50">
           <Zap className="size-5" />
           {t(ui.buyNow, lang)}
         </button>
       </div>
       {added ? (
         <p className="text-sm">
-          <Link href="/cart" className="font-medium text-t-primary underline underline-offset-4">
-            {t(sui.viewCart, lang)} →
+          <Link href="/cart" className="inline-flex items-center gap-1 font-medium text-t-primary underline underline-offset-4">
+            {t(sui.viewCart, lang)}
+            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </Link>
         </p>
       ) : null}

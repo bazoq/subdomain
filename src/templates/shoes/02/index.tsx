@@ -111,8 +111,9 @@ function Hero({ ctx }: TemplatePageProps) {
                 <Scissors className="size-4 shrink-0" aria-hidden="true" /> {t(h.eyebrow, lang)}
               </span>
             ) : null}
-            {/* Nastaliq needs more line height than the Latin serif, or the two title lines touch */}
-            <h1 className="font-heading mt-5 text-3xl font-bold leading-[1.15] text-t-secondary sm:text-4xl lg:text-5xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
+            {/* Nastaliq needs more line height than the Latin serif (at 1.6 the second line's ascenders still touched the
+                first line's descenders on phones); balanced lines avoid a lone last word */}
+            <h1 className="font-heading mt-5 text-balance text-3xl font-bold leading-[1.15] text-t-secondary sm:text-4xl lg:text-5xl rtl:leading-[1.8]">{t(h.title, lang)}</h1>
             <p className="mt-5 max-w-lg text-base leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -281,14 +282,16 @@ async function Reviews({ ctx }: TemplatePageProps) {
   return (
     <div className="contents" style={BROWN}>
       {/* important: the unlayered .t-card white background otherwise wins over the translucent "light" card, which
-          left white text on white cards. A stitched top line separates this band from the brown stats band above. */}
+          left white text on white cards. A stitched top line separates this band from the brown stats band above.
+          Contrast on the brown band: the accent eyebrow (3.3:1) becomes cream and the reviewer's city goes from 60% to
+          80% white (4.4:1 -> 6.5:1), so both small texts pass WCAG AA. */}
       <TestimonialsBlock
         ctx={ctx}
         variant="grid"
         columns={3}
         take={take}
         light
-        className="border-t-2 border-dashed border-t-dark-fg/20 py-14 sm:py-20 [&_figure]:border-2! [&_figure]:border-dashed! [&_figure]:border-t-accent/45! [&_figure]:bg-t-secondary/35!"
+        className="border-t-2 border-dashed border-t-dark-fg/20 py-14 sm:py-20 [&_figure]:border-2! [&_figure]:border-dashed! [&_figure]:border-t-accent/45! [&_figure]:bg-t-secondary/35! [&_.t-eyebrow]:text-t-muted [&_figcaption_.text-xs]:text-t-dark-fg/80"
       />
     </div>
   );
@@ -307,7 +310,13 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => (
           <>
             <Stitch />
-            <FeaturesBlock ctx={ctx} variant="list" className="py-14 sm:py-20 [&_span]:rounded-full" />
+            {/* the shared list is one narrow column that left the right half of the section empty on desktop: two
+                balanced columns from md (4 items = 2 x 2), the stacked list stays on phones */}
+            <FeaturesBlock
+              ctx={ctx}
+              variant="list"
+              className="py-14 sm:py-20 [&_span]:rounded-full md:[&_ul]:grid md:[&_ul]:max-w-4xl md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-12 md:[&_ul]:gap-y-8 md:[&_ul>li]:m-0"
+            />
           </>
         ),
         about: () => <Craft ctx={ctx} />,

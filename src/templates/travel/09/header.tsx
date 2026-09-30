@@ -15,7 +15,9 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Img, LangSwitch } from "@/templates/ui";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
-import { ts as travelStrings } from "@/modules/travel/strings";
+
+// The header pill used to read "Packages" right next to the "Packages" nav link; it is now the enquiry action.
+const PLAN_TRIP = { en: "Plan a trip", ur: "ٹرپ پلان کریں" };
 
 export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
   const lang = ctx.lang;
@@ -49,7 +51,7 @@ export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-t-border bg-t-bg/95 text-t-fg backdrop-blur">
-      <div className="t-container flex h-14 items-center justify-between gap-6">
+      <div className="t-container flex h-14 items-center justify-between gap-3 sm:gap-6">
         <Link href="/" className="flex min-w-0 items-center" aria-label={ctx.tenant.name}>
           {ctx.settings.branding.logoUrl ? (
             <Img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} className="h-7 w-auto max-w-36 object-contain" />
@@ -57,7 +59,8 @@ export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
             <span
               dir={latinName ? "ltr" : undefined}
               className={cn(
-                "font-heading truncate whitespace-nowrap text-lg font-extrabold uppercase tracking-[0.2em]",
+                // 320px phones: a tighter size/tracking keeps "WANDERLY" whole (it truncated to "WANDER…")
+                "font-heading truncate whitespace-nowrap text-base font-extrabold uppercase tracking-[0.12em] min-[360px]:text-lg min-[360px]:tracking-[0.2em]",
                 latinName ? "[font-family:var(--t-font-heading)]! leading-normal!" : "rtl:tracking-normal",
               )}
             >
@@ -85,10 +88,13 @@ export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
           <LangSwitch ctx={ctx} currentPath={pathname} className="hidden whitespace-nowrap text-xs uppercase tracking-widest sm:inline-flex" />
           {ig ? <SocialLinks social={{ instagram: ig }} size="sm" variant="ghost" className="text-t-fg" /> : null}
           <Link
-            href="/packages"
-            className={cn("hidden whitespace-nowrap rounded-full bg-t-primary px-4 py-2 text-xs font-bold uppercase tracking-widest text-t-primary-fg md:inline-flex", rtlText)}
+            href="/contact"
+            className={cn(
+              "hidden whitespace-nowrap rounded-full bg-t-primary px-4 py-2 text-xs font-bold uppercase tracking-widest text-t-primary-fg transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t-primary md:inline-flex",
+              rtlText,
+            )}
           >
-            {t(travelStrings.packages, lang)}
+            {t(PLAN_TRIP, lang)}
           </Link>
           <div ref={wrapRef} className="relative lg:hidden">
             <button
@@ -112,7 +118,7 @@ export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
                   key={n.href}
                   href={n.href}
                   aria-current={isActive(n.href) ? "page" : undefined}
-                  className={cn("block py-2 text-sm font-medium uppercase tracking-widest rtl:text-base rtl:tracking-normal", isActive(n.href) && "text-t-accent")}
+                  className={cn("block py-2 text-sm font-medium uppercase tracking-widest rtl:text-base rtl:tracking-normal", isActive(n.href) && "text-[color-mix(in_srgb,var(--t-accent)_80%,black)]")}
                 >
                   {t(n.label, lang)}
                 </Link>

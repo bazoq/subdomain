@@ -1,9 +1,17 @@
 import * as React from "react";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
-import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
+import { cn, formatPkPhone, normalizePkPhone, whatsappLink } from "@/lib/utils";
 
-type Item = { icon: React.ReactNode; label: string; value: string; href: string; external?: boolean };
+type Item = {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  href: string;
+  external?: boolean;
+  /** secondary icon link on the same row (WhatsApp on a merged phone row) */
+  alt?: { icon: React.ReactNode; label: string; href: string };
+};
 
 /** Display form of a phone number: "+923001234567" -> "0300 1234567". Keep the raw value in tel:/wa.me links. */
 export function formatPhone(raw: string | null | undefined): string {
@@ -21,13 +29,28 @@ export function formatAddress(address: string | null | undefined, city: string |
   return `${a}, ${c}`;
 }
 
-export function contactItems(ctx: SiteContext): Item[] {
+const sameNumber = (a: string, b: string) => (normalizePkPhone(a) ?? a.replace(/\D/g, "")) === (normalizePkPhone(b) ?? b.replace(/\D/g, ""));
+
+/**
+ * `mergeWhatsapp`: when the WhatsApp number is the phone number, show one phone row that also carries a
+ * WhatsApp icon link (`alt`) instead of two rows with the same number.
+ */
+export function contactItems(ctx: SiteContext, { mergeWhatsapp = false }: { mergeWhatsapp?: boolean } = {}): Item[] {
   const c = ctx.settings.contact;
   const ur = ctx.lang === "ur";
   const items: Item[] = [];
-  if (c.phone) items.push({ icon: <Phone />, label: ur ? "فون" : "Phone", value: formatPhone(c.phone), href: `tel:${c.phone.replace(/[^\d+]/g, "")}` });
+  const waLabel = ur ? "واٹس ایپ" : "WhatsApp";
+  const merge = mergeWhatsapp && !!c.phone && !!c.whatsapp && sameNumber(c.phone, c.whatsapp);
+  if (c.phone)
+    items.push({
+      icon: <Phone />,
+      label: merge ? (ur ? "فون / واٹس ایپ" : "Phone / WhatsApp") : ur ? "فون" : "Phone",
+      value: formatPhone(c.phone),
+      href: `tel:${c.phone.replace(/[^\d+]/g, "")}`,
+      alt: merge && c.whatsapp ? { icon: <MessageCircle />, label: waLabel, href: whatsappLink(c.whatsapp) } : undefined,
+    });
   if (c.phone2) items.push({ icon: <Phone />, label: ur ? "فون ۲" : "Phone 2", value: formatPhone(c.phone2), href: `tel:${c.phone2.replace(/[^\d+]/g, "")}` });
-  if (c.whatsapp) items.push({ icon: <MessageCircle />, label: ur ? "واٹس ایپ" : "WhatsApp", value: formatPhone(c.whatsapp), href: whatsappLink(c.whatsapp), external: true });
+  if (c.whatsapp && !merge) items.push({ icon: <MessageCircle />, label: waLabel, value: formatPhone(c.whatsapp), href: whatsappLink(c.whatsapp), external: true });
   if (c.email) items.push({ icon: <Mail />, label: ur ? "ای میل" : "Email", value: c.email, href: `mailto:${c.email}` });
   const addr = formatAddress(c.address, c.city);
   if (addr) items.push({ icon: <MapPin />, label: ur ? "پتہ" : "Address", value: addr, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`, external: true });
@@ -41,14 +64,17 @@ export function ContactInfo({
   light,
   className,
   iconStyle = "tile",
+  mergeWhatsapp,
 }: {
   ctx: SiteContext;
   variant?: "list" | "inline" | "cards";
   light?: boolean;
   className?: string;
   iconStyle?: "tile" | "plain";
+  /** list variant: one "Phone / WhatsApp" row when both are the same number */
+  mergeWhatsapp?: boolean;
 }) {
-  const items = contactItems(ctx);
+  const items = contactItems(ctx, { mergeWhatsapp: mergeWhatsapp && variant === "list" });
   if (!items.length) return null;
   const iconCls = cn(
     "shrink-0 [&_svg]:size-5",
@@ -81,8 +107,9 @@ export function ContactInfo({
               <span className={iconCls}>{it.icon}</span>
               <span className="min-w-0">
                 <span className="block text-xs font-semibold uppercase tracking-wide text-t-muted-fg">{it.label}</span>
-                <span className="mt-0.5 block break-words font-medium text-t-fg" dir="ltr">
-                  {it.value}
+                {/* LTR value isolated inside a block that keeps the page direction, so Latin text aligns to the start in RTL */}
+                <span className="mt-0.5 block break-words font-medium text-t-fg">
+                  <bdi dir="ltr">{it.value}</bdi>
                 </span>
               </span>
             </a>
@@ -94,16 +121,28 @@ export function ContactInfo({
   return (
     <ul className={cn("space-y-4", className)}>
       {items.map((it) => (
-        <li key={it.label}>
-          <a href={it.href} target={it.external ? "_blank" : undefined} rel="noreferrer" className="group flex items-start gap-4">
+        <li key={it.label} className={it.alt ? "flex items-start gap-2" : undefined}>
+          <a href={it.href} target={it.external ? "_blank" : undefined} rel="noreferrer" className={cn("group flex items-start gap-4", it.alt && "min-w-0")}>
             <span className={iconCls}>{it.icon}</span>
             <span className="min-w-0">
               <span className={cn("block text-xs font-semibold uppercase tracking-wide", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{it.label}</span>
-              <span className={cn("mt-0.5 block break-words font-medium group-hover:underline", light ? "text-t-dark-fg" : "text-t-fg")} dir="ltr">
-                {it.value}
+              <span className={cn("mt-0.5 block break-words font-medium group-hover:underline", light ? "text-t-dark-fg" : "text-t-fg")}>
+                <bdi dir="ltr">{it.value}</bdi>
               </span>
             </span>
           </a>
+          {it.alt ? (
+            <a
+              href={it.alt.href}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={it.alt.label}
+              title={it.alt.label}
+              className={cn("-my-0.5 inline-flex shrink-0 items-center justify-center rounded-full p-0.5 transition hover:opacity-80 [&_svg]:size-5", light ? "text-t-dark-fg/80" : "text-t-primary")}
+            >
+              {it.alt.icon}
+            </a>
+          ) : null}
         </li>
       ))}
     </ul>

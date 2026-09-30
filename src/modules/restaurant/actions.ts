@@ -15,13 +15,14 @@ import { audit } from "@/server/audit";
 import { notifyTenant, replyWhatsAppLink } from "@/server/notify";
 import { isOpenNow } from "@/templates/ui";
 import { parseSettings, tenantSettingsSchema } from "@/lib/tenant-settings";
-import { localizedString, t } from "@/lib/i18n";
+import { localizedString, ls, t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { formatPKR, normalizePkPhone, slugify } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { errorFields, log } from "@/lib/log";
 import { orderToken, verifyOrderToken } from "@/modules/ecommerce/order-token";
 import { findOrderByIdempotencyKey } from "@/modules/ecommerce/idempotency";
 import { hasModule } from "@/modules/shared/module-gate";
+import { publicZodFailure } from "@/modules/shared/public-form";
 import { asLocalized } from "@/modules/shared/content-types";
 import { cleanLocalizedLabel, zLocalizedLabel } from "@/modules/shared/validation";
 import { itemInclude, toMenuItemDto } from "./queries";
@@ -47,6 +48,28 @@ import {
 } from "./types";
 
 /* ═══════════════════════════════ PUBLIC: ORDERING ═══════════════════════════════ */
+
+/**
+ * Public (checkout / reservation) zod failures in the visitor's language: name, phone, email and over-long values come
+ * from the shared publicZodFailure; the other schema messages below are keyed by the English text the schema carries.
+ */
+const PUBLIC_ZOD_MESSAGES: Record<string, LocalizedString> = {
+  "Your order is empty": ls("Your order is empty", "آپ کا آرڈر خالی ہے۔"),
+  "At least 1 guest": ls("At least 1 guest", "کم از کم 1 مہمان"),
+  "For parties over 50 please call us": ls("For parties over 50 please call us", "50 سے زیادہ مہمانوں کے لیے براہ کرم ہمیں کال کریں۔"),
+  "Please choose a date": ls("Please choose a date", "براہ کرم تاریخ منتخب کریں۔"),
+  "Please choose a time": ls("Please choose a time", "براہ کرم وقت منتخب کریں۔"),
+};
+
+function publicZodFail(err: z.ZodError, lang: Lang): ActionResult<never> {
+  const extra: Record<string, string> = {};
+  for (const issue of err.issues) {
+    const key = issue.path.join(".");
+    const known = PUBLIC_ZOD_MESSAGES[issue.message];
+    if (known && !(key in extra)) extra[key] = t(known, lang);
+  }
+  return publicZodFailure(err, lang, extra);
+}
 
 const orderLineSchema = z.object({
   menuItemId: z.string().min(1).max(64),
@@ -105,7 +128,7 @@ export async function placeFoodOrder(input: unknown): Promise<ActionResult<Place
   const lang = await currentLang();
   if (!hasModule(tc, "restaurant")) return fail(rm("notAvailable", lang));
   const parsed = placeOrderSchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return publicZodFail(parsed.error, lang);
   const d = parsed.data;
   const tid = tc.tenant.id;
   const placed = (number: number, phone: string): PlacedFoodOrder => ({ number, token: orderToken("food", tid, number), phoneLast4: phone.slice(-4) });
@@ -374,7 +397,7 @@ export async function createReservation(input: unknown): Promise<ActionResult<{ 
   if (!hasModule(tc, "restaurant")) return fail(rm("notAvailable", lang));
   if (!tc.settings.restaurant.reservations) return fail(rm("reservationsOff", lang));
   const parsed = reservationSchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return publicZodFail(parsed.error, lang);
   const d = parsed.data;
   if (d.website) return success(rm("thankYou", lang), { id: "" });
   if (tc.tenant.status === "SUSPENDED") return fail(rm("storeUnavailable", lang));

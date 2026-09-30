@@ -15,13 +15,18 @@ export function success<T>(message?: string, data?: T): ActionResult<T> {
   return { ok: true, message, data };
 }
 
-export function fromZod(err: ZodError): ActionResult<never> {
+/**
+ * Zod failure → field errors. Admin callers use the defaults (English). Public (visitor) forms pass
+ * `message` and a per-path `messages` map in the page language so an Urdu page never shows English
+ * validation text; paths missing from the map keep the schema's own message.
+ */
+export function fromZod(err: ZodError, opts?: { message?: string; messages?: Record<string, string> }): ActionResult<never> {
   const fieldErrors: Record<string, string> = {};
   for (const issue of err.issues) {
     const key = issue.path.join(".");
-    if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+    if (!fieldErrors[key]) fieldErrors[key] = opts?.messages?.[key] ?? issue.message;
   }
-  return { ok: false, message: "Please fix the highlighted fields.", fieldErrors };
+  return { ok: false, message: opts?.message ?? "Please fix the highlighted fields.", fieldErrors };
 }
 
 /** FormData → plain object (repeated keys become arrays; "on" checkboxes become booleans). */

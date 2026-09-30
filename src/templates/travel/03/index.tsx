@@ -35,19 +35,16 @@ import { kindLabel, packageDestination, parseDepartures, travelStrings } from "@
 import { getFeaturedPackages } from "@/modules/travel/queries";
 
 /**
- * Header overrides (the shared transparent header is kept):
- * - the active nav link is `text-t-primary`, i.e. dark green on the hero photo and on the dark-green band of
- *   inner pages, where it was almost invisible; while the header is transparent it uses the amber accent;
+ * Header overrides (the shared transparent header is kept; it now handles the active-link colour on the dark
+ * bar, the blur-free drawer containing block and the out-of-flow pinned state itself):
  * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so the header CTA leaked onto phones next to the
  *   hamburger; the drawer keeps its own full-width CTA;
- * - once scrolled the header gets `backdrop-blur`, which makes it the containing block of the fixed mobile
- *   drawer (page overflow on phones); the scrolled header is opaque instead;
- * - the header is `absolute` at the top and `sticky` (in flow) once scrolled, so the whole page jumped down by
- *   the header height (64/80px) the moment you scrolled; a matching negative bottom margin keeps it out of
- *   the flow in both states (no effect while it is absolute).
+ * - CTA and nav labels never wrap.
+ * The round-1 amber active-link override was removed: the shared header no longer uses `text-t-primary` on the
+ * transparent bar, so the selector only matched the drawer's active link (amber on the light drawer, ~2:1).
  */
 const HEADER_CLS =
-  "-mb-[calc(4rem+1px)] lg:-mb-[calc(5rem+1px)] backdrop-blur-none [&.shadow-sm]:bg-t-bg [&.bg-transparent_nav_a.text-t-primary]:text-t-accent max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>nav_a]:whitespace-nowrap";
+  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>nav_a]:whitespace-nowrap";
 
 /** Contact-form subjects, localized (they were English in Urdu mode). */
 const SUBJECTS = {
@@ -85,14 +82,23 @@ async function Hero({ ctx }: TemplatePageProps) {
     <section className="relative -mt-16 flex min-h-[92vh] items-end overflow-hidden bg-t-dark text-t-dark-fg lg:-mt-20">
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Mountain className="size-28 opacity-20" />} />
       <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/40 to-t-dark/30" aria-hidden="true" />
+      {/* start-side scrim: on the bright valley photo the amber eyebrow and the white subtitle fell below AA */}
+      <div className="absolute inset-0 bg-gradient-to-r from-t-dark/70 via-t-dark/25 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative pb-20 pt-40 lg:pb-28">
         <div className="max-w-4xl t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.25em] text-t-accent">
+            <span className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.25em] text-t-accent rtl:tracking-normal">
               <MapPin className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className={cn("font-heading mt-4 text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-8xl", lang === "ur" ? "leading-[1.3]" : "leading-[0.95]")}>{t(h.title, lang)}</h1>
+          {/* Urdu: the global RTL heading rule forces line-height 1.9 unless an `rtl:leading-*` utility is present, which
+              turned the 8xl Nastaliq headline into 4 lines taller than the viewport; smaller size, own leading */}
+          <h1
+            className={cn(
+              "font-heading mt-4 font-extrabold tracking-tight",
+              lang === "ur" ? "text-4xl rtl:leading-[1.75] rtl:tracking-normal sm:text-5xl lg:text-7xl" : "text-5xl leading-[0.95] sm:text-6xl lg:text-8xl",
+            )}
+          >{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -111,7 +117,7 @@ async function Hero({ ctx }: TemplatePageProps) {
             </div>
           ) : null}
         </div>
-        <ChevronDown className="absolute bottom-6 end-6 size-8 animate-bounce text-t-dark-fg/60" aria-hidden="true" />
+        <ChevronDown className="absolute bottom-6 end-6 size-8 animate-bounce text-t-dark-fg/60 motion-reduce:animate-none" aria-hidden="true" />
       </Container>
     </section>
   );
@@ -125,12 +131,12 @@ function TallCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: TemplatePa
     <article className={cn("group relative aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-md", className)}>
       <Img src={pkg.images[0]} alt={title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Mountain className="size-12 opacity-30" />} />
       <div className="absolute inset-0 bg-gradient-to-t from-t-dark/95 via-t-dark/30 to-transparent" aria-hidden="true" />
-      <span className="absolute start-4 top-4 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">
+      <span className="absolute start-4 top-4 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:tracking-normal">
         {pkg.days} {lang === "ur" ? "دن" : `Day${pkg.days === 1 ? "" : "s"}`}
       </span>
       <div className="absolute inset-x-0 bottom-0 p-5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-t-accent">{kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi></p>
-        <h3 className="font-heading mt-1 text-2xl font-bold leading-tight">
+        <p className="text-xs font-semibold uppercase tracking-widest text-t-accent rtl:text-sm rtl:tracking-normal">{kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi></p>
+        <h3 className="font-heading mt-1 text-balance text-2xl font-bold leading-tight">
           <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0">
             {title}
           </Link>
@@ -177,10 +183,18 @@ function Destinations({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} />
       </Container>
       {/* scroll-padding equals the inline padding: with snap-mandatory the browser otherwise snapped the first
-          card flush to the viewport edge (x = 0, or the right edge in Urdu) instead of the container line */}
-      <div className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-(--strip-pad) pb-4 scroll-px-(--strip-pad) [--strip-pad:1rem] sm:[--strip-pad:1.5rem] lg:[--strip-pad:max(2rem,calc((100vw-80rem)/2+2rem))]">
+          card flush to the viewport edge (x = 0, or the right edge in Urdu) instead of the container line.
+          lg: 4 cards fill the container width exactly (before, the 4th card was cut 12px short at 1440 and the
+          strip scrolled by a few pixels only); more items peek past the container edge. A thin scrollbar stays
+          wherever the strip actually scrolls, so mouse users without a trackpad can still reach every card. */}
+      <div
+        className={cn(
+          "flex snap-x snap-mandatory gap-5 overflow-x-auto px-(--strip-pad) pb-4 scroll-px-(--strip-pad) [scrollbar-width:thin] [--strip-pad:1rem] sm:[--strip-pad:1.5rem] lg:[--strip-pad:max(2rem,calc((100vw-80rem)/2+2rem))]",
+          d.items.length <= 4 && "lg:[scrollbar-width:none]",
+        )}
+      >
         {d.items.map((it, i) => (
-          <SmartLink key={i} href={it.href || "/packages"} ctx={ctx} className="group relative w-72 shrink-0 snap-start overflow-hidden rounded-[var(--t-radius)] bg-t-dark sm:w-80">
+          <SmartLink key={i} href={it.href || "/packages"} ctx={ctx} className="group relative w-72 shrink-0 snap-start overflow-hidden rounded-[var(--t-radius)] bg-t-dark sm:w-80 lg:w-[calc((100%-3.75rem)/4)]">
             <Img src={it.image} alt={t(it.name, ctx.lang)} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Mountain className="size-10 opacity-30" />} />
             <div className="absolute inset-0 bg-gradient-to-t from-t-dark/90 to-transparent" aria-hidden="true" />
             <div className="absolute inset-x-0 bottom-0 p-5 text-t-dark-fg">
@@ -246,7 +260,9 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={4} className="bg-t-muted" />,
+        // 3 columns: CSS columns balance by height, and with the 9 demo photos (mixed ratios) 4 columns left the last
+        // column with a single photo and a ~400px hole under it
+        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,

@@ -36,6 +36,17 @@ type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
 
 const CV_CTA: LocalizedString = { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" };
 
+/**
+ * Glue each amount to its currency ("Rs 60,000", "60,000 روپے") and the range dash to the first amount, so a narrow
+ * card can only break after the dash: Urdu used to leave "روپے" alone on the second line.
+ */
+const NBSP = String.fromCharCode(0xa0);
+const keepAmounts = (s: string) =>
+  s
+    .replace(/(\d) (?=\S)/g, `$1${NBSP}`)
+    .replace(/([^\s–]) (?=\d)/g, `$1${NBSP}`)
+    .replace(/ –/g, `${NBSP}–`);
+
 const Avatar = ({ name, className }: { name: string; className?: string }) => (
   <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-t-primary to-t-accent font-heading text-lg font-bold text-t-primary-fg", className)} aria-hidden="true">
     {(name || "?").charAt(0).toUpperCase()}
@@ -76,8 +87,9 @@ async function Hero({ ctx }: TemplatePageProps) {
           {/* Nastaliq needs taller lines: at 1.05 the Urdu headline's descenders touched the next line */}
           <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
+          {/* narrower location field: the keyword placeholder was cut to "Job title, company or k" at 1440 */}
           {/* ps-9!: the unlayered `.t-input` padding beats the bar's `pl-9`, so the search/pin icons overlapped the placeholder */}
-          <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl [&_input]:ps-9!" />
+          <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl [&_input]:ps-9! sm:[&>label:nth-of-type(2)]:max-w-44" />
           <div className="mt-6 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg" />
@@ -122,24 +134,30 @@ async function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature: rounded job cards with avatars ---------- */
+const BADGE = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold max-sm:absolute max-sm:-top-2.5 max-sm:end-5 max-sm:shadow-sm";
+
 function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
   const lang = ctx.lang;
   const title = t(job.title as LocalizedString, lang);
   return (
-    <article className="group relative flex flex-col gap-4 rounded-3xl border border-t-border bg-t-card p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-t-primary/10">
-      <div className="flex items-start gap-4">
-        <Avatar name={job.company || title} />
+    // min-w-0 + break-words: at 320px a long word ("Representative") beside avatar and badge widened the grid
+    // track, so cards spilled past the screen edge and the badge / "Apply Now" were cut off
+    <article className="group relative flex min-w-0 flex-col gap-4 rounded-3xl border border-t-border bg-t-card p-5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-t-primary/10 sm:p-6">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <Avatar name={job.company || title} className="size-10 rounded-xl text-base sm:size-12 sm:rounded-2xl sm:text-lg" />
         <div className="min-w-0 flex-1">
-          <h3 className="font-heading text-lg font-bold leading-snug">
+          <h3 className="font-heading text-lg font-bold leading-snug break-words">
             <Link href={`/jobs/${job.slug}`} className="after:absolute after:inset-0 group-hover:text-t-primary">
               {title}
             </Link>
           </h3>
-          <p className="mt-0.5 truncate text-sm text-t-muted-fg">
+          {/* clamp instead of truncate: in Urdu the ellipsis cut the start of the name ("…di Binladin Group") */}
+          <p className="mt-0.5 line-clamp-2 text-sm text-t-muted-fg">
             <bdi>{job.company || jobPlace(job)}</bdi>
           </p>
         </div>
-        {job.isFeatured ? <span className="shrink-0 rounded-full bg-t-accent px-2 py-0.5 text-[11px] font-bold text-t-accent-fg">{t(ui.featured, lang)}</span> : isNewJob(job.createdAt) ? <span className="shrink-0 rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-bold text-t-primary-fg">{t(ui.new, lang)}</span> : null}
+        {/* below sm the badge sits on the card's top edge so the title gets the full row */}
+        {job.isFeatured ? <span className={cn(BADGE, "bg-t-accent text-t-accent-fg")}>{t(ui.featured, lang)}</span> : isNewJob(job.createdAt) ? <span className={cn(BADGE, "bg-t-primary text-t-primary-fg")}>{t(ui.new, lang)}</span> : null}
       </div>
       <ul className="flex flex-wrap gap-2 text-xs font-medium">
         <li className="inline-flex items-center gap-1 rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
@@ -153,12 +171,12 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
           </li>
         ) : null}
       </ul>
-      {/* "Apply Now" wrapped onto 2 lines next to the long salary; the pill no longer shrinks */}
-      <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+      {/* When salary and pill do not fit side by side the pill wraps below; the salary itself only breaks after the dash */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
         <span className="inline-flex min-w-0 items-start gap-1.5 text-sm font-semibold text-t-primary">
-          <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang)}</bdi>
+          <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{keepAmounts(jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang))}</bdi>
         </span>
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
+        <span className="ms-auto shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
       </div>
     </article>
   );
@@ -195,12 +213,14 @@ function GradientStats({ ctx }: TemplatePageProps) {
       <Container>
         <dl className={cn("grid gap-4", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
-            <div key={i} className={cn("rounded-3xl p-6 text-t-primary-fg shadow-lg sm:p-8", i % 2 ? "bg-gradient-to-br from-t-secondary to-t-primary" : "bg-gradient-to-br from-t-primary to-t-accent")}>
+            <div key={i} className={cn("flex flex-col-reverse rounded-3xl p-5 text-t-primary-fg shadow-lg sm:p-8", i % 2 ? "bg-gradient-to-br from-t-secondary to-t-primary" : "bg-gradient-to-br from-t-primary to-t-accent")}>
+              {/* dt must precede dd inside a dl group; flex-col-reverse keeps the big value on top visually */}
+              <dt className="mt-1 text-sm opacity-85">{t(it.label, ctx.lang)}</dt>
               {/* <bdi>: Urdu showed "yrs 15" and "+250" */}
-              <dd className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {/* fluid size: "10,000+" overflowed its half-width tile at 320px */}
+              <dd className="font-heading text-[clamp(1.25rem,6.5vw,1.875rem)] font-extrabold tracking-tight sm:text-4xl">
                 <bdi dir="ltr">{it.value}</bdi>
               </dd>
-              <dt className="mt-1 text-sm opacity-85">{t(it.label, ctx.lang)}</dt>
             </div>
           ))}
         </dl>
@@ -267,7 +287,8 @@ async function Home({ ctx }: TemplatePageProps) {
         stats: () => <GradientStats ctx={ctx} />,
         featuredJobs: () => <JobsGrid ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="t-fade-up [&_.t-card]:rounded-3xl" />,
+        // sm–lg is a 2-column grid: an odd last card (3 services) spans both columns instead of leaving an empty cell
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="t-fade-up [&_.t-card]:rounded-3xl sm:max-lg:[&_.grid>*:last-child:nth-child(odd)]:col-span-2" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="t-fade-up bg-t-muted" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="t-fade-up" />,

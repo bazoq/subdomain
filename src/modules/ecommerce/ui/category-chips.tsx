@@ -2,6 +2,7 @@ import Link from "next/link";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CategoryDTO, LangCtx } from "../types";
+import { sui } from "./strings";
 
 /** Horizontal, scrollable category chips ("All" + each category). */
 export function CategoryChips({
@@ -29,7 +30,7 @@ export function CategoryChips({
   if (!categories.length) return null;
   const chip = (isActive: boolean) =>
     cn(
-      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition",
+      "inline-flex shrink-0 items-center gap-1.5 rounded-[var(--t-radius)] border px-4 py-1.5 text-sm font-medium transition",
       isActive ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border bg-t-card text-t-fg hover:border-t-primary hover:text-t-primary",
     );
   return (
@@ -40,7 +41,7 @@ export function CategoryChips({
         className,
       )}
       role="navigation"
-      aria-label="Categories"
+      aria-label={t(sui.categoriesNav, ctx.lang)}
       data-category-chips=""
       data-page-chips={pageLevel ? "" : undefined}
     >

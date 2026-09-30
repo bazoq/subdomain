@@ -34,17 +34,17 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
     <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
       {/* dir="ltr" keeps "-12%" from being reordered to "12%-" in Urdu */}
       {pct ? (
-        <span dir="ltr" className="rounded-full bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase text-t-accent-fg">
+        <span dir="ltr" className="rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase text-t-accent-fg">
           -{pct}%
         </span>
       ) : null}
       {product.isFeatured ? (
-        <span className="inline-flex items-center gap-1 rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg">
+        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg">
           <Sparkles className="size-3" /> {t(ui.featured, lang)}
         </span>
       ) : null}
       {product.requiresPrescription ? (
-        <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white">
           <FileHeart className="size-3" /> {t(rxLabel, lang)}
         </span>
       ) : null}
@@ -53,7 +53,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
 
   const soldOut = !inStock ? (
     <div className="absolute inset-0 flex items-center justify-center bg-t-bg/60">
-      <span className="rounded-full bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
+      <span className="rounded-[var(--t-radius)] bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
     </div>
   ) : null;
 
@@ -75,7 +75,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
           {t(product.shortDesc, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(product.shortDesc, lang)}</p> : null}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
             {/* the discount already shows as the image badge */}
-            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} />
+            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} lang={lang} />
             {showQuickAdd && inStock && !hasVariants ? (
               <QuickAddButton product={product} lang={lang} />
             ) : (
@@ -102,7 +102,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
             {name}
           </Link>
         </h3>
-        <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} size="sm" showPercent={false} />
+        <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} size="sm" showPercent={false} lang={lang} />
       </article>
     );
   }
@@ -127,10 +127,10 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
         {/* never wraps, so the button stays pinned bottom-end on every card; a long price wraps inside the PriceTag */}
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           {/* the discount already shows as the image badge */}
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} className="min-w-0" />
+          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} lang={lang} className="min-w-0" />
           {showQuickAdd ? (
             inStock && !hasVariants ? (
-              <QuickAddButton product={product} lang={lang} className="hidden shrink-0 sm:inline-flex" />
+              <QuickAddButton product={product} lang={lang} className="shrink-0 max-sm:px-2.5 max-sm:[&>span:not([aria-live])]:sr-only" />
             ) : inStock ? (
               <Link href={href} className="t-btn t-btn-outline hidden shrink-0 px-3 py-2 text-sm sm:inline-flex">
                 {t(chooseOptions, lang)}

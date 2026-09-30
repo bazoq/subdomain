@@ -6,27 +6,39 @@ import { ContactForm } from "@/modules/leads/ui/contact-form";
 
 export type TrialPlanOption = { id: string; label: string };
 
-const GOALS: Record<"en" | "ur", { value: string; label: string }[]> = {
-  en: [
-    { value: "weight_loss", label: "Weight loss" },
-    { value: "muscle_gain", label: "Muscle gain / bodybuilding" },
-    { value: "fitness", label: "General fitness" },
-    { value: "strength", label: "Strength training" },
-    { value: "cardio", label: "Cardio & endurance" },
-    { value: "ladies", label: "Ladies-only sessions" },
+/** Which goal list fits the template: gym (default), yoga/wellness studio, women-only gym. */
+export type TrialVariant = "gym" | "yoga" | "women";
+
+type Goal = { value: string; en: string; ur: string };
+const GOALS: Record<TrialVariant, Goal[]> = {
+  gym: [
+    { value: "weight_loss", en: "Weight loss", ur: "وزن کم کرنا" },
+    { value: "muscle_gain", en: "Muscle gain / bodybuilding", ur: "باڈی بلڈنگ" },
+    { value: "fitness", en: "General fitness", ur: "عمومی فٹنس" },
+    { value: "strength", en: "Strength training", ur: "طاقت کی ٹریننگ" },
+    { value: "cardio", en: "Cardio & endurance", ur: "کارڈیو" },
+    { value: "ladies", en: "Ladies-only sessions", ur: "خواتین کے سیشن" },
   ],
-  ur: [
-    { value: "weight_loss", label: "وزن کم کرنا" },
-    { value: "muscle_gain", label: "باڈی بلڈنگ" },
-    { value: "fitness", label: "عمومی فٹنس" },
-    { value: "strength", label: "طاقت کی ٹریننگ" },
-    { value: "cardio", label: "کارڈیو" },
-    { value: "ladies", label: "خواتین کے سیشن" },
+  yoga: [
+    { value: "flexibility", en: "Flexibility & mobility", ur: "لچک اور حرکت" },
+    { value: "stress_relief", en: "Stress relief & better sleep", ur: "ذہنی سکون اور بہتر نیند" },
+    { value: "back_care", en: "Back & posture care", ur: "کمر اور پوسچر کی دیکھ بھال" },
+    { value: "core", en: "Core strength (pilates)", ur: "کور مضبوطی (پیلاٹیز)" },
+    { value: "prenatal", en: "Prenatal / postnatal yoga", ur: "حمل سے پہلے / بعد یوگا" },
+    { value: "wellness", en: "General wellness", ur: "عمومی صحت" },
+  ],
+  women: [
+    { value: "weight_loss", en: "Weight loss", ur: "وزن کم کرنا" },
+    { value: "toning", en: "Toning & shaping", ur: "جسم کو متناسب بنانا" },
+    { value: "fitness", en: "General fitness", ur: "عمومی فٹنس" },
+    { value: "strength", en: "Strength training", ur: "طاقت کی ٹریننگ" },
+    { value: "postnatal", en: "Post-pregnancy fitness", ur: "زچگی کے بعد فٹنس" },
+    { value: "dance", en: "Zumba & dance cardio", ur: "زومبا اور ڈانس کارڈیو" },
   ],
 };
 
 /** Free-trial / join request → Lead(formKey "gym_trial") with extra { goal, plan, planId, preferredTime }. */
-export function TrialFormClient({ lang, plans, defaultPlanId, className, compact }: { lang: "en" | "ur"; plans: TrialPlanOption[]; defaultPlanId?: string; className?: string; compact?: boolean }) {
+export function TrialFormClient({ lang, plans, defaultPlanId, className, compact, variant = "gym" }: { lang: "en" | "ur"; plans: TrialPlanOption[]; defaultPlanId?: string; className?: string; compact?: boolean; variant?: TrialVariant }) {
   const ur = lang === "ur";
   const uid = React.useId();
   const [planId, setPlanId] = React.useState(defaultPlanId && plans.some((p) => p.id === defaultPlanId) ? defaultPlanId : "");
@@ -36,7 +48,7 @@ export function TrialFormClient({ lang, plans, defaultPlanId, className, compact
   const planSelectId = `${uid}-plan`;
   const timeId = `${uid}-time`;
   const timeLabel = ur ? "پسندیدہ وقت" : "Preferred time to visit";
-  const timePlaceholder = ur ? "مثلاً شام ۶ بجے" : "e.g. weekdays 6 PM";
+  const timePlaceholder = ur ? "مثلاً شام 6 بجے" : "e.g. weekdays 6 PM";
   return (
     <ContactForm
       lang={lang}
@@ -50,15 +62,15 @@ export function TrialFormClient({ lang, plans, defaultPlanId, className, compact
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor={goalId} className={lbl}>
-              {ur ? "آپ کا مقصد" : "Your fitness goal"} *
+              {ur ? "آپ کا مقصد" : variant === "yoga" ? "Your goal" : "Your fitness goal"} *
             </label>
             <select id={goalId} name="x_goal" className="t-input" defaultValue="" required>
               <option value="" disabled>
                 {ur ? "مقصد منتخب کریں" : "Select a goal"}
               </option>
-              {GOALS[lang].map((g) => (
-                <option key={g.value} value={g.label}>
-                  {g.label}
+              {GOALS[variant].map((g) => (
+                <option key={g.value} value={g[lang]}>
+                  {g[lang]}
                 </option>
               ))}
             </select>

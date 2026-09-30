@@ -19,9 +19,15 @@ function pageTitle(ctx: Awaited<ReturnType<typeof getSiteContext>>) {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
+  const title = pageTitle(ctx);
+  const name = ctx.tenant.name;
+  const city = ctx.settings.contact.city.trim();
   return tenantPageMetadata(tc, ctx.lang, {
-    title: pageTitle(ctx),
-    description: `${pageTitle(ctx)} offered by ${ctx.tenant.name}${ctx.settings.contact.city ? ` in ${ctx.settings.contact.city}` : ""}.`,
+    title,
+    description:
+      ctx.lang === "ur"
+        ? `${name}${city ? ` (${city})` : ""}: ${title} کی مکمل تفصیل۔`
+        : `${title} offered by ${name}${city ? ` in ${city}` : ""}.`,
     path: "/services",
   });
 }
@@ -37,6 +43,8 @@ export default async function ServicesPage() {
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container>
+          {/* cards are h3: keep the outline h1 → h2 → h3 without adding a visible heading */}
+          <h2 className="sr-only">{ctx.lang === "ur" ? `تمام ${title}` : `All ${title.toLowerCase()}`}</h2>
           {rows.length === 0 ? (
             <p className="t-card px-6 py-16 text-center text-t-muted-fg">{ctx.lang === "ur" ? "ابھی کوئی سروس شامل نہیں کی گئی۔" : "No services have been added yet."}</p>
           ) : (

@@ -33,7 +33,8 @@ export function HeaderNav({
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
-  // close the drawer on navigation (state adjustment during render, no effect needed)
+  // close the drawer on navigation (state adjustment during render, no effect needed); same-page hash links
+  // (/#about) keep the pathname, so the drawer links and CTA also close it on click
   const [prevPath, setPrevPath] = React.useState(pathname);
   if (pathname !== prevPath) {
     setPrevPath(pathname);
@@ -61,9 +62,19 @@ export function HeaderNav({
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const dark = variant === "dark" || (variant === "transparent" && !scrolled);
   const other = lang === "ur" ? "en" : "ur";
+  const otherLabel = other === "ur" ? "اردو" : "English";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
-  // Active desktop link: the primary colour is invisible on dark/primary surfaces, so dark bars get a tint + underline.
-  const activeCls = dark ? "bg-white/10 underline decoration-2 underline-offset-4" : "text-t-primary";
+  // usePathname() drops the query (/shop?q=x came back as /shop). useSearchParams() would need a Suspense
+  // boundary on every tenant page, so the path + query is read from the address bar when the link is used
+  // (pointerdown covers mouse/touch/middle-click, click covers the keyboard). SSR/no-JS keeps the path-only href.
+  const syncLangHref = (e: React.SyntheticEvent<HTMLAnchorElement>) => {
+    e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  };
+  // Active desktop link: the primary colour is invisible on dark/primary surfaces, so dark bars get an underline only
+  // (the former bg-white/10 tint stacked on top of templates' own active markers). Light bars keep `text-t-primary`:
+  // several templates restyle the active item through that class hook (e.g. `nav_a.text-t-primary`).
+  const activeCls = dark ? "underline decoration-2 underline-offset-4" : "text-t-primary";
+  const closeDrawer = () => setOpen(false);
   // The blur lives on a pseudo-element, never on <header> itself: a backdrop-filter on the header makes it the
   // containing block of the `fixed inset-0` drawer below (drawer clipped to header height, off-canvas overflow).
   const blurCls = "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur";
@@ -135,15 +146,20 @@ export function HeaderNav({
           {urduEnabled ? (
             <a
               href={langHref}
-              className={cn("inline-flex shrink-0 items-center gap-1 rounded-[var(--t-radius)] px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-2.5", dark ? "hover:bg-white/10" : "hover:bg-t-muted")}
+              onPointerDown={syncLangHref}
+              onClick={syncLangHref}
+              // below 360px the brand was truncated ("Voltify Electr…"): the bar drops the toggle there, the drawer keeps it
+              className={cn("inline-flex shrink-0 items-center gap-1 rounded-[var(--t-radius)] px-2 py-2 text-sm font-medium whitespace-nowrap max-[359px]:hidden sm:px-2.5", dark ? "hover:bg-white/10" : "hover:bg-t-muted")}
               title={t(ui.switchLanguage, lang)}
+              // one accessible name (the phone and desktop labels both sit in the DOM: "اردواردو" as text content)
+              aria-label={otherLabel}
               hrefLang={other}
               lang={other}
             >
               <Languages className="hidden size-4 sm:block" aria-hidden="true" />
               {/* compact label on phones so the switch is reachable without opening the drawer */}
               <span className="sm:hidden">{other === "ur" ? "اردو" : "EN"}</span>
-              <span className="hidden sm:inline">{other === "ur" ? "اردو" : "English"}</span>
+              <span className="hidden sm:inline">{otherLabel}</span>
             </a>
           ) : null}
           {rightSlot}
@@ -193,32 +209,33 @@ export function HeaderNav({
               <div key={it.href}>
                 <Link
                   href={it.href}
+                  onClick={closeDrawer}
                   aria-current={isActive(it.href) ? "page" : undefined}
                   className={cn("block rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted", isActive(it.href) && "text-t-primary")}
                 >
                   {it.label}
                 </Link>
                 {it.children?.map((c) => (
-                  <Link key={c.href} href={c.href} aria-current={pathname === c.href ? "page" : undefined} className="block rounded-[var(--t-radius)] px-3 py-2 ps-7 text-sm text-t-muted-fg hover:bg-t-muted">
+                  <Link key={c.href} href={c.href} onClick={closeDrawer} aria-current={pathname === c.href ? "page" : undefined} className="block rounded-[var(--t-radius)] px-3 py-2 ps-7 text-sm text-t-muted-fg hover:bg-t-muted">
                     {c.label}
                   </Link>
                 ))}
               </div>
             ))}
             {urduEnabled ? (
-              <a href={langHref} className="mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted" title={t(ui.switchLanguage, lang)} hrefLang={other} lang={other}>
-                <Languages className="size-5" /> {other === "ur" ? "اردو" : "English"}
+              <a href={langHref} onPointerDown={syncLangHref} onClick={syncLangHref} className="mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted" title={t(ui.switchLanguage, lang)} hrefLang={other} lang={other}>
+                <Languages className="size-5" aria-hidden="true" /> {otherLabel}
               </a>
             ) : null}
           </nav>
           {cta ? (
             <div className="border-t border-t-border p-4">
               {cta.external ? (
-                <a href={cta.href} target="_blank" rel="noreferrer" className="t-btn t-btn-primary w-full">
+                <a href={cta.href} target="_blank" rel="noreferrer" onClick={closeDrawer} className="t-btn t-btn-primary w-full">
                   {cta.label}
                 </a>
               ) : (
-                <Link href={cta.href} className="t-btn t-btn-primary w-full">
+                <Link href={cta.href} onClick={closeDrawer} className="t-btn t-btn-primary w-full">
                   {cta.label}
                 </Link>
               )}

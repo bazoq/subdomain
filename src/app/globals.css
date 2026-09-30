@@ -88,6 +88,39 @@ body {
 }
 
 /*
+ * "Baxoq Latin Sans": the system sans, limited to Latin characters. themeVars() puts it before the Urdu stack
+ * for sans theme families that ship Arabic glyphs (Rubik, Cairo…): the family itself cannot go first (it would
+ * draw Urdu in its Naskh/Kufi glyphs), and without it Latin words (brand name, "English") fell through to the
+ * Nastaliq font's serif-looking Latin. ZWJ/ZWNJ and bidi marks are outside the range, so Urdu shaping is untouched.
+ */
+@font-face {
+  font-family: "Baxoq Latin Sans";
+  font-weight: 100 549;
+  src: local("Segoe UI"), local("SegoeUI"), local("Helvetica Neue"), local("HelveticaNeue"), local("Roboto"),
+    local("Roboto-Regular"), local("Arial"), local("ArialMT"), local("Liberation Sans"), local("DejaVu Sans");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Baxoq Latin Sans";
+  font-weight: 550 649;
+  src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"), local("Helvetica Neue Medium"), local("HelveticaNeue-Medium"),
+    local("Roboto Medium"), local("Roboto-Medium"), local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("DejaVu Sans Bold");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Baxoq Latin Sans";
+  font-weight: 650 1000;
+  src: local("Segoe UI Bold"), local("SegoeUI-Bold"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"),
+    local("Roboto Bold"), local("Roboto-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("DejaVu Sans Bold");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+/*
  * Urdu / RTL fonts. In RTL the heading/body stacks become "template Latin family, then the Urdu stack":
  * Latin families have no Arabic glyphs, so Urdu falls through to Nastaliq while brand names, prices,
  * numerals and English words keep the template font. `--t-font-*-latin` is set by themeVars() only for
@@ -113,16 +146,23 @@ body {
   }
 }
 
-.font-heading {
-  font-family: var(--t-font-heading);
-  /* Single-weight display faces (Anton, Bebas Neue, Bangers, Lobster…) must not get a faux bold. */
-  font-synthesis-weight: none;
-}
-.font-body {
-  font-family: var(--t-font-body);
-}
-.font-urdu {
-  font-family: var(--t-font-urdu);
+/*
+ * Tailwind already generates `font-heading`/`font-body`/`font-urdu` from the @theme fonts; these copies add
+ * the no-faux-bold rule and cover class names outside the scanned sources. Layered as components so any
+ * utility (`font-body` on a `font-heading` block, `sm:font-*`, `[font-family:…]`) overrides them without `!`.
+ */
+@layer components {
+  .font-heading {
+    font-family: var(--t-font-heading);
+    /* Single-weight display faces (Anton, Bebas Neue, Bangers, Lobster…) must not get a faux bold. */
+    font-synthesis-weight: none;
+  }
+  .font-body {
+    font-family: var(--t-font-body);
+  }
+  .font-urdu {
+    font-family: var(--t-font-urdu);
+  }
 }
 
 /*
@@ -254,18 +294,7 @@ body {
   text-decoration: underline;
 }
 
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+/* `line-clamp-*` come from Tailwind v4 itself (layered), so `line-clamp-none` / `sm:line-clamp-*` override them. */
 
 /* subtle entrance animation */
 @keyframes t-fade-up {
@@ -319,14 +348,61 @@ body {
   scroll-margin-top: 5rem;
 }
 
-/* One visible focus style everywhere (templates may add their own ring on top). */
+/*
+ * One visible focus style everywhere (templates may add their own ring on top).
+ * `--t-focus` is the ring colour and `--t-focus-strong` the ring around primary/accent buttons (a primary ring
+ * would merge with the button). Both default to the page colours (primary / fg); a solid theme-coloured
+ * surface (dark/primary/secondary header, hero, footer, CTA band) switches them to its own foreground so the
+ * ring stays visible there, and light surfaces nested inside it switch back. Set by inheritance, so the
+ * nearest surface wins; a focusable element that is itself such a surface (a `bg-t-primary` button) keeps
+ * its parent's colours, because its ring is drawn on the parent's background.
+ */
+:where(.bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95) {
+  --t-focus: var(--t-dark-fg);
+  --t-focus-strong: var(--t-dark-fg);
+}
+:where(.bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95) {
+  --t-focus: var(--t-primary-fg);
+  --t-focus-strong: var(--t-primary-fg);
+}
+:where(.bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95) {
+  --t-focus: var(--t-secondary-fg);
+  --t-focus-strong: var(--t-secondary-fg);
+}
+:where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white) {
+  --t-focus: initial;
+  --t-focus-strong: initial;
+}
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):where(
+    .bg-t-dark,
+    .bg-t-dark\/80,
+    .bg-t-dark\/90,
+    .bg-t-dark\/95,
+    .bg-t-primary,
+    .bg-t-primary\/80,
+    .bg-t-primary\/85,
+    .bg-t-primary\/90,
+    .bg-t-primary\/95,
+    .bg-t-secondary,
+    .bg-t-secondary\/80,
+    .bg-t-secondary\/90,
+    .bg-t-secondary\/95,
+    .bg-t-bg,
+    .bg-t-card,
+    .bg-t-muted,
+    .t-card,
+    .bg-white
+  ) {
+  --t-focus: inherit;
+  --t-focus-strong: inherit;
+}
 :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid var(--t-primary);
+  outline: 2px solid var(--t-focus, var(--t-primary));
   outline-offset: 2px;
   border-radius: max(2px, min(var(--t-radius), 1.5rem));
 }
 :where(.t-btn-primary, .t-btn-accent):focus-visible {
-  outline-color: var(--t-fg);
+  outline-color: var(--t-focus-strong, var(--t-fg));
 }
 
 /* Skip link (templates/ui SkipLink): visually hidden until focused. */
@@ -393,6 +469,23 @@ body {
     letter-spacing: normal;
     text-transform: none;
     font-size: 0.875rem;
+  }
+  /* Nastaliq ascenders stick out of 1.25-leading pill buttons: more leading, less block padding (46px vs 44px
+     in English). `py-*`/`h-*`/`leading-*` utilities still win. */
+  [dir="rtl"] .t-btn {
+    line-height: 1.9;
+    --tw-leading: 1.9;
+    padding-block: 0.5rem;
+  }
+  /* Native <select> and fixed-height inputs clip Nastaliq and break its joins ("موضوع منتخب کریں"), so Urdu
+     form controls use the Latin body face, then a Naskh face. Naskh needs no Nastaliq leading: 1.5 (also under
+     `text-sm`, via `--tw-leading`) keeps inputs as tall as the native selects beside them (Chrome ignores
+     line-height on <select>). A template's own `rtl:[font-family:…]`/`leading-*` utilities still win. */
+  [dir="rtl"] :where(select, .t-input) {
+    font-family: var(--t-font-body-latin, ui-sans-serif), "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+    line-height: 1.5;
+    --tw-leading: 1.5;
+    letter-spacing: normal;
   }
 }
 /* Phone numbers, e-mails, URLs and codes stay left-to-right inside RTL pages. */

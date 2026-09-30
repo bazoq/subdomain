@@ -18,18 +18,19 @@ export function sectionData<T extends object>(ctx: SiteContext, def: SectionDefi
 }
 
 /* ---------------- theme contrast helpers ---------------- */
-type ThemeColor = "primary" | "secondary" | "accent" | "dark";
+type ThemeColor = "primary" | "secondary" | "accent" | "dark" | "primaryFg" | "bg";
 
 /** Effective theme colour (tenant branding override > template theme > default), as a validated hex. */
-function themeColor(ctx: SiteContext, key: ThemeColor): string {
+export function themeColor(ctx: SiteContext, key: ThemeColor): string {
   const theme = ctx.template?.theme ?? DEFAULT_THEME;
   if (key === "dark") return safeHex(theme.dark) ?? DEFAULT_THEME.dark!;
+  if (key === "primaryFg" || key === "bg") return safeHex(theme.colors[key]) ?? DEFAULT_THEME.colors[key];
   const brand = ctx.settings?.branding;
   const override = key === "primary" ? brand?.primaryColor : key === "secondary" ? brand?.secondaryColor : brand?.accentColor;
   return safeHex(override) ?? safeHex(theme.colors[key]) ?? DEFAULT_THEME.colors[key];
 }
 
-function luminance(hex: string): number {
+export function luminance(hex: string): number {
   let h = hex.replace("#", "");
   if (h.length <= 4) h = h.slice(0, 3).split("").map((c) => c + c).join("");
   const [r, g, b] = [0, 2, 4].map((i) => {
@@ -40,12 +41,57 @@ function luminance(hex: string): number {
 }
 
 /** WCAG contrast ratio between two hex colours. */
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 }
 
+/**
+ * Hover colour for text links on the page background: the primary, or (for light primaries such as yellow or lime,
+ * under 3:1 on the background) the primary half-mixed with the text colour so the hovered text stays readable.
+ * Pass the `group-hover:` form with `group`.
+ */
+export function primaryHoverText(ctx: SiteContext, group = false): string {
+  const readable = contrast(themeColor(ctx, "primary"), themeColor(ctx, "bg")) >= 3;
+  if (group) return readable ? "group-hover:text-t-primary" : "group-hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]";
+  return readable ? "hover:text-t-primary" : "hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]";
+}
+
 type Common = { ctx: SiteContext; className?: string; light?: boolean; id?: string; bare?: boolean };
+
+/* ---------------- Stat values ---------------- */
+/** Common English units typed after a stat number ("15 yrs", "24 hr", "12,000 sq ft") and their Urdu words. */
+const STAT_UNITS_UR: [RegExp, string][] = [
+  [/^(?:yrs?|years?)\.?$/i, "سال"],
+  [/^(?:hrs?|hours?)\.?$/i, "گھنٹے"],
+  [/^(?:mins?|minutes?)\.?$/i, "منٹ"],
+  [/^days?$/i, "دن"],
+  [/^(?:sq\.?\s*ft|sqft|square\s+feet)\.?$/i, "مربع فٹ"],
+  [/^(?:sq\.?\s*yds?|square\s+yards?)\.?$/i, "مربع گز"],
+  [/^cities$/i, "شہر"],
+];
+
+/**
+ * A stat value. Latin runs ("10,000+", "1M+") are isolated LTR so Urdu does not show "+10,000". Values may also
+ * be localized ({ en, ur }: tenants' JSON or older demo data). On Urdu pages a number followed by a common English
+ * unit ("15 yrs", "12,000 sq ft") is shown as the LTR number plus the Urdu unit ("15 سال"); a value that is already
+ * Urdu is left in the page direction.
+ */
+function StatValue({ value, lang }: { value: unknown; lang: SiteContext["lang"] }) {
+  const v = t(value as Parameters<typeof t>[0], lang).trim();
+  if (lang === "ur") {
+    if (/[؀-ۿ]/.test(v)) return <bdi dir="rtl">{v}</bdi>;
+    const m = /^([\d.,]+\s*[+%kKmM]?\+?)\s*(.+)$/.exec(v);
+    const unit = m && STAT_UNITS_UR.find(([re]) => re.test(m[2].trim()))?.[1];
+    if (m && unit)
+      return (
+        <bdi dir="rtl">
+          <bdi dir="ltr">{m[1].trim()}</bdi> {unit}
+        </bdi>
+      );
+  }
+  return <bdi dir="ltr">{v}</bdi>;
+}
 
 /* ---------------- Stats ---------------- */
 /**
@@ -53,7 +99,7 @@ type Common = { ctx: SiteContext; className?: string; light?: boolean; id?: stri
  * RTL as is (`rtl:divide-x-reverse` double-flipped it onto the outer edge). It only has to be cleared at the end of
  * each grid row (2 per row on phones, 3/4 wider). The row-end resets are wrapped in `:where()` so templates that draw
  * their own dividers (`[&_dl>div]:border-…`) still win.
- * Values are Latin runs ("10,000+", "25 yrs", "1M+"): isolated LTR so Urdu does not show "+10,000" / "yrs 25".
+ * Values: see StatValue (LTR-isolated numbers; "25 yrs" reads "25 سال" in Urdu instead of "yrs 25").
  * `<dt>` comes first in the DOM (valid dl grouping); the value is moved above the label visually with `order`.
  */
 export function StatsBlock({ ctx, variant = "row", className, light, id = "stats", bare, data }: Common & { variant?: "row" | "cards"; data?: Partial<StatsData> }) {
@@ -82,7 +128,7 @@ export function StatsBlock({ ctx, variant = "row", className, light, id = "stats
         <div key={i} className={cn("flex flex-col text-center", variant === "cards" && cn("t-card p-6", light && "border-white/10 bg-white/5"))}>
           <dt className={cn("mt-1 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.label, ctx.lang)}</dt>
           <dd className={cn("font-heading -order-1 text-3xl font-extrabold tracking-tight sm:text-4xl", valueColor)}>
-            <bdi dir="ltr">{it.value}</bdi>
+            <StatValue value={it.value} lang={ctx.lang} />
           </dd>
         </div>
       ))}
@@ -112,16 +158,19 @@ export function FeaturesBlock({
   const iconCls = cn("flex size-12 shrink-0 items-center justify-center rounded-[var(--t-radius)] [&_svg]:size-6", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary");
   let body: React.ReactNode;
   if (variant === "list") {
+    // One narrow column in a centred box left half the band empty with short items: an even count of 4+ is
+    // laid out 2 per row from md up (odd counts stay one column, which would otherwise leave an orphan).
+    const twoCol = d.items.length >= 4 && d.items.length % 2 === 0;
     body = (
-      <ul className="mx-auto max-w-3xl space-y-6">
+      <ul className={cn("mx-auto grid gap-6", twoCol ? "max-w-4xl md:grid-cols-2 md:gap-x-12 md:gap-y-8" : "max-w-3xl")}>
         {d.items.map((it, i) => (
           <li key={i} className="flex gap-4">
             <span className={iconCls}>
               <Icon name={it.icon} />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-heading text-lg font-bold">{t(it.title, ctx.lang)}</h3>
-              <p className={cn("mt-1 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.text, ctx.lang)}</p>
+              <p className={cn("mt-1 text-sm rtl:leading-[2.2]", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.text, ctx.lang)}</p>
             </div>
           </li>
         ))}
@@ -138,7 +187,7 @@ export function FeaturesBlock({
             </span>
             <div className={cn("flex-1", i % 2 ? "sm:text-end" : "")}>
               <h3 className="font-heading text-xl font-bold">{t(it.title, ctx.lang)}</h3>
-              <p className={cn("mt-1", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.text, ctx.lang)}</p>
+              <p className={cn("mt-1 rtl:leading-[2.2]", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.text, ctx.lang)}</p>
             </div>
           </li>
         ))}
@@ -154,7 +203,7 @@ export function FeaturesBlock({
               <Icon name={it.icon} />
             </span>
             <h3 className="font-heading mt-4 text-lg font-bold">{t(it.title, ctx.lang)}</h3>
-            <p className={cn("mt-2 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.text, ctx.lang)}</p>
+            <p className={cn("mt-2 text-sm rtl:leading-[2.2]", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{t(it.text, ctx.lang)}</p>
           </li>
         ))}
       </ul>
@@ -223,6 +272,24 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
 }
 
 /* ---------------- CTA ---------------- */
+/**
+ * Default wash over the CTA photo: the theme's dark surface tinted with a little primary, at 78%. The old neutral
+ * `bg-black/60` read as a flat grey band on inner pages (which cannot pass their own overlay). Tinted dark keeps
+ * white text above AA on a white photo (about 6:1) for any primary, including yellow.
+ */
+const CTA_OVERLAY = "bg-[color-mix(in_srgb,color-mix(in_srgb,var(--t-dark)_82%,var(--t-primary))_78%,transparent)]";
+
+/** HSL saturation (0–1) of a hex colour: separates neutral greys/whites from brand hues. */
+function saturation(hex: string): number {
+  let h = hex.replace("#", "");
+  if (h.length <= 4) h = h.slice(0, 3).split("").map((c) => c + c).join("");
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+}
+
 export function CtaBlock({
   ctx,
   variant = "banner",
@@ -231,7 +298,7 @@ export function CtaBlock({
   bare,
   data,
   buttonClassName,
-  overlayClassName = "bg-black/60",
+  overlayClassName = CTA_OVERLAY,
 }: Omit<Common, "light"> & {
   variant?: "banner" | "card" | "split";
   data?: Partial<CtaData>;
@@ -252,8 +319,14 @@ export function CtaBlock({
       <div className={cn("absolute inset-0", overlayClassName)} />
     </>
   ) : null;
-  // Over the darkened photo a dark accent (e.g. black) disappears: use the primary colour when it stands out more.
-  const accentLost = !!d.image && contrast(themeColor(ctx, "accent"), "#000000") < 3 && contrast(themeColor(ctx, "primary"), "#000000") > contrast(themeColor(ctx, "accent"), "#000000");
+  // Over the darkened photo a dark accent (e.g. black) disappears, and a neutral near-white accent (e.g. stone on a
+  // black-and-gold theme) shows as an off-brand white button: use the primary colour when it is a real brand hue
+  // that stands out on the wash.
+  const [accent, primary] = [themeColor(ctx, "accent"), themeColor(ctx, "primary")];
+  const accentLost =
+    !!d.image &&
+    ((contrast(accent, "#000000") < 3 && contrast(primary, "#000000") > contrast(accent, "#000000")) ||
+      (saturation(accent) < 0.15 && contrast(accent, "#ffffff") < 1.5 && saturation(primary) >= 0.3 && contrast(primary, "#000000") >= 3));
   const btn = <CtaButton value={d.cta} ctx={ctx} className={buttonClassName ?? cn("t-btn", accentLost ? "t-btn-primary" : "t-btn-accent")} />;
   let body: React.ReactNode;
   if (variant === "card") {
@@ -262,7 +335,7 @@ export function CtaBlock({
         {bg}
         <div className="relative">
           <h2 className="font-heading text-2xl font-bold sm:text-3xl">{title}</h2>
-          {text ? <p className="mx-auto mt-3 max-w-xl opacity-85">{text}</p> : null}
+          {text ? <p className="mx-auto mt-3 max-w-xl opacity-85 rtl:leading-[2.2]">{text}</p> : null}
           <div className="mt-6">{btn}</div>
         </div>
       </div>
@@ -273,7 +346,7 @@ export function CtaBlock({
         {bg}
         <div className="relative">
           <h2 className="font-heading text-2xl font-bold sm:text-3xl">{title}</h2>
-          {text ? <p className="mt-2 max-w-xl opacity-85">{text}</p> : null}
+          {text ? <p className="mt-2 max-w-xl opacity-85 rtl:leading-[2.2]">{text}</p> : null}
         </div>
         <div className="relative shrink-0">{btn}</div>
       </div>
@@ -284,7 +357,7 @@ export function CtaBlock({
         {bg}
         <Container className="relative">
           <h2 className="font-heading text-3xl font-bold sm:text-4xl">{title}</h2>
-          {text ? <p className="mx-auto mt-4 max-w-2xl text-lg opacity-85">{text}</p> : null}
+          {text ? <p className="mx-auto mt-4 max-w-2xl text-lg opacity-85 rtl:leading-[2.2]">{text}</p> : null}
           <div className="mt-8">{btn}</div>
         </Container>
       </section>

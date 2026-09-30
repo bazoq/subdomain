@@ -16,11 +16,23 @@ export function TerminalHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: s
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
+  const menuBtn = React.useRef<HTMLButtonElement>(null);
+  const closeBtn = React.useRef<HTMLButtonElement>(null);
+  // open drawer: Escape closes, focus moves into the dialog, the page behind does not scroll;
+  // on close focus returns to the menu button
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtn.current?.focus();
+    const btn = menuBtn.current;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      btn?.focus({ preventScroll: true });
+    };
   }, [open]);
   const other = ctx.lang === "ur" ? "en" : "ur";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
@@ -68,18 +80,18 @@ export function TerminalHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: s
               {cta.label}
             </Link>
           </span>
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-dark-fg/5 lg:hidden" aria-label={ur ? "مینو کھولیں" : "Open menu"} aria-expanded={open} aria-controls="mobile-nav">
+          <button ref={menuBtn} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-dark-fg/5 lg:hidden" aria-label={ur ? "مینو کھولیں" : "Open menu"} aria-expanded={open} aria-controls="mobile-nav">
             <Menu className="size-6" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-black/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col border-s border-t-border bg-t-dark text-t-dark-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={ur ? "مینو" : "Menu"}>
           <div className="flex items-center justify-between border-b border-t-border px-4 py-3">
             {brand}
-            <button type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-dark-fg/5" aria-label={ur ? "مینو بند کریں" : "Close menu"}>
+            <button ref={closeBtn} type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-dark-fg/5" aria-label={ur ? "مینو بند کریں" : "Close menu"}>
               <X className="size-6" aria-hidden="true" />
             </button>
           </div>

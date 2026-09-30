@@ -18,7 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
   requireModulePage(ctx, "recruiting");
   return tenantPageMetadata(tc, ctx.lang, {
     title: t(rs.jobs, ctx.lang),
-    description: `Current job openings in Pakistan and overseas from ${ctx.tenant.name}. Apply online with your CV.`,
+    description:
+      ctx.lang === "ur"
+        ? `${ctx.tenant.name} کی جانب سے پاکستان اور بیرون ملک تازہ ترین نوکریاں۔ اپنے سی وی کے ساتھ آن لائن درخواست دیں۔`
+        : `Current job openings in Pakistan and overseas from ${ctx.tenant.name}. Apply online with your CV.`,
     path: "/jobs",
   });
 }

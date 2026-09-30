@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
@@ -19,6 +19,22 @@ import { db } from "@/server/db";
 
 type Props = { params: Promise<{ slug: string }> };
 
+const HONORIFIC = /^(adv|advocate|barrister|dr|mr|mrs|ms|miss|prof|engr|coach|sir|justice|hafiz|syed|mian|ch|chaudhry)\.?$/i;
+
+/** First name for a friendly heading, skipping honorifics ("Adv. Ahmed Raza" → "Ahmed"); the full name when nothing is left. */
+function firstName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return words.find((w) => !HONORIFIC.test(w)) ?? name;
+}
+
+/** Related-members grid: columns follow the count, so 3 cards never sit in 4 columns. */
+function othersGridClass(n: number): string {
+  if (n === 1) return "grid max-w-sm gap-6";
+  if (n === 2) return "grid max-w-3xl gap-6 sm:grid-cols-2";
+  if (n === 3) return "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
+  return "grid gap-6 sm:grid-cols-2 lg:grid-cols-4";
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [ctx, tc, { slug }] = await Promise.all([getSiteContext(), requireTenant(), params]);
   const m = await getTeamMember(ctx.tenant.id, slug);
@@ -26,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const role = t(m.role as LocalizedString, ctx.lang);
   return tenantPageMetadata(tc, ctx.lang, {
     title: m.name,
-    description: role ? `${m.name} — ${role}, ${ctx.tenant.name}.` : undefined,
+    description: role ? (ctx.lang === "ur" ? `${m.name} — ${role}، ${ctx.tenant.name}۔` : `${m.name} — ${role}, ${ctx.tenant.name}.`) : undefined,
     path: `/team/${m.slug}`,
     image: m.imageUrl,
   });
@@ -97,23 +113,23 @@ export default async function TeamMemberPage({ params }: Props) {
             {classes.length ? (
               <div className="mt-10">
                 <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? "کلاسز" : "Classes"}</h2>
-                <ul className="mt-4 divide-y divide-t-border overflow-hidden rounded-[var(--t-radius)] border border-t-border">
+                <ul className="t-card mt-4 divide-y divide-t-border overflow-hidden">
                   {classes.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                       <span className="font-semibold">{t(c.name as LocalizedString, ctx.lang)}</span>
-                      <span className="text-t-muted-fg" dir="ltr">
-                        {days[c.dayOfWeek]} · {c.startTime}–{c.endTime}
+                      <span className="shrink-0 text-t-muted-fg">
+                        <bdi>{days[c.dayOfWeek]}</bdi> · <bdi dir="ltr">{c.startTime}–{c.endTime}</bdi>
                       </span>
                     </li>
                   ))}
                 </ul>
-                <Link href="/classes" className="mt-3 inline-block text-sm font-semibold text-t-primary hover:underline">
-                  {ctx.lang === "ur" ? "پورا ٹائم ٹیبل دیکھیں" : "See the full timetable"} →
+                <Link href="/classes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary hover:underline">
+                  {ctx.lang === "ur" ? "پورا ٹائم ٹیبل دیکھیں" : "See the full timetable"} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
             ) : null}
             <div className="mt-10 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${m.name} سے رابطہ کریں` : `Contact ${m.name.split(" ")[0]}`}</h2>
+              <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${m.name} سے رابطہ کریں` : `Contact ${firstName(m.name)}`}</h2>
               <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[ctx.lang === "ur" ? `${m.name} کے لیے` : `For ${m.name}`]} className="mt-5" />
             </div>
           </div>
@@ -122,8 +138,8 @@ export default async function TeamMemberPage({ params }: Props) {
       {others.length ? (
         <section className="border-t border-t-border py-14">
           <Container>
-            <h2 className="font-heading mb-6 text-2xl font-bold">{ctx.lang === "ur" ? "ٹیم کے دیگر افراد" : `More from our ${listLabel.toLowerCase()}`}</h2>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className="font-heading mb-6 text-2xl font-bold">{ctx.lang === "ur" ? "ٹیم کے دیگر افراد" : `More from our ${listLabel.replace(/^our\s+/i, "").toLowerCase()}`}</h2>
+            <div className={othersGridClass(others.length)}>
               {others.map((o) => (
                 <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} />
               ))}

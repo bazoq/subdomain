@@ -1,4 +1,4 @@
-import { ls } from "@/lib/i18n";
+import { ls, t, type Lang } from "@/lib/i18n";
 
 /** Module-specific UI strings (the platform-wide ones live in `ui` from `@/lib/i18n`). */
 export const sui = {
@@ -40,6 +40,7 @@ export const sui = {
   sku: ls("SKU", "ایس کے یو"),
   cartTitle: ls("Your cart", "آپ کا کارٹ"),
   itemsInCart: ls("{n} items", "{n} اشیاء"),
+  oneItemInCart: ls("1 item", "1 چیز"),
   shippingAtCheckout: ls("Shipping is calculated at checkout.", "ترسیل کا خرچ چیک آؤٹ پر شمار ہوگا۔"),
   proceedToCheckout: ls("Proceed to checkout", "چیک آؤٹ کریں"),
   clearCart: ls("Clear cart", "کارٹ خالی کریں"),
@@ -97,7 +98,132 @@ export const sui = {
   backToShop: ls("Back to shop", "شاپ پر واپس"),
   each: ls("each", "فی عدد"),
   qty: ls("Qty", "تعداد"),
+  addNamed: ls("Add {name} to cart", "{name} کارٹ میں شامل کریں"),
+  decreaseQty: ls("Decrease quantity", "تعداد کم کریں"),
+  increaseQty: ls("Increase quantity", "تعداد بڑھائیں"),
+  prevImage: ls("Previous image", "پچھلی تصویر"),
+  nextImage: ls("Next image", "اگلی تصویر"),
+  productImages: ls("Product images", "مصنوعات کی تصاویر"),
+  imageN: ls("Image {n}", "تصویر {n}"),
+  categoriesNav: ls("Categories", "زمرے"),
+  addressPlaceholder: ls("House / flat, street, area, nearest landmark", "مکان / فلیٹ، گلی، علاقہ، قریبی نشانی"),
+  couponPlaceholder: ls("e.g. EID10", "مثلاً EID10"),
+  orderConfirmation: ls("Order confirmation", "آرڈر کی تصدیق"),
+  placedFromWebsite: ls("Order placed from website", "ویب سائٹ سے آرڈر دیا گیا"),
+  attachRx: ls("Please attach your prescription.", "براہ کرم اپنا نسخہ منسلک کریں۔"),
 } as const;
+
+/** Headings for the `/shop?tags=` collections the packs link to; unknown tags fall back to the capitalised tag. */
+const TAG_LABELS: Record<string, ReturnType<typeof ls>> = {
+  sale: ls("Sale", "سیل"),
+  new: ls("New arrivals", "نئی آمد"),
+  bestseller: ls("Bestsellers", "بیسٹ سیلرز"),
+  eid: ls("Eid collection", "عید کلیکشن"),
+  corporate: ls("Corporate gifts", "کارپوریٹ تحائف"),
+  wedding: ls("Wedding", "شادی"),
+  birthday: ls("Birthday", "سالگرہ"),
+  anniversary: ls("Anniversary", "شادی کی سالگرہ"),
+  spicy: ls("Spicy", "تیز مصالحہ"),
+  veg: ls("Vegetarian", "سبزی"),
+};
+
+/** "eid" → "Eid collection" / "عید کلیکشن"; unknown tags → "Summer sale" style (Latin, as stored). */
+export function tagLabel(tag: string, lang: Lang): string {
+  const known = TAG_LABELS[tag.trim().toLowerCase()];
+  if (known) return t(known, lang);
+  const words = tag.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Common variant option names / values from the seed and admin ("Size", "Color: Black"); anything else renders as stored. */
+const OPTION_LABELS: Record<string, ReturnType<typeof ls>> = {
+  size: ls("Size", "سائز"),
+  color: ls("Color", "رنگ"),
+  colour: ls("Colour", "رنگ"),
+  type: ls("Type", "قسم"),
+  age: ls("Age", "عمر"),
+  engraving: ls("Engraving", "کندہ کاری"),
+  material: ls("Material", "میٹیریل"),
+  weight: ls("Weight", "وزن"),
+  length: ls("Length", "لمبائی"),
+  storage: ls("Storage", "اسٹوریج"),
+  flavour: ls("Flavour", "ذائقہ"),
+  flavor: ls("Flavor", "ذائقہ"),
+  pack: ls("Pack", "پیک"),
+  // values
+  black: ls("Black", "سیاہ"),
+  white: ls("White", "سفید"),
+  navy: ls("Navy", "نیوی"),
+  maroon: ls("Maroon", "میرون"),
+  red: ls("Red", "سرخ"),
+  blue: ls("Blue", "نیلا"),
+  green: ls("Green", "سبز"),
+  grey: ls("Grey", "سرمئی"),
+  gray: ls("Gray", "سرمئی"),
+  brown: ls("Brown", "بھورا"),
+  pink: ls("Pink", "گلابی"),
+  beige: ls("Beige", "بیج"),
+  gold: ls("Gold", "سنہری"),
+  silver: ls("Silver", "چاندی"),
+  unstitched: ls("Unstitched", "ان سلا"),
+  "stitched m": ls("Stitched M", "سلا ہوا M"),
+  "stitched l": ls("Stitched L", "سلا ہوا L"),
+  "stitched s": ls("Stitched S", "سلا ہوا S"),
+  name: ls("Name", "نام"),
+  "name + date": ls("Name + Date", "نام + تاریخ"),
+};
+
+export function optionLabel(value: string, lang: Lang): string {
+  if (lang === "en") return value;
+  const known = OPTION_LABELS[value.trim().toLowerCase()];
+  return known ? t(known, lang) : value;
+}
+
+/** Urdu names for the well-known cities (shipping zones store them in English); other cities render as stored. */
+const CITY_UR: Record<string, string> = {
+  karachi: "کراچی",
+  lahore: "لاہور",
+  islamabad: "اسلام آباد",
+  rawalpindi: "راولپنڈی",
+  faisalabad: "فیصل آباد",
+  multan: "ملتان",
+  peshawar: "پشاور",
+  quetta: "کوئٹہ",
+  gujranwala: "گوجرانوالہ",
+  sialkot: "سیالکوٹ",
+  hyderabad: "حیدرآباد",
+  sukkur: "سکھر",
+  bahawalpur: "بہاولپور",
+  sargodha: "سرگودھا",
+  abbottabad: "ایبٹ آباد",
+  mardan: "مردان",
+  sahiwal: "ساہیوال",
+  okara: "اوکاڑہ",
+  gujrat: "گجرات",
+  jhelum: "جہلم",
+  sheikhupura: "شیخوپورہ",
+  "rahim yar khan": "رحیم یار خان",
+  "dera ghazi khan": "ڈیرہ غازی خان",
+  "dera ismail khan": "ڈیرہ اسماعیل خان",
+  wazirabad: "وزیر آباد",
+  kasur: "قصور",
+  mirpur: "میرپور",
+  muzaffarabad: "مظفرآباد",
+  gilgit: "گلگت",
+  skardu: "سکردو",
+  swat: "سوات",
+  larkana: "لاڑکانہ",
+  nawabshah: "نواب شاہ",
+  chiniot: "چنیوٹ",
+  attock: "اٹک",
+  mansehra: "مانسہرہ",
+  "mandi bahauddin": "منڈی بہاؤالدین",
+};
+
+export function cityLabel(city: string, lang: Lang): string {
+  if (lang === "en") return city;
+  return CITY_UR[city.trim().toLowerCase().replace(/\s+/g, " ")] ?? city;
+}
 
 export function fmt(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));

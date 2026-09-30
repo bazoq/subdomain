@@ -93,15 +93,15 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
         {est ? (
           <>
             <p className="text-sm opacity-70">{est.exact ? (ur ? "قیمت" : "Price") : ur ? "تخمینی قیمت" : "Estimated price"}</p>
-            <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(est.total)}</p>
+            <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(est.total, { lang })}</p>
             <p className="mt-1 text-xs opacity-70">
-              ≈ {formatPKR(Math.round((est.total / qty) * 100) / 100)} {ur ? "فی پیس" : "per piece"} · {qty.toLocaleString("en-PK")} {ur ? "پیس" : "pcs"}
+              ≈ {formatPKR(Math.round((est.total / qty) * 100) / 100, { lang })} {ur ? "فی پیس" : "per piece"} · {qty.toLocaleString("en-PK")} {ur ? "پیس" : "pcs"}
             </p>
           </>
         ) : svc?.priceFrom != null ? (
           <>
             <p className="text-sm opacity-70">{ur ? "قیمت شروع" : "Starting from"}</p>
-            <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(svc.priceFrom)}</p>
+            <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(svc.priceFrom, { lang })}</p>
             {svc.priceNote ? <p className="mt-1 text-xs opacity-70">{svc.priceNote}</p> : null}
           </>
         ) : (

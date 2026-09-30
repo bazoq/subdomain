@@ -15,7 +15,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { formatPKR } from "@/lib/utils";
+import { cn, formatPKR } from "@/lib/utils";
 import { getGallery } from "@/modules/shared/queries";
 import {
   AboutBlock,
@@ -35,8 +35,28 @@ import { kindLabel } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
 import { WanderlyHeader } from "./header";
 
+/**
+ * Rose accent darkened for small text on white/muted: the raw accent (#f43f5e) is only ~3.7:1 on white, below
+ * WCAG AA for 11-14px kickers, prices and eyebrows. Mixing 20% black gives ~5.4:1 and follows any tenant accent.
+ */
+const ACCENT_TEXT = "text-[color-mix(in_srgb,var(--t-accent)_80%,black)]";
+
 /** Small uppercase kicker; Urdu drops the letter-spacing (it pulls Nastaliq glyphs apart) and gets a readable size. */
-const KICKER = "text-[11px] font-bold uppercase tracking-[0.3em] text-t-accent rtl:text-sm rtl:font-normal rtl:tracking-normal";
+const KICKER = "text-[11px] font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:font-normal rtl:tracking-normal";
+
+/**
+ * Site-wide Layout rules:
+ * - every section eyebrow uses the (darkened) rose accent, so the magazine kickers read as one system (only some
+ *   sections set it before, the rest were black);
+ * - rose buttons (Umrah CTA, CTA banner) get the same darkened fill, so their white 12-14px labels pass AA;
+ * - Urdu form controls: Chrome clips Nastaliq inside <input>/<select> ("لوئی بھی م" in the packages search),
+ *   so controls use a Naskh fallback stack (same fix as travel-01/08 until .t-input handles it globally).
+ */
+const LAYOUT_FX = cn(
+  "[&_.t-eyebrow]:text-[color-mix(in_srgb,var(--t-accent)_80%,black)]",
+  "[&_.t-btn-accent]:bg-[color-mix(in_srgb,var(--t-accent)_80%,black)]!",
+  "rtl:[&_.t-input]:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif]",
+);
 
 /** Desktop columns that leave no half-empty last row for small counts (2 → 2 cols, 3/6/9 → 3 cols, else 4). */
 function lgCols(n: number) {
@@ -54,7 +74,7 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg">
+    <div className={cn("flex min-h-screen flex-col bg-t-bg", LAYOUT_FX)}>
       <AnnouncementBar ctx={ctx} variant="dark" />
       <WanderlyHeader ctx={ctx} />
       <main id="main" className="flex-1">{children}</main>
@@ -81,22 +101,24 @@ async function Hero({ ctx }: TemplatePageProps) {
   const small = <Camera className="size-8 opacity-30" aria-hidden="true" />;
   return (
     <section className="relative">
-      {/* Phones: the mosaic stays visible and the card overlaps its bottom edge (it covered ~80% of the photos). */}
-      <div className="grid h-[62vh] min-h-[26rem] grid-cols-2 grid-rows-3 gap-1 sm:h-[80vh] sm:min-h-[35rem] md:grid-cols-4 md:grid-rows-2">
+      {/* Below lg the mosaic stays visible and the card overlaps its bottom edge: as an overlay it covered ~80% of
+          the photos on phones and ~70% at 768px. From lg up it is the overlay card over the big tile. */}
+      <div className="grid h-[62vh] min-h-[26rem] grid-cols-2 grid-rows-3 gap-1 md:grid-cols-4 md:grid-rows-2 lg:h-[80vh] lg:min-h-[35rem]">
         <Img src={pics[0]} alt="" priority className={`${cell} col-span-2 row-span-2`} fallback={<Camera className="size-12 opacity-30" aria-hidden="true" />} />
         <Img src={pics[1]} alt="" className={cell} fallback={small} />
         <Img src={pics[2]} alt="" className={cell} fallback={small} />
         <Img src={pics[3]} alt="" className={cell} fallback={small} />
         <Img src={pics[4]} alt="" className={cell} fallback={small} />
       </div>
-      <div className="relative -mt-24 px-4 sm:pointer-events-none sm:absolute sm:inset-0 sm:mt-0 sm:flex sm:items-center sm:justify-start sm:p-10">
-        <div className="max-w-lg bg-t-bg p-6 shadow-2xl sm:pointer-events-auto sm:p-10 t-fade-up">
-          {t(h.eyebrow, lang) ? <span className={KICKER}>{t(h.eyebrow, lang)}</span> : null}
+      <div className="relative -mt-24 px-4 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:mt-0 lg:flex lg:items-center lg:justify-start lg:p-10">
+        <div className="max-w-lg bg-t-bg p-6 shadow-2xl sm:p-10 lg:pointer-events-auto t-fade-up">
+          {t(h.eyebrow, lang) ? <span className={cn(KICKER, ACCENT_TEXT)}>{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-3 text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-4 text-sm leading-relaxed text-t-muted-fg sm:text-base">{t(h.subtitle, lang)}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap text-xs uppercase tracking-widest rtl:text-sm rtl:tracking-normal" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline whitespace-nowrap text-xs uppercase tracking-widest text-t-fg rtl:text-sm rtl:tracking-normal" />
+          {/* phones: two equal full-width buttons (they wrapped into a ragged pair of different widths) */}
+          <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary justify-center whitespace-nowrap text-xs uppercase tracking-widest rtl:text-sm rtl:tracking-normal" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline justify-center whitespace-nowrap text-xs uppercase tracking-widest text-t-fg rtl:text-sm rtl:tracking-normal" />
           </div>
           {h.badges?.length ? (
             <p className="mt-6 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg rtl:text-xs rtl:tracking-normal">
@@ -124,15 +146,16 @@ function PhotoCard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["c
         <Img src={pkg.images[0]} alt={title} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Camera className="size-10 opacity-30" aria-hidden="true" />} />
       </div>
       {/* Stacked caption: the title used to share a row with the price and was cut to "Umrah …" / "Hunza V…". */}
-      <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg rtl:text-xs rtl:tracking-normal">
+      <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">
         {kindLabel(pkg.kind, lang)} · {lang === "ur" ? `${pkg.days} دن` : `${pkg.days}D`}
       </p>
-      <h3 className="font-heading mt-1 line-clamp-2 text-base font-bold">
+      {/* two phone columns are ~170px wide: a smaller size and 3 lines keep "Istanbul & Cappadocia – 7 Days" whole */}
+      <h3 className="font-heading mt-1 line-clamp-3 text-sm font-bold sm:line-clamp-2 sm:text-base">
         <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0">
           {title}
         </Link>
       </h3>
-      <p className="mt-1 text-sm font-semibold text-t-accent">{formatPKR(pkg.price, { compact: true, lang })}</p>
+      <p className={cn("mt-1 text-sm font-semibold", ACCENT_TEXT)}>{formatPKR(pkg.price, { compact: true, lang })}</p>
     </article>
   );
 }
@@ -147,7 +170,7 @@ async function Packages({ ctx }: TemplatePageProps) {
     <section id="packages" className="py-16 sm:py-20">
       <Container>
         <div className="mb-8 flex items-end justify-between gap-4 border-b border-t-fg pb-4">
-          <SectionHeading eyebrow={fp.eyebrow} title={fp.title} align="left" lang={ctx.lang} className="mb-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl [&_.t-eyebrow]:text-t-accent" />
+          <SectionHeading eyebrow={fp.eyebrow} title={fp.title} align="left" lang={ctx.lang} className="mb-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl" />
           <CtaButton value={fp.cta} ctx={ctx} className="hidden shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-widest underline-offset-4 hover:underline sm:inline-flex rtl:text-sm rtl:tracking-normal" icon={arrow} />
         </div>
         <div className={`grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 ${lgCols(items.length)}`}>
@@ -170,7 +193,7 @@ function Destinations({ ctx }: TemplatePageProps) {
   return (
     <section id="destinations" className="bg-t-muted py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} className="[&_.t-eyebrow]:text-t-accent" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} />
         <ul className={`grid grid-cols-2 gap-x-4 gap-y-8 ${lgCols(d.items.length)}`}>
           {d.items.map((it, i) => (
             <li key={i}>
@@ -198,7 +221,7 @@ function Umrah({ ctx }: TemplatePageProps) {
     <section id="umrah" className="grid lg:grid-cols-2">
       <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover lg:aspect-auto lg:h-full" fallback={<Camera className="size-14 opacity-30" aria-hidden="true" />} />
       <div className="flex flex-col justify-center bg-t-dark p-8 text-t-dark-fg sm:p-16">
-        <span className={KICKER}>{lang === "ur" ? "عمرہ" : "Umrah"}</span>
+        <span className={cn(KICKER, "text-t-accent")}>{lang === "ur" ? "عمرہ" : "Umrah"}</span>
         <h2 className="font-heading mt-3 text-3xl font-extrabold sm:text-4xl">{t(u.title, lang)}</h2>
         <p className="mt-4 text-t-dark-fg/75">{t(u.text, lang)}</p>
         {u.points?.length ? (
@@ -216,6 +239,19 @@ function Umrah({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Gallery: Instagram-style square grid ---------- */
+async function Gallery({ ctx }: TemplatePageProps) {
+  // The 4-column masonry of mixed aspect ratios ended in ragged columns (one ~260px short of the others). Square
+  // tiles in complete rows instead: count the photos the block will show (same album lookup as GalleryBlock) and
+  // take a multiple of 4, so 2 phone columns and 4 desktop columns both end on a full row.
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
+  let n = (await getGallery(ctx.tenant.id, album, 12)).length;
+  if (!n && album !== "all") n = (await getGallery(ctx.tenant.id, "all", 12)).length;
+  const columns = n >= 4 ? 4 : n === 3 ? 3 : 2;
+  const take = n >= 4 ? n - (n % 4) : 12;
+  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} take={take} className="[&_.grid]:gap-1.5 sm:[&_.grid]:gap-2" />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -226,12 +262,21 @@ function Home({ ctx }: TemplatePageProps) {
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
         services: () => <ServicesBlock ctx={ctx} variant="list" />,
-        // borderless feature items on the muted band (the unlayered .t-card beats plain utilities, hence the "!")
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_li]:border-0! [&_li]:bg-transparent! [&_li]:shadow-none!" />,
+        // Borderless feature items on the muted band (the unlayered .t-card beats plain utilities, hence the "!"). Without a
+        // card frame the p-6 inset only misaligned them with the container edge; phones get 2 columns instead of four
+        // ~190px-tall single rows.
+        features: () => (
+          <FeaturesBlock
+            ctx={ctx}
+            variant="grid"
+            columns={4}
+            className="bg-t-muted [&_li]:border-0! [&_li]:bg-transparent! [&_li]:p-0 [&_li]:shadow-none! [&_ul]:grid-cols-2 [&_ul]:gap-x-5 [&_ul]:gap-y-10 lg:[&_ul]:grid-cols-4 lg:[&_ul]:gap-x-8"
+          />
+        ),
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-fg bg-t-bg" />,
         about: () => <AboutBlock ctx={ctx} variant="centered" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={4} take={16} className="[&_.t-eyebrow]:text-t-accent" />,
+        gallery: () => <Gallery ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,

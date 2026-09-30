@@ -361,24 +361,33 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Warm gradients, rounded-lg, postcard motifs.",
     },
     overrides: {
-      hero: { eyebrow: { en: "Dubai · Baku · Istanbul", ur: "دبئی · باکو · استنبول" }, title: { en: "Sunsets, skylines and unforgettable getaways", ur: "غروبِ آفتاب، بلند و بالا عمارتیں اور ناقابلِ فراموش سفر" } },
+      // the pack subtitle ("Umrah packages, northern-areas tours…") did not name the Gulf getaways this brand sells
+      hero: {
+        eyebrow: { en: "Dubai · Baku · Istanbul", ur: "دبئی · باکو · استنبول" },
+        title: { en: "Sunsets, skylines and unforgettable getaways", ur: "غروبِ آفتاب، بلند و بالا عمارتیں اور ناقابلِ فراموش سفر" },
+        subtitle: {
+          en: "Dubai, Baku and Istanbul breaks, Umrah journeys and northern tours, with visas, flights and hotels arranged by one Lahore team at honest prices.",
+          ur: "دبئی، باکو اور استنبول کے سفر، عمرہ اور شمالی علاقوں کے ٹور، ویزا، پروازوں اور ہوٹلوں سمیت، لاہور کی ایک ہی ٹیم کی جانب سے مناسب قیمتوں پر۔",
+        },
+      },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
-          en: "We are a Lahore travel agency for Gulf and nearby getaways. We plan Dubai city breaks and desert safaris, Umrah journeys and short northern tours, with visas, flights and hotels handled in one place and one person answering your calls and WhatsApp from booking to your return.",
-          ur: "ہم لاہور کی ٹریول ایجنسی ہیں جو خلیجی اور قریبی سیاحتی سفر ترتیب دیتی ہے۔ ہم دبئی سٹی بریک اور ڈیزرٹ سفاری، عمرہ کے سفر اور شمالی علاقوں کے مختصر ٹور پلان کرتے ہیں، ویزا، پروازیں اور ہوٹل ایک ہی جگہ سے، اور بکنگ سے واپسی تک ایک ہی نمائندہ آپ کی کالز اور واٹس ایپ کا جواب دیتا ہے۔",
+          en: "We are a Lahore travel agency for Gulf and nearby getaways. We plan Dubai city breaks and desert safaris, Baku and Istanbul holidays, Umrah journeys and short northern tours, with visas, flights and hotels handled in one place and one person answering your calls and WhatsApp from booking to your return.",
+          ur: "ہم لاہور کی ٹریول ایجنسی ہیں جو خلیجی اور قریبی سیاحتی سفر ترتیب دیتی ہے۔ ہم دبئی سٹی بریک اور ڈیزرٹ سفاری، باکو اور استنبول کی چھٹیاں، عمرہ کے سفر اور شمالی علاقوں کے مختصر ٹور پلان کرتے ہیں، ویزا، پروازیں اور ہوٹل ایک ہی جگہ سے، اور بکنگ سے واپسی تک ایک ہی نمائندہ آپ کی کالز اور واٹس ایپ کا جواب دیتا ہے۔",
         },
       },
-      // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
-      // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k/250k before).
+      // The brand's own destinations (hero eyebrow "Dubai · Baku · Istanbul") plus Umrah. Every tile links to a filter
+      // that returns packages and its "from" price is the cheapest starter package it leads to (checked on the demo:
+      // Dubai 145k/4 days, Baku 172k/5 days, Istanbul 265k/7 days, Umrah 245k).
       destinations: {
         items: [
           { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Baku", ur: "باکو" }, image: "", href: "/packages?destination=Baku", note: fromPrice("5 days", "5 دن", 172_000) },
+          { name: { en: "Istanbul", ur: "استنبول" }, image: "", href: "/packages?destination=Istanbul", note: fromPrice("7 days", "7 دن", 265_000) },
           { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
-          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
-          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
         ],
       },
       // a Getaways column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
@@ -539,7 +548,10 @@ export const travelBlueprints: Blueprint[] = [
     tagline: "Business travel, grey & blue, formal",
     description: "Formal grey and blue for corporate travel management: ticketing, hotels, group bookings and MICE.",
     style: ["corporate", "formal", "grey"],
-    theme: theme({ primary: "#2563eb", primaryFg: "#fff", secondary: "#1f2937", accent: "#0ea5e9", accentFg: "#fff", bg: "#ffffff", fg: "#1f2937", muted: "#f3f4f6", mutedFg: "#6b7280", heading: "IBM Plex Sans", body: "IBM Plex Sans", radius: "sm", dark: "#1f2937" }),
+    // radius "none": the brief asks for sharp corners (cards, photos and buttons were 4px next to square hero/Umrah panels).
+    // WCAG AA: accent #0ea5e9 carried white text at 2.77:1 ("Featured" badges, CTA button) -> #0369a1 (5.93:1); mutedFg
+    // #6b7280 was 4.39:1 on the grey bands (#f3f4f6) -> #5b6472 (5.44:1, 5.98:1 on white).
+    theme: theme({ primary: "#2563eb", primaryFg: "#fff", secondary: "#1f2937", accent: "#0369a1", accentFg: "#fff", bg: "#ffffff", fg: "#1f2937", muted: "#f3f4f6", mutedFg: "#5b6472", heading: "IBM Plex Sans", body: "IBM Plex Sans", radius: "none", dark: "#1f2937" }),
     brief: {
       header: "Grey header, blue logo, nav, 'Request corporate account'.",
       hero: "Split hero, headline, stats row, client logos (brands section).",

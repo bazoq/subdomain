@@ -55,12 +55,13 @@ export async function TestimonialsBlock({
           {it.text}
           <span className={mark} aria-hidden="true">{rtl ? "“" : "”"}</span>
         </p>
-        <figcaption className="mt-6 flex items-center justify-center gap-3">
+        {/* phones: photo above a centred name/role (a wrapped start-aligned block sat off-centre under the quote) */}
+        <figcaption className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {it.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={it.imageUrl} alt="" className="size-12 rounded-full object-cover" loading="lazy" />
           ) : null}
-          <span className="text-start">
+          <span className="text-center sm:text-start">
             <span className="block font-semibold">{it.name}</span>
             {it.role ? <span className={cn("block text-sm", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{it.role}</span> : null}
           </span>

@@ -16,11 +16,23 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
+  const menuBtnRef = React.useRef<HTMLButtonElement>(null);
+  const closeBtnRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     if (!open) return;
+    // modal dialog: focus moves into the drawer, the page behind does not scroll, and focus returns to the burger
+    const menuBtn = menuBtnRef.current;
+    closeBtnRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      // return focus to the burger when it was inside the (now closing) drawer, so keyboard users are not dropped at <body>
+      if (menuBtn?.isConnected && document.activeElement?.closest("#mobile-nav")) menuBtn.focus();
+    };
   }, [open]);
   const other = ctx.lang === "ur" ? "en" : "ur";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
@@ -38,14 +50,19 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg sm:size-11" aria-hidden="true">
             <Moon className="size-6 -rotate-45 fill-current" />
           </span>
-          <span className={cn("font-heading truncate whitespace-nowrap text-xl font-extrabold tracking-tight sm:text-2xl", latinBrand && "rtl:[font-family:var(--t-font-heading)]! rtl:leading-normal!")}>{ctx.tenant.name}</span>
+          <span className={cn("font-heading truncate whitespace-nowrap text-lg font-extrabold tracking-tight min-[375px]:text-xl sm:text-2xl", latinBrand && "rtl:[font-family:var(--t-font-heading)]! rtl:leading-normal!")}>{ctx.tenant.name}</span>
         </>
       )}
     </span>
   );
+  // the server-rendered href only knows the path; keep the query too (e.g. /jobs?q=nurse filters) when switching
+  const keepQuery = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const { search } = window.location;
+    if (search) e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(pathname + search)}`;
+  };
   const langBtn = (cls: string) =>
     ctx.settings.languages.urduEnabled ? (
-      <a href={langHref} lang={other} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-t-accent px-4 py-2 text-base font-bold text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg", cls)} title={t(ui.switchLanguage, ctx.lang)}>
+      <a href={langHref} onClick={keepQuery} lang={other} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-t-accent px-4 py-2 text-base font-bold text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg", cls)} title={t(ui.switchLanguage, ctx.lang)}>
         <Languages className="size-5" aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
       </a>
     ) : null;
@@ -71,18 +88,21 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
               {cta.label}
             </Link>
           </span>
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-t-primary-fg/15 xl:hidden" aria-label={t(ui.openMenu, ctx.lang)} aria-expanded={open} aria-controls="mobile-nav">
+          <button ref={menuBtnRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-t-primary-fg/15 xl:hidden" aria-label={t(ui.openMenu, ctx.lang)} aria-expanded={open} aria-controls="mobile-nav">
             <Menu className="size-7" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] xl:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
-        <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[88%] max-w-sm flex-col bg-t-bg text-t-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, ctx.lang)}>
+      {/* Closed: `invisible` (applied after the slide-out via the visibility transition) keeps the off-screen
+          drawer's links out of the Tab order, and the panel shadow only exists while open; the shadow-2xl
+          of the parked panel otherwise leaked a grey band along the viewport edge on every phone page. */}
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] xl:hidden", open ? "visible" : "pointer-events-none invisible transition-[visibility] duration-300")} aria-hidden={!open}>
+        <div className={cn("absolute inset-0 bg-black/50 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
+        <div className={cn("absolute inset-y-0 end-0 flex w-[88%] max-w-sm flex-col bg-t-bg text-t-fg transition-[translate,box-shadow] duration-300", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, ctx.lang)}>
           <div className="flex items-center justify-between bg-t-primary px-4 py-3 text-t-primary-fg">
             {brand}
-            <button type="button" onClick={() => setOpen(false)} className="shrink-0 rounded-full p-2 hover:bg-t-primary-fg/15" aria-label={t(ui.closeMenu, ctx.lang)}>
+            <button ref={closeBtnRef} type="button" onClick={() => setOpen(false)} className="shrink-0 rounded-full p-2 hover:bg-t-primary-fg/15" aria-label={t(ui.closeMenu, ctx.lang)}>
               <X className="size-7" aria-hidden="true" />
             </button>
           </div>

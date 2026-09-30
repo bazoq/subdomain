@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { getTeam } from "@/modules/shared/queries";
 import { asSocials, localizedTexts } from "@/modules/shared/content-types";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
+import { primaryHoverText } from "@/modules/shared/ui/section-blocks";
+import { orphanFreeGrid } from "@/modules/shared/ui/services-block";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
 
@@ -29,6 +31,8 @@ export function TeamCard({
   className?: string;
 }) {
   const href = `/team/${member.slug}`;
+  // light primaries (yellow, lime) fail as hover text on a light card: primaryHoverText mixes them with the text colour
+  const hover = primaryHoverText(ctx);
   const role = t(member.role as LocalizedString, ctx.lang);
   const bio = t(member.bio as LocalizedString, ctx.lang);
   const socials = asSocials(member.socials);
@@ -49,10 +53,11 @@ export function TeamCard({
       <div className={cn("text-center", className)}>
         <Link href={href} className="group block">
           <Img src={member.imageUrl ?? ""} alt={member.name} className="mx-auto size-36 rounded-full object-cover ring-4 ring-t-primary/10 transition group-hover:ring-t-primary/40 sm:size-40" />
-          <h3 className={cn("font-heading mt-4 text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg group-hover:text-t-primary")}>{member.name}</h3>
+          <h3 className={cn("font-heading mt-4 text-lg font-bold", light ? "text-t-dark-fg" : cn("text-t-fg", primaryHoverText(ctx, true)))}>{member.name}</h3>
         </Link>
         {role ? (
-          <p className="text-sm text-t-primary" dir="auto">
+          // Urdu: the tall Nastaliq role touched the name above it
+          <p className={cn("mt-0.5 text-sm text-t-primary", ctx.lang === "ur" && "mt-1 leading-7")} dir="auto">
             {role}
           </p>
         ) : null}
@@ -69,7 +74,7 @@ export function TeamCard({
         {/* sm+: short content sits centred beside the photo instead of hugging its top edge. */}
         <div className="flex flex-1 flex-col p-5 sm:justify-center sm:ps-0">
           <h3 className={cn("font-heading text-xl font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
-            <Link href={href} className="hover:text-t-primary">
+            <Link href={href} className={light ? "hover:text-t-primary" : hover}>
               {member.name}
             </Link>
           </h3>
@@ -89,12 +94,12 @@ export function TeamCard({
           {member.phone || member.email || hasSocials ? (
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-sm">
               {member.phone ? (
-                <a href={`tel:${member.phone}`} className="inline-flex items-center gap-1.5 hover:text-t-primary" dir="ltr">
+                <a href={`tel:${member.phone}`} className={cn("inline-flex items-center gap-1.5", light ? "hover:text-t-primary" : hover)} dir="ltr">
                   <Phone className="size-4" /> {member.phone}
                 </a>
               ) : null}
               {member.email ? (
-                <a href={`mailto:${member.email}`} className="inline-flex items-center gap-1.5 hover:text-t-primary">
+                <a href={`mailto:${member.email}`} className={cn("inline-flex items-center gap-1.5", light ? "hover:text-t-primary" : hover)}>
                   <Mail className="size-4" /> {member.email}
                 </a>
               ) : null}
@@ -112,7 +117,7 @@ export function TeamCard({
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
-          <Link href={href} className="hover:text-t-primary">
+          <Link href={href} className={light ? "hover:text-t-primary" : hover}>
             {member.name}
           </Link>
         </h3>
@@ -166,7 +171,7 @@ export async function TeamBlock({
             : "sm:grid-cols-2 lg:grid-cols-4"
           : "sm:grid-cols-2 lg:grid-cols-3";
   const body = (
-    <div className={cn("grid gap-6", cols)}>
+    <div className={cn("grid gap-6", cols, variant !== "wide" && orphanFreeGrid(columns, className))}>
       {rows.map((m) => (
         <TeamCard key={m.id} ctx={ctx} member={m} variant={variant} light={light} showSpecialties={showSpecialties} />
       ))}

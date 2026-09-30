@@ -2,13 +2,61 @@ import Link from "next/link";
 import { ArrowRight, Banknote, Briefcase, CalendarClock, MapPin, Users } from "lucide-react";
 import type { Job } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
 import { isJobExpired, isNewJob, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
 import { rs } from "../strings";
 
-/** Tag chip: uppercase + tracking in English only (letter-spacing breaks Nastaliq joining). */
-const TAG = "rounded-full px-2 py-0.5 rtl:tracking-normal";
+/**
+ * Tag chip: uppercase + tracking in English only (letter-spacing breaks Nastaliq joining). The corners follow the
+ * template radius (square templates get square chips, pill templates pills). Shared with JobDetail.
+ */
+export const JOB_TAG = "rounded-[var(--t-radius)] px-2 py-0.5 rtl:tracking-normal";
+
+/** Urdu names of the cities job boards list most; anything else is shown as stored. */
+const PLACE_UR: Record<string, string> = {
+  lahore: "لاہور",
+  karachi: "کراچی",
+  islamabad: "اسلام آباد",
+  rawalpindi: "راولپنڈی",
+  faisalabad: "فیصل آباد",
+  multan: "ملتان",
+  peshawar: "پشاور",
+  quetta: "کوئٹہ",
+  sialkot: "سیالکوٹ",
+  gujranwala: "گوجرانوالہ",
+  hyderabad: "حیدرآباد",
+  riyadh: "ریاض",
+  jeddah: "جدہ",
+  dammam: "دمام",
+  makkah: "مکہ",
+  madinah: "مدینہ",
+  dubai: "دبئی",
+  "abu dhabi": "ابوظہبی",
+  sharjah: "شارجہ",
+  doha: "دوحہ",
+  muscat: "مسقط",
+  manama: "منامہ",
+  "kuwait city": "کویت سٹی",
+  "kuala lumpur": "کوالالمپور",
+  london: "لندن",
+  manchester: "مانچسٹر",
+  miami: "میامی",
+  remote: "ریموٹ",
+};
+
+/**
+ * "Riyadh, Saudi Arabia" in the page language ("ریاض، سعودی عرب"): known cities and countries are translated,
+ * anything else (a tenant's own spelling, an area name) stays as stored.
+ */
+export function jobPlaceLabel(job: Pick<Job, "location" | "country">, lang: Lang): string {
+  const place = jobPlace(job);
+  if (lang !== "ur") return place;
+  return place
+    .split(/\s*,\s*/)
+    .map((part) => PLACE_UR[part.toLowerCase()] ?? jobCountryLabel(part, lang))
+    .join("، ");
+}
 
 export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteContext; className?: string; compact?: boolean }) {
   const lang = ctx.lang;
@@ -22,10 +70,10 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
   return (
     <article className={cn("t-card group relative flex flex-col gap-3 p-5 transition hover:shadow-lg", className)}>
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
-        {job.isFeatured ? <span className={cn(TAG, "bg-t-accent text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
-        {fresh && !expired ? <span className={cn(TAG, "bg-t-primary text-t-primary-fg")}>{t(ui.new, lang)}</span> : null}
-        <span className={cn(TAG, "bg-t-muted text-t-muted-fg")}>{jobTypeLabel(job.type, lang)}</span>
-        {job.country && job.country !== "Pakistan" ? <span className={cn(TAG, "bg-t-muted text-t-muted-fg")}>{jobCountryLabel(job.country, lang)}</span> : null}
+        {job.isFeatured ? <span className={cn(JOB_TAG, "bg-t-accent text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
+        {fresh && !expired ? <span className={cn(JOB_TAG, "bg-t-primary text-t-primary-fg")}>{t(ui.new, lang)}</span> : null}
+        <span className={cn(JOB_TAG, "bg-t-muted text-t-muted-fg")}>{jobTypeLabel(job.type, lang)}</span>
+        {job.country && job.country !== "Pakistan" ? <span className={cn(JOB_TAG, "bg-t-muted text-t-muted-fg")}>{jobCountryLabel(job.country, lang)}</span> : null}
       </div>
       <div>
         <h3 className="font-heading text-lg leading-snug [font-weight:var(--t-heading-weight,700)]">
@@ -38,20 +86,22 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
           {job.company ? " · " : null}
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-            <bdi>{jobPlace(job)}</bdi>
+            <bdi>{jobPlaceLabel(job, lang)}</bdi>
           </span>
         </p>
       </div>
       {!compact ? (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
-          <Meta icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} />
-          {experience ? <Meta icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={experience} /> : null}
-          {job.vacancies > 1 ? <Meta icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} /> : null}
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm rtl:gap-y-2">
+          {/* full row: a range such as "Rs 150,000 – Rs 190,000" does not fit half of a 3-column card */}
+          <Meta icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} lang={lang} range className="col-span-2" />
+          {experience ? <Meta icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={experience} lang={lang} /> : null}
+          {job.vacancies > 1 ? <Meta icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} lang={lang} /> : null}
           {job.deadline ? (
             <Meta
               icon={<CalendarClock className="size-4" />}
               label={expired ? t(rs.closed, lang) : t(rs.deadline, lang)}
               value={expired ? "" : formatDate(job.deadline, false, lang)}
+              lang={lang}
               muted={expired}
             />
           ) : null}
@@ -70,18 +120,50 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
   );
 }
 
-function Meta({ icon, label, value, muted }: { icon: React.ReactNode; label: string; value: string; muted?: boolean }) {
+/**
+ * A salary range breaks only at its dash, never inside an amount ("Rs 150,000 – Rs / 190,000"). A tenant's
+ * free-text salary (anything that is not two short parts) wraps normally.
+ */
+export function SalaryRange({ value }: { value: string }) {
+  const parts = value.split(" – ");
+  if (parts.length !== 2 || parts.some((p) => p.length > 20)) return <>{value}</>;
   return (
-    <div className={cn("flex items-start gap-1.5", muted && "text-red-600")}>
-      <span className="mt-0.5 shrink-0 text-t-muted-fg" aria-hidden="true">
+    <>
+      <span className="whitespace-nowrap">{parts[0]}</span> – <span className="whitespace-nowrap">{parts[1]}</span>
+    </>
+  );
+}
+
+function Meta({
+  icon,
+  label,
+  value,
+  lang,
+  muted,
+  range,
+  className,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  lang: Lang;
+  muted?: boolean;
+  range?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-start gap-1.5", muted && "text-red-600", className)}>
+      <span className="mt-0.5 shrink-0 text-t-muted-fg rtl:mt-1.5" aria-hidden="true">
         {icon}
       </span>
       <div className="min-w-0">
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:tracking-normal">{label}</dt>
-        {/* wraps (up to three lines) so a salary range never loses its end; <bdi> keeps "PKR 60,000 – 90,000" / "3+ years" in order in Urdu */}
+        {/* Urdu: 12px Nastaliq (11px is unreadable) on its own line box, so the label does not sit on the value */}
+        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:leading-[1.9] rtl:tracking-normal">{label}</dt>
+        {/* wraps (up to three lines) so a long value never loses its end. In Urdu the value is an RTL run, so a mixed
+            string such as "ACCA / CA انٹر، 2 سال" keeps its word order (a bare <bdi> takes LTR from "ACCA"). */}
         {value ? (
-          <dd className="line-clamp-3 font-medium [overflow-wrap:anywhere]">
-            <bdi>{value}</bdi>
+          <dd className="line-clamp-3 font-medium [overflow-wrap:anywhere] rtl:mt-0.5 rtl:leading-[1.9]">
+            <bdi dir={lang === "ur" ? "rtl" : undefined}>{range ? <SalaryRange value={value} /> : value}</bdi>
           </dd>
         ) : null}
       </div>

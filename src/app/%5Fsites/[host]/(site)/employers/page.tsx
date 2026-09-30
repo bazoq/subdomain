@@ -13,7 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
   requireModulePage(ctx, "recruiting");
   return tenantPageMetadata(tc, ctx.lang, {
     title: t(rs.employerTitle, ctx.lang),
-    description: `Hire skilled and semi-skilled staff for Pakistan and the Gulf through ${ctx.tenant.name}. Send us your manpower requirement.`,
+    description:
+      ctx.lang === "ur"
+        ? `${ctx.tenant.name} کے ذریعے پاکستان اور بیرون ملک کے لیے عملہ بھرتی کریں۔ اپنی افرادی قوت کی ضرورت ہمیں بھیجیں۔`
+        : `Hire staff for Pakistan and overseas through ${ctx.tenant.name}. Send us your staffing requirement.`,
     path: "/employers",
   });
 }

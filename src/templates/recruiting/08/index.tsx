@@ -45,7 +45,16 @@ const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t
 /* Team (circle portraits): 3 members in the 4-column grid left an empty column on desktop and an orphan on
    phones. Members now wrap in centred rows (4 per row on desktop, 2 on phones). */
 const TEAM_CLS =
-  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-[calc(50%-0.75rem)] lg:[&>div>.grid>*]:w-[calc((100%-4.5rem)/4)]";
+  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-[calc(50%-0.75rem)] md:[&>div>.grid>*]:w-[calc((100%-3rem)/3)] lg:[&>div>.grid>*]:w-[calc((100%-4.5rem)/4)]";
+
+/* Services (image cards): 3 services in the 2-column tablet grid left a lone card pushed to the start.
+   Cards now wrap in centred rows (1 / 2 / 3 per row), so any service count ends in a centred last row. */
+const SERVICES_CLS =
+  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.5rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-3rem)/3)]";
+
+/* Inner pages (jobs, job detail, services, employers, contact) render shared cards at the default t-card radius,
+   while the home page uses rounded-3xl: every page now gets the same soft "rounded, lively" card shape. */
+const MAIN_CLS = "[&_.t-card]:rounded-3xl";
 
 /** All hero photos (main image + slides) — reused as tile backgrounds for a photo-rich feel. */
 function heroPhotos(ctx: TemplatePageProps["ctx"]): string[] {
@@ -60,7 +69,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Apply", ur: "درخواست دیں" }, href: "/jobs" }} />
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className={cn("flex-1", MAIN_CLS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className={cn("rounded-t-[3rem]", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -87,9 +96,15 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkles className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.08] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-4xl rtl:mt-10 font-bold leading-[1.08] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-10">{t(h.subtitle, lang)}</p>
-          <JobSearchBar ctx={ctx} className="mt-8 rounded-full [&_.t-btn]:rounded-full [&_.t-input]:rounded-full" />
+          {/* The pill wrapper only suits the one-row bar (sm+): on phones the fields stack, and a rounded-full box
+              around three stacked rows bulged into an oval. The location field is narrower on the one-row bar so
+              the keyword placeholder is not cut off ("Job title, company or ke"). */}
+          <JobSearchBar
+            ctx={ctx}
+            className="mt-8 rounded-[1.75rem]! sm:rounded-full! sm:[&>label:nth-of-type(2)]:w-40 sm:[&>label:nth-of-type(2)]:flex-none [&_.t-btn]:rounded-full [&_.t-input]:rounded-full"
+          />
           <div className="mt-6 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-accent" />
@@ -125,13 +140,14 @@ function PhotoTiles({ ctx }: TemplatePageProps) {
     <section id="industries" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        {/* Centred wrapping rows: 6 sectors in a 4-column grid left an orphan row of 2 pushed to one side. */}
+        {/* Centred wrapping rows: 6 sectors in a 4-column grid left an orphan row of 2 pushed to one side.
+            Tablets (2 per row) use a landscape crop: portrait 4:5 tiles were ~440px tall each at 768px. */}
         <ul className="flex flex-wrap justify-center gap-4">
           {d.items.map((it, i) => {
             const photo = photos.length ? photos[i % photos.length] : "";
             return (
               <li key={i} className="w-[calc(50%-0.5rem)] lg:w-[calc((100%-3rem)/4)]">
-                <SmartLink href={it.href || "/jobs"} ctx={ctx} className={cn("group relative flex aspect-[4/5] items-end overflow-hidden rounded-3xl p-5 text-t-dark-fg", i % 2 ? "bg-gradient-to-br from-t-accent to-t-secondary" : "bg-gradient-to-br from-t-primary to-t-secondary")}>
+                <SmartLink href={it.href || "/jobs"} ctx={ctx} className={cn("group relative flex aspect-[4/5] items-end sm:aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-3xl p-5 text-t-dark-fg", i % 2 ? "bg-gradient-to-br from-t-accent to-t-secondary" : "bg-gradient-to-br from-t-primary to-t-secondary")}>
                   {photo ? (
                     <Img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
                   ) : null}
@@ -202,7 +218,7 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <CoralStats ctx={ctx} />,
         featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={cn("bg-t-muted", round)} /> : null),
         industries: () => <PhotoTiles ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="image" columns={3} className={cn("bg-t-muted", round)} />,
+        services: () => <ServicesBlock ctx={ctx} variant="image" columns={3} className={cn("bg-t-muted", round, SERVICES_CLS)} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className={cn("bg-t-muted", round)} />,

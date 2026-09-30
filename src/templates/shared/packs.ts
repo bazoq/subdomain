@@ -303,7 +303,7 @@ export const servicesSection = defineSection({
   label: "Services heading",
   description: "Services are managed under Services. This controls the heading.",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.localized("subtitle", "Subtitle"), f.number("count", "How many to show", { min: 3, max: 12 })],
-  defaults: { eyebrow: ls("Services", "خدمات"), title: ls("What we offer", "ہماری خدمات"), subtitle: ls(""), count: 6 },
+  defaults: { eyebrow: ls("Services", "خدمات"), title: ls("What we offer", "ہم کیا پیش کرتے ہیں"), subtitle: ls(""), count: 6 },
 });
 
 export const portfolioSection = defineSection({
@@ -623,7 +623,7 @@ export function realestatePack(): Pack {
         ),
         highlights: [["Every file verified", "ہر فائل کی تصدیق", "FileCheck"], ["Honest market valuations", "ایماندار مارکیٹ تخمینہ", "Scale"], ["Support until transfer", "ٹرانسفر تک سپورٹ", "Handshake"]],
       }),
-      withDefaults(teamSection, { eyebrow: ls("Agents", "ایجنٹس"), title: ls("Meet our agents", "ہمارے ایجنٹس سے ملیں") }),
+      withDefaults(teamSection, { eyebrow: ls("Our team", "ہماری ٹیم"), title: ls("Meet our agents", "ہمارے ایجنٹس سے ملیں") }),
       testimonialsSection,
       faqSection,
       withDefaults(ctaSection, { title: ls("Want to sell or rent out?", "فروخت یا کرائے پر دینا چاہتے ہیں؟"), text: ls("Get a free valuation and a marketing plan within 24 hours.", "24 گھنٹوں میں مفت تخمینہ اور مارکیٹنگ پلان حاصل کریں۔"), cta: { label: ls("Get free valuation", "مفت تخمینہ حاصل کریں"), href: "/contact" } }),
@@ -643,7 +643,7 @@ export function gymPack(): Pack {
       withDefaults(featuresSection, { eyebrow: ls("Facilities", "سہولیات"), title: ls("Everything under one roof", "سب کچھ ایک چھت کے نیچے"), items: [{ icon: "Dumbbell", title: ls("Strength zone", "اسٹرینتھ زون"), text: ls("Free weights, racks and machines.", "فری ویٹس، ریکس اور مشینیں۔") }, { icon: "HeartPulse", title: ls("Cardio floor", "کارڈیو فلور"), text: ls("Treadmills, bikes, rowers.", "ٹریڈملز، بائیکس، روورز۔") }, { icon: "Users", title: ls("Group classes", "گروپ کلاسز"), text: ls("HIIT, yoga, Zumba, boxing.", "HIIT، یوگا، زومبا، باکسنگ۔") }, { icon: "Apple", title: ls("Nutrition plans", "نیوٹریشن پلانز"), text: ls("Diet guidance with every plan.", "ہر پلان کے ساتھ ڈائیٹ رہنمائی۔") }] }),
       plansSection,
       classesSection,
-      withDefaults(teamSection, { eyebrow: ls("Trainers", "ٹرینرز"), title: ls("Meet the trainers", "ٹرینرز سے ملیں") }),
+      withDefaults(teamSection, { eyebrow: ls("Coaching", "کوچنگ"), title: ls("Meet the trainers", "ٹرینرز سے ملیں") }),
       transformationsSection,
       aboutWith({
         title: ls("More than a gym, a community", "صرف جم نہیں، ایک کمیونٹی"),
@@ -680,7 +680,7 @@ export function lawPack(): Pack {
         highlights: [["Strict client confidentiality", "کلائنٹ کی مکمل رازداری", "Lock"], ["Written fee agreements", "تحریری فیس معاہدہ", "Receipt"], ["Updates after every hearing", "ہر سماعت کے بعد اپ ڈیٹ", "Clock"]],
       }),
       withDefaults(statsSection, { items: [{ value: "1,200+", label: ls("Cases handled", "مقدمات نمٹائے") }, { value: "25+", label: ls("Years of combined experience", "سال کا مجموعی تجربہ") }, { value: "94%", label: ls("Success rate", "کامیابی کی شرح") }, { value: "6", label: ls("Advocates", "وکلاء") }] }),
-      withDefaults(teamSection, { eyebrow: ls("Attorneys", "وکلاء"), title: ls("Our attorneys", "ہمارے وکلاء") }),
+      withDefaults(teamSection, { eyebrow: ls("Counsel", "قانونی ماہرین"), title: ls("Our attorneys", "ہمارے وکلاء") }),
       withDefaults(processSection, { title: ls("How we work", "ہم کیسے کام کرتے ہیں"), steps: [{ title: ls("Consultation", "مشاورت"), text: ls("We listen and assess your matter.", "ہم آپ کا معاملہ سنتے اور جانچتے ہیں۔"), icon: "MessageSquare" }, { title: ls("Strategy", "حکمتِ عملی"), text: ls("A clear plan with transparent fees.", "واضح منصوبہ اور شفاف فیس۔"), icon: "ClipboardList" }, { title: ls("Representation", "پیروی"), text: ls("Diligent advocacy until resolution.", "فیصلے تک محنت سے پیروی۔"), icon: "Gavel" }] }),
       withDefaults(featuresSection, { title: ls("Why clients trust us", "کلائنٹس ہم پر کیوں بھروسہ کرتے ہیں"), items: [{ icon: "Lock", title: ls("Strict confidentiality", "مکمل رازداری"), text: ls("Your matter stays private.", "آپ کا معاملہ خفیہ رہتا ہے۔") }, { icon: "Receipt", title: ls("Transparent fees", "شفاف فیس"), text: ls("Written fee agreements, no surprises.", "تحریری فیس معاہدہ، کوئی سرپرائز نہیں۔") }, { icon: "Clock", title: ls("Responsive", "فوری جواب"), text: ls("Updates at every hearing.", "ہر سماعت پر اپ ڈیٹ۔") }, { icon: "Languages", title: ls("Urdu & English", "اردو اور انگریزی"), text: ls("Documents explained in your language.", "دستاویزات آپ کی زبان میں سمجھائی جاتی ہیں۔") }] }),
       testimonialsSection,

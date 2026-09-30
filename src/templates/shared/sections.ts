@@ -160,7 +160,7 @@ export const contactSection = defineSection({
     f.boolean("showForm", "Show contact form"),
     f.boolean("showMap", "Show map"),
   ],
-  defaults: { eyebrow: ls("Contact", "رابطہ"), title: ls("Get in touch", "رابطہ کریں"), subtitle: ls("We'd love to hear from you.", "ہمیں آپ سے سن کر خوشی ہوگی۔"), showForm: true, showMap: true },
+  defaults: { eyebrow: ls("Contact", "رابطہ"), title: ls("Get in touch", "ہم سے بات کریں"), subtitle: ls("We'd love to hear from you.", "ہمیں آپ سے سن کر خوشی ہوگی۔"), showForm: true, showMap: true },
 });
 
 export const teamSection = defineSection({
@@ -168,7 +168,7 @@ export const teamSection = defineSection({
   label: "Team",
   description: "Members are managed under Content > Team. This controls the heading.",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.localized("subtitle", "Subtitle")],
-  defaults: { eyebrow: ls("Team", "ٹیم"), title: ls("Meet the team", "ہماری ٹیم سے ملیں"), subtitle: ls("") },
+  defaults: { eyebrow: ls("Our people", "ہمارے لوگ"), title: ls("Meet the team", "ہماری ٹیم سے ملیں"), subtitle: ls("") },
 });
 
 export const hoursSection = defineSection({
@@ -176,7 +176,8 @@ export const hoursSection = defineSection({
   label: "Opening hours",
   description: "Times come from Settings > Opening hours.",
   fields: [f.localized("title", "Title"), f.localized("note", "Note")],
-  defaults: { title: ls("Opening hours", "اوقات کار"), note: ls("Closed on public holidays.", "عام تعطیلات پر بند۔") },
+  // true for every business (a late-night pizza place, a gym): not "Closed on public holidays."
+  defaults: { title: ls("Opening hours", "اوقات کار"), note: ls("Hours may change on public holidays.", "عام تعطیلات پر اوقات مختلف ہو سکتے ہیں۔") },
 });
 
 export const processSection = defineSection({

@@ -27,7 +27,7 @@ import {
   StatsBlock,
   TeamBlock,
 } from "@/modules/shared/ui";
-import { getServices, getTestimonials } from "@/modules/shared/queries";
+import { getTestimonials } from "@/modules/shared/queries";
 import { localizedText } from "@/modules/shared/content-types";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 
@@ -45,6 +45,14 @@ const HEADER_CLS =
 const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
 const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
 
+/* The rounded footer top shows what sits behind its corners. When the last section is muted beige (the home
+   contact block), the corners showed the lighter page background as two pale crescents. In that case the
+   wrapper takes the muted colour, so the corners blend into the section above. */
+const FOOTER_CAP_CLS = "bg-t-bg [:has(>main>section:last-child.bg-t-muted)>&]:bg-t-muted";
+/* Urdu: the Nastaliq eyebrow sat on the heading's tall ascenders ("رابطہ" touched "رابطہ کریں", and "شعبے"
+   touched "جن شعبوں"), so RTL gets a wider gap between eyebrow and heading. */
+const EYEBROW_GAP_CLS = "rtl:[&_.t-eyebrow+h2]:mt-4 rtl:[&_.t-eyebrow+h1]:mt-4";
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
@@ -52,8 +60,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
-      <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" className={cn("rounded-t-[3rem]", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
+      <main id="main" className={cn("flex-1", EYEBROW_GAP_CLS)}>{children}</main>
+      <div className={FOOTER_CAP_CLS}>
+        <SiteFooter ctx={ctx} variant="dark" className={cn("rounded-t-[3rem]", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
+      </div>
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -70,7 +80,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="overflow-hidden bg-t-bg">
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-[0.95fr_1.05fr] lg:py-24">
-        <div className="relative order-2 lg:order-1">
+        {/* Below lg the portrait is capped: at 768 the full-width 4:5 photo was ~930px tall, a whole screen. */}
+        <div className="relative order-2 mx-auto w-full max-w-xl lg:order-1 lg:max-w-none">
           <div className="absolute -start-6 -top-6 size-40 rounded-full bg-t-accent/60 blur-2xl" aria-hidden="true" />
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover shadow-2xl" fallback={<Users className="size-20 opacity-30" aria-hidden="true" />} />
           {story ? (
@@ -171,12 +182,16 @@ function Industries({ ctx }: TemplatePageProps) {
   );
 }
 
-/* Services: photo cards when the services have photos; the demo services have none, which left three large
-   empty placeholder boxes, so they fall back to the icon cards. */
-async function Services({ ctx }: TemplatePageProps) {
-  const rows = await getServices(ctx.tenant.id, { take: 9 });
-  const withPhotos = rows.some((r) => r.imageUrl);
-  return <ServicesBlock ctx={ctx} variant={withPhotos ? "image" : "icon"} columns={3} className={cn("bg-t-muted", soft)} />;
+/* Services: photo cards. The shared card falls back to the icon layout for any service without a photo. The
+   card clips its own rounded top, so the photo itself is not rounded: rounded-3xl on the <img> gave it
+   rounded bottom corners floating inside the card. */
+const SERVICES_CLS = "bg-t-muted [&_.t-card]:rounded-3xl [&_.t-card]:shadow-sm";
+/* 3-column grids (services, team) drop to 2 columns on tablets, where the 3rd card sat alone in the first
+   column. An odd last card is now centred at column width. */
+const TABLET_ORPHAN_CLS =
+  "sm:max-lg:[&_.grid>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&_.grid>*:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&_.grid>*:last-child:nth-child(odd)]:w-[calc((100%-1.5rem)/2)]";
+function Services({ ctx }: TemplatePageProps) {
+  return <ServicesBlock ctx={ctx} variant="image" columns={3} className={cn(SERVICES_CLS, TABLET_ORPHAN_CLS)} />;
 }
 
 function EmployersCta({ ctx }: TemplatePageProps) {
@@ -188,7 +203,8 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         <div className="grid overflow-hidden rounded-[2.5rem] bg-t-secondary text-t-secondary-fg lg:grid-cols-2">
           <Img src={d.image} alt="" className="min-h-64 w-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
           <div className="p-8 sm:p-12 lg:p-14">
-            <h2 className="font-heading text-3xl font-semibold sm:text-4xl">{t(d.title, ctx.lang)}</h2>
+            {/* Urdu: at 30px on phones the Nastaliq lines collided ("صحیح" ran into "کرنی ہے"): more leading, smaller size. */}
+            <h2 className="font-heading text-3xl font-semibold rtl:leading-[2.1] max-sm:rtl:text-2xl sm:text-4xl">{t(d.title, ctx.lang)}</h2>
             <p className="mt-4 max-w-lg leading-8 opacity-80">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -223,7 +239,7 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("bg-t-muted", soft, "[&_img]:rounded-[2.5rem]")} />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className={cn(soft, "[&_.t-card]:border-0 [&_.t-card]:bg-t-muted")} />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className={cn(soft, TABLET_ORPHAN_CLS, "[&_.t-card]:border-0 [&_.t-card]:bg-t-muted")} />,
         testimonials: () => <StoryCards ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2.5rem] [&_.t-btn]:rounded-full" />,

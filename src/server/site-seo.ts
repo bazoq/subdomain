@@ -250,9 +250,20 @@ function categoryName(tc: TenantContext, lang: Lang): string {
   return lang === "ur" ? tc.category.nameUr : tc.category.name;
 }
 
-/** Default meta description when the tenant has not written one. */
+/**
+ * Settings › SEO title/description are one plain string, normally English. They apply to English pages, and to
+ * Urdu pages only when written in Urdu script; otherwise the localized fallback is used so Urdu pages do not
+ * carry English meta.
+ */
+function customSeoText(value: string | undefined, lang: Lang): string | undefined {
+  const v = value?.trim();
+  if (!v) return undefined;
+  return lang === "ur" && !/[؀-ۿ]/.test(v) ? undefined : v;
+}
+
+/** Default meta description when the tenant has not written one (or wrote it in the other language). */
 export function describeTenant(tc: TenantContext, lang: Lang): string {
-  const custom = tc.settings.seo.description?.trim();
+  const custom = customSeoText(tc.settings.seo.description, lang);
   if (custom) return truncate(custom, 300);
   const city = tc.settings.contact.city.trim();
   const name = tc.tenant.name;
@@ -263,11 +274,11 @@ export function describeTenant(tc: TenantContext, lang: Lang): string {
 
 /** Default document title (used when a page sets none). */
 export function defaultTitle(tc: TenantContext, lang: Lang): string {
-  const custom = tc.settings.seo.title?.trim();
+  const custom = customSeoText(tc.settings.seo.title, lang);
   if (custom) return truncate(custom, 120);
   const city = tc.settings.contact.city.trim();
   const cat = categoryName(tc, lang);
-  return city ? `${tc.tenant.name} — ${cat}, ${city}` : `${tc.tenant.name} — ${cat}`;
+  return city ? `${tc.tenant.name} — ${cat}${lang === "ur" ? "،" : ","} ${city}` : `${tc.tenant.name} — ${cat}`;
 }
 
 /** Absolute, validated share image for a tenant (Settings › SEO first, then the given fallback e.g. hero image). */

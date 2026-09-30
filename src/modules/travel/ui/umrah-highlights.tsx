@@ -50,8 +50,8 @@ export async function UmrahHighlights({
                 <h.icon className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="font-heading font-semibold">{t(h.title, lang)}</p>
-                <p className="mt-1 text-sm text-t-muted-fg">{t(h.text, lang)}</p>
+                <p className="font-heading font-semibold rtl:leading-loose">{t(h.title, lang)}</p>
+                <p className="mt-1 text-sm text-t-muted-fg rtl:mt-2 rtl:leading-loose">{t(h.text, lang)}</p>
               </div>
             </li>
           ))}

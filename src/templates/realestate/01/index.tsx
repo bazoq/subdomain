@@ -43,25 +43,16 @@ type ServicesHeading = HeadingData & { count?: number };
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const hero = section(ctx, heroSection);
   const list = hero?.secondaryCta;
-  const listLabel = t(list?.label, ctx.lang);
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar ctx={ctx} variant="dark" />
+      {/* "List your property" is the header CTA (desktop button + bottom of the mobile drawer, so sellers
+          on phones reach it too); the header renders it as .t-btn-primary, recoloured gold here */}
       <SiteHeader
         ctx={ctx}
         variant="light"
-        cta={null}
-        className="[&>div>a>span]:text-t-primary"
-        rightSlot={
-          list && listLabel ? (
-            // the wrapper carries the breakpoint: .t-btn sets display itself and would override `hidden`
-            <span className="hidden md:inline-flex">
-              <SmartLink href={list.href || "/contact"} ctx={ctx} className="t-btn t-btn-accent px-4 py-2.5 text-sm">
-                {listLabel}
-              </SmartLink>
-            </span>
-          ) : null
-        }
+        cta={list ? { label: list.label, href: list.href || "/contact" } : null}
+        className="[&>div>a>span]:text-t-primary [&_.t-btn-primary]:bg-t-accent [&_.t-btn-primary]:text-t-accent-fg"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
@@ -136,7 +127,8 @@ function AreaTiles({ ctx }: TemplatePageProps) {
               <SmartLink href={a.href || "/properties"} ctx={ctx} className="group relative block h-full overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-sm">
                 <Img
                   src={a.image}
-                  alt={a.name}
+                  // decorative: the tile's heading already names the area, so the link is not read twice
+                  alt=""
                   className={cn(
                     // phones: a wider crop so four stacked tiles do not take ~1100px of scroll
                     "aspect-[16/10] h-full w-full object-cover sm:aspect-[4/3] opacity-90 transition duration-500 group-hover:scale-105",

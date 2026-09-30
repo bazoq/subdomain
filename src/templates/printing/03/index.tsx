@@ -39,13 +39,15 @@ import { HowItWorks, PriceEstimator } from "@/modules/printing/ui";
 
 type ServicesHeading = HeadingData & { count?: number };
 
+/** Contact subjects follow the shop's actual service list (it offers no posters or photocopy service). */
 const PRINT_SUBJECTS: LocalizedString[] = [
   { en: "Business cards", ur: "بزنس کارڈز" },
-  { en: "Flyers", ur: "فلائرز" },
-  { en: "Posters", ur: "پوسٹرز" },
-  { en: "Stickers", ur: "اسٹیکرز" },
-  { en: "Banners", ur: "بینرز" },
-  { en: "Binding & photocopy", ur: "بائنڈنگ اور فوٹو کاپی" },
+  { en: "Flyers & brochures", ur: "فلائرز اور بروشرز" },
+  { en: "Banners & standees", ur: "بینرز اور اسٹینڈیز" },
+  { en: "Stickers & labels", ur: "اسٹیکرز اور لیبلز" },
+  { en: "Packaging & boxes", ur: "پیکیجنگ اور ڈبے" },
+  { en: "Wedding cards", ur: "شادی کارڈز" },
+  { en: "T-shirt printing", ur: "ٹی شرٹ پرنٹنگ" },
   { en: "Other", ur: "دیگر" },
 ];
 
@@ -59,6 +61,24 @@ const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
 
 /** Shared blocks render sentence-case buttons: match the all-caps hero, header and quote-strip buttons. */
 const BTN_CAPS = "[&_.t-btn]:uppercase [&_.t-btn]:tracking-wide rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal";
+
+/**
+ * Section titles: all-caps condensed in English. In Urdu the tall Nastaliq title reached up into the small
+ * eyebrow line above it ("ہم کیوں" over "ہم سے پرنٹ کیوں کروائیں"), so it gets more room there.
+ */
+const HEAD = "[&_h2]:uppercase rtl:[&_h2]:mt-4";
+
+/**
+ * Header: condensed caps nav on the desktop bar only (`header > div > nav`). Targeting every `nav a` also
+ * shrank the phone drawer links to letter-spaced 14px caps. The "Get a quote" nav item is dropped on the
+ * desktop bar, where the orange header button (md+) already says the same; the drawer keeps it.
+ */
+const HEADER_CLS = [
+  "[&>div>a>span]:uppercase [&>div>a>span]:text-t-primary",
+  "[&>div>nav_a]:whitespace-nowrap [&>div>nav_a]:text-sm [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wide rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
+  "[&>div>nav>a[href='/quote']]:hidden",
+  "[&_a.t-btn]:whitespace-nowrap [&_a.t-btn]:font-bold [&_a.t-btn]:uppercase [&_a.t-btn]:tracking-wide rtl:[&_a.t-btn]:normal-case rtl:[&_a.t-btn]:tracking-normal",
+].join(" ");
 
 /**
  * Stats band on the dark background. The shared light row colours values with the theme accent, which
@@ -101,7 +121,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="dark"
         cta={quoteLink(ctx)}
-        className="[&>div>a>span]:uppercase [&>div>a>span]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide rtl:[&_nav_a]:normal-case rtl:[&_nav_a]:tracking-normal [&_nav_a]:whitespace-nowrap [&_a.t-btn]:whitespace-nowrap [&_a.t-btn]:font-bold [&_a.t-btn]:uppercase [&_a.t-btn]:tracking-wide rtl:[&_a.t-btn]:normal-case rtl:[&_a.t-btn]:tracking-normal"
+        className={HEADER_CLS}
         rightSlot={<TurnaroundBadge ctx={ctx} />}
       />
       <main id="main" className="flex-1">{children}</main>
@@ -150,8 +170,8 @@ function Hero({ ctx }: TemplatePageProps) {
         {/* a white quote card on the dark band: the estimator's light (translucent) mode is not used, because
             the unlayered .t-card background stays white and its light text became invisible. The card sets no
             text colour of its own, so it inherited the band's white text (heading, labels, tier chips and price
-            notes were invisible): reset it to the page foreground. */}
-        <PriceEstimator ctx={ctx} quoteHref="/quote" className="text-t-fg shadow-2xl" />
+            notes were invisible): reset it to the page foreground. Its button gets the same caps as the hero CTAs. */}
+        <PriceEstimator ctx={ctx} quoteHref="/quote" className={cn("text-t-fg shadow-2xl", BTN_CAPS)} />
       </Container>
     </section>
   );
@@ -167,7 +187,7 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
   return (
     <section id="print-services" className="bg-t-bg py-14 sm:py-16">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} className="[&_h2]:uppercase" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} className={HEAD} />
         <ul className="grid gap-4 sm:grid-cols-2">
           {rows.map((s) => {
             const name = t(s.name as LocalizedString, lang);
@@ -178,7 +198,8 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
               <li key={s.id}>
                 <Link href={`/services/${s.slug}`} className="t-card group relative flex h-full items-start gap-4 overflow-hidden p-5 ps-7 transition hover:bg-t-muted">
                   <span className="absolute inset-y-0 start-0 w-1.5 bg-t-primary" aria-hidden="true" />
-                  <span className="hidden size-11 shrink-0 items-center justify-center bg-t-primary/15 text-t-primary sm:flex [&_svg]:size-5" aria-hidden="true">
+                  {/* icon tile from lg only: in the 2-column grid at tablet width it squeezed the copy to ~3 words a line */}
+                  <span className="hidden size-11 shrink-0 items-center justify-center bg-t-primary/15 text-t-primary lg:flex [&_svg]:size-5" aria-hidden="true">
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -215,7 +236,7 @@ async function PortfolioStrip({ ctx }: TemplatePageProps) {
   const own = d.album || "portfolio";
   const album = (await getGallery(ctx.tenant.id, own, 1)).length ? own : "general";
   // white band: the process strip above is cream, and two cream bands ran into one another
-  return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className="bg-t-bg py-14 sm:py-16 [&_h2]:uppercase" />;
+  return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className={cn("bg-t-bg py-14 sm:py-16", HEAD)} />;
 }
 
 /** Orange band with a black button: on #111 it ran straight into the #111 footer and read as its top row. */
@@ -239,22 +260,22 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         services: () => <SpeedServices ctx={ctx} />,
-        process: () => <HowItWorks ctx={ctx} variant="steps" className="bg-t-muted py-12 sm:py-14 [&_h2]:uppercase" />,
+        process: () => <HowItWorks ctx={ctx} variant="steps" className={cn("bg-t-muted py-12 sm:py-14", HEAD)} />,
         portfolio: () => <PortfolioStrip ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted py-14 sm:py-16 [&_h2]:uppercase" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn("bg-t-muted py-14 sm:py-16", HEAD)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("[&_dd]:uppercase", STATS_FIX)} />,
         // the centered variant stacks a 4:3 photo (about 580px tall) over the copy: a wide crop keeps the band compact
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("bg-t-muted [&_h2]:uppercase sm:[&_img]:aspect-[16/9]", BTN_CAPS)} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("bg-t-muted sm:[&_img]:aspect-[16/9]", HEAD, BTN_CAPS)} />,
         brands: () => <BrandsMarquee ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="[&_h2]:uppercase" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:uppercase" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={HEAD} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn("bg-t-muted", HEAD)} />,
         // the banner button uses the theme accent (#111): a black button on the darkened photo. Use orange.
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn("[&_h2]:uppercase [&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg", BTN_CAPS)} />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn(HEAD, "[&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg", BTN_CAPS)} />,
         contact: () => (
           <>
             {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section
                 over the quote strip, so it gets a fixed height on desktop */}
-            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className={cn("[&_h2]:uppercase lg:[&_div:has(>iframe)]:h-72", BTN_CAPS)} />
+            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className={cn("lg:[&_div:has(>iframe)]:h-72", HEAD, BTN_CAPS)} />
             <QuoteStrip ctx={ctx} />
           </>
         ),

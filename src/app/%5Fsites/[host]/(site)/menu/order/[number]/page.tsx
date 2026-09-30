@@ -5,26 +5,31 @@ import { getSiteContext, requireTenant } from "@/server/site";
 import { tenantPageMetadata } from "@/server/site-seo";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { db } from "@/server/db";
-import { t, ui } from "@/lib/i18n";
-import { formatPKR, whatsappLink } from "@/lib/utils";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { formatDate, formatPKR, whatsappLink } from "@/lib/utils";
 import { firstParam, verifyOrderToken } from "@/modules/ecommerce/order-token";
 import { rs } from "@/modules/restaurant/strings";
 import { toFoodOrderDto } from "@/modules/restaurant/serialize";
 import { orderTypeLabel, toRestaurantCtx } from "@/modules/restaurant/types";
 import { OrderLookup } from "@/modules/restaurant/ui/order-lookup";
-import { OrderTracker } from "@/modules/restaurant/ui/order-tracker";
+import { OrderSizeLabel, OrderTracker } from "@/modules/restaurant/ui/order-tracker";
 
 type Params = Promise<{ number: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-const PK_TIME: Intl.DateTimeFormatOptions = { timeZone: "Asia/Karachi", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" };
+/** Live Urdu names for an order line: the item and its add-ons (matched by the English name the snapshot stored). */
+const LOCALIZED_MENU_ITEM = { name: true, modifierGroups: { select: { group: { select: { modifiers: { select: { name: true } } } } } } } as const;
 
 /** Private page (token-gated): never indexed (also listed in TENANT_DISALLOW). The canonical never carries the token. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const [ctx, tc, { number }] = await Promise.all([getSiteContext(), requireTenant(), params]);
   const n = Number(number);
   const valid = Number.isInteger(n) && n > 0;
-  return tenantPageMetadata(tc, ctx.lang, { title: valid ? `${t(ui.orderNumber, ctx.lang)} #${n}` : t(ui.orderNumber, ctx.lang), path: valid ? `/menu/order/${n}` : "/menu", noIndex: true });
+  return tenantPageMetadata(tc, ctx.lang, {
+    title: valid ? `${t(ui.orderNumber, ctx.lang)} #${n}` : t(ui.orderNumber, ctx.lang),
+    path: valid ? `/menu/order/${n}` : "/menu",
+    noIndex: true,
+  });
 }
 
 /**
@@ -41,7 +46,8 @@ export default async function OrderStatusPage({ params, searchParams }: { params
   const rc = toRestaurantCtx(ctx);
   const token = firstParam(sp.t);
   const verified = verifyOrderToken("food", ctx.tenant.id, n, token);
-  const row = verified ? await db.foodOrder.findFirst({ where: { tenantId: ctx.tenant.id, number: n }, include: { items: true } }) : null;
+  // The order snapshot stores English names (kitchen tickets); the live menu item supplies the Urdu names when it still exists.
+  const row = verified ? await db.foodOrder.findFirst({ where: { tenantId: ctx.tenant.id, number: n }, include: { items: { include: { menuItem: { select: LOCALIZED_MENU_ITEM } } } } }) : null;
 
   if (!row) {
     return (
@@ -52,6 +58,16 @@ export default async function OrderStatusPage({ params, searchParams }: { params
   }
 
   const order = toFoodOrderDto(row);
+  const localized = new Map(
+    row.items.map((i) => {
+      const mi = i.menuItem;
+      if (!mi || lang !== "ur") return [i.id, { name: i.name, modifiers: new Map<string, string>() }] as const;
+      const modifiers = new Map<string, string>();
+      for (const g of mi.modifierGroups)
+        for (const m of g.group.modifiers) if (t(m.name as LocalizedString, "en")) modifiers.set(t(m.name as LocalizedString, "en"), t(m.name as LocalizedString, lang));
+      return [i.id, { name: t(mi.name as LocalizedString, lang) || i.name, modifiers }] as const;
+    }),
+  );
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
 
   return (
@@ -71,39 +87,69 @@ export default async function OrderStatusPage({ params, searchParams }: { params
               {order.area ? ` · ${order.area}` : ""}
               {order.tableNumber ? ` · ${t(rs.tableNumber, lang)} ${order.tableNumber}` : ""}
               {" · "}
-              {new Date(order.createdAt).toLocaleString("en-PK", PK_TIME)}
+              <bdi>{formatDate(order.createdAt, true, lang)}</bdi>
             </p>
             {order.scheduledFor ? (
               <p className="mt-1 text-sm font-medium">
-                {t(rs.scheduledFor, lang)}: {new Date(order.scheduledFor).toLocaleString("en-PK", PK_TIME)}
+                {t(rs.scheduledFor, lang)}: <bdi>{formatDate(order.scheduledFor, true, lang)}</bdi>
               </p>
             ) : null}
           </div>
           {wa ? (
-            <a href={whatsappLink(wa, `Hi, I'm asking about order #${order.number}`)} target="_blank" rel="noreferrer" className="t-btn t-btn-outline text-sm">
+            <a
+              href={whatsappLink(wa, lang === "ur" ? `السلام علیکم، مجھے آرڈر #${order.number} کے بارے میں معلومات چاہئیں۔` : `Hi, I'm asking about order #${order.number}`)}
+              target="_blank"
+              rel="noreferrer"
+              className="t-btn t-btn-outline text-sm"
+            >
               <Phone className="size-4" />
               {t(rs.callUs, lang)}
             </a>
           ) : null}
         </div>
 
-        <OrderTracker ctx={rc} number={order.number} token={token} type={order.type} initialStatus={order.status} initialTimeline={order.timeline} estimatedMins={order.estimatedMins} createdAt={order.createdAt} />
+        <OrderTracker
+          ctx={rc}
+          number={order.number}
+          token={token}
+          type={order.type}
+          initialStatus={order.status}
+          initialTimeline={order.timeline}
+          estimatedMins={order.estimatedMins}
+          createdAt={order.createdAt}
+        />
 
         <div className="t-card p-5">
           <h2 className="font-heading mb-3 text-lg font-bold">{t(rs.yourOrder, lang)}</h2>
           <ul className="divide-y divide-t-border text-sm">
-            {order.items.map((i) => (
-              <li key={i.id} className="flex justify-between gap-3 py-2">
-                <span>
-                  <span className="font-medium">{i.quantity} × </span>
-                  {i.name}
-                  {i.sizeName ? <span className="text-t-muted-fg"> ({i.sizeName})</span> : null}
-                  {i.modifiers.length ? <span className="block text-xs text-t-muted-fg">{i.modifiers.map((m) => m.name).join(", ")}</span> : null}
-                  {i.note ? <span className="block text-xs italic text-t-muted-fg">“{i.note}”</span> : null}
-                </span>
-                <span className="shrink-0 tabular-nums">{formatPKR(i.total)}</span>
-              </li>
-            ))}
+            {order.items.map((i) => {
+              const loc = localized.get(i.id);
+              return (
+                <li key={i.id} className="flex justify-between gap-3 py-2">
+                  <span>
+                    <span className="font-medium">
+                      <bdi>{i.quantity} ×</bdi>{" "}
+                    </span>
+                    <bdi>{loc?.name ?? i.name}</bdi>
+                    {i.sizeName ? (
+                      <span className="text-t-muted-fg">
+                        {" "}
+                        (
+                        <bdi>
+                          <OrderSizeLabel name={i.sizeName} lang={lang} />
+                        </bdi>
+                        )
+                      </span>
+                    ) : null}
+                    {i.modifiers.length ? (
+                      <span className="block text-xs text-t-muted-fg">{i.modifiers.map((m) => loc?.modifiers.get(m.name) || m.name).join(lang === "ur" ? "، " : ", ")}</span>
+                    ) : null}
+                    {i.note ? <span className="block text-xs italic text-t-muted-fg">“{i.note}”</span> : null}
+                  </span>
+                  <span className="shrink-0 tabular-nums">{formatPKR(i.total)}</span>
+                </li>
+              );
+            })}
           </ul>
           <dl className="mt-3 space-y-1 border-t border-t-border pt-3 text-sm">
             <div className="flex justify-between">

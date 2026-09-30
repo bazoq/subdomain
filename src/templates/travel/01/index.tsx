@@ -13,7 +13,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { cn, whatsappLink } from "@/lib/utils";
+import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -41,6 +41,9 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
   en: ["Umrah", "Tour", "Visa", "Tickets", "Other"],
   ur: ["عمرہ", "ٹور", "ویزا", "ٹکٹ", "دیگر"],
 };
+
+/** Urdu form controls site-wide (package search, contact and booking forms); textareas too, so a form reads as one face. */
+const RTL_CONTROLS = "rtl:[&_.t-input]:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif]";
 
 /* Literal class map so Tailwind sees every class it has to generate. */
 const LG_SPAN = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
@@ -76,9 +79,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const hero = section(ctx, heroSection);
   const wa = c.whatsapp || c.phone;
   return (
-    // overflow-x-clip: the closed mobile drawer sits translated off-canvas, which otherwise lets phones scroll
-    // sideways (in Urdu the page even opened scrolled onto the empty drawer area). `clip` keeps sticky working.
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg">
+    // overflow-x-clip: safety net against sideways scroll on phones (`clip` keeps the sticky header working).
+    // RTL inputs/selects: Chrome clips Nastaliq inside form controls ("کوئی" drew as "لوئی", "موضوع منتخب کریں" came
+    // apart), so Urdu controls use the Latin body font, then a Naskh face (same stack as the shared PropertySearch).
+    <div className={cn("flex min-h-screen flex-col overflow-x-clip bg-t-bg", RTL_CONTROLS)}>
       <AnnouncementBar ctx={ctx} variant="accent" />
       {/* blue top bar: trust badges + phone */}
       <div className="bg-t-primary text-t-primary-fg">
@@ -93,7 +97,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           <div className="flex items-center gap-4">
             {c.phone ? (
               <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 font-semibold hover:underline">
-                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{c.phone}</span>
+                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{formatPkPhone(c.phone)}</span>
               </a>
             ) : null}
             {c.email ? (
@@ -104,16 +108,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           </div>
         </Container>
       </div>
-      {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so "Get a Quote" leaked
-          onto phones beside the menu button; re-hide it below md (the drawer keeps its own CTA).
-          backdrop-filter makes the header the containing block of the "fixed inset-0" mobile drawer, which then
-          opened only header-tall; the header is 95% opaque, so drop the blur below lg where the drawer exists.
-          The closed drawer only slides off-canvas: its shadow bled in as a dark strip on the screen edge and its links
-          stayed keyboard-focusable. Hide it once closed (visibility transitions after the 150ms slide-out). */}
       <SiteHeader
         ctx={ctx}
         variant="light"
-        className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none] [&_#mobile-nav]:transition-[visibility] [&_#mobile-nav]:duration-150 [&_#mobile-nav[aria-hidden=true]]:invisible"
         cta={{ label: ui.getQuote, href: "/contact" }}
         rightSlot={
           wa ? (
@@ -155,8 +152,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
         </div>
         <div className="mt-8 text-t-fg">
-          {/* the input's `pl-9` loses to the unlayered .t-input padding, so the pin icon sat on the placeholder */}
-          <PackageSearch ctx={ctx} destinations={dests} variant="card" className="rounded-[var(--t-radius)] [&_input.pl-9]:ps-9!" />
+          <PackageSearch ctx={ctx} destinations={dests} variant="card" className="rounded-[var(--t-radius)]" />
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -195,8 +191,8 @@ function Destinations({ ctx }: TemplatePageProps) {
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block h-full min-h-56 overflow-hidden rounded-[var(--t-radius)] bg-t-dark shadow-md">
                 <Img src={it.image} alt={t(it.name, ctx.lang)} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark/85 via-t-dark/20 to-transparent" aria-hidden="true" />
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-5 text-t-dark-fg">
-                  <span className="font-heading text-xl font-bold">{t(it.name, ctx.lang)}</span>
+                <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-5 text-t-dark-fg">
+                  <span className="font-heading text-xl font-bold leading-tight rtl:leading-loose">{t(it.name, ctx.lang)}</span>
                   {t(it.note, ctx.lang) ? <span className="shrink-0 rounded-full bg-t-accent px-2.5 py-1 text-xs font-bold text-t-accent-fg">{t(it.note, ctx.lang)}</span> : null}
                 </div>
               </SmartLink>

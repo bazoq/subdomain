@@ -44,14 +44,15 @@ const GRID_BG = "bg-[linear-gradient(to_right,var(--t-border)_1px,transparent_1p
 /**
  * Green header. The unlayered `.t-btn*` rules in globals.css beat plain utilities, so the
  * amber CTA colours and the mobile `hidden` need `!`. The active nav link would otherwise be
- * `text-t-primary` on the primary-green bar (invisible), so it gets a light pill instead.
+ * `text-t-primary` on the primary-green bar (invisible), so it gets a darker pill instead (a white/15
+ * pill lowered white-text contrast to 3.8:1; black/20 keeps it above 6:1).
  * The closed off-canvas drawer keeps its shadow-2xl, which bled in as a grey band on the
  * right edge of phones and tablets, so the shadow is only shown while the drawer is open.
  */
 const HEADER_CLASS = cn(
   "bg-t-primary text-t-primary-fg",
   "[&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden!",
-  "[&>div>nav_a[aria-current=page]]:bg-white/15 [&>div>nav_a[aria-current=page]]:text-t-primary-fg",
+  "[&>div>nav_a[aria-current=page]]:bg-black/20 [&>div>nav_a[aria-current=page]]:text-t-primary-fg",
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
 
@@ -84,7 +85,8 @@ function Hero({ ctx }: TemplatePageProps) {
               <MapPinned className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
+          {/* Nastaliq runs much taller and wider than Sora: one step smaller in Urdu so the swashes stay inside the gutter */}
+          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:mt-8 rtl:text-3xl rtl:leading-[1.7] rtl:sm:text-4xl rtl:lg:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />} />
@@ -113,7 +115,7 @@ function Hero({ ctx }: TemplatePageProps) {
               {h.badges.map((b, i) => (
                 // an odd last badge spans both columns (three badges would otherwise leave an empty slot)
                 <li key={i} className="flex items-center gap-2 bg-t-dark px-3 py-2.5 text-xs font-semibold text-t-dark-fg shadow-lg last:odd:col-span-2">
-                  <span className="text-t-accent [&_svg]:size-4">
+                  <span className="text-[color-mix(in_srgb,var(--t-accent)_75%,white)] [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
                   {badgeLabel(b.text, lang)}
@@ -174,10 +176,12 @@ function BigStats({ ctx }: TemplatePageProps) {
         <dl className={cn("grid gap-px bg-t-dark-fg/10", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
             // dt must precede dd inside a dl group; flex-col-reverse keeps the number on top.
+            // justify-end = top in a reversed column, so numbers line up even when a label wraps to two lines.
             // An odd last tile spans the row so the grid never ends with a half-empty row.
-            <div key={i} className={cn("flex flex-col-reverse bg-t-dark p-6 sm:p-8", d.items.length >= 4 ? "max-lg:last:odd:col-span-2" : "max-sm:last:odd:col-span-2")}>
+            <div key={i} className={cn("flex flex-col-reverse justify-end bg-t-dark p-6 sm:p-8", d.items.length >= 4 ? "max-lg:last:odd:col-span-2" : "max-sm:last:odd:col-span-2")}>
               <dt className="mt-2 text-sm font-medium uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(it.label, ctx.lang)}</dt>
-              <dd className="font-heading text-4xl font-bold tracking-tight text-t-accent sm:text-5xl">
+              {/* amber lifted 25% toward white: plain accent on the dark green was 2.8:1 (large text needs 3:1) */}
+              <dd className="font-heading text-4xl font-bold tracking-tight text-[color-mix(in_srgb,var(--t-accent)_75%,white)] sm:text-5xl">
                 {/* "1,500+" / "20 yrs" would flip to "+1,500" / "yrs 20" in RTL */}
                 <span dir="ltr" className="inline-block">{it.value}</span>
               </dd>

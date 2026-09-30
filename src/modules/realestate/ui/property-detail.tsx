@@ -5,7 +5,7 @@ import type { SiteContext } from "@/templates/types";
 import { Img, RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
-import { areaText, mapEmbedUrl, propertyPrice, purposeLabel, safeExternalUrl, typeLabel, videoEmbedUrl } from "../helpers";
+import { areaText, cityLabel, featureLabel, mapEmbedUrl, propertyPrice, purposeLabel, safeExternalUrl, typeLabel, videoEmbedUrl } from "../helpers";
 import { getAgent } from "../queries";
 import { rs } from "../strings";
 import { PropertyGallery } from "./gallery";
@@ -31,6 +31,17 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
   const officeWa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   const agentWa = resolvedAgent?.phone || officeWa;
   const waText = `Assalam o Alaikum, I am interested in "${title}" — ${place} (${url})`;
+  // Purpose is already a header badge, so it only fills the grid when the other facts leave an odd count:
+  // the list is always 4 (2×2 / 4 in a row) or 6 (2×3 / 3×2) cards — never a lone card in the last row.
+  const facts: { key: string; icon: React.ReactNode; label: string; value: string }[] = [
+    { key: "type", icon: <Building2 className="size-4" />, label: t(rs.type, lang), value: typeLabel(p.type, lang) },
+    ...(area ? [{ key: "area", icon: <Ruler className="size-4" />, label: t(rs.area, lang), value: area }] : []),
+    ...(p.bedrooms != null ? [{ key: "beds", icon: <BedDouble className="size-4" />, label: t(rs.bedrooms, lang), value: String(p.bedrooms) }] : []),
+    ...(p.bathrooms != null ? [{ key: "baths", icon: <Bath className="size-4" />, label: t(rs.bathrooms, lang), value: String(p.bathrooms) }] : []),
+    { key: "city", icon: <MapPin className="size-4" />, label: t(rs.city, lang), value: cityLabel(p.city, lang) },
+    { key: "listed", icon: <CalendarDays className="size-4" />, label: t(rs.listed, lang), value: formatDate(p.createdAt, false, lang) },
+  ];
+  if (facts.length % 2) facts.unshift({ key: "purpose", icon: <Tag className="size-4" />, label: t(rs.purpose, lang), value: purposeLabel(p.purpose, lang) });
 
   return (
     <div className={cn("grid gap-8 lg:grid-cols-[1fr_360px]", className)}>
@@ -61,14 +72,10 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
 
         <section className="mt-8">
           <h2 className="font-heading text-xl font-bold">{t(rs.keyFacts, lang)}</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            <Fact icon={<Tag className="size-4" />} label={t(rs.purpose, lang)} value={purposeLabel(p.purpose, lang)} />
-            <Fact icon={<Building2 className="size-4" />} label={t(rs.type, lang)} value={typeLabel(p.type, lang)} />
-            {area ? <Fact icon={<Ruler className="size-4" />} label={t(rs.area, lang)} value={area} /> : null}
-            {p.bedrooms != null ? <Fact icon={<BedDouble className="size-4" />} label={t(rs.bedrooms, lang)} value={String(p.bedrooms)} /> : null}
-            {p.bathrooms != null ? <Fact icon={<Bath className="size-4" />} label={t(rs.bathrooms, lang)} value={String(p.bathrooms)} /> : null}
-            <Fact icon={<MapPin className="size-4" />} label={t(rs.city, lang)} value={p.city} />
-            <Fact icon={<CalendarDays className="size-4" />} label={t(rs.listed, lang)} value={formatDate(p.createdAt)} />
+          <dl className={cn("mt-3 grid grid-cols-2 gap-3", facts.length === 6 ? "sm:grid-cols-3" : "lg:grid-cols-4")}>
+            {facts.map((f) => (
+              <Fact key={f.key} icon={f.icon} label={f.label} value={f.value} />
+            ))}
           </dl>
         </section>
 
@@ -86,7 +93,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
               {p.features.map((x) => (
                 <li key={x} className="flex items-center gap-2">
                   <Check className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                  {x}
+                  {featureLabel(x, lang)}
                 </li>
               ))}
             </ul>

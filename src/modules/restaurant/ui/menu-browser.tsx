@@ -66,21 +66,35 @@ export function MenuBrowser({
     };
   }, [allItems, openItem]);
 
-  // scroll-spy
+  // scroll-spy: the active category is the last section whose top has passed a line 30% down the viewport; above the
+  // first section that is the first category (an IntersectionObserver band missed a fast scroll back to the top and
+  // left the last chip active), and at the very bottom it is the last one (a short last section never reached the line)
   React.useEffect(() => {
     if (query) return;
     const sections = categories.map((c) => document.getElementById(`cat-${c.id}`)).filter((el): el is HTMLElement => !!el);
     if (!sections.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (suppressSpy.current) return;
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id.replace("cat-", ""));
-      },
-      { rootMargin: "-30% 0px -60% 0px", threshold: 0 },
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (suppressSpy.current) return;
+      const line = window.innerHeight * 0.3;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      let current = sections[0];
+      if (atBottom && window.scrollY > 0) current = sections[sections.length - 1];
+      else for (const el of sections) if (el.getBoundingClientRect().top <= line) current = el;
+      setActive(current.id.replace("cat-", ""));
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [categories, query]);
 
   // keep active pill in view
@@ -117,9 +131,14 @@ export function MenuBrowser({
         .filter((c) => c.items.length)
     : categories;
 
+  // cards: centred flex rows (fixed card widths = the old grid tracks), so a last odd card sits in the middle of its row
+  // instead of alone at the start with an empty track beside it
   const gridCls =
     layout === "cards"
-      ? cn("grid gap-4 sm:grid-cols-2", columns === 2 ? "lg:grid-cols-2" : columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")
+      ? cn(
+          "flex flex-wrap justify-center gap-4 [&>*]:w-full sm:[&>*]:w-[calc((100%-1rem)/2)]",
+          columns === 2 ? "" : columns === 4 ? "lg:[&>*]:w-[calc((100%-3rem)/4)]" : "lg:[&>*]:w-[calc((100%-2rem)/3)]",
+        )
       : layout === "list"
         ? "grid gap-3 md:grid-cols-2"
         : "";
@@ -138,7 +157,7 @@ export function MenuBrowser({
                 data-cat={c.id}
                 onClick={() => jump(c.id)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition",
+                  "shrink-0 whitespace-nowrap rounded-[var(--t-radius)] px-3.5 py-1.5 text-sm font-medium transition",
                   active === c.id && !q ? "bg-t-primary text-t-primary-fg shadow" : "bg-t-muted text-t-fg hover:bg-t-primary/15",
                 )}
               >

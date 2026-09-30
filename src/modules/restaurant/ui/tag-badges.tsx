@@ -10,7 +10,7 @@ const TAG_STYLES: Record<string, { cls: string; Icon: typeof Flame; label: keyof
   new: { cls: "bg-t-primary text-t-primary-fg", Icon: Sparkles, label: "new" },
 };
 
-/** Small pill badges for item tags (spicy / veg / bestseller / new). */
+/** Small badges for item tags (spicy / veg / bestseller / new); corners follow the theme radius. */
 export function TagBadges({ tags, lang, className, compact }: { tags: string[]; lang: Lang; className?: string; compact?: boolean }) {
   const known = tags.filter((x) => x in TAG_STYLES);
   if (!known.length) return null;
@@ -19,7 +19,7 @@ export function TagBadges({ tags, lang, className, compact }: { tags: string[]; 
       {known.map((tag) => {
         const s = TAG_STYLES[tag];
         return (
-          <span key={tag} className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm", s.cls)} title={t(rs[s.label], lang)}>
+          <span key={tag} className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm", s.cls)} title={t(rs[s.label], lang)}>
             <s.Icon className="size-3" />
             {compact ? null : t(rs[s.label], lang)}
           </span>

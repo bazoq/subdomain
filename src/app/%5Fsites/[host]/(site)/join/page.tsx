@@ -14,7 +14,7 @@ type Props = { searchParams: Promise<{ plan?: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: ctx.lang === "ur" ? "مفت ٹرائل" : "Join / free trial", description: `Book a free trial session at ${ctx.tenant.name}.`, path: "/join" });
+  return tenantPageMetadata(tc, ctx.lang, { title: ctx.lang === "ur" ? "مفت ٹرائل" : "Join / free trial", description: ctx.lang === "ur" ? `${ctx.tenant.name} میں مفت ٹرائل سیشن بک کریں۔` : `Book a free trial session at ${ctx.tenant.name}.`, path: "/join" });
 }
 
 export default async function JoinPage({ searchParams }: Props) {
@@ -34,7 +34,7 @@ export default async function JoinPage({ searchParams }: Props) {
             <BmiCalculator lang={ctx.lang} ctaHref="#top" />
             <div className="t-card p-6">
               <ContactInfo ctx={ctx} />
-              {ctx.settings.hours.length ? <HoursTable ctx={ctx} compact className="mt-6" title={ur ? "اوقات" : "Gym hours"} /> : null}
+              {ctx.settings.hours.length ? <HoursTable ctx={ctx} compact className="mt-6" title={ur ? "اوقاتِ کار" : "Opening hours"} /> : null}
             </div>
           </div>
         </Container>

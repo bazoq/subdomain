@@ -12,8 +12,19 @@ export function isPackageKind(v: string): v is PackageKind {
   return (PACKAGE_KINDS as readonly string[]).includes(v);
 }
 
-export function kindLabel(kind: string, lang: Lang): string {
-  return isPackageKind(kind) ? t(PACKAGE_KIND_LABELS[kind], lang) : kind;
+/** Singular names for the kinds whose list label is plural ("Tours" tab, but one package is a "Tour"). */
+const KIND_SINGULAR: Partial<Record<PackageKind, LocalizedString>> = {
+  TOUR: { en: "Tour", ur: "ٹور" },
+  VISA: { en: "Visa", ur: "ویزا" },
+};
+
+/**
+ * Display name of a package kind. Defaults to the singular form for one package's badge or kicker
+ * ("Tour"); pass `{ plural: true }` for filter tabs that name a group of packages ("Tours").
+ */
+export function kindLabel(kind: string, lang: Lang, opts: { plural?: boolean } = {}): string {
+  if (!isPackageKind(kind)) return kind;
+  return t((!opts.plural && KIND_SINGULAR[kind]) || PACKAGE_KIND_LABELS[kind], lang);
 }
 
 /** Urdu for a destination key from the built-in list: whole name first, then each comma-separated part. */

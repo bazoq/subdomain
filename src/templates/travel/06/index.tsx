@@ -31,15 +31,14 @@ import {
 import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
 
 /* Header on the teal band:
- * - coral CTA: the unlayered `.t-btn-primary` beat `bg-t-accent`, so the CTA was a teal pill on the teal header
- *   (it read as plain text); forced with `!`
- * - the unlayered `.t-btn` also beat `hidden md:inline-flex`, so the CTA leaked onto phones, wrapped onto 2 lines
- *   and cut the brand to "Family Trips Pak…"; hidden below md again (the drawer keeps its own CTA)
- * - the active nav link got `text-t-primary` (teal on teal) and vanished; it is now a white pill */
+ * - coral CTA (the shared CTA is a teal `.t-btn-primary`, which read as plain text on the teal bar), in the bar and
+ *   in the mobile drawer; `.t-btn*` live in `@layer components`, so these utilities win without `!`
+ * - brand, CTA and nav links never shrink or wrap, so the brand is not cut to "Family Trips Pak…"
+ * - the active nav link is a white pill, a little stronger than the shared dark-variant tint */
 const HEADER_CLS = [
   "rounded-[calc(var(--t-radius)*1.5)] bg-t-primary text-t-primary-fg shadow-lg",
-  "[&_a.t-btn]:rounded-full [&_a.t-btn]:border-transparent! [&_a.t-btn]:bg-t-accent! [&_a.t-btn]:text-t-accent-fg! [&_a.t-btn:hover]:opacity-90",
-  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
+  "[&_a.t-btn]:rounded-full [&_a.t-btn]:border-transparent [&_a.t-btn]:bg-t-accent [&_a.t-btn]:text-t-accent-fg [&_a.t-btn:hover]:bg-t-accent [&_a.t-btn:hover]:opacity-90",
+  "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "[&>div>a:first-child]:shrink-0 [&_nav>a]:rounded-full [&>div>nav_a]:whitespace-nowrap",
   "[&>div>nav>a[aria-current=page]]:bg-white/15 [&>div>nav>a[aria-current=page]]:text-t-primary-fg",
 ].join(" ");
@@ -150,11 +149,15 @@ function Bubbles({ ctx }: TemplatePageProps) {
   if (!p || !p.steps?.length) return null;
   const lang = ctx.lang;
   return (
-    <section id="process" className="py-16 sm:py-20">
+    // Lighter outer padding than a plain band: the rounded mint card already frames the section, and the full band
+    // padding stacked on the previous section's left about 160px of empty cream above the card.
+    <section id="process" className="py-10 sm:py-12">
       <Container>
         <div className="rounded-[calc(var(--t-radius)*2)] bg-t-muted px-6 py-12 sm:px-12">
           <SectionHeading eyebrow={p.eyebrow} title={p.title} lang={lang} />
-          <ol className="grid gap-8 sm:grid-cols-3">
+          {/* 3 columns from lg: at 640-1023px the cards were under 200px wide and the step titles wrapped; below lg the
+              bubbles stack in a centred column */}
+          <ol className="mx-auto grid max-w-md gap-10 lg:max-w-none lg:grid-cols-3 lg:gap-8">
             {p.steps.map((s, i) => (
               <li key={i} className="relative rounded-[calc(var(--t-radius)*2)] bg-t-card p-6 pt-10 text-center shadow-sm">
                 <span className="absolute -top-6 start-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-t-accent font-heading text-lg font-extrabold text-t-accent-fg shadow-md rtl:translate-x-1/2">{i + 1}</span>

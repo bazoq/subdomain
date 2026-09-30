@@ -118,7 +118,7 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative">
           <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full object-cover" fallback={<Building2 className="size-16 opacity-30" aria-hidden="true" />} />
           <div className="absolute -bottom-6 -start-6 hidden border border-t-border bg-t-card p-5 shadow-lg md:block">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg">{lang === "ur" ? "کارپوریٹ ڈیسک" : "Corporate desk"}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg rtl:text-xs rtl:tracking-normal">{lang === "ur" ? "کارپوریٹ ڈیسک" : "Corporate desk"}</p>
             {ctx.settings.contact.phone ? (
               <a href={`tel:${ctx.settings.contact.phone}`} dir="ltr" className="font-heading mt-1 block text-lg font-semibold text-t-primary">
                 {displayPhone(ctx.settings.contact.phone)}
@@ -150,15 +150,18 @@ function Hero({ ctx }: TemplatePageProps) {
 /**
  * Fixed column tracks shared by the header row and every service row. With `auto` for the price column each row
  * sized its own grid, so the "Scope" column started at a different x on every row (546 / 622 / 648 / 637px).
+ * The table starts at lg: at md (768) the 13rem price column squeezed "Scope" to ~200px and the Urdu price wrapped
+ * onto 3 lines; below lg every row is a stacked card.
  */
-const SERVICE_COLS = "md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_13rem]";
+const SERVICE_COLS = "lg:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_13rem]";
 
 function ServiceRow({ s, ctx, index }: { s: Service; ctx: TemplatePageProps["ctx"]; index: number }) {
   const lang = ctx.lang;
   const feats = asLocalizedList(s.features).slice(0, 4);
   const price = servicePriceLabel(s, lang);
   return (
-    <Link href={`/services/${s.slug}`} className={`group grid gap-4 border-b border-t-border p-6 transition last:border-b-0 hover:bg-t-muted md:items-center ${SERVICE_COLS}`}>
+    <Link href={`/services/${s.slug}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-4 border-b border-t-border p-6 transition last:border-b-0 hover:bg-t-muted ${SERVICE_COLS}`}>
+      {/* stacked below lg: the number sits beside the title (it took a row of its own), scope and price span both columns */}
       <span className="font-heading text-sm font-semibold text-t-muted-fg">{String(index + 1).padStart(2, "0")}</span>
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center bg-t-primary/10 text-t-primary [&_svg]:size-5">
@@ -166,12 +169,12 @@ function ServiceRow({ s, ctx, index }: { s: Service; ctx: TemplatePageProps["ctx
         </span>
         <h3 className="font-heading font-semibold group-hover:text-t-primary">{t(s.name as LocalizedString, lang)}</h3>
       </div>
-      <div className="text-sm text-t-muted-fg">
+      <div className="col-span-2 text-sm text-t-muted-fg lg:col-span-1">
         {/* one summary for every width: phones showed it twice (a clamped copy under the title, and this one,
             because `line-clamp-2` set a display that beat `hidden`) */}
-        <p className="line-clamp-3 md:line-clamp-2">{t(s.summary as LocalizedString, lang)}</p>
+        <p className="line-clamp-3 rtl:leading-loose lg:line-clamp-2">{t(s.summary as LocalizedString, lang)}</p>
         {feats.length ? (
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs rtl:text-[13px] rtl:leading-loose">
             {feats.map((f, i) => (
               <li key={i} className="flex items-center gap-1">
                 <Check className="size-3 shrink-0 text-t-accent" aria-hidden="true" /> {t(f, lang)}
@@ -180,8 +183,8 @@ function ServiceRow({ s, ctx, index }: { s: Service; ctx: TemplatePageProps["ctx
           </ul>
         ) : null}
       </div>
-      <span className="flex items-center justify-between gap-4 text-sm font-semibold text-t-primary md:justify-end">
-        <span className="md:text-end">{price || t(ui.readMore, lang)}</span>
+      <span className="col-span-2 flex items-center justify-between gap-4 text-sm font-semibold text-t-primary rtl:leading-loose lg:col-span-1 lg:justify-end">
+        <span className="lg:text-end">{price || t(ui.readMore, lang)}</span>
         <ArrowRight className="size-4 shrink-0 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
       </span>
     </Link>
@@ -197,7 +200,7 @@ async function Services({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={h?.eyebrow} title={h?.title ?? ui.services} subtitle={h?.subtitle} align="left" lang={ctx.lang} />
         <div className="border border-t-border bg-t-card">
-          <div className={`hidden gap-4 border-b border-t-border bg-t-muted px-6 py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg md:grid ${SERVICE_COLS}`} aria-hidden="true">
+          <div className={`hidden gap-4 border-b border-t-border bg-t-muted px-6 py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-t-muted-fg rtl:text-xs rtl:tracking-normal lg:grid ${SERVICE_COLS}`} aria-hidden="true">
             <span>#</span>
             <span>{t(ui.services, ctx.lang)}</span>
             <span>{ctx.lang === "ur" ? "تفصیل" : "Scope"}</span>
@@ -249,7 +252,9 @@ function Umrah({ ctx }: TemplatePageProps) {
       <Container>
         <div className="grid items-center gap-10 border border-t-border bg-t-card p-6 sm:p-10 lg:grid-cols-2">
           <div>
-            <h2 id="umrah-band-title" className="font-heading text-3xl font-semibold sm:text-4xl">{t(u.title, lang)}</h2>
+            {/* eyebrow + heading styled like every other section heading (it was semibold with no eyebrow) */}
+            <span className="t-eyebrow rtl:text-sm rtl:tracking-normal">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
+            <h2 id="umrah-band-title" className="font-heading mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t(u.title, lang)}</h2>
             <p className="mt-4 text-t-muted-fg">{t(u.text, lang)}</p>
             {u.points?.length ? (
               <ul className="mt-6 divide-y divide-t-border border-y border-t-border text-sm">

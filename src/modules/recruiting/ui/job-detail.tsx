@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft, Banknote, Briefcase, Building2, CalendarClock, Globe, MapPin, Share2, Users } from "lucide-react";
+import { ArrowLeft, Banknote, Briefcase, Building2, CalendarClock, Globe, MapPin, MessageCircle, Share2, Users } from "lucide-react";
 import type { Job } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
 import { RichText } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
-import { isJobExpired, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
+import { isJobExpired, jobCountryLabel, jobExperience, jobSalary, jobTypeLabel } from "../helpers";
 import { rs } from "../strings";
 import { ApplyForm } from "./apply-form";
+import { JOB_TAG, SalaryRange, jobPlaceLabel } from "./job-card";
 
 export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext; className?: string }) {
   const lang = ctx.lang;
@@ -17,7 +18,10 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
   const expired = isJobExpired(job.deadline);
   const salary = jobSalary(job, lang);
   const url = `https://${ctx.host}/jobs/${job.slug}`;
-  const shareText = `${title}${job.company ? ` at ${job.company}` : ""} — ${jobPlace(job)}\n${url}`;
+  const place = jobPlaceLabel(job, lang);
+  const shareText =
+    lang === "ur" ? `${title}${job.company ? ` (${job.company})` : ""} — ${place}\n${url}` : `${title}${job.company ? ` at ${job.company}` : ""} — ${place}\n${url}`;
+  const askText = lang === "ur" ? `السلام علیکم، میں اس نوکری کے بارے میں پوچھنا چاہتا ہوں: "${title}" (${url})` : `Assalam o Alaikum, I want to ask about the job "${title}" (${url})`;
   const waNumber = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
 
   return (
@@ -29,9 +33,9 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
         </Link>
         <header className="mt-4">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
-            {job.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg rtl:tracking-normal">{t(ui.featured, lang)}</span> : null}
-            <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg rtl:tracking-normal">{jobTypeLabel(job.type, lang)}</span>
-            {expired ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700 rtl:tracking-normal">{t(rs.closed, lang)}</span> : null}
+            {job.isFeatured ? <span className={cn(JOB_TAG, "bg-t-accent text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
+            <span className={cn(JOB_TAG, "bg-t-muted text-t-muted-fg")}>{jobTypeLabel(job.type, lang)}</span>
+            {expired ? <span className={cn(JOB_TAG, "bg-red-100 text-red-700")}>{t(rs.closed, lang)}</span> : null}
           </div>
           <h1 className="font-heading mt-3 text-3xl tracking-tight [font-weight:var(--t-heading-weight,700)] sm:text-4xl">{title}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-t-muted-fg">
@@ -43,7 +47,7 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
             ) : null}
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4" aria-hidden="true" />
-              <bdi>{jobPlace(job)}</bdi>
+              <bdi>{place}</bdi>
             </span>
             <span className="text-sm">
               {t(rs.posted, lang)} <bdi>{formatDate(job.createdAt, false, lang)}</bdi>
@@ -77,15 +81,16 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <div className="t-card p-5">
           <dl className="space-y-3 text-sm">
-            <Fact icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} />
-            <Fact icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={jobExperience(job, lang) || "—"} />
-            <Fact icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} />
-            <Fact icon={<Globe className="size-4" />} label={t(rs.country, lang)} value={jobCountryLabel(job.country, lang)} />
-            {job.department ? <Fact icon={<Building2 className="size-4" />} label={t(rs.department, lang)} value={job.department} /> : null}
+            <Fact icon={<Banknote className="size-4" />} label={t(rs.salary, lang)} value={salary ?? t(rs.salaryNegotiable, lang)} lang={lang} range />
+            <Fact icon={<Briefcase className="size-4" />} label={t(rs.experience, lang)} value={jobExperience(job, lang) || "—"} lang={lang} />
+            <Fact icon={<Users className="size-4" />} label={t(rs.vacancies, lang)} value={String(job.vacancies)} lang={lang} />
+            <Fact icon={<Globe className="size-4" />} label={t(rs.country, lang)} value={jobCountryLabel(job.country, lang)} lang={lang} />
+            {job.department ? <Fact icon={<Building2 className="size-4" />} label={t(rs.department, lang)} value={job.department} lang={lang} /> : null}
             <Fact
               icon={<CalendarClock className="size-4" />}
               label={t(rs.deadline, lang)}
               value={job.deadline ? formatDate(job.deadline, false, lang) : "—"}
+              lang={lang}
               tone={expired ? "danger" : undefined}
             />
           </dl>
@@ -101,7 +106,9 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
             {t(rs.shareWhatsApp, lang)}
           </a>
           {waNumber ? (
-            <a href={whatsappLink(waNumber, `Assalam o Alaikum, I want to ask about the job "${title}" (${url})`)} target="_blank" rel="noreferrer" className="t-btn t-btn-ghost w-full text-sm">
+            // an outlined button like "Share": `t-btn-ghost` has no border or fill in most templates and read as loose text
+            <a href={whatsappLink(waNumber, askText)} target="_blank" rel="noreferrer" className="t-btn t-btn-outline w-full text-sm">
+              <MessageCircle className="size-4" aria-hidden="true" />
               {t(rs.askWhatsApp, lang)}
             </a>
           ) : null}
@@ -111,16 +118,17 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
   );
 }
 
-function Fact({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone?: "danger" }) {
+function Fact({ icon, label, value, lang, tone, range }: { icon: React.ReactNode; label: string; value: string; lang: Lang; tone?: "danger"; range?: boolean }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="mt-0.5 shrink-0 text-t-primary" aria-hidden="true">
+      <span className="mt-0.5 shrink-0 text-t-primary rtl:mt-1.5" aria-hidden="true">
         {icon}
       </span>
       <div className="min-w-0">
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:tracking-normal">{label}</dt>
-        <dd className={cn("font-medium [overflow-wrap:anywhere]", tone === "danger" && "text-red-600")}>
-          <bdi>{value}</bdi>
+        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:leading-[1.9] rtl:tracking-normal">{label}</dt>
+        {/* Urdu values are an RTL run: a bare <bdi> would lay "ACCA / CA انٹر، 2 سال" out left-to-right from "ACCA" */}
+        <dd className={cn("font-medium [overflow-wrap:anywhere] rtl:mt-0.5 rtl:leading-[1.9]", tone === "danger" && "text-red-600")}>
+          <bdi dir={lang === "ur" ? "rtl" : undefined}>{range ? <SalaryRange value={value} /> : value}</bdi>
         </dd>
       </div>
     </div>

@@ -14,12 +14,15 @@ export function OrderSuccess({ order, ctx, className }: { order: OrderDTO; ctx: 
   const wa = ctx.contact.whatsapp || ctx.contact.phone;
   return (
     <div className={cn("space-y-6", className)}>
-      <div className="rounded-[var(--t-radius)] border border-emerald-200 bg-emerald-50 p-6 text-center text-emerald-900">
+      {/* translucent emerald over the theme card + theme text, so the banner reads on light and dark themes alike */}
+      <div className="t-card border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg">
         <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
         <h2 className="font-heading mt-3 text-2xl font-bold">{t(sui.orderReceived, lang)}</h2>
-        <p className="mt-1 text-sm">{t(sui.orderReceivedSub, lang)}</p>
+        <p className="mt-1 text-sm text-t-muted-fg">{t(sui.orderReceivedSub, lang)}</p>
         <p className="mt-4 text-sm">{t(sui.yourOrderNumber, lang)}</p>
-        <p className="font-heading text-3xl font-bold tracking-wide">{label}</p>
+        <p className="font-heading whitespace-nowrap text-3xl font-bold tracking-wide rtl:tracking-normal">
+          <bdi dir="ltr">{label}</bdi>
+        </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {wa ? (
             <a href={whatsappLink(wa, `Assalam o Alaikum, I just placed order ${label} on ${ctx.tenantName}.`)} target="_blank" rel="noreferrer" className="t-btn bg-[#25D366] text-white">
@@ -31,7 +34,7 @@ export function OrderSuccess({ order, ctx, className }: { order: OrderDTO; ctx: 
           </Link>
         </div>
       </div>
-      <OrderSummary order={order} ctx={ctx} prefix={ctx.commerce.orderPrefix} />
+      <OrderSummary order={order} ctx={ctx} prefix={ctx.commerce.orderPrefix} showNumber={false} />
     </div>
   );
 }

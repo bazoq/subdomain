@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { PROPERTY_TYPES, RENT_PRICE_STEPS, SALE_PRICE_STEPS, type Purpose } from "../constants";
-import { typeLabel } from "../helpers";
+import { cityLabel, propertiesHref, typeLabel } from "../helpers";
 import { rs } from "../strings";
 
 export interface PropertySearchValues {
@@ -60,10 +61,19 @@ export function PropertySearch({
   const cityKnown = current.city && !cityList.some((c) => c.value === current.city) ? [{ value: current.city, count: undefined }, ...cityList] : cityList;
   // Chrome clips Nastaliq's tall strokes inside form controls (کوئی reads as لوئی whatever the height),
   // so Urdu selects/inputs use a Naskh face; Latin text keeps the template's body font.
+  const router = useRouter();
+  // A plain GET form sends every field, blank ones too (?q=&type=&minPrice=…). With JS, navigate to a clean URL
+  // holding only the chosen filters; without JS the native submit still works.
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const params: Record<string, string> = {};
+    for (const [k, v] of new FormData(e.currentTarget)) if (typeof v === "string" && v.trim()) params[k] = v.trim();
+    router.push(propertiesHref(params));
+  };
   const sel = "t-input h-11 py-0 rtl:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif] rtl:px-2.5 rtl:text-sm";
 
   return (
-    <form method="get" action="/properties" role="search" aria-label={t(rs.search, lang)} className={cn("w-full", variant === "card" && "t-card p-3 shadow-lg sm:p-4", className)}>
+    <form method="get" action="/properties" role="search" aria-label={t(rs.search, lang)} onSubmit={onSubmit} className={cn("w-full", variant === "card" && "t-card p-3 shadow-lg sm:p-4", className)}>
       {current.sort ? <input type="hidden" name="sort" value={current.sort} /> : null}
       <div className="mb-3 inline-flex rounded-[var(--t-radius)] bg-t-muted p-1" role="radiogroup" aria-label={t(rs.purpose, lang)}>
         {tabs.map((p) => (
@@ -97,7 +107,7 @@ export function PropertySearch({
             <option value="">{t(rs.anyCity, lang)}</option>
             {cityKnown.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.value}
+                {cityLabel(c.value, lang)}
                 {c.count ? ` (${c.count})` : ""}
               </option>
             ))}
@@ -109,7 +119,7 @@ export function PropertySearch({
             <option value="">{t(minShort, lang)}</option>
             {steps.map((v) => (
               <option key={v} value={v}>
-                {formatPKR(v, { compact: true })}
+                {formatPKR(v, { compact: true, lang })}
               </option>
             ))}
           </select>
@@ -120,7 +130,7 @@ export function PropertySearch({
             <option value="">{t(maxShort, lang)}</option>
             {steps.map((v) => (
               <option key={v} value={v}>
-                {formatPKR(v, { compact: true })}
+                {formatPKR(v, { compact: true, lang })}
               </option>
             ))}
           </select>

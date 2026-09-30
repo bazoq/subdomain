@@ -19,8 +19,11 @@ import { formatPhone } from "@/modules/shared/ui/contact-info";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 
-/** Letter-spaced uppercase eyebrows; the tracking is dropped in Urdu, where it breaks Nastaliq joins. */
-const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal";
+/**
+ * Letter-spaced uppercase eyebrows. In Urdu the tracking is dropped (it breaks Nastaliq joins) and the size goes up a
+ * step, since 12px Nastaliq is barely legible.
+ */
+const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] rtl:text-sm rtl:tracking-normal";
 
 /**
  * Opaque sand header: the shared light header is translucent with backdrop-blur, which blurs content through it and
@@ -28,6 +31,26 @@ const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-norma
  */
 const HEADER_CLS =
   "bg-t-muted backdrop-blur-none [&>div>a>span]:text-t-primary [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary";
+
+/** Urdu names of common cities for the info strip (settings.contact.city is a plain English string). */
+const CITY_UR: Record<string, string> = {
+  karachi: "کراچی",
+  lahore: "لاہور",
+  islamabad: "اسلام آباد",
+  rawalpindi: "راولپنڈی",
+  faisalabad: "فیصل آباد",
+  multan: "ملتان",
+  peshawar: "پشاور",
+  quetta: "کوئٹہ",
+  hyderabad: "حیدرآباد",
+  sialkot: "سیالکوٹ",
+  gujranwala: "گوجرانوالہ",
+  abbottabad: "ایبٹ آباد",
+  murree: "مری",
+  gilgit: "گلگت",
+  skardu: "سکردو",
+  swat: "سوات",
+};
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -40,7 +63,8 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const city = ctx.settings.contact.city;
+  const rawCity = ctx.settings.contact.city;
+  const city = ctx.lang === "ur" ? (CITY_UR[rawCity?.trim().toLowerCase() ?? ""] ?? rawCity) : rawCity;
   const phone = ctx.settings.contact.phone;
   return (
     <EcommerceProviders ctx={ctx}>
@@ -92,12 +116,12 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="py-24 lg:py-36">
         <div className="max-w-2xl">
           {t(h.eyebrow, lang) ? (
-            <span className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-dark-fg/30 bg-t-dark-fg/10 px-3 py-1.5 backdrop-blur", EYEBROW)}>
+            <span className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-dark-fg/30 bg-t-dark-fg/10 px-3 py-1.5 backdrop-blur rtl:py-1 rtl:leading-7", EYEBROW)}>
               <Compass className="size-4 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85 rtl:leading-9">{t(h.subtitle, lang)}</p>
           {badges.length ? (
             <ul className="mt-8 grid gap-2 sm:w-fit sm:grid-cols-2 sm:gap-x-10">
               {badges.map((label, i) => (
@@ -190,14 +214,18 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-0 overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
-            {t(d.eyebrow, lang) ? <span className={cn("inline-block rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-t-accent-fg", EYEBROW)}>{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:tracking-normal">{title}</h2>
-            <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
+            {t(d.eyebrow, lang) ? <span className={cn("inline-block rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-t-accent-fg rtl:leading-7", EYEBROW)}>{t(d.eyebrow, lang)}</span> : null}
+            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-8 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
+            <p className="mt-4 max-w-lg text-t-muted-fg rtl:leading-8">{t(d.text, lang)}</p>
             <div className="mt-7">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rtl:leading-8" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Mountain className="size-16 text-t-primary/30" aria-hidden="true" />} />
+          {/* The photo fills the column instead of sizing it: at its natural ratio a portrait photo stretched the card
+              to ~1000px with the copy floating in empty space. */}
+          <div className="relative aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[26rem]">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Mountain className="size-16 text-t-primary/30" aria-hidden="true" />} />
+          </div>
         </div>
       </Container>
     </section>
@@ -223,8 +251,8 @@ function TrailFeatures({ ctx }: TemplatePageProps) {
               <span className="relative mx-auto flex size-16 items-center justify-center rounded-full border-2 border-t-primary bg-t-bg text-t-primary [&_svg]:size-7" aria-hidden="true">
                 <Icon name={it.icon} />
               </span>
-              <h3 className="font-heading mt-5 text-lg font-extrabold">{t(it.title, lang)}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-t-muted-fg">{t(it.text, lang)}</p>
+              <h3 className="font-heading mt-5 text-lg font-extrabold rtl:leading-9">{t(it.title, lang)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-t-muted-fg rtl:leading-7">{t(it.text, lang)}</p>
             </li>
           ))}
         </ul>

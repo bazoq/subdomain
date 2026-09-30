@@ -10,12 +10,15 @@ import { ConsultationForm } from "@/modules/law/ui/consultation-form";
 import { ContactInfo } from "@/modules/shared/ui/contact-info";
 import { HoursTable } from "@/modules/shared/ui/hours-table";
 import { WhyChooseUs } from "@/modules/law/ui/why-choose-us";
+import { sectionData } from "@/modules/shared/ui/section-blocks";
+import type { FeaturesData } from "@/modules/shared/ui/section-types";
+import { featuresSection } from "@/templates/shared/sections";
 
 type Props = { searchParams: Promise<{ area?: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.bookConsultation, ctx.lang), description: `Request a legal consultation with ${ctx.tenant.name}.`, path: "/consultation" });
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.bookConsultation, ctx.lang), description: ctx.lang === "ur" ? `${ctx.tenant.name} سے قانونی مشاورت کی درخواست کریں۔` : `Request a legal consultation with ${ctx.tenant.name}.`, path: "/consultation" });
 }
 
 export default async function ConsultationPage({ searchParams }: Props) {
@@ -23,9 +26,12 @@ export default async function ConsultationPage({ searchParams }: Props) {
   if (!ctx.category.modules.includes("law")) notFound();
   const { area } = await searchParams;
   const ur = ctx.lang === "ur";
+  // Columns follow the feature count so the last row has no orphan card (4 features in 3 columns left one).
+  const featureCount = sectionData<FeaturesData>(ctx, featuresSection)?.items.length ?? 0;
+  const whyColumns = featureCount % 4 === 0 ? 4 : featureCount % 3 === 0 ? 3 : featureCount === 2 ? 2 : 3;
   return (
     <>
-      <PageHero ctx={ctx} title={t(ui.bookConsultation, ctx.lang)} subtitle={ur ? "اپنے معاملے کی تفصیل بتائیں – ہماری ٹیم ۲۴ گھنٹوں میں رابطہ کرے گی۔" : "Tell us about your matter – a member of our team will call you within 24 hours."} breadcrumbs={[{ label: t(ui.bookConsultation, ctx.lang) }]} variant="gradient" />
+      <PageHero ctx={ctx} title={t(ui.bookConsultation, ctx.lang)} subtitle={ur ? "اپنے معاملے کی تفصیل بتائیں – ہم 24 گھنٹوں میں آپ سے رابطہ کریں گے۔" : "Tell us about your matter – we will call you back within 24 hours."} breadcrumbs={[{ label: t(ui.bookConsultation, ctx.lang) }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-5">
           <div className="t-card p-6 sm:p-8 lg:col-span-3">
@@ -44,7 +50,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
           </div>
         </Container>
       </section>
-      <WhyChooseUs ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />
+      <WhyChooseUs ctx={ctx} variant="grid" columns={whyColumns} className="bg-t-muted" />
     </>
   );
 }

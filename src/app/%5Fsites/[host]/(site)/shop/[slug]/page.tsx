@@ -10,6 +10,7 @@ import { RichText } from "@/templates/ui";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { getProduct, getRelatedProducts } from "@/modules/ecommerce/queries";
 import { productJsonLd } from "@/modules/ecommerce/seo";
+import { tagLabel } from "@/modules/ecommerce/ui/strings";
 import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, attributeValue, sui, toStoreCtx } from "@/modules/ecommerce/ui";
 
 type Params = { slug: string };
@@ -109,7 +110,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
         </nav>
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-          <ProductGallery images={images} alt={name} />
+          <ProductGallery images={images} alt={name} lang={lang} />
           <div>
             {product.category ? (
               <Link href={`/shop/c/${product.category.slug}`} className="t-eyebrow">
@@ -141,9 +142,10 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
             {product.tags.length ? (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {product.tags.map((tag) => (
-                  <span key={tag} className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs text-t-muted-fg">
-                    #{tag}
-                  </span>
+                  <Link key={tag} href={`/shop?tags=${encodeURIComponent(tag)}`} className="rounded-[var(--t-radius)] bg-t-muted px-2.5 py-0.5 text-xs text-t-muted-fg hover:text-t-fg">
+                    {/* localized collection name; unknown tags stay as stored, isolated so Latin text keeps its order */}
+                    <bdi>{tagLabel(tag, lang)}</bdi>
+                  </Link>
                 ))}
               </div>
             ) : null}

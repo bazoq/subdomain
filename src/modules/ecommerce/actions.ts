@@ -23,7 +23,7 @@ import { computeShipping, couponDiscount, effectivePrice, orderLabel, phoneLast4
 import { orderToken } from "./order-token";
 import { findOrderByIdempotencyKey } from "./idempotency";
 import { hasModule } from "@/modules/shared/module-gate";
-import { m } from "./messages";
+import { checkoutFieldMessages, m, ORDER_PLACED_NOTE } from "./messages";
 import {
   categoryInputSchema,
   checkoutInputSchema,
@@ -142,7 +142,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
   const lang = await currentLang();
   if (!hasModule(tc, "ecommerce")) return fail(m("notAvailable", lang));
   const parsed = checkoutInputSchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return fromZod(parsed.error, { message: m("fixFields", lang), messages: checkoutFieldMessages(lang) });
   const d = parsed.data;
   const tid = tc.tenant.id;
   const commerce = tc.settings.commerce;
@@ -208,7 +208,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
     }
     const total = Math.max(0, subtotal - discount) + quote.fee;
     const now = new Date();
-    const timeline: TimelineEntry[] = [{ status: "PENDING", at: now.toISOString(), note: "Order placed from website" }];
+    const timeline: TimelineEntry[] = [{ status: "PENDING", at: now.toISOString(), note: ORDER_PLACED_NOTE }];
 
     let number = 0;
     let orderId = "";
@@ -376,7 +376,7 @@ export async function submitPrescription(input: unknown): Promise<ActionResult> 
   const lang = await currentLang();
   if (!hasModule(tc, "medical")) return fail(m("notAvailable", lang));
   const parsed = prescriptionInputSchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return fromZod(parsed.error, { message: m("fixFields", lang), messages: checkoutFieldMessages(lang) });
   const d = parsed.data;
   if (d.website) return success(t(ui.thankYou, lang));
   if (tc.tenant.status === "SUSPENDED") return fail(m("storeUnavailable", lang));

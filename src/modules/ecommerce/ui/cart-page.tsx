@@ -38,7 +38,7 @@ export function CartPage({ ctx, className }: { ctx: StoreCtx; className?: string
     <div className={cn("grid gap-8 lg:grid-cols-3", className)}>
       <div className="t-card divide-y divide-t-border px-4 lg:col-span-2">
         <div className="flex items-center justify-between py-3 text-sm text-t-muted-fg">
-          <span>{fmt(t(sui.itemsInCart, lang), { n: cart.count })}</span>
+          <span>{cart.count === 1 ? t(sui.oneItemInCart, lang) : fmt(t(sui.itemsInCart, lang), { n: cart.count })}</span>
           <button type="button" onClick={cart.clear} className="hover:text-red-600">
             {t(sui.clearCart, lang)}
           </button>
@@ -52,15 +52,15 @@ export function CartPage({ ctx, className }: { ctx: StoreCtx; className?: string
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
             <dt className="text-t-muted-fg">{t(ui.subtotal, lang)}</dt>
-            <dd className="font-semibold">{formatPKR(cart.subtotal)}</dd>
+            <dd className="font-semibold">{formatPKR(cart.subtotal, { lang })}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-t-muted-fg">{t(ui.shipping, lang)}</dt>
             <dd className="text-xs text-t-muted-fg">{t(sui.shippingAtCheckout, lang)}</dd>
           </div>
         </dl>
-        {ctx.commerce.freeShippingAbove ? <p className="mt-3 text-xs text-emerald-700">{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(ctx.commerce.freeShippingAbove) })}</p> : null}
-        {belowMin ? <p className="mt-3 text-xs text-amber-700">{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(minOrder) })}</p> : null}
+        {ctx.commerce.freeShippingAbove ? <p className="mt-3 text-xs text-emerald-700">{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(ctx.commerce.freeShippingAbove, { lang }) })}</p> : null}
+        {belowMin ? <p className="mt-3 text-xs text-amber-700">{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(minOrder, { lang }) })}</p> : null}
         <Link href="/checkout" aria-disabled={belowMin} className={cn("t-btn t-btn-primary mt-5 w-full", belowMin && "pointer-events-none opacity-50")}>
           {t(sui.proceedToCheckout, lang)}
           <ArrowRight className="size-4 rtl:rotate-180" />

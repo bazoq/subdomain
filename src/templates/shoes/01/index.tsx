@@ -16,13 +16,18 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { getGallery } from "@/modules/shared/queries";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
+import { DropsRow } from "./drops-row";
+
+const rowLabels = {
+  prev: { en: "Previous products", ur: "پچھلی مصنوعات" },
+  next: { en: "Next products", ur: "اگلی مصنوعات" },
+} satisfies Record<string, LocalizedString>;
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };
@@ -48,7 +53,7 @@ function BlackHeading({ eyebrow, title, lang, action }: { eyebrow?: LocalizedStr
   return (
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4 bg-t-secondary px-5 py-4 sm:px-7">
       <div>
-        {eb ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{eb}</span> : null}
+        {eb ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:leading-7 rtl:tracking-normal">{eb}</span> : null}
         {ttl ? <h2 className="font-heading text-2xl font-medium uppercase tracking-wide text-t-secondary-fg sm:text-3xl rtl:tracking-normal">{ttl}</h2> : null}
       </div>
       {action}
@@ -142,7 +147,7 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="relative grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:leading-7 rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-5 break-words text-5xl font-medium uppercase leading-[0.92] tracking-tight text-t-secondary sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-md text-base leading-7 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -220,11 +225,11 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="bg-t-muted py-14 sm:py-20">
       <Container>
         <BlackHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} action={<div className="hidden sm:block">{more}</div>} />
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <DropsRow labels={{ prev: t(rowLabels.prev, ctx.lang), next: t(rowLabels.next, ctx.lang), region: t(d.title, ctx.lang) || t(rowLabels.next, ctx.lang) }}>
           {products.map((p) => (
             <SneakerCard key={p.id} product={p} ctx={ctx} className="w-56 shrink-0 snap-start sm:w-64" />
           ))}
-        </div>
+        </DropsRow>
         <div className="mt-6 sm:hidden">{more}</div>
       </Container>
     </section>
@@ -242,14 +247,18 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch border-2 border-t-secondary lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
-            {t(d.eyebrow, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
+            {t(d.eyebrow, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:leading-7 rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-medium uppercase leading-tight tracking-wide sm:text-4xl rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-md text-sm leading-7 text-t-secondary-fg/75 sm:text-base">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Footprints className="size-14 text-t-primary/40" />} />
+          {/* the photo fills its column; at lg the text column sets the row height, so a portrait photo cannot
+              stretch the banner into a tall block with an empty black half */}
+          <div className="relative aspect-[4/3] overflow-hidden bg-t-muted lg:aspect-auto lg:min-h-80">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Footprints className="size-14 text-t-primary/40" />} />
+          </div>
         </div>
       </Container>
     </section>
@@ -257,11 +266,10 @@ function Banner({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Gallery strip ---------- */
-async function Lookbook({ ctx }: TemplatePageProps) {
-  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
-  // the pack points the section at album "lookbook" while the photos may live in another album: fall back to all
-  const own = await getGallery(ctx.tenant.id, album, 12);
-  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="strip" columns={4} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide" />;
+// GalleryBlock itself falls back to every album when the configured one (older demos: "lookbook") is empty.
+// Tiles are square-cornered like the rest of the sneaker grid.
+function Lookbook({ ctx }: TemplatePageProps) {
+  return <GalleryBlock ctx={ctx} variant="strip" columns={4} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_[role=group]>button]:rounded-none" />;
 }
 
 /* ---------- Home ---------- */
@@ -275,12 +283,12 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_h3]:uppercase [&_li]:rounded-none! [&_li]:border-2! [&_li]:border-t-secondary! [&_li]:shadow-none!" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-secondary [&_img]:shadow-none [&_.t-btn]:uppercase [&_.t-btn]:font-semibold ltr:[&_.t-btn]:tracking-wide rtl:[&_p]:leading-[2.2]" />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 [&_dd]:text-t-primary [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:first-child)]:border-s lg:[&_dl>div:not(:first-child)]:border-white/15" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_figure]:rounded-none! [&_figure]:border-2! [&_figure]:border-t-secondary! [&_figure]:shadow-none!" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide rtl:[&_[role=region]]:leading-[2.2]" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_.t-btn]:uppercase [&_.t-btn]:font-semibold ltr:[&_.t-btn]:tracking-wide rtl:[&_p]:leading-[2.2]" />,
       })}
     </>
   );

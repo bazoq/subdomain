@@ -1258,6 +1258,16 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Energetic, green bands, yellow CTAs, angled dividers.",
     },
     overrides: {
+      // category tiles for cricket, football and fitness (the template description), instead of New arrivals / Best sellers / Sale under a "Shop by category" heading
+      collections: {
+        eyebrow: { en: "Browse", ur: "دیکھیں" },
+        title: { en: "Shop by sport", ur: "کھیل کے لحاظ سے خریداری" },
+        items: [
+          { title: { en: "Cricket", ur: "کرکٹ" }, subtitle: { en: "Bats, balls & pads", ur: "بیٹ، گیندیں اور پیڈز" }, image: "", href: "/shop/c/cricket" },
+          { title: { en: "Football", ur: "فٹبال" }, subtitle: { en: "Match balls & kits", ur: "میچ بال اور کٹس" }, image: "", href: "/shop/c/football" },
+          { title: { en: "Fitness", ur: "فٹنس" }, subtitle: { en: "Home gym gear", ur: "گھریلو جم کا سامان" }, image: "", href: "/shop/c/fitness" },
+        ],
+      },
       featuredProducts: { eyebrow: { en: "Top picks", ur: "بہترین انتخاب" }, title: { en: "Top picks this season", ur: "اس سیزن کے بہترین انتخاب" } },
       // sports copy instead of the fashion default ("Eid collection is here")
       banner: {
@@ -1313,6 +1323,43 @@ export const ecommerceBlueprints: Blueprint[] = [
       hero: "Dark gym photo, red diagonal stripe, huge headline, stats row under hero.",
       signature: "Product cards with weight/size chips; features as red-numbered list.",
       layout: "Dark, aggressive, red accents, big type.",
+    },
+    overrides: {
+      // fitness-equipment copy instead of the sports pack default ("Gear up for every game / cricket, football… from Sialkot")
+      hero: {
+        eyebrow: { en: "Train heavy", ur: "بھرپور ٹریننگ" },
+        title: { en: "Build your home gym", ur: "اپنا ہوم جم بنائیں" },
+        subtitle: {
+          en: "Dumbbells, plates, racks, benches and cardio machines for home and commercial gyms, delivered and installed across Pakistan with cash on delivery.",
+          ur: "گھریلو اور کمرشل جم کے لیے ڈمبلز، پلیٹس، ریک، بینچ اور کارڈیو مشینیں، پورے پاکستان میں کیش آن ڈیلیوری اور انسٹالیشن کے ساتھ۔",
+        },
+      },
+      // gym-equipment offer instead of the pack's cricket "Get match-ready" season sale
+      banner: {
+        eyebrow: { en: "Home gym deal", ur: "ہوم جم ڈیل" },
+        title: { en: "Complete home gym packages", ur: "مکمل ہوم جم پیکجز" },
+        text: {
+          en: "Rack, bench, barbell and plates in one bundle, sized to your room and budget. Free delivery and setup in Lahore.",
+          ur: "ریک، بینچ، باربیل اور پلیٹس ایک پیکج میں، آپ کے کمرے اور بجٹ کے مطابق۔ لاہور میں مفت ڈیلیوری اور سیٹ اپ۔",
+        },
+        cta: { label: { en: "Shop equipment", ur: "سامان دیکھیں" }, href: "/shop" },
+      },
+      // gym-equipment store story instead of the pack's "Direct from Sialkot makers" cricket/football copy
+      about: {
+        title: { en: "Equipment built for heavy use", ur: "بھاری استعمال کے لیے بنا سامان" },
+        body: {
+          en: "IronWorks started in Lahore supplying plates and dumbbells to local gyms. Today we equip home gyms, commercial gyms and clubs with tested strength and cardio equipment, and our team helps you plan the right setup for your space.",
+          ur: "آئرن ورکس کا آغاز لاہور میں مقامی جموں کو پلیٹس اور ڈمبلز فراہم کرنے سے ہوا۔ آج ہم ہوم جم، کمرشل جم اور کلبوں کو آزمودہ اسٹرینتھ اور کارڈیو سامان فراہم کرتے ہیں، اور ہماری ٹیم آپ کی جگہ کے مطابق صحیح سیٹ اپ پلان کرنے میں مدد کرتی ہے۔",
+        },
+        highlights: [
+          { text: { en: "Commercial-grade steel", ur: "کمرشل گریڈ اسٹیل" }, icon: "ShieldCheck" },
+          { text: { en: "Free setup in Lahore", ur: "لاہور میں مفت سیٹ اپ" }, icon: "Wrench" },
+          { text: { en: "Cash on delivery nationwide", ur: "ملک بھر میں کیش آن ڈیلیوری" }, icon: "Truck" },
+        ],
+      },
+      // fitness brands instead of the pack's cricket/football makers
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Reebok", image: "" }, { name: "Life Fitness", image: "" }, { name: "Technogym", image: "" }, { name: "Kettler", image: "" }, { name: "ProForm", image: "" }, { name: "Everlast", image: "" }] },
+      seo: { title: "", description: "IronWorks Fitness Store, Lahore: dumbbells, plates, racks, benches and cardio machines for home and commercial gyms. Cash on delivery across Pakistan." },
     },
     features: ["Dark heavy-metal hero", "Weight/size chips on product cards", "Red-numbered features list"],
     demo: { name: "IronWorks Fitness Store", city: "Lahore" },
@@ -1402,6 +1449,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Trekking shoes, tents, backpacks and sports gear for northern-areas trips and the weekend game, delivered across Pakistan with cash on delivery.",
           ur: "شمالی علاقوں کے سفر اور ویک اینڈ کے کھیل کے لیے ٹریکنگ جوتے، خیمے، بیگ اور کھیلوں کا سامان، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
         },
+        // the brief's "Gear checklist" CTA; the trekking-season banner offers the free packing checklist
+        secondaryCta: { label: { en: "Gear checklist", ur: "سامان کی چیک لسٹ" }, href: "/#banner" },
       },
       // trekking-season copy instead of the fashion default ("Eid collection is here")
       banner: {
@@ -1472,6 +1521,16 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
         secondaryCta: { label: { en: "Custom team kits", ur: "کسٹم ٹیم کٹس" }, href: "/#banner" },
       },
+      // the store's own categories instead of the generic New arrivals / Best sellers / Sale tiles (clothing photos)
+      collections: {
+        items: [
+          { title: { en: "Badminton", ur: "بیڈمنٹن" }, subtitle: { en: "Rackets, shuttles & grips", ur: "ریکٹس، شٹل کاکس اور گرپس" }, image: "", href: "/shop/c/badminton" },
+          { title: { en: "Tennis & padel", ur: "ٹینس اور پیڈل" }, subtitle: { en: "Rackets, balls & bags", ur: "ریکٹس، بالز اور بیگز" }, image: "", href: "/shop/c/tennis" },
+          { title: { en: "Team kits", ur: "ٹیم کٹس" }, subtitle: { en: "Jerseys, shorts & socks", ur: "جرسیاں، شارٹس اور موزے" }, image: "", href: "/shop/c/team-kits" },
+        ],
+      },
+      // closing band pitched at teams (the generic "Ready to get started?" said nothing about the store)
+      cta: { title: { en: "Kitting out a team?", ur: "ٹیم کے لیے کٹس چاہییں؟" }, text: { en: "Send your club name, colours and numbers on WhatsApp for a free mock-up and quote.", ur: "کلب کا نام، رنگ اور نمبر واٹس ایپ پر بھیجیں، مفت ڈیزائن اور کوٹ حاصل کریں۔" } },
       banner: { eyebrow: { en: "Teams & academies", ur: "ٹیمیں اور اکیڈمیاں" }, title: { en: "Custom team kits & printing", ur: "کسٹم ٹیم کٹس اور پرنٹنگ" }, text: { en: "Jerseys, numbers and logos for your club or school team. Bulk discounts from 15 pieces.", ur: "آپ کے کلب یا اسکول ٹیم کے لیے جرسیاں، نمبر اور لوگو۔ 15 پیس سے بلک ڈسکاؤنٹ۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {

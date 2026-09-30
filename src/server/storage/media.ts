@@ -33,10 +33,15 @@ import { log, errorFields } from "@/lib/log";
 
 export type Actor = { kind: "SUPER"; id: string } | { kind: "TENANT"; id: string; tenantId: string } | { kind: "PUBLIC"; tenantId: string };
 
+/**
+ * `message` is English (admins, API clients); `ur` is the Urdu text public visitors see on Urdu pages, set for the
+ * errors a visitor can cause (file type, size, quota, suspended site).
+ */
 export class MediaError extends Error {
   constructor(
     message: string,
     public status = 400,
+    public ur?: string,
   ) {
     super(message);
     this.name = "MediaError";
@@ -63,7 +68,7 @@ async function assertTenantUsable(tenantId: string | null, actor: Actor) {
   if (!tenantId || actor.kind === "SUPER") return;
   const t = await db.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
   if (!t) throw new MediaError("Tenant not found.", 404);
-  if (t.status === "SUSPENDED") throw new MediaError("This website is suspended.", 403);
+  if (t.status === "SUSPENDED") throw new MediaError("This website is suspended.", 403, "یہ ویب سائٹ معطل ہے۔");
 }
 
 /**
@@ -75,15 +80,17 @@ export async function requestUpload(
   actor: Actor,
   input: { mime: string; size: number; visibility: "PUBLIC" | "PRIVATE"; folder: string; tenantId?: string; alt?: string },
 ) {
+  // 5xx details are for admins and the server log: the presign route shows visitors a localized generic message
   if (!r2Configured) throw new MediaError("File storage is not configured on this server.", 503);
   const mime = normaliseMime(input.mime);
   const types = allowedTypes(actor);
   const ext = types[mime];
-  if (!ext) throw new MediaError("File type not allowed.");
+  if (!ext) throw new MediaError("File type not allowed.", 400, "اس قسم کی فائل اپ لوڈ نہیں ہو سکتی۔");
   const isImage = mime in ALLOWED_IMAGE_TYPES || mime in SUPER_ONLY_TYPES;
   const max = isImage ? MAX_IMAGE_BYTES : MAX_DOCUMENT_BYTES;
   if (!Number.isInteger(input.size) || input.size <= 0 || input.size > max) {
-    throw new MediaError(`File too large (max ${Math.round(max / 1024 / 1024)} MB).`);
+    const mb = Math.round(max / 1024 / 1024);
+    throw new MediaError(`File too large (max ${mb} MB).`, 400, `فائل بہت بڑی ہے (زیادہ سے زیادہ ${mb} MB)۔`);
   }
   if (actor.kind === "PUBLIC" && input.visibility !== "PRIVATE") throw new MediaError("Not allowed.", 403);
   if (!/^[a-z0-9_-]{1,32}$/.test(input.folder)) throw new MediaError("Invalid folder.");
@@ -95,8 +102,8 @@ export async function requestUpload(
   if (tenantId) {
     const t = await db.tenant.findUnique({ where: { id: tenantId }, select: { status: true, storageUsed: true, storageQuota: true } });
     if (!t) throw new MediaError("Tenant not found.", 404);
-    if (t.status === "SUSPENDED" && actor.kind !== "SUPER") throw new MediaError("This website is suspended.", 403);
-    if (t.storageUsed + BigInt(input.size) > t.storageQuota) throw new MediaError("Storage quota exceeded.", 413);
+    if (t.status === "SUSPENDED" && actor.kind !== "SUPER") throw new MediaError("This website is suspended.", 403, "یہ ویب سائٹ معطل ہے۔");
+    if (t.storageUsed + BigInt(input.size) > t.storageQuota) throw new MediaError("Storage quota exceeded.", 413, "فی الحال فائل اپ لوڈ نہیں ہو سکتی۔ براہ کرم بعد میں کوشش کریں۔");
   }
 
   const key = buildKey(scope, input.visibility === "PUBLIC" ? "public" : "private", ext);

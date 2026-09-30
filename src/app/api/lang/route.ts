@@ -11,7 +11,9 @@ const COOKIE = "sf_lang";
 export function GET(req: NextRequest) {
   const to = req.nextUrl.searchParams.get("to") === "ur" ? "ur" : "en";
   const back = safeRedirectPath(req.nextUrl.searchParams.get("back"), "/");
-  const res = NextResponse.redirect(new URL(back, req.nextUrl.origin), 303);
+  // Relative Location: the browser resolves it against the host it asked (demo-x.localhost, a custom domain).
+  // `new URL(back, req.nextUrl.origin)` used the server's own origin (localhost:3000), which left the tenant.
+  const res = new NextResponse(null, { status: 303, headers: { Location: back } });
   res.cookies.set(COOKIE, to, {
     path: "/",
     sameSite: "lax",

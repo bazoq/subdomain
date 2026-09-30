@@ -7,11 +7,12 @@ import { Banknote, CheckCircle2, ShoppingBag, Tag, X } from "lucide-react";
 import { FileField } from "@/components/admin/uploader";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { Money } from "./price-tag";
 import { placeOrder, validateCoupon } from "../actions";
 import { computeShipping, couponDiscount } from "../pricing";
 import { PK_CITIES, cartKey, type ShippingZoneDTO, type StoreCtx } from "../types";
 import { useCart } from "./cart-provider";
-import { fmt, sui } from "./strings";
+import { cityLabel, fmt, sui } from "./strings";
 
 type AppliedCoupon = { code: string; type: string; value: number };
 const OTHER = "__other";
@@ -62,13 +63,28 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   // one key per mounted checkout; survives re-renders and failed attempts so a retry can never double-order
   const [idempotencyKey] = React.useState(newIdempotencyKey);
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  /** Drop a field's server error as soon as the visitor edits that field (the city select / "other city" input share "city"). */
+  const clearError = (key: string) =>
+    setErrors((errs) => {
+      if (!errs[key]) return errs;
+      const next = { ...errs };
+      delete next[key];
+      return next;
+    });
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+    clearError(k === "citySel" || k === "cityOther" ? "city" : k);
+  };
 
   const city = useSelect ? (form.citySel === OTHER ? form.cityOther : form.citySel) : form.cityOther;
+  const hasCity = city.trim().length > 0;
   const subtotal = cart.subtotal;
   const quote = computeShipping({ zones, city, subtotal, commerce });
   const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
-  const total = Math.max(0, subtotal - discount) + quote.fee;
+  // the server always prices shipping for the chosen city, so the estimate leaves it out until there is one
+  // (the Shipping row shows "—" meanwhile; a store-wide free-shipping threshold still reads "Free")
+  const shippingFee = hasCity ? quote.fee : 0;
+  const total = Math.max(0, subtotal - discount) + shippingFee;
   const belowMin = commerce.minOrder > 0 && subtotal < commerce.minOrder;
   const needsRx = cart.requiresPrescription;
 
@@ -197,7 +213,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <label htmlFor="co-address" className={label}>
               {t(ui.address, lang)} *
             </label>
-            <textarea id="co-address" required rows={3} autoComplete="street-address" placeholder="House / flat, street, area, nearest landmark" value={form.address} onChange={set("address")} className="t-input" />
+            <textarea id="co-address" required rows={3} autoComplete="street-address" placeholder={t(sui.addressPlaceholder, lang)} value={form.address} onChange={set("address")} className="t-input" />
             {err("address")}
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -212,7 +228,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                   </option>
                   {zoneCities.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {cityLabel(c, lang)}
                     </option>
                   ))}
                   <option value={OTHER}>{t(sui.otherCity, lang)}</option>
@@ -267,7 +283,16 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <h2 className="font-heading text-lg font-semibold">{t(sui.prescriptionUpload, lang)} *</h2>
             <p className="mt-1 text-sm text-t-muted-fg">{t(sui.prescriptionHelp, lang)}</p>
             <div className="mt-3">
-              <FileField value={rx.id} onChange={(id, fileName) => setRx({ id, fileName })} folder="prescriptions" accept=".pdf,.jpg,.jpeg,.png" label={t(sui.rxFile, lang)} />
+              <FileField
+                value={rx.id}
+                onChange={(id, fileName) => {
+                  setRx({ id, fileName });
+                  clearError("prescriptionMediaId");
+                }}
+                folder="prescriptions"
+                accept=".pdf,.jpg,.jpeg,.png"
+                label={t(sui.rxFile, lang)}
+              />
               {rx.id ? (
                 <p className="mt-2 inline-flex items-center gap-1 text-xs text-emerald-700">
                   <CheckCircle2 className="size-4" /> {rx.fileName}
@@ -281,7 +306,16 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
         {commerce.ageConfirmation ? (
           <section className="t-card p-5 sm:p-6">
             <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)} className="mt-0.5 size-4" required />
+              <input
+                type="checkbox"
+                checked={ageConfirmed}
+                onChange={(e) => {
+                  setAgeConfirmed(e.target.checked);
+                  clearError("ageConfirmed");
+                }}
+                className="mt-0.5 size-4"
+                required
+              />
               <span>{t(sui.ageConfirm, lang)} *</span>
             </label>
             {err("ageConfirmed")}
@@ -299,10 +333,12 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                   <span className="line-clamp-1 font-medium">{i.name}</span>
                   <span className="text-xs text-t-muted-fg">
                     {i.variantName ? `${i.variantName} · ` : ""}
-                    {i.qty} × {formatPKR(i.unitPrice)}
+                    {i.qty} × <Money value={i.unitPrice} lang={lang} />
                   </span>
                 </span>
-                <span className="shrink-0 font-semibold">{formatPKR(i.unitPrice * i.qty)}</span>
+                <span className="shrink-0 font-semibold">
+                  <Money value={i.unitPrice * i.qty} lang={lang} />
+                </span>
               </li>
             ))}
           </ul>
@@ -315,9 +351,9 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               {t(ui.couponCode, lang)}
             </label>
             {coupon ? (
-              <div className="flex items-center justify-between rounded-[var(--t-radius)] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              <div className="flex items-center justify-between rounded-[var(--t-radius)] border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-t-fg">
                 <span className="inline-flex items-center gap-1 font-semibold">
-                  <Tag className="size-4" /> {coupon.code}
+                  <Tag className="size-4 text-emerald-600" /> <bdi dir="ltr">{coupon.code}</bdi>
                 </span>
                 <button
                   type="button"
@@ -333,7 +369,16 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               </div>
             ) : (
               <div className="flex gap-2">
-                <input id="co-coupon" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} className="t-input uppercase" placeholder="e.g. EID10" />
+                <input
+                  id="co-coupon"
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase());
+                    clearError("couponCode");
+                  }}
+                  className="t-input uppercase placeholder:normal-case"
+                  placeholder={t(sui.couponPlaceholder, lang)}
+                />
                 <button type="button" onClick={applyCoupon} disabled={couponBusy || !couponInput.trim()} className="t-btn t-btn-outline shrink-0 px-4 py-2 text-sm disabled:opacity-50">
                   {t(ui.applyCoupon, lang)}
                 </button>
@@ -346,14 +391,16 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
           <dl className="mt-5 space-y-2 border-t border-t-border pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">{t(ui.subtotal, lang)}</dt>
-              <dd>{formatPKR(subtotal)}</dd>
+              <dd>
+                <Money value={subtotal} lang={lang} />
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">
                 {t(ui.shipping, lang)}
-                {quote.zone ? <span className="block text-xs">{quote.zone.name}</span> : null}
+                {quote.zone ? <span className="block text-xs">{cityLabel(quote.zone.name, lang)}</span> : null}
               </dt>
-              <dd className={cn(quote.free && "font-semibold text-emerald-700")}>{quote.free ? t(sui.free, lang) : city ? formatPKR(quote.fee) : "—"}</dd>
+              <dd className={cn(quote.free && "font-semibold text-emerald-700")}>{quote.free ? t(sui.free, lang) : hasCity ? <Money value={quote.fee} lang={lang} /> : "—"}</dd>
             </div>
             {quote.etaDays ? (
               <div className="flex justify-between text-xs text-t-muted-fg">
@@ -366,16 +413,20 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             {discount > 0 ? (
               <div className="flex justify-between text-emerald-700">
                 <dt>{t(ui.discount, lang)}</dt>
-                <dd>-{formatPKR(discount)}</dd>
+                <dd>
+                  <Money value={-discount} lang={lang} />
+                </dd>
               </div>
             ) : null}
             <div className="flex justify-between border-t border-t-border pt-3 text-base font-bold">
               <dt>{t(ui.total, lang)}</dt>
-              <dd>{formatPKR(total)}</dd>
+              <dd>
+                <Money value={total} lang={lang} />
+              </dd>
             </div>
           </dl>
-          {commerce.freeShippingAbove && !quote.free ? <p className="mt-2 text-xs text-emerald-700">{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(commerce.freeShippingAbove) })}</p> : null}
-          {belowMin ? <p className="mt-2 text-xs text-amber-700">{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(commerce.minOrder) })}</p> : null}
+          {commerce.freeShippingAbove && !quote.free ? <p className="mt-2 text-xs text-emerald-700">{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(commerce.freeShippingAbove, { lang }) })}</p> : null}
+          {belowMin ? <p className="mt-2 text-xs text-amber-700">{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(commerce.minOrder, { lang }) })}</p> : null}
 
           <div className="mt-4 flex items-start gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs text-t-muted-fg">
             <Banknote className="mt-0.5 size-4 shrink-0" />
@@ -383,7 +434,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
           </div>
 
           <button type="submit" disabled={submitting || belowMin || !commerce.codEnabled} className="t-btn t-btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
-            {submitting ? t(sui.placingOrder, lang) : `${t(ui.placeOrder, lang)} · ${formatPKR(total)}`}
+            {submitting ? t(sui.placingOrder, lang) : `${t(ui.placeOrder, lang)} · ${formatPKR(total, { lang })}`}
           </button>
         </div>
       </aside>
