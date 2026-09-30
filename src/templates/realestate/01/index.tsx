@@ -33,7 +33,7 @@ import {
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { FeaturedProperties, PropertySearch } from "@/modules/realestate/ui";
 import { getPropertyCities } from "@/modules/realestate/queries";
-import { getTeam, getTestimonials } from "@/modules/shared/queries";
+import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
@@ -88,11 +88,12 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="pb-10 pt-20 lg:pt-28">
         <div className="t-fade-up mx-auto max-w-3xl text-center">
           {t(h.eyebrow, lang) ? <span className={cn("inline-block border-b border-t-accent pb-1 font-bold text-t-accent", ur ? "text-sm" : "text-xs uppercase tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span> : null}
-          <h1 className={cn("font-heading mt-6 font-bold leading-[1.1]", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
+          <h1 className={cn("font-heading mt-6 text-balance font-bold leading-[1.1]", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline border-t-dark-fg/40 text-t-dark-fg hover:bg-t-dark-fg/10" />
+          {/* phones: equal full-width buttons (stacked buttons of different widths looked ragged); sm+: side by side */}
+          <div className="mx-auto mt-8 flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent w-full justify-center sm:w-auto" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline w-full justify-center border-t-dark-fg/40 text-t-dark-fg hover:bg-t-dark-fg/10 sm:w-auto" />
           </div>
         </div>
         <div className="t-fade-up mt-12 text-t-fg [animation-delay:150ms]">
@@ -137,7 +138,8 @@ function AreaTiles({ ctx }: TemplatePageProps) {
                   src={a.image}
                   alt={a.name}
                   className={cn(
-                    "aspect-[4/3] h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105",
+                    // phones: a wider crop so four stacked tiles do not take ~1100px of scroll
+                    "aspect-[16/10] h-full w-full object-cover sm:aspect-[4/3] opacity-90 transition duration-500 group-hover:scale-105",
                     i === 0 && spanFirstSm && "sm:aspect-[8/3]",
                     i === 0 && (mosaic ? "lg:aspect-auto" : "lg:aspect-[4/3]"),
                   )}
@@ -170,14 +172,25 @@ function AreaTiles({ ctx }: TemplatePageProps) {
 async function AgentsRow({ ctx }: TemplatePageProps) {
   const n = (await getTeam(ctx.tenant.id, 8)).length;
   const columns = n % 4 === 0 ? 4 : n % 3 === 0 || n === 5 ? 3 : n <= 2 ? 2 : 4;
-  return <TeamBlock ctx={ctx} variant="circle" columns={columns} take={8} showSpecialties={false} />;
+  // three agents: the block's 2-column tablet grid would leave the third alone on a second row
+  return <TeamBlock ctx={ctx} variant="circle" columns={columns} take={8} showSpecialties={false} className={cn(n === 3 && "sm:[&>div>.grid]:grid-cols-3")} />;
+}
+
+/* ---------- Services: columns follow the count (4 services in 3 columns left one orphan card) ---------- */
+async function HomeServices({ ctx, heading }: TemplatePageProps & { heading: ServicesHeading }) {
+  const take = heading.count ?? 6;
+  const n = (await getServices(ctx.tenant.id, { take })).length;
+  const columns = n === 2 || n === 4 ? 2 : n % 4 === 0 ? 4 : 3;
+  return <ServicesBlock ctx={ctx} variant="icon" columns={columns} take={take} heading={heading} showPrice={false} />;
 }
 
 /* ---------- Reviews: show whole rows of three (5 reviews would leave a half-empty second row) ---------- */
 async function Reviews({ ctx }: TemplatePageProps) {
   const n = (await getTestimonials(ctx.tenant.id, 12)).length;
   const take = n > 3 ? n - (n % 3) : n;
-  return <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={take} className="bg-t-muted" />;
+  // take is a multiple of 3 here: the tablet (md) grid goes to 3 columns too instead of 2 + a lone card
+  const rows = take % 3 === 0 && "md:[&>div>.grid]:grid-cols-3";
+  return <TestimonialsBlock ctx={ctx} variant="grid" columns={take === 2 ? 2 : 3} take={take} className={cn("bg-t-muted", rows)} />;
 }
 
 const SUBJECTS = {
@@ -196,7 +209,7 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProperties: () =>
           featured ? <FeaturedProperties ctx={ctx} take={featured.count ?? 6} eyebrow={t(featured.eyebrow, ctx.lang)} title={featured.title} subtitle={featured.subtitle} className="bg-t-bg" /> : null,
         areas: () => <AreaTiles ctx={ctx} />,
-        services: () => (services ? <ServicesBlock ctx={ctx} variant="icon" columns={3} take={services.count ?? 6} heading={services} showPrice={false} /> : null),
+        services: () => (services ? <HomeServices ctx={ctx} heading={services} /> : null),
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-t border-t-border" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-t-4 border-t-accent" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,

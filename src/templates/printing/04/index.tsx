@@ -71,14 +71,27 @@ const HEADER_CLS = cn(
 );
 
 /**
- * Services: wide 16:9 photos (the shared 4:3 cards stacked two full screens of photos on desktop), and
+ * Services: wide 2:1 banner-strip photos (the shared 4:3 cards stacked two full screens of photos on desktop,
+ * and 16:9 still made eight services about 2,000px tall on desktop and 2,600px on phones), and
  * seed summaries without Urdu take their own direction so ".Matte, glossy…" does not lead with the period.
+ * Urdu summaries get Nastaliq line-height: at the shared leading, wrapped lines collided on phones.
  */
-const SERVICES_CLS = "[&_h2]:uppercase [&_article_img]:aspect-[16/9] [&_article_p]:[unicode-bidi:plaintext]";
+const SERVICES_CLS = "[&_article_img]:aspect-[2/1] [&_article_p]:[unicode-bidi:plaintext] rtl:[&_article_p]:leading-8";
 
 /** Testimonials: centred wrapping rows (1 / 2 / 3 per row), so 5 reviews do not leave an empty third column. */
 const REVIEWS_CLS =
-  "[&_h2]:uppercase [&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
+/**
+ * One voice for the whole page: page and section headings (h1/h2) and every button are all-caps like the
+ * header and hero (the about "Contact Us", CTA, form and inner-page buttons were title case). Urdu drops the
+ * caps and letter-spacing, and gets more room between the small eyebrow and the tall Nastaliq heading, whose
+ * ascenders touched the eyebrow ("ہم کیوں" over "ہم سے پرنٹ کیوں کروائیں").
+ */
+const MAIN_CLS = cn(
+  "[&_h1]:uppercase [&_h2]:uppercase [&_.t-btn]:uppercase [&_.t-btn]:tracking-wide",
+  "rtl:[&_h1]:normal-case rtl:[&_h2]:normal-case rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal rtl:[&_.t-eyebrow+h2]:mt-4",
+);
 
 /** Stat values stay left-to-right so "5,000+" does not become "+5,000" in Urdu. */
 const STATS_CLS = "[&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate]";
@@ -98,7 +111,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <AnnouncementBar ctx={ctx} variant="primary" />
       <div className="h-1 w-full bg-t-primary" aria-hidden="true" />
       <SiteHeader ctx={ctx} variant="dark" cta={quoteLink(ctx)} className={HEADER_CLS} />
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className={cn("flex-1", MAIN_CLS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -123,7 +136,7 @@ function Hero({ ctx }: TemplatePageProps) {
               {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className={cn("font-heading mt-5 text-4xl font-bold uppercase leading-[1.02] tracking-tight sm:text-5xl lg:text-7xl", RTL_PLAIN)}>{t(h.title, lang)}</h1>
+          <h1 className={cn("font-heading mt-5 text-4xl font-bold uppercase leading-[1.02] tracking-tight text-balance sm:text-5xl lg:text-7xl", RTL_PLAIN)}>{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-t-dark-fg/75">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary uppercase tracking-wide", RTL_PLAIN)} icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -171,7 +184,7 @@ async function WidePortfolio({ ctx }: TemplatePageProps) {
       variant="grid"
       columns={2}
       take={6}
-      className="bg-t-bg [&_h2]:uppercase [&_.grid>button]:aspect-[16/9] max-sm:[&_.grid]:grid-cols-1"
+      className="bg-t-bg [&_.grid>button]:aspect-[16/9] max-sm:[&_.grid]:grid-cols-1"
     />
   );
 }
@@ -198,15 +211,16 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         services: () => <PrintServicesGrid ctx={ctx} columns={2} take={svc?.count ?? 8} heading={svc ?? undefined} showFeatures className={SERVICES_CLS} />,
-        process: () => <HowItWorks ctx={ctx} variant="steps" className="bg-t-muted [&_h2]:uppercase" />,
+        process: () => <HowItWorks ctx={ctx} variant="steps" className="bg-t-muted" />,
         portfolio: () => <WidePortfolio ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_h2]:uppercase" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" light className={STATS_CLS} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
         brands: () => <BrandsMarquee ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={cn("bg-t-muted", REVIEWS_CLS)} />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="[&_h2]:uppercase" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted" />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
+        // yellow like every other call to action (the stock accent button was a lone sky-blue one)
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted" buttonClassName="t-btn t-btn-primary" />,
         contact: () => (
           <>
             {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section
@@ -216,7 +230,7 @@ function Home({ ctx }: TemplatePageProps) {
               layout="split"
               formKey="contact"
               subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))}
-              className="[&_h2]:uppercase lg:[&_div:has(>iframe)]:h-72"
+              className="lg:[&_div:has(>iframe)]:h-72"
             />
             <QuoteStrip ctx={ctx} />
           </>

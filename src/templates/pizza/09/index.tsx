@@ -27,6 +27,7 @@ import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
+import { CartBarGate } from "./cart-bar-gate";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -36,6 +37,9 @@ const L = {
   readyIn: ls("Ready in {n} mins", "{n} منٹ میں تیار"),
   areas: ls("{n} delivery areas", "{n} ڈیلیوری ایریاز"),
   onlineOrdering: ls("Order online, pay on delivery", "آن لائن آرڈر، ڈیلیوری پر ادائیگی"),
+  deliveryOrPickup: ls("Delivery or pickup", "ڈیلیوری یا پک اپ"),
+  homeDelivery: ls("Home delivery", "ہوم ڈیلیوری"),
+  pickupOnly: ls("Pickup from the branch", "برانچ سے پک اپ"),
   findUs: ls("Visit or call us", "تشریف لائیں یا کال کریں"),
   prep: ls("Ready in", "تیاری کا وقت"),
   from: ls("From {p}", "{p} سے شروع"),
@@ -91,7 +95,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <div className="bg-t-primary text-t-primary-fg">
-          <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 text-xs font-semibold">
+          <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 text-xs font-semibold rtl:py-2.5">
             <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {c.phone ? (
                 <a href={`tel:${c.phone}`} dir="ltr" className="inline-flex items-center gap-1.5 hover:underline">
@@ -123,12 +127,28 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           cta={{ label: ui.orderNow, href: "/menu" }}
           className={HEADER_CLS}
           rightSlot={
-            <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-1.5 text-sm font-semibold hover:bg-t-muted" />
+            // below 360px brand + language + "Cart" + menu button were 354px wide (34px of sideways scroll at 320):
+            // the link keeps its aria-label and icon there, only the visible word is dropped
+            <CartCountLink
+              host={ctx.host}
+              label={t(ui.cart, lang)}
+              className="shrink-0 whitespace-nowrap rounded-[var(--t-radius)] border border-t-border px-3 py-1.5 text-sm font-semibold hover:bg-t-muted max-[359px]:[&>span:not(.absolute)]:hidden"
+            />
           }
         />
-        <main id="main" className="flex-1">{children}</main>
+        {/* the shared /menu page renders its own CartBar directly inside <main>: with the layout's bar that stacked two
+            "View order" bars, and the page's one sat under the WhatsApp button. It is hidden, so one bar shows. */}
+        <main id="main" className="flex-1 [&>.pointer-events-none.fixed.bottom-0]:hidden">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        <CartBarGate>
+          {/* one line always: beside the WhatsApp button the bar was ~280px wide at 390, so "View order" and the total
+              wrapped onto 2 lines; below 420px the middle label is dropped (the whole bar still opens the order).
+              Corners follow the template radius instead of a pill. */}
+          <CartBar
+            ctx={rc}
+            className="pe-20 sm:pe-4 [&>button]:whitespace-nowrap [&>button]:rounded-[var(--t-radius)] max-[420px]:[&>button>span:nth-child(2)]:hidden"
+          />
+        </CartBarGate>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -158,13 +178,18 @@ async function Hero({ ctx }: TemplatePageProps) {
       // isolated so an English label in RTL does not flip "30-min delivery" into "min delivery-30"
       text: <bdi>{b.label}</bdi>,
     }));
+  // order of the top-up: the default badges already say "30-min delivery" and "Cash on delivery", so "Ready in 30 mins"
+  // (same clock icon, same message) and "…pay on delivery" repeated them; delivery areas and the order modes come first
+  const mode = r.delivery && r.pickup ? L.deliveryOrPickup : r.pickup ? L.pickupOnly : r.delivery ? L.homeDelivery : null;
   const extra = [
-    r.prepTimeMins ? { key: "prep", icon: <Timer aria-hidden="true" />, text: t(L.readyIn, lang).replace("{n}", String(r.prepTimeMins)) } : null,
     zones.length ? { key: "zones", icon: <Building2 aria-hidden="true" />, text: t(L.areas, lang).replace("{n}", String(zones.length)) } : null,
+    mode ? { key: "mode", icon: <ShoppingBag aria-hidden="true" />, text: t(mode, lang) } : null,
+    r.prepTimeMins ? { key: "prep", icon: <Timer aria-hidden="true" />, text: t(L.readyIn, lang).replace("{n}", String(r.prepTimeMins)) } : null,
     { key: "online", icon: <ShoppingBag aria-hidden="true" />, text: t(L.onlineOrdering, lang) },
   ].filter((x): x is NonNullable<typeof x> => x !== null);
   while (tiles.length < 4 && extra.length) tiles.push(extra.shift()!);
-  const tileCols = tiles.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : tiles.length === 3 ? "sm:grid-cols-3" : tiles.length === 2 ? "sm:grid-cols-2" : "";
+  // phones: 2 per row for an even count (4 full-width rows took ~370px before the first section); 3 stay stacked
+  const tileCols = tiles.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : tiles.length === 3 ? "sm:grid-cols-3" : tiles.length === 2 ? "grid-cols-2" : "";
   return (
     <>
       <section className="relative bg-t-dark text-t-dark-fg" aria-roledescription="carousel" aria-label={t(h.title, lang)}>
@@ -180,7 +205,8 @@ async function Hero({ ctx }: TemplatePageProps) {
                     {i === 0 ? (
                       <>
                         {t(h.eyebrow, lang) ? <span className={cn("inline-flex bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg", RTL_TRACK)}>{t(h.eyebrow, lang)}</span> : null}
-                        <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+                        {/* balanced lines: in Urdu the 6xl Nastaliq left "ہے" alone on a second line; RTL also gets a script-safe leading */}
+                        <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl rtl:leading-[1.45] rtl:lg:text-5xl">{t(h.title, lang)}</h1>
                         <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
                       </>
                     ) : (
@@ -190,7 +216,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                             <bdi>{badgeLabel(deal?.badge, lang)}</bdi>
                           </span>
                         ) : null}
-                        <h2 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] sm:text-5xl">{deal ? t(deal.title, lang) : t(h.title, lang)}</h2>
+                        <h2 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl rtl:leading-[1.45]">{deal ? t(deal.title, lang) : t(h.title, lang)}</h2>
                         <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{deal ? t(deal.description, lang) : t(h.subtitle, lang)}</p>
                         {deal ? (
                           <p className="font-heading mt-4 text-3xl text-t-accent">
@@ -256,7 +282,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           <Container>
             <ul className={cn("grid gap-px border-x border-t-border bg-t-border", tileCols)}>
               {tiles.map((tile) => (
-                <li key={tile.key} className="flex items-center gap-3 bg-t-bg px-5 py-6">
+                <li key={tile.key} className="flex flex-col items-start gap-3 bg-t-bg px-4 py-5 sm:flex-row sm:items-center sm:px-5 sm:py-6">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-5">{tile.icon}</span>
                   <span className="text-sm font-semibold">{tile.text}</span>
                 </li>
@@ -293,7 +319,7 @@ function Deals({ ctx }: TemplatePageProps) {
                     <bdi>{badgeLabel(it.badge, lang)}</bdi>
                   </span>
                 ) : null}
-                <h3 className="font-heading mt-3 text-xl font-bold">{t(it.title, lang)}</h3>
+                <h3 className="font-heading mt-3 text-xl font-bold rtl:mt-4">{t(it.title, lang)}</h3>
                 {/* bottom margin keeps the (Urdu Nastaliq) description off the button in the tallest card */}
                 <p className="mb-5 mt-2 text-sm leading-relaxed text-t-muted-fg">{t(it.description, lang)}</p>
                 <Link href="/menu" className="t-btn t-btn-primary mt-auto w-full text-sm">
@@ -364,7 +390,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <dl className="mb-5 mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
                     <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
-                    <dd className={cn("whitespace-nowrap font-semibold", z.fee === 0 && "text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</dd>
+                    <dd className={cn("whitespace-nowrap font-semibold", z.fee === 0 && "text-t-primary")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</dd>
                   </div>
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
                     <dt className="text-t-muted-fg">{t(rs.minOrder, lang)}</dt>

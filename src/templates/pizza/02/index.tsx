@@ -23,6 +23,7 @@ import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
+import { CartBarGate } from "./cart-bar-gate";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -112,7 +113,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         </div>
         <Grain />
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        <CartBarGate>
+          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        </CartBarGate>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -139,7 +142,8 @@ function Hero({ ctx }: TemplatePageProps) {
               <Flame className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.05] text-t-fg sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          {/* text-balance: no one-word last line ("Pizza the way you love / it") */}
+          <h1 className="font-heading mt-6 text-balance text-4xl font-bold leading-[1.05] text-t-fg sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <span aria-hidden="true" className="mt-6 block h-px w-32 bg-t-primary" />
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -174,13 +178,15 @@ function Deals({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={lang} />
         <ul className="divide-y divide-t-border border-y border-t-border">
+          {/* fixed number column: with `auto` each row sized it to its own digits, so the photos did not line up */}
           {d.items.map((it, i) => (
-            <li key={i} className="group grid gap-5 py-7 sm:grid-cols-[auto_8rem_1fr_auto] sm:items-center">
+            <li key={i} className="group grid gap-5 py-7 sm:grid-cols-[3rem_8rem_1fr_auto] sm:items-center">
               <span className="font-heading text-2xl text-t-primary/70">{String(i + 1).padStart(2, "0")}</span>
               <Img src={it.image} alt="" className="hidden aspect-square w-32 object-cover sm:block" fallback={<Pizza className="size-8 opacity-30" />} />
               <div>
                 {badgeLabel(it.badge, lang) ? (
-                  <span className="inline-block bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-t-accent-fg rtl:tracking-normal">
+                  // no uppercase: it turned "Save Rs 600" into "SAVE RS 600"
+                  <span className="inline-block bg-t-accent px-2 py-0.5 text-xs font-bold tracking-wide text-t-accent-fg rtl:tracking-normal">
                     <Iso>{badgeLabel(it.badge, lang)}</Iso>
                   </span>
                 ) : null}
@@ -218,21 +224,24 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
           <CtaButton value={fm.cta} ctx={ctx} className="t-btn rounded-none border border-t-primary px-5 text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />
         </div>
         <ul className="grid gap-6 sm:grid-cols-2">
-          {items.map((item) => {
+          {items.map((item, i) => {
             const name = t(item.name, lang);
+            // an odd count left an orphan card beside an empty column: the first card spans both columns
+            const wide = i === 0 && items.length > 1 && items.length % 2 === 1;
+            // (at lg it turns into a horizontal feature card: photo at the start, text beside it, price badge on the photo)
             return (
-              <li key={item.id} className="group relative overflow-hidden border border-t-border bg-t-card">
+              <li key={item.id} className={cn("group relative overflow-hidden border border-t-border bg-t-card", wide && "sm:col-span-2 lg:grid lg:grid-cols-[1.5fr_1fr]")}>
                 {/* the photo repeats the "Add" link: keep it out of the tab order and name it once */}
-                <Link href={`/menu#item-${item.slug}`} className="block aspect-[16/10] overflow-hidden" tabIndex={-1} aria-hidden="true">
+                <Link href={`/menu#item-${item.slug}`} className={cn("block aspect-[16/10] overflow-hidden", wide && "sm:aspect-[21/9] lg:aspect-auto lg:h-full lg:min-h-96")} tabIndex={-1} aria-hidden="true">
                   <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Utensils className="size-10 opacity-30" />} />
                 </Link>
-                <span className="absolute end-0 top-6 flex items-baseline gap-1 bg-t-primary px-4 py-2 font-heading text-xl text-t-primary-fg">
+                <span className={cn("absolute end-0 top-6 flex items-baseline gap-1 bg-t-primary px-4 py-2 font-heading text-xl text-t-primary-fg", wide && "lg:end-auto lg:start-0")}>
                   {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                   {item.sizes.length > 1 && lang !== "ur" ? <span className="text-[10px] font-normal uppercase tracking-wider opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
                   <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
                   {item.sizes.length > 1 && lang === "ur" ? <span className="text-xs font-normal opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
                 </span>
-                <div className="p-6">
+                <div className={cn("p-6", wide && "lg:flex lg:flex-col lg:items-start lg:justify-center lg:p-10")}>
                   <TagBadges tags={item.tags} lang={lang} className="mb-3" />
                   <h3 className="font-heading text-2xl">{name}</h3>
                   {t(item.description, lang) ? (
@@ -431,7 +440,8 @@ function Home({ ctx }: TemplatePageProps) {
         hours: () => <Hours ctx={ctx} />,
         testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-y border-t-border bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" />,
+        // ember CTA like every other button on the page (the default accent button is brick red)
+        cta: () => <CtaBlock ctx={ctx} variant="split" buttonClassName="t-btn t-btn-primary rounded-none px-7" />,
       })}
     </>
   );

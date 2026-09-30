@@ -16,7 +16,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { getServices, getTestimonials } from "@/modules/shared/queries";
+import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -69,16 +69,16 @@ function lastRowSpan(count: number, index: number, cols: Partial<Record<"base" |
  *   accent. Scoped to the desktop nav (`>div>nav`); the light drawer keeps the primary colour.
  * - the closed drawer panel sits just off-canvas but its shadow-2xl bled into the viewport as a grey strip along the
  *   right edge of every phone page; drop the shadow while the drawer is closed.
+ * - focus rings in the bar (not the light drawer) use the accent so they stay visible on slate.
  */
 const HEADER_CLASS = [
   "[&>div>a>span]:text-t-accent",
   "max-md:[&_.t-btn.hidden]:hidden!",
   "[&>div>nav_a[aria-current=page]]:text-t-accent",
   "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
+  // keyboard focus rings on the slate bar were teal (2.6:1) or slate-on-slate (the CTA: invisible); use the accent
+  "[&>.t-container_:is(a,button):focus-visible]:outline-t-accent!",
 ].join(" ");
-
-/** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezed the cards (names on 3 lines); 1 column there. */
-const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
 
 /* ---------- Layout: slate header, teal-tinted logo, advisory CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -88,7 +88,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader ctx={ctx} variant="dark" cta={{ label: { en: "Book advisory call", ur: "مشاورتی کال بک کریں" }, href: "/consultation" }} className={HEADER_CLASS} />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" />
+      {/* the teal focus ring on the contact links was 2.6:1 on the slate footer; the accent is clearly visible */}
+      <SiteFooter ctx={ctx} variant="dark" className="[&_a:focus-visible]:outline-t-accent!" />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -122,8 +123,9 @@ function Hero({ ctx }: TemplatePageProps) {
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
+            {/* full width on phones, where the two buttons stack: two ragged widths looked unfinished */}
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary max-sm:w-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg max-sm:w-full" />
           </div>
           {statItems.length ? (
             <dl className={cn("mt-12 grid gap-px border border-t-border bg-t-border", HERO_STATS_COLS[statItems.length])}>
@@ -293,6 +295,25 @@ async function ClientReviews({ ctx }: TemplatePageProps) {
   return <TestimonialsBlock ctx={ctx} variant="grid" take={take} columns={take === 3 || take === 6 ? 3 : 2} />;
 }
 
+/* ---------- Attorneys: a count that fills the grid rows ---------- */
+/** Columns (and how many attorneys to preview) so the last row is never half empty; /team lists everyone. */
+function teamGrid(n: number): { take: number; columns: 2 | 3 | 4 } {
+  if (n % 4 === 0) return { take: n, columns: 4 };
+  if (n % 3 === 0) return { take: n, columns: 3 };
+  if (n === 2) return { take: 2, columns: 2 };
+  if (n === 1) return { take: 1, columns: 3 };
+  // 5 → 4 in one row, 7 → 6 in two rows of 3
+  return n === 5 ? { take: 4, columns: 4 } : { take: 6, columns: 3 };
+}
+
+async function Attorneys({ ctx }: TemplatePageProps) {
+  // 6 attorneys in 4 columns left 2 cards on a half-empty second row
+  const n = (await getTeam(ctx.tenant.id, 8)).length;
+  if (!n) return null;
+  const { take, columns } = teamGrid(n);
+  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={take} showSpecialties />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -302,7 +323,7 @@ function Home({ ctx }: TemplatePageProps) {
         practiceAreas: () => <TablePracticeAreas ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
         stats: () => <DataStats ctx={ctx} />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={4} showSpecialties className={TEAM_4_COL_PHONE_FIX} />,
+        team: () => <Attorneys ctx={ctx} />,
         process: () => <ComplianceSteps ctx={ctx} />,
         features: () => <CredentialsStrip ctx={ctx} />,
         testimonials: () => <ClientReviews ctx={ctx} />,

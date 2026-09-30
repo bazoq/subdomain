@@ -55,8 +55,23 @@ const MAIN_CLS = cn(
   // On the dark bands the black tag (and the shared black `text-t-accent` eyebrow) vanished into the band:
   // invert it to a yellow tag with black type.
   "[&_.bg-t-dark_.t-eyebrow]:bg-t-primary [&_.bg-t-dark_.t-eyebrow]:text-t-primary-fg",
-  "[&_section.bg-gradient-to-br]:to-t-primary [&_section.bg-gradient-to-br_nav]:text-t-primary-fg/70",
+  // The crumb links already sit at opacity-80 (inherit tone); a /70 nav colour on top left them at ~4.4:1.
+  "[&_section.bg-gradient-to-br]:to-t-primary [&_section.bg-gradient-to-br_nav]:text-t-primary-fg",
   "[&_section.bg-gradient-to-br_nav_[aria-current]]:text-t-primary-fg [&_section.bg-gradient-to-br_nav_a:hover]:text-t-primary-fg",
+  // Nastaliq in the 20px-line tag touched its top/bottom edges: give Urdu tags a taller line.
+  "rtl:[&_.t-eyebrow]:leading-[1.9] rtl:[&_.t-eyebrow]:py-0.5",
+  /* Round 2: the stencil frames and caps buttons were only set on the home blocks, so /plans, /classes,
+   * /team, /join, /contact and trainer pages fell back to 1px grey cards, a yellow-framed popular plan and
+   * title-case buttons. They are now template-wide. `!`: the .t-card border otherwise wins. Dark bands keep
+   * their translucent card (higher specificity). Plan cards keep the dashed "ticket" edge everywhere. */
+  "[&_.t-card]:border-2! [&_.t-card]:border-t-secondary!",
+  "[&_.bg-t-dark_.t-card]:border-white/15! [&_.bg-t-dark_.t-card]:bg-white/5!",
+  "[&_#plans_.t-card]:border-dashed!",
+  "[&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-wider",
+  // Bebas card titles (plans, trainers, facilities, classes, BMI) read cramped at 16–20px without tracking.
+  "ltr:[&_h3.font-heading]:tracking-[0.04em] [&_#classes_.t-card_h3]:text-lg",
+  // Trainer names hovered to safety yellow on white (~1.5:1): keep the ink and underline instead.
+  "[&_.t-card_h3_a:hover]:text-t-fg [&_.t-card_h3_a:hover]:underline",
 );
 
 /* ---------- signature: hazard tape + concrete grid ---------- */
@@ -96,7 +111,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         cta={{ label: { en: "Join now", ur: "ابھی شامل ہوں" }, href: "/join" }}
         // The unlayered .t-btn beats the shared `hidden md:inline-flex`, so the CTA leaked onto phones next to
         // the brand (the drawer has its own full-width CTA). Tracking is LTR-only: it breaks joined Urdu.
-        className="max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:text-2xl sm:[&_a>span.font-heading]:text-3xl [&_a>span.font-heading]:uppercase ltr:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase ltr:[&_nav_a]:tracking-[0.12em]"
+        // Drawer (light panel): the active link was safety yellow on off-white (~1.5:1); it becomes a yellow
+        // stencil block with black type, and the drawer CTA gets the same caps as every other button.
+        className="max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&>div>div>.t-btn]:uppercase ltr:[&>div>div>.t-btn]:tracking-wider [&_[role=dialog]_a.text-t-primary]:bg-t-primary [&_[role=dialog]_a.text-t-primary]:text-t-primary-fg [&_[role=dialog]_.t-btn]:uppercase ltr:[&_[role=dialog]_.t-btn]:tracking-wider [&_a>span.font-heading]:text-2xl sm:[&_a>span.font-heading]:text-3xl [&_a>span.font-heading]:uppercase ltr:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase ltr:[&_nav_a]:tracking-[0.12em]"
       />
       <Hazard />
       <main id="main" className={MAIN_CLS}>
@@ -122,7 +139,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-block bg-t-secondary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary! rtl:tracking-normal">{t(h.eyebrow, lang)}</span>
+            <span className="inline-block bg-t-secondary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary! rtl:text-sm rtl:leading-[1.9] rtl:tracking-normal">{t(h.eyebrow, lang)}</span>
           ) : null}
           <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.95] tracking-[0.02em] rtl:leading-[1.5] rtl:tracking-normal sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <div className="mt-6 max-w-lg -rotate-1 bg-t-primary px-4 py-2 text-sm font-bold uppercase tracking-wider text-t-primary-fg rtl:rotate-1">
@@ -193,8 +210,9 @@ const contactSubjects = [
 function ContactAndBmi({ ctx, bg, hoursShown }: TemplatePageProps & { bg: string; hoursShown: boolean }) {
   return (
     <div className={bg}>
-      <Container className="pt-16 sm:pt-20">
-        <BmiCalculator lang={ctx.lang} ctaHref="/join" className="mx-auto max-w-2xl border-4! border-t-secondary! [&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-widest" />
+      {/* form.t-card: outranks the template-wide 2px card frame, so the body-check ticket keeps its 4px edge. */}
+      <Container className="pt-16 sm:pt-20 [&_form.t-card]:border-4!">
+        <BmiCalculator lang={ctx.lang} ctaHref="/join" className="mx-auto max-w-2xl" />
       </Container>
       {/* The hours board already shows the table on home (and the footer repeats it): no third copy. */}
       <ContactBlock
@@ -282,13 +300,13 @@ async function Home({ ctx }: TemplatePageProps) {
             className="bg-t-dark [&_dl>div]:border-0 [&_dl>div]:border-white/10 [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div:not(:last-child)]:border-e [&_dd]:[font-family:var(--t-font-heading)]! [&_dd]:font-normal [&_dd]:whitespace-nowrap [&_dd]:uppercase [&_dd]:text-t-primary [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dd]:text-3xl sm:[&_dd]:text-5xl xl:[&_dd]:text-6xl"
           />
         ),
-        // `!`: the unlayered .t-card border otherwise wins over the template's black stencil frames.
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(bg("features"), STENCIL, "[&_.t-card]:border-2! [&_.t-card]:border-t-secondary!")} />,
+        // Card frames and caps buttons come from MAIN_CLS (template-wide since round 2).
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(bg("features"), STENCIL)} />,
         plans: () => (
           <PlansGrid
             ctx={ctx}
             heading={plans ?? undefined}
-            className={cn(bg("plans"), STENCIL, "[&_.t-card]:border-2! [&_.t-card]:border-dashed! [&_.t-card]:border-t-secondary! [&_h3]:uppercase ltr:[&_h3]:tracking-wide [&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-widest")}
+            className={cn(bg("plans"), STENCIL, "[&_h3]:uppercase")}
           />
         ),
         classes: () => (
@@ -296,12 +314,11 @@ async function Home({ ctx }: TemplatePageProps) {
             ctx={ctx}
             heading={classes ?? undefined}
             light
-            // The light (dark-band) class cards set `bg-white/5 border-white/10`, but the unlayered .t-card
-            // wins, so they rendered as white cards with white text. Force the dark-band card surface.
-            className={`bg-t-dark ${STENCIL} [&_.t-card]:border-white/15! [&_.t-card]:bg-white/5! [&_button]:uppercase ltr:[&_button]:tracking-wider`}
+            // The dark-band card surface (white/5) is forced in MAIN_CLS: the unlayered .t-card rendered them white.
+            className={`bg-t-dark ${STENCIL} [&_button]:uppercase ltr:[&_button]:tracking-wider`}
           />
         ),
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={cn(bg("team"), STENCIL, "[&_.t-card]:border-2! [&_.t-card]:border-t-secondary!")} />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={cn(bg("team"), STENCIL)} />,
         transformations: () =>
           trans ? (
             <GalleryBlock
@@ -322,7 +339,7 @@ async function Home({ ctx }: TemplatePageProps) {
             variant="grid"
             columns={reviewColumns}
             take={reviewTake}
-            className={cn(bg("testimonials"), STENCIL, "[&_figure]:border-2! [&_figure]:border-t-secondary!")}
+            className={cn(bg("testimonials"), STENCIL)}
           />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn(bg("faq"), STENCIL)} />,
@@ -332,7 +349,7 @@ async function Home({ ctx }: TemplatePageProps) {
           <CtaBlock
             ctx={ctx}
             variant="banner"
-            className={cn(STENCIL, "[&_.t-btn]:bg-t-primary! [&_.t-btn]:text-t-primary-fg! [&_.t-btn]:uppercase ltr:[&_.t-btn]:tracking-widest")}
+            className={cn(STENCIL, "[&_.t-btn]:bg-t-primary! [&_.t-btn]:text-t-primary-fg!")}
           />
         ),
         contact: () => <ContactAndBmi ctx={ctx} bg={bg("contact")} hoursShown={hoursShown} />,

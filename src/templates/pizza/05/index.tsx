@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ArrowRight, Moon, MapPin, Phone, Pizza, Sparkles, Timer, Zap } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, hoursSection } from "@/templates/shared/sections";
+import { ctaSection, heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
@@ -56,6 +56,15 @@ const HEADER_CLS = cn(
   "[&>div>a:first-child]:shrink-0 [&>div>a:first-child>span]:tracking-wide [&>div>a:first-child>span]:text-t-primary",
   "[&>div>a:first-child>span]:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--t-primary)_60%,transparent)]",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>nav_a]:whitespace-nowrap",
+  // the mobile drawer repeated the brand in plain white: same neon wordmark as the header bar
+  "[&_#mobile-nav_[role=dialog]>div:first-child>span]:tracking-wide [&_#mobile-nav_[role=dialog]>div:first-child>span]:text-t-primary",
+);
+
+/* Footer wordmark: plain white Bangers read as a different brand from the neon header; same pink glow. */
+const FOOTER_CLS = cn(
+  "border-t border-t-border",
+  "[&>div>div:first-child>a>span]:tracking-wide [&>div>div:first-child>a>span]:text-t-primary",
+  "[&>div>div:first-child>a>span]:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--t-primary)_60%,transparent)]",
 );
 
 const MENU_CARD_TITLE =
@@ -137,7 +146,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <Ticker ctx={ctx} />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" showHours className="border-t border-t-border" />
+        <SiteFooter ctx={ctx} variant="dark" showHours className={FOOTER_CLS} />
         <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -376,8 +385,18 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         deals: () => <Deals ctx={ctx} />,
         featuredMenu: () => <FeaturedMenu ctx={ctx} />,
+        // step icons use the lifted accent tint (the raw violet ring and icon were ~3:1 on the near-black band)
         process: () => (
-          <ProcessBlock ctx={ctx} variant="steps" className="[&_ol>li_span:first-child]:border [&_ol>li_span:first-child]:border-t-accent [&_ol>li_span:first-child]:text-t-accent [&_h2]:uppercase [&_h3]:tracking-wide rtl:[&_h3]:tracking-normal" />
+          <ProcessBlock
+            ctx={ctx}
+            variant="steps"
+            className={cn(
+              "[&_h2]:uppercase [&_h3]:tracking-wide rtl:[&_h3]:tracking-normal",
+              "[&_ol>li>span:first-child]:border [&_ol>li>span:first-child]:bg-t-accent/10",
+              "[&_ol>li>span:first-child]:border-[color-mix(in_srgb,var(--t-accent)_70%,white)] [&_ol>li>span:first-child]:text-[color-mix(in_srgb,var(--t-accent)_55%,white)]",
+              "[&_ol>li>span:first-child]:shadow-[0_0_18px_color-mix(in_srgb,var(--t-accent)_35%,transparent)]",
+            )}
+          />
         ),
         about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 bg-t-muted [&_h2]:uppercase" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase [&_img]:opacity-90" />,
@@ -385,7 +404,21 @@ function Home({ ctx }: TemplatePageProps) {
         hours: () => <Hours ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="[&_h2]:uppercase" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:uppercase" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase" />,
+        // the default black/60 wash left a pale cheese photo behind the white copy: a deeper night wash with a
+        // violet corner keeps the text readable and the banner on-theme; the button gets the hero's neon glow
+        // (without a photo the banner is solid pink, so the button stays the block's default violet accent)
+        cta: () => {
+          const photo = !!section(ctx, ctaSection)?.image;
+          return (
+            <CtaBlock
+              ctx={ctx}
+              variant="banner"
+              className={cn("[&_h2]:uppercase", photo && "[&_h2]:drop-shadow-[0_0_24px_color-mix(in_srgb,var(--t-primary)_55%,transparent)]")}
+              overlayClassName="bg-gradient-to-br from-black/85 via-black/75 to-t-accent/50"
+              buttonClassName={photo ? cn("t-btn t-btn-primary px-7 uppercase", GLOW) : undefined}
+            />
+          );
+        },
       })}
     </>
   );

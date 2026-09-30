@@ -61,14 +61,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="primary" />
         {/* solid bg, no backdrop-filter: a filter here becomes the containing block of the header's fixed mobile drawer,
-            which then overflowed the page sideways (horizontal scroll) and opened only as tall as the header */}
+            which then overflowed the page sideways (horizontal scroll). The header overrides target only the bar row
+            (div.t-container): a bare `[&>div]` also matched the fixed #mobile-nav drawer and cut it to the 56px bar height. */}
         <div className="sticky top-0 z-50 bg-t-bg">
           <SiteHeader
             ctx={ctx}
             variant="light"
             sticky={false}
             cta={null}
-            className="border-b-0 bg-transparent backdrop-blur-none [&>div]:h-14 lg:[&>div]:h-16 [&_nav_a]:rounded-full [&_nav_a]:text-sm [&_nav_a]:font-semibold"
+            className="border-b-0 bg-transparent backdrop-blur-none [&>div.t-container]:h-14 lg:[&>div.t-container]:h-16 [&>div.t-container_nav_a]:rounded-full [&>div.t-container_nav_a]:text-sm [&>div.t-container_nav_a]:font-semibold"
             rightSlot={
               <>
                 {city ? (
@@ -123,9 +124,9 @@ async function Hero({ ctx }: TemplatePageProps) {
           <div className="absolute inset-0 bg-gradient-to-r from-t-secondary via-t-secondary/85 to-t-secondary/40 rtl:bg-gradient-to-l" aria-hidden="true" />
           <div className="relative max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
+              {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:leading-5 rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
               {eta ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg rtl:leading-5">
                   <span className="[&_svg]:size-3.5">
                     <Icon name={eta.icon} />
                   </span>
@@ -133,7 +134,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                 </span>
               ) : null}
             </div>
-            <h1 className="font-heading mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
+            <h1 className="font-heading mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
             <p className="mt-3 max-w-xl text-base leading-7 opacity-85">{t(h.subtitle, lang)}</p>
             <div className="mt-6 rounded-full bg-t-card p-1.5 shadow-lg">
               <SearchForm ctx={ctx} id="medidash-q-hero" compact />
@@ -251,10 +252,13 @@ function Banner({ ctx }: TemplatePageProps) {
   return (
     <section id="banner" className="py-12 sm:py-16">
       <Container>
-        <div className={cn("grid items-center overflow-hidden rounded-[1.5rem] bg-t-primary text-t-primary-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="p-7 sm:p-11">
-            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+        {/* the red lives on the text panel, not on the clipped wrapper: a red wrapper bled a thin red rim around the
+            image's rounded corners (anti-aliasing of overflow-hidden) */}
+        <div className={cn("grid overflow-hidden rounded-[1.5rem] lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
+          <div className="flex flex-col items-start justify-center bg-t-primary p-7 text-t-primary-fg sm:p-11">
+            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg rtl:py-1.5 rtl:leading-5 rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
+            {/* Nastaliq ascenders need a taller line, or the Urdu heading rides up into the eyebrow pill */}
+            <h2 className="font-heading mt-4 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-8 rtl:leading-[1.7]">{title}</h2>
             <p className="mt-3 max-w-lg opacity-90">{t(d.text, lang)}</p>
             <div className="mt-6">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn rounded-full! bg-t-card font-bold text-t-primary hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />

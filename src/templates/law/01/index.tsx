@@ -80,16 +80,21 @@ function Hero({ ctx }: TemplatePageProps) {
   const phone = ctx.settings.contact.phone;
   return (
     <section className="relative overflow-hidden bg-t-bg">
-      <Container className="grid items-center gap-12 py-20 lg:grid-cols-2 lg:py-28">
+      {/* py-14 on phones (80px of blank above the eyebrow looked unfinished). lg:py-20 plus the square photo at lg
+          keep the whole hero, including the "Call the chambers" card, inside a 1440x900 first screen. */}
+      <Container className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-2">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 border-b-2 border-t-accent pb-1 text-xs font-bold uppercase tracking-[0.25em] text-t-primary">
+            // letter-spacing breaks the joined Nastaliq letters, so Urdu keeps normal tracking
+            <span className="inline-flex items-center gap-2 border-b-2 border-t-accent pb-1 text-xs font-bold uppercase tracking-[0.25em] text-t-primary rtl:tracking-normal">
               <Scale className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* text-balance: avoids a lone last word ("representation." / "پیروی۔") on its own line */}
+          <h1 className="font-heading mt-6 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* full-width buttons on phones: the two CTAs have different widths and otherwise stack ragged */}
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
@@ -109,9 +114,12 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative">
           {/* smaller offset on phones so the gold frame does not touch the screen edge */}
           <div className="absolute -start-3 -top-3 h-full w-full border-2 border-t-accent sm:-start-4 sm:-top-4" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full object-cover" fallback={<Scale className="size-16 opacity-30" />} />
+          {/* 4:5 portrait on phones, landscape on tablets (a 4:5 photo at full tablet width was ~900px tall),
+              square beside the copy at lg */}
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Scale className="size-16 opacity-30" />} />
           {phone ? (
-            <div className="absolute -bottom-6 -end-6 hidden bg-t-dark px-6 py-4 text-t-dark-fg shadow-xl md:block">
+            // -end-3 below xl: with the 32px lg gutter, -end-6 left the card 8px from the screen edge at 1024
+            <div className="absolute -bottom-6 -end-3 hidden xl:-end-6 bg-t-dark px-6 py-4 text-t-dark-fg shadow-xl md:block">
               <p className="text-xs uppercase tracking-widest text-t-accent rtl:tracking-normal">{t(CALL_CHAMBERS, lang)}</p>
               {/* display form "0304 1234567" (the raw "+92…" read as unformatted); the tel: link keeps the digits */}
               <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mt-1 flex items-center gap-2 font-heading text-xl font-bold hover:text-t-accent">

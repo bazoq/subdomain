@@ -32,7 +32,7 @@ import {
 } from "@/modules/shared/ui";
 import type { CtaData, GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { HowItWorks, PrintServicesGrid } from "@/modules/printing/ui";
-import { getGallery, getServices } from "@/modules/shared/queries";
+import { getGallery, getServices, getTestimonials } from "@/modules/shared/queries";
 
 type ServicesHeading = HeadingData & { count?: number };
 
@@ -215,6 +215,25 @@ async function PortfolioMasonry({ ctx }: TemplatePageProps) {
   return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="masonry" columns={3} take={take || 12} className="border-t border-t-border" />;
 }
 
+/* ---------- Reviews: grid without an orphan last row ---------- */
+async function Reviews({ ctx }: TemplatePageProps) {
+  const n = (await getTestimonials(ctx.tenant.id)).length;
+  // 3 columns when the count fills whole rows, 2 columns for 4, otherwise round down to whole rows of 3
+  // (5 reviews in 3 columns left a lone row of 2 next to an empty slot).
+  const columns = n === 4 ? 2 : 3;
+  const take = n % 3 === 0 || n < 3 || n === 4 ? n : n - (n % 3);
+  // the shared 3-column grid is 2 columns from sm to lg, which again leaves a lone card on tablets: go 3-up at md
+  return (
+    <TestimonialsBlock
+      ctx={ctx}
+      variant="grid"
+      columns={columns}
+      take={take || 12}
+      className={cn("bg-t-muted", columns === 3 && "md:[&_.grid]:grid-cols-3")}
+    />
+  );;
+}
+
 /* ---------- Signature CTA: magenta quote band ---------- */
 function QuoteBand({ ctx }: TemplatePageProps) {
   const d = sectionData<CtaData>(ctx, ctaSection);
@@ -228,8 +247,9 @@ function QuoteBand({ ctx }: TemplatePageProps) {
         <span className="flex size-12 items-center justify-center rounded-full bg-t-accent-fg/20" aria-hidden="true">
           <Upload className="size-6" />
         </span>
-        {title ? <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2> : null}
-        {text ? <p className="max-w-2xl text-lg opacity-90">{text}</p> : null}
+        {title ? <h2 className="font-heading text-balance text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2> : null}
+        {/* full-strength white: at 90% opacity the copy fell below AA contrast on the magenta band */}
+        {text ? <p className="max-w-2xl text-balance text-lg leading-relaxed rtl:leading-[2]">{text}</p> : null}
         <CtaButton value={d.cta} ctx={ctx} className="t-btn bg-t-secondary text-t-dark-fg" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
       </Container>
     </section>
@@ -267,13 +287,14 @@ function Home({ ctx }: TemplatePageProps) {
             variant="cards"
             light
             // The unlayered .t-card background beats the block's bg-white/5, which left white labels on white
-            // cards. Values are isolated LTR so "24 hr" / "5,000+" keep their order in Urdu.
-            className="[&_.t-card]:!border-white/10 [&_.t-card]:!bg-white/5 [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate]"
+            // cards. Values are isolated LTR so "24 hr" / "5,000+" keep their order in Urdu, and use a lifted
+            // magenta: the accent itself is tuned for white text on it and reads dim on the near-black band.
+            className="[&_.t-card]:!border-white/10 [&_.t-card]:!bg-white/5 [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dd]:!text-[color-mix(in_srgb,var(--t-accent)_70%,white)]"
           />
         ),
         about: () => <AboutBlock ctx={ctx} variant="split" />,
         brands: () => <BrandsMarquee ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="bg-t-muted" />,
+        testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <QuoteBand ctx={ctx} />,
         contact: () => (
@@ -283,9 +304,10 @@ function Home({ ctx }: TemplatePageProps) {
               layout="split"
               formKey="contact"
               subjectOptions={PRINT_SUBJECTS.map((s) => t(s, ctx.lang))}
-              // The split layout gives the map lg:h-full of the whole form column, so it overflowed the section
-              // by the form's height and covered the quote strip below; give it a fixed height instead.
-              className="bg-t-muted lg:[&_div:has(>iframe)]:h-72"
+              // The footer lists the opening hours on every page; showing them here too repeated the same
+              // 7-row table twice on the home page. (The map height is handled by the shared split layout.)
+              showHours={false}
+              className="bg-t-muted"
             />
             <QuoteStrip ctx={ctx} />
           </>

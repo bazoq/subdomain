@@ -41,26 +41,29 @@ const PRACTICE_SUBJECTS: Record<"en" | "ur", string[]> = {
 
 /*
  * Header tweaks on top of the shared SiteHeader:
- * - wordmark: uppercase + wide tracking (narrower on phones so "ADVOCATE MODERN" is not cut to "ADVOC…");
+ * - wordmark: uppercase + wide tracking (narrower on phones);
  *   desktop nav links in small caps (lg only, so the mobile drawer keeps its large tap targets). Letter-spacing breaks Urdu's joined script, so RTL resets the tracking.
- * - the header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones and
- *   squeezed the wordmark; re-hide it below md (the drawer has its own CTA).
- * - backdrop-filter makes the header the containing block of the `fixed inset-0` mobile drawer, which then opened
- *   only header-tall; the header is 95% opaque, so drop the blur below lg where the drawer exists.
  */
 const HEADER_CLASS = [
   "border-b-0",
   "[&>div>a>span]:text-sm [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.08em] sm:[&>div>a>span]:text-lg sm:[&>div>a>span]:tracking-[0.2em]",
+  // Syne caps are very wide: once the phone language switch and (at lg) the full nav share the bar, the one-line
+  // wordmark was cut to "ADVOCATE MODE…" (320-390px and 1024px). Let it break onto two tight lines instead of an
+  // ellipsis, and use a calmer size between lg and xl where the nav takes most of the bar.
+  "[&>div>a>span]:whitespace-normal [&>div>a>span]:line-clamp-2 [&>div>a>span]:leading-tight",
+  "lg:[&>div>a>span]:text-base lg:[&>div>a>span]:tracking-[0.12em] xl:[&>div>a>span]:text-lg xl:[&>div>a>span]:tracking-[0.2em]",
   "lg:[&_nav_a]:text-xs lg:[&_nav_a]:uppercase lg:[&_nav_a]:tracking-wider",
-  "rtl:[&>div>a>span]:tracking-normal lg:rtl:[&_nav_a]:text-sm lg:rtl:[&_nav_a]:tracking-normal",
-  "max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]",
+  // at 1024px "PRACTICE AREAS" and the "Book a consultation" CTA broke onto two lines: keep them on one line and
+  // tighten the nav padding until xl
+  "lg:[&_nav_a]:whitespace-nowrap lg:max-xl:[&_nav_a]:px-2 [&>div>div>.t-btn]:whitespace-nowrap",
+  "rtl:[&>div>a>span]:tracking-normal! lg:rtl:[&_nav_a]:text-sm lg:rtl:[&_nav_a]:tracking-normal",
 ].join(" ");
 
 /* ---------- Layout: minimal wordmark header, black CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header and otherwise
-    // widens the page (horizontal scroll on phones). `clip` keeps the sticky header working.
+    // overflow-x-clip: safety net against anything translated off-canvas (e.g. the closed drawer) widening the page
+    // on phones; `clip` (not `hidden`) keeps the sticky header working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="light" className={HEADER_CLASS} />
@@ -82,17 +85,19 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="bg-t-bg">
       <Container className="pb-16 pt-14 sm:pt-20 lg:pb-24 lg:pt-28">
-        <div className="t-fade-up max-w-5xl">
+        <div className="t-fade-up max-w-6xl">
           <span className="block h-1 w-16 bg-t-accent" aria-hidden="true" />
           {t(h.eyebrow, lang) ? <span className="mt-6 block text-xs font-semibold uppercase tracking-[0.3em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           {/* Syne is very wide (~0.83em per letter): a fixed text-5xl pushed "representation." past the screen on phones and 8xl
               overflowed around 1024px. Size fluidly with the viewport and let long words hyphenate. Urdu Nastaliq
-              renders at line-height 2 (globals), so it gets a calmer scale. */}
+              renders at line-height 2 (globals), so it gets a calmer scale and more room under the eyebrow (its tall
+              ascenders touched it). The wrapper is max-w-6xl: at the 6rem cap "representation." is ~1110px wide and broke
+              as "representatio / n." inside max-w-5xl. */}
           <h1
             className={
               ur
-                ? "font-heading mt-4 text-4xl font-extrabold text-t-fg sm:text-5xl lg:text-7xl"
-                : "font-heading mt-4 text-[clamp(1.5rem,7vw,6rem)] font-extrabold leading-[0.98] tracking-tight text-t-fg hyphens-auto [overflow-wrap:anywhere]"
+                ? "font-heading mt-6 text-balance text-4xl font-extrabold text-t-fg sm:text-5xl lg:mt-8 lg:text-7xl"
+                : "font-heading mt-4 text-balance text-[clamp(1.5rem,7vw,6rem)] font-extrabold leading-[0.98] tracking-tight text-t-fg hyphens-auto [overflow-wrap:anywhere]"
             }
           >
             {t(h.title, lang)}
@@ -171,7 +176,8 @@ function Home({ ctx }: TemplatePageProps) {
         // whose mt-auto would pin it to the top) instead of leaving the lower half of every card empty
         team: () => <TeamBlock ctx={ctx} variant="wide" showSpecialties className="sm:[&_article>div]:justify-center sm:[&_article>div>div:last-child:empty]:hidden" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
-        features: () => <FeaturesBlock ctx={ctx} variant="list" />,
+        // the one-column list used a third of the width at desktop (big empty right side): two columns from md
+        features: () => <FeaturesBlock ctx={ctx} variant="list" className="md:[&_ul]:grid md:[&_ul]:max-w-4xl md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-12 md:[&_ul]:gap-y-8 md:[&_ul>li]:mb-0" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-t border-t-border" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,

@@ -6,7 +6,7 @@
 import { ArrowRight, HeartPulse, ShieldCheck, Sparkles } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
+import { contactSection, heroSection, hoursSection, statsSection } from "@/templates/shared/sections";
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
@@ -29,7 +29,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
-import type { HeadingData } from "@/modules/shared/ui/section-types";
+import type { ContactData, HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { TransformationsGallery } from "@/modules/gym/ui/transformations-gallery";
@@ -54,13 +54,23 @@ const HEADER_CLS = cn(
   "[&_.t-btn-primary]:rounded-full [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full [&_nav_a]:font-medium",
 );
 
+/* Three plans on the two-column grid (sm to lg) left the third card alone at the start edge of an empty row, on
+ * home and on /plans. The odd last card spans the row and is centred at one column's width (gap-6 = 1.5rem).
+ * Written out in full so Tailwind can see the classes. */
+const MAIN_CLS = cn(
+  "flex-1",
+  "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:col-span-2",
+  "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:mx-auto",
+  "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
+);
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader ctx={ctx} variant="light" cta={{ label: { en: "Join today", ur: "آج شامل ہوں" }, href: "/join" }} className={HEADER_CLS} />
-      <main id="main" className="flex-1">
+      <main id="main" className={MAIN_CLS}>
         {children}
       </main>
       <SiteFooter ctx={ctx} variant="dark" />
@@ -89,7 +99,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.1] tracking-tight rtl:leading-[1.5] rtl:tracking-normal sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-t-primary/30 bg-t-muted px-4 py-2 text-sm font-semibold text-t-primary">
+          {/* Smaller on the narrowest phones so the pill stays on one line at 320px. */}
+          <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-t-primary/30 bg-t-muted px-4 py-2 text-sm font-semibold text-t-primary max-[359px]:px-3 max-[359px]:text-xs">
             <ShieldCheck className="size-4 shrink-0" aria-hidden="true" /> {t(WOMEN_ONLY, lang)}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -130,7 +141,8 @@ function Plans({ ctx, heading, bg }: TemplatePageProps & { heading?: HeadingData
   return (
     <div className={bg}>
       <Container className="pt-16 text-center sm:pt-20">
-        <span className="inline-flex items-center gap-2 rounded-full bg-t-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg rtl:tracking-normal">
+        {/* Less tracking on phones: at 320px the widely spaced caps broke into two ragged lines. */}
+        <span className="inline-flex items-center gap-2 rounded-full bg-t-primary px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-t-primary-fg max-[359px]:tracking-normal sm:px-4 sm:text-xs rtl:tracking-normal ltr:sm:tracking-[0.2em]">
           <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" /> {t(WOMEN_ONLY, ctx.lang)}
         </span>
       </Container>
@@ -209,6 +221,7 @@ async function Home({ ctx }: TemplatePageProps) {
   const classes = sectionData<HeadingData>(ctx, classesSection);
   const trans = sectionData<HeadingData>(ctx, transformationsSection);
   const hoursShown = Boolean(section(ctx, hoursSection) && ctx.settings.hours.length);
+  const trialShown = ctx.orderedSections.some((s) => s.key === "cta");
 
   // Same (cached) queries the blocks use, so we know which sections render.
   const id = ctx.tenant.id;
@@ -275,10 +288,13 @@ async function Home({ ctx }: TemplatePageProps) {
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={bg("faq")} />,
         cta: () => <CtaAndTrial ctx={ctx} bg={bg("cta")} />,
         // The hours card already shows the table on home (and the footer repeats it): no third copy.
+        // When the CTA renders, the free-trial form sits right above: a second (contact) form straight after it
+        // made home read as two forms in a row. Home then shows the details + map; /contact keeps the form.
         contact: () => (
           <ContactBlock
             ctx={ctx}
             layout="split"
+            heading={trialShown ? { ...(sectionData<ContactData>(ctx, contactSection) ?? {}), showForm: false } : undefined}
             showHours={!hoursShown}
             subjectOptions={contactSubjects.map((s) => t(s, ctx.lang))}
             className={cn(bg("contact"), "[&_.t-card]:rounded-[2rem] [&_.t-btn]:rounded-full")}

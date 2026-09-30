@@ -20,6 +20,8 @@ import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoSt
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getTestimonials } from "@/modules/shared/queries";
+import { NavRow } from "./nav-row";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -65,27 +67,21 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             fixed mobile drawer, which then got clipped to the 64px header strip (links invisible) and widened the
             page to 722px on phones. The logotype is absolutely centred on desktop, so the language/cart icons on
             one side no longer push it off-centre. */}
-        <SiteHeader
-          ctx={ctx}
-          variant="light"
-          cta={null}
-          className="bg-t-bg backdrop-blur-none [&>div>nav]:hidden lg:[&>div]:relative lg:[&>div]:justify-end lg:[&>div>a]:absolute lg:[&>div>a]:left-1/2 lg:[&>div>a]:max-w-[40%] lg:[&>div>a]:-translate-x-1/2"
-          rightSlot={<CartButton ctx={lc} mode="drawer" />}
-        />
-        <div className="hidden border-b border-t-border bg-t-bg lg:block">
-          <nav aria-label={ur ? "مرکزی نیویگیشن" : "Main navigation"}>
-            <Container className="flex items-center justify-center gap-10 py-3">
-              {ctx.nav.map((n) => (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  className={cn("text-t-muted-fg transition hover:text-t-primary", label(ur, "text-[11px] font-semibold uppercase tracking-[0.25em]", "text-base"))}
-                >
-                  {t(n.label, ctx.lang)}
-                </Link>
-              ))}
-            </Container>
-          </nav>
+        {/* The logotype bar and the desktop nav row stick together: before, only the logotype bar was sticky, so
+            after scrolling a desktop visitor had no navigation at all (the nav links live only in this row).
+            Phones: a long shop name wraps to two tighter lines instead of being cut to "Copper & Clay Kitc…". */}
+        <div className="sticky top-0 z-50">
+          <SiteHeader
+            ctx={ctx}
+            variant="light"
+            cta={null}
+            sticky={false}
+            className="bg-t-bg backdrop-blur-none [&>div>nav]:hidden max-lg:[&>div>a>span]:line-clamp-2! max-lg:[&>div>a>span]:text-lg! max-lg:[&>div>a>span]:leading-[1.1]! max-lg:[&>div>a>span]:whitespace-normal! lg:[&>div]:relative lg:[&>div]:justify-end lg:[&>div>a]:absolute lg:[&>div>a]:left-1/2 lg:[&>div>a]:max-w-[40%] lg:[&>div>a]:-translate-x-1/2"
+            rightSlot={<CartButton ctx={lc} mode="drawer" />}
+          />
+          <div className="hidden border-b border-t-border bg-t-bg lg:block">
+            <NavRow items={ctx.nav.map((n) => ({ href: n.href, label: t(n.label, ctx.lang) }))} label={ur ? "مرکزی نیویگیشن" : "Main navigation"} ur={ur} />
+          </div>
         </div>
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
@@ -164,9 +160,10 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-24">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="flex flex-col items-center gap-8 sm:flex-row sm:flex-wrap sm:justify-center lg:gap-0">
+        {/* sm+: one row sharing the width (was 2 + a lone centred card on tablets); lg: the overlapping polaroids */}
+        <ul className="flex flex-col items-center gap-8 sm:flex-row sm:items-start sm:justify-center sm:gap-4 lg:gap-0">
           {d.items.map((c, i) => (
-            <li key={i} className={cn("w-full max-w-xs transition duration-300 hover:z-10 hover:-translate-y-2 hover:rotate-0", TILT[i % TILT.length], i > 0 && "lg:-ms-10")}>
+            <li key={i} className={cn("w-full max-w-xs transition sm:min-w-0 sm:flex-1 duration-300 hover:z-10 hover:-translate-y-2 hover:rotate-0", TILT[i % TILT.length], i > 0 && "lg:-ms-10")}>
               <Link href={c.href || "/shop"} className="block bg-t-card p-3 pb-5 shadow-lg ring-1 ring-t-border">
                 <Img src={c.image} alt="" className="aspect-square w-full object-cover" fallback={<Utensils className="size-10 text-t-primary/30" />} />
                 <div className="mt-4 text-center">
@@ -236,13 +233,30 @@ function Banner({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Testimonials: muted borderless cards ---------- */
+async function Testimonials({ ctx }: TemplatePageProps) {
+  // Same cached query (and arguments) as TestimonialsBlock, so this adds no extra DB round trip. An even count
+  // stays in 2 masonry columns; an odd count (the usual 5) uses centred rows of 3 + 2 instead of 2 + 2 + 1.
+  const count = (await getTestimonials(ctx.tenant.id, 12)).length;
+  return <TestimonialsBlock ctx={ctx} variant="masonry" columns={count % 2 === 0 ? 2 : 3} className="[&_.t-card]:border-0! [&_.t-card]:bg-t-muted! [&_.t-card]:p-7" />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="border-y border-t-border" />,
+        // the shared bold sentence-case "Shop Now" link is restyled as the editorial underlined label of the hero
+        promo: () => (
+          <PromoStrip
+            ctx={ctx}
+            className={cn(
+              "border-y border-t-border [&_a]:font-semibold [&_a]:decoration-t-primary [&_a]:decoration-2 [&_a]:underline-offset-[6px]",
+              ctx.lang === "ur" ? "[&_a]:text-sm" : "[&_a]:text-xs [&_a]:uppercase [&_a]:tracking-[0.18em]",
+            )}
+          />
+        ),
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
@@ -250,8 +264,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:border-0! [&_li]:bg-transparent! [&_li]:p-0 [&_span]:rounded-full" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="border-y border-t-border bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20" />,
-        // 2 masonry columns: the usual 5 reviews split 3 + 2 instead of a lone card beside two stacks of two
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={2} className="[&_.t-card]:border-0! [&_.t-card]:bg-t-muted! [&_.t-card]:p-7" />,
+        testimonials: () => <Testimonials ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-t border-t-border" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
       })}

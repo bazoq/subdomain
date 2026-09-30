@@ -43,10 +43,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            /* The shared nav colours the active link text-t-primary, which is invisible on this green header:
-               keep it white and mark it with a soft pill instead. The closed drawer panel sits just off-screen and
-               its shadow-2xl bled a grey band down the right edge of every page, so drop the shadow while closed. */
-            className="[&_nav_a]:rounded-full [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-dark-fg/20 [&_nav_a[aria-current=page]]:bg-t-dark-fg/15 [&_nav_a[aria-current=page]]:text-t-dark-fg [&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none"
+            /* Pill nav (brief): rounded links, the active one keeps a soft white pill on the green bar.
+               Scoped to the desktop nav (header > div > nav): in the white drawer the white pill hid the current link.
+               On phones the brand name drops to text-lg and may wrap onto two lines instead of being cut to
+               "Sehat Medical S..." by the language, prescription, cart and menu buttons. Below 360px the language
+               switch moves to the drawer only (it is repeated there), so the name still fits. */
+            className="[&>div>nav_a]:rounded-full [&>div>nav_a]:font-semibold [&>div>nav_a:hover]:bg-t-dark-fg/20 [&>div>nav_a[aria-current=page]]:bg-t-dark-fg/15 [&>div>nav_a[aria-current=page]]:text-t-dark-fg [&>div>a:first-child>span]:max-sm:line-clamp-2 [&>div>a:first-child>span]:max-sm:text-lg [&>div>a:first-child>span]:max-sm:leading-tight [&>div>a:first-child>span]:max-sm:whitespace-normal max-[359px]:[&>div>div>a:first-child]:hidden"
             rightSlot={
               <>
                 {/* `.t-btn` sets display itself, so plain `hidden` lost and both buttons squeezed the brand off
@@ -113,7 +115,7 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="absolute -inset-4 rotate-2 rounded-[2.5rem] bg-t-accent/30" aria-hidden="true" />
+          <div className="absolute -inset-2 rotate-2 sm:-inset-4 rounded-[2.5rem] bg-t-accent/30" aria-hidden="true" />
           <Img src={h.image} alt="" priority className="relative aspect-[4/3] w-full rounded-[2rem] bg-t-card object-cover" fallback={<Pill className="size-20 text-t-primary/30" />} />
         </div>
       </Container>
@@ -202,7 +204,7 @@ function PrescriptionCard({ ctx }: TemplatePageProps) {
               <span className="flex size-14 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
                 <FileHeart className="size-7" aria-hidden="true" />
               </span>
-              <h2 className="font-heading mt-5 text-3xl font-extrabold tracking-tight text-t-secondary sm:text-4xl">{t(d.title, lang)}</h2>
+              <h2 className="font-heading mt-5 text-3xl font-extrabold tracking-tight text-t-secondary sm:text-4xl rtl:leading-[1.7] rtl:tracking-normal">{t(d.title, lang)}</h2>
               <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
               <div className="mt-7">
                 <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -214,11 +216,12 @@ function PrescriptionCard({ ctx }: TemplatePageProps) {
                   const I = STEP_ICONS[i % STEP_ICONS.length];
                   return (
                     /* an odd last point spans both columns instead of leaving an empty cell beside it */
-                    <li key={i} className={cn("flex flex-col gap-3 rounded-[1.5rem] p-5 sm:last:odd:col-span-2", PASTELS[i % PASTELS.length])}>
-                      <span className="flex size-11 items-center justify-center rounded-full bg-t-card text-t-primary shadow-sm">
+                    /* phones: icon beside the text so the stacked cards stay compact */
+                    <li key={i} className={cn("flex items-center gap-4 rounded-[1.5rem] p-4 sm:flex-col sm:items-start sm:gap-3 sm:p-5 sm:last:odd:col-span-2", PASTELS[i % PASTELS.length])}>
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-t-card text-t-primary shadow-sm">
                         <I className="size-5" aria-hidden="true" />
                       </span>
-                      <span className="text-sm font-bold leading-snug text-t-secondary">{t(p.text, lang)}</span>
+                      <span className="text-sm font-bold leading-snug text-t-secondary rtl:leading-loose">{t(p.text, lang)}</span>
                     </li>
                   );
                 })}
@@ -244,7 +247,7 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-8 text-t-secondary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
             {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-7 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -270,13 +273,9 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_li]:rounded-[1.5rem] [&_li>span:first-child]:rounded-full" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-[2rem]" />,
-        stats: () => (
-          <div className="contents" style={GREEN_BAND}>
-            {/* the cards render white here, so the "light" amber numbers and white labels were unreadable
-                (labels invisible): use the green palette on the white cards */}
-            <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-dark-fg/20 [&_dd]:text-t-primary [&_dt]:text-t-muted-fg" />
-          </div>
-        ),
+        /* Deep-green band (theme dark = secondary) with translucent rounded cards: amber numbers and white labels
+           stay readable. On the lighter primary green the amber values dropped to ~2:1 contrast. */
+        stats: () => <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-[1.5rem]" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted [&_figure]:rounded-[1.5rem]" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted [&>div>div]:rounded-[2rem]" />,

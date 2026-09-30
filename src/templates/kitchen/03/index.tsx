@@ -55,6 +55,12 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
 const LABEL = "block text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:tracking-normal";
 
 /**
+ * Button label style: small uppercase tracked text. Shared blocks default to bold sentence-case buttons and
+ * bold headings, so the About/CTA blocks are aligned to this (see BLOCK_BTN and the CTA's buttonClassName).
+ */
+const BTN = "px-6 text-sm font-medium uppercase tracking-[0.14em] rtl:text-base rtl:tracking-normal";
+
+/**
  * Header: transparent over the hero, white once scrolled.
  * - no backdrop-blur: a filtered <header> becomes the containing block of the fixed mobile drawer, so after
  *   scrolling the open menu collapsed into the 64px header strip (links unreachable);
@@ -105,7 +111,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-4 text-3xl font-light leading-[1.15] tracking-tight text-t-fg sm:text-4xl rtl:leading-[1.7] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-4 text-sm leading-7 text-t-muted-fg rtl:text-base rtl:leading-9">{t(h.subtitle, lang)}</p>
           <div className="mt-7">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6 text-sm font-medium uppercase tracking-[0.14em] rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-primary", BTN)} icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           </div>
           {h.badges?.length ? (
             <p className="mt-6 border-t border-t-border pt-4 text-[11px] uppercase tracking-[0.18em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">
@@ -158,9 +164,11 @@ function MasonryCard({ product, ctx, ratio }: { product: ProductDTO; ctx: SiteCo
   return (
     <article className="group break-inside-avoid">
       <Link href={`/shop/${product.slug}`} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
-        {/* hover swap only with a real second photo: fading to the same image read as a flicker */}
-        <Img src={product.images[0]} alt={name} className={cn("w-full object-cover transition duration-500", swap && "group-hover:opacity-0", ratio)} />
-        {swap ? <Img src={swap} alt="" className={cn("absolute inset-0 w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100", ratio)} aria-hidden="true" /> : null}
+        {/* hover swap only with a real second photo: fading to the same image read as a flicker.
+            mix-blend-multiply tints white studio backgrounds with the muted tile colour, so packshots on
+            white no longer dissolve into the white page (tile edge lost); dark photos are unaffected. */}
+        <Img src={product.images[0]} alt={name} className={cn("w-full object-cover mix-blend-multiply transition duration-500", swap && "group-hover:opacity-0", ratio)} />
+        {swap ? <Img src={swap} alt="" className={cn("absolute inset-0 w-full object-cover opacity-0 mix-blend-multiply transition duration-500 group-hover:opacity-100", ratio)} aria-hidden="true" /> : null}
         {/* bdi keeps "-18%" in that order in Urdu (it rendered "18%-") */}
         {pct ? (
           <span className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-t-primary-fg">
@@ -169,7 +177,7 @@ function MasonryCard({ product, ctx, ratio }: { product: ProductDTO; ctx: SiteCo
         ) : null}
       </Link>
       <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-        <h3 className="min-w-0 text-sm font-medium">
+        <h3 className="min-w-0 text-sm font-medium rtl:text-base rtl:leading-8">
           <Link href={`/shop/${product.slug}`} className="hover:text-t-primary">
             {name}
           </Link>
@@ -195,7 +203,7 @@ async function Products({ ctx }: TemplatePageProps) {
           ))}
         </div>
         <div className="mt-12 text-center">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline px-6 text-sm font-medium uppercase tracking-[0.14em] text-t-fg rtl:tracking-normal" />
+          <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-outline text-t-fg", BTN)} />
         </div>
       </Container>
     </section>
@@ -218,13 +226,16 @@ function Banner({ ctx }: TemplatePageProps) {
           <h2 className="font-heading mt-3 text-2xl font-light leading-tight tracking-tight sm:text-3xl rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
           <p className="mt-3 text-sm leading-7 text-t-muted-fg rtl:text-base rtl:leading-9">{t(d.text, ctx.lang)}</p>
           <div className="mt-6">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-6 text-sm font-medium uppercase tracking-[0.14em] rtl:tracking-normal" />
+            <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-primary", BTN)} />
           </div>
         </div>
       </Container>
     </section>
   );
 }
+
+/** Shared blocks' buttons (About) restyled to match BTN. */
+const BLOCK_BTN = "[&_.t-btn]:px-6 [&_.t-btn]:text-sm [&_.t-btn]:font-medium [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.14em] rtl:[&_.t-btn]:text-base rtl:[&_.t-btn]:tracking-normal";
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
@@ -237,12 +248,12 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none" />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light" />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", BLOCK_BTN)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 sm:py-28 [&_h2]:font-light" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border py-20 sm:py-28 [&_h2]:font-light" />,
         // the FAQ above already ends with generous bottom padding; a full top padding here left a ~200px gap
-        cta: () => <CtaBlock ctx={ctx} variant="split" className="pb-16 pt-4 sm:pb-20 sm:pt-4" />,
+        cta: () => <CtaBlock ctx={ctx} variant="split" buttonClassName={cn("t-btn t-btn-accent", BTN)} className="pb-16 pt-4 sm:pb-20 sm:pt-4 [&_h2]:font-light" />,
       })}
     </>
   );

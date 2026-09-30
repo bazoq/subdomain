@@ -192,7 +192,9 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Yoga & pilates, calm sage",
     description: "Calm sage and cream, serif type and soft imagery for yoga, pilates and wellness studios.",
     style: ["calm", "wellness", "serif"],
-    theme: theme({ primary: "#4f6f52", primaryFg: "#fff", secondary: "#2f3e30", accent: "#e8c07d", accentFg: "#2f3e30", bg: "#fbfaf6", fg: "#2f3e30", muted: "#f0efe8", mutedFg: "#6f776f", border: "#e3e2d8", heading: "Cormorant Garamond", body: "DM Sans", radius: "lg", dark: "#2f3e30" }),
+    // mutedFg #5f675f: the earlier #6f776f measured 4.42:1 on the cream bg and 4.01:1 on the stone band (WCAG AA
+    // needs 4.5 for body text: subtitles, stat labels, contact labels, chips). Now 5.6:1 / 5.1:1, same grey-sage.
+    theme: theme({ primary: "#4f6f52", primaryFg: "#fff", secondary: "#2f3e30", accent: "#e8c07d", accentFg: "#2f3e30", bg: "#fbfaf6", fg: "#2f3e30", muted: "#f0efe8", mutedFg: "#5f675f", border: "#e3e2d8", heading: "Cormorant Garamond", body: "DM Sans", radius: "lg", dark: "#2f3e30" }),
     brief: {
       header: "Cream header, serif logo, minimal nav.",
       hero: "Soft photo, serif headline, single CTA 'Book a class'.",
@@ -356,6 +358,20 @@ export const serviceBlueprints: Blueprint[] = [
         ],
         cta: { label: { en: "Book a free trial", ur: "مفت ٹرائل بک کریں" }, href: "/join" },
       },
+      // The pack CTA promised a "first week free" while the hero and the trial card under it offer a free session.
+      cta: {
+        title: { en: "Your first session is free", ur: "آپ کا پہلا سیشن مفت ہے" },
+        text: { en: "No commitment. Book online or on WhatsApp and a female coach will show you around.", ur: "کوئی پابندی نہیں۔ آن لائن یا واٹس ایپ پر بک کریں، ایک خاتون کوچ آپ کو جم دکھائیں گی۔" },
+      },
+      // Women-only labels for the generic stats (values unchanged).
+      stats: {
+        items: [
+          { value: "2,000+", label: { en: "Women members", ur: "خواتین ممبرز" } },
+          { value: "15", label: { en: "Female trainers", ur: "خواتین ٹرینرز" } },
+          { value: "40+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } },
+          { value: "12,000", label: { en: "Sq ft facility", ur: "مربع فٹ کی سہولت" } },
+        ],
+      },
       // The default footer had only Home / About (`#about`, dead on inner pages) / Contact: no plans,
       // classes or trainers, and one link column left an empty gap before the contact column.
       footer: {
@@ -432,6 +448,15 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Minimal, generous whitespace, black/white/blue.",
     },
     overrides: {
+      // hero trust badges: the stock "Confidential" rendered in Urdu as "خفیہ" (secret/hidden), and a boutique corporate
+      // practice should name its corporate work
+      hero: {
+        badges: [
+          { text: { en: "High Court advocates", ur: "ہائی کورٹ کے وکلاء" }, icon: "Scale" },
+          { text: { en: "Corporate & SECP matters", ur: "کارپوریٹ اور ایس ای سی پی معاملات" }, icon: "Briefcase" },
+          { text: { en: "Confidential consultations", ur: "رازدارانہ مشاورت" }, icon: "Lock" },
+        ],
+      },
       // real firm copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
       about: {
         body: {
@@ -458,7 +483,9 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Warm, approachable, family law",
     description: "Warm terracotta and cream, rounded cards and approachable tone for family law, inheritance and property disputes.",
     style: ["warm", "approachable", "family"],
-    theme: theme({ primary: "#b45309", primaryFg: "#fff", secondary: "#292524", accent: "#fde68a", accentFg: "#292524", bg: "#fffaf5", fg: "#292524", muted: "#f5ebe0", mutedFg: "#78716c", border: "#eaddcf", heading: "Lora", body: "Nunito Sans", radius: "lg", dark: "#292524" }),
+    // primary/mutedFg are a shade deeper than amber-700/stone-500 so small text on the cream `muted` sections
+    // (eyebrows, attorney roles, subtitles, footer links) passes WCAG AA (was 4.27 / 4.08, now 4.72 / 4.72)
+    theme: theme({ primary: "#a94e08", primaryFg: "#fff", secondary: "#292524", accent: "#fde68a", accentFg: "#292524", bg: "#fffaf5", fg: "#292524", muted: "#f5ebe0", mutedFg: "#6e6762", border: "#eaddcf", heading: "Lora", body: "Nunito Sans", radius: "lg", dark: "#292524" }),
     brief: {
       header: "Cream header, serif logo, nav, terracotta CTA.",
       hero: "Portrait photo, warm headline, 'Confidential first consultation' badge.",
@@ -538,6 +565,42 @@ export const serviceBlueprints: Blueprint[] = [
         ],
         cta: { label: { en: "Book advisory call", ur: "مشاورتی کال بک کریں" }, href: "/consultation" },
       },
+      // corporate-advisory subtitle instead of the pack's "Civil, criminal, family and corporate matters…"
+      practiceAreas: {
+        subtitle: {
+          en: "Company, tax and compliance work for businesses, founders and overseas investors.",
+          ur: "کاروباروں، بانیوں اور بیرونِ ملک سرمایہ کاروں کے لیے کمپنی، ٹیکس اور کمپلائنس کا کام۔",
+        },
+      },
+      // advisory numbers instead of litigation ones ("Cases handled", "Success rate"); plain values read the same in Urdu
+      stats: {
+        items: [
+          { value: "350+", label: { en: "Companies advised", ur: "کمپنیوں کو مشاورت" } },
+          { value: "25+", label: { en: "Years of practice", ur: "سال کا تجربہ" } },
+          { value: "1,800+", label: { en: "SECP & FBR filings", ur: "ایس ای سی پی اور ایف بی آر فائلنگز" } },
+          { value: "6", label: { en: "Partners & associates", ur: "پارٹنرز اور ایسوسی ایٹس" } },
+        ],
+      },
+      // the brief's "process as compliance steps": four advisory steps instead of consultation → strategy → court
+      process: {
+        title: { en: "How an advisory mandate works", ur: "مشاورتی کام کیسے ہوتا ہے" },
+        steps: [
+          { title: { en: "Discovery call", ur: "ابتدائی کال" }, text: { en: "We learn your business, structure and deadlines.", ur: "ہم آپ کا کاروبار، ڈھانچہ اور آخری تاریخیں سمجھتے ہیں۔" }, icon: "PhoneCall" },
+          { title: { en: "Compliance review", ur: "کمپلائنس جائزہ" }, text: { en: "A written review of SECP, FBR and contract risks.", ur: "ایس ای سی پی، ایف بی آر اور معاہدوں کے خطرات کا تحریری جائزہ۔" }, icon: "ClipboardCheck" },
+          { title: { en: "Filing & drafting", ur: "فائلنگ اور ڈرافٹنگ" }, text: { en: "Returns, resolutions and agreements prepared and filed.", ur: "ریٹرنز، قراردادیں اور معاہدے تیار اور جمع کیے جاتے ہیں۔" }, icon: "FileSignature" },
+          { title: { en: "Ongoing counsel", ur: "مسلسل رہنمائی" }, text: { en: "Deadlines tracked and notices answered on retainer.", ur: "ریٹینر پر آخری تاریخوں کی نگرانی اور نوٹسز کے جواب۔" }, icon: "ShieldCheck" },
+        ],
+      },
+      // credentials strip in corporate terms (the pack's "Updates at every hearing" is litigation copy)
+      features: {
+        title: { en: "Why businesses retain us", ur: "کاروبار ہمیں کیوں منتخب کرتے ہیں" },
+        items: [
+          { icon: "Lock", title: { en: "Strict confidentiality", ur: "مکمل رازداری" }, text: { en: "Board and deal matters stay private.", ur: "بورڈ اور کاروباری معاملات خفیہ رہتے ہیں۔" } },
+          { icon: "Receipt", title: { en: "Fixed-fee retainers", ur: "مقررہ فیس ریٹینر" }, text: { en: "Scope and fees agreed in writing.", ur: "کام اور فیس تحریری طور پر طے۔" } },
+          { icon: "CalendarCheck", title: { en: "Deadlines tracked", ur: "آخری تاریخوں کی نگرانی" }, text: { en: "SECP and FBR due dates on our calendar.", ur: "ایس ای سی پی اور ایف بی آر کی تاریخیں ہمارے کیلنڈر پر۔" } },
+          { icon: "Languages", title: { en: "Urdu & English", ur: "اردو اور انگریزی" }, text: { en: "Contracts explained in your language.", ur: "معاہدے آپ کی زبان میں سمجھائے جاتے ہیں۔" } },
+        ],
+      },
       // a law firm has clients, not customers
       testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
       // law footer: "clients" not "customers", the firm's real pages, and "/#about" so About also works from inner pages
@@ -591,6 +654,15 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // a law firm has clients, not customers
       testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+      // case-results row: the pack's "25 yrs" kept the English unit on Urdu pages; numeric values + localized labels
+      stats: {
+        items: [
+          { value: "1,200+", label: { en: "Cases handled", ur: "مقدمات نمٹائے" } },
+          { value: "25+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+          { value: "94%", label: { en: "Success rate", ur: "کامیابی کی شرح" } },
+          { value: "6", label: { en: "Advocates", ur: "وکلاء" } },
+        ],
+      },
       // law footer: "clients" not "customers", the firm's real pages, and "/#about" so About also works from inner pages
       footer: {
         about: { en: "Litigation chambers in Lahore: criminal, civil, property and appellate matters.", ur: "لاہور میں وکلاء کے چیمبرز: فوجداری، دیوانی، جائیداد اور اپیل کے مقدمات۔" },
@@ -699,7 +771,9 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "CMYK bold, services-first",
     description: "Bold CMYK-inspired palette with services grid, price-from tags and a quote form for digital and offset printers.",
     style: ["bold", "cmyk", "retail"],
-    theme: theme({ primary: "#0891b2", primaryFg: "#fff", secondary: "#111827", accent: "#ec4899", accentFg: "#fff", bg: "#ffffff", fg: "#111827", muted: "#f3f4f6", mutedFg: "#6b7280", heading: "Poppins", body: "Inter", radius: "md", dark: "#111827" }),
+    // WCAG AA: cyan #0891b2 text was 3.7:1 on white (3.4:1 on muted) and white on magenta #ec4899 3.5:1,
+    // mutedFg 4.4:1 on the grey bands. Deeper cyan 700 / pink 600 / grey 600 keep the CMYK look and pass 4.5:1.
+    theme: theme({ primary: "#0e7490", primaryFg: "#fff", secondary: "#111827", accent: "#db2777", accentFg: "#fff", bg: "#ffffff", fg: "#111827", muted: "#f3f4f6", mutedFg: "#4b5563", heading: "Poppins", body: "Inter", radius: "md", dark: "#111827" }),
     brief: {
       header: "White header with CMYK colour bar on top, logo, nav, 'Get a quote' pink.",
       hero: "Split hero with print samples collage, headline, upload CTA.",
@@ -745,6 +819,34 @@ export const serviceBlueprints: Blueprint[] = [
           { value: "1M+", label: { en: "Cards printed", ur: "کارڈز پرنٹ کیے" } },
           { value: "24", label: { en: "Hour turnaround", ur: "گھنٹوں میں تیاری" } },
           { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
+      // the generic footer had a stock blurb and an "#about" link that does nothing off the home page;
+      // link the press's real pages and its signature products instead
+      footer: {
+        about: {
+          en: "Letterpress wedding cards, stationery and premium packaging, proofed by hand and delivered across Pakistan.",
+          ur: "لیٹر پریس شادی کارڈ، اسٹیشنری اور پریمیم پیکیجنگ، ہاتھ سے پروف شدہ اور پاکستان بھر میں ڈیلیوری۔",
+        },
+        columns: [
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Our services", ur: "ہماری خدمات" }, href: "/services" },
+              { label: { en: "Portfolio", ur: "ہمارا کام" }, href: "/gallery" },
+              { label: { en: "Get a quote", ur: "کوٹ حاصل کریں" }, href: "/quote" },
+              { label: { en: "Contact us", ur: "رابطہ کریں" }, href: "/contact" },
+            ],
+          },
+          {
+            title: { en: "Popular prints", ur: "مقبول پرنٹس" },
+            links: [
+              { label: { en: "Wedding cards", ur: "شادی کارڈز" }, href: "/services/wedding-cards" },
+              { label: { en: "Packaging & boxes", ur: "پیکیجنگ اور ڈبے" }, href: "/services/packaging-boxes" },
+              { label: { en: "Letterheads & envelopes", ur: "لیٹر ہیڈ اور لفافے" }, href: "/services/letterheads-envelopes" },
+              { label: { en: "Business cards", ur: "بزنس کارڈز" }, href: "/services/business-cards" },
+            ],
+          },
         ],
       },
     },

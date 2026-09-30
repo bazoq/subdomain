@@ -20,6 +20,7 @@ import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
+import { CartBarGate } from "./cart-bar-gate";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
@@ -90,7 +91,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             </div>
           }
         />
-        <main id="main" className="flex-1 pb-16 md:pb-0">{children}</main>
+        {/* the /menu page renders its own CartBar (a direct child of main) at bottom-0, where it sat on this layout's
+            order bar while the layout's bar floated above it: two "View order" bars. The layout's bar is kept. */}
+        <main id="main" className="flex-1 pb-16 md:pb-0 [&>.pointer-events-none.fixed.bottom-0]:hidden">
+          {children}
+        </main>
         <SiteFooter ctx={ctx} variant="dark" showHours />
         {/* always-visible order bar (mobile); the cart bar stacks above it once items are added */}
         <div className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-px border-t border-t-border bg-t-card md:hidden">
@@ -104,7 +109,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             </a>
           ) : null}
         </div>
-        <CartBar ctx={rc} className="pb-20 pe-24 sm:pe-4 md:pb-6" />
+        {/* above the mobile order bar; pe-20 clears the WhatsApp float (76px) without wrapping "View order" and the
+            total onto two lines each (pe-24 did) */}
+        <CartBarGate>
+          <CartBar ctx={rc} className="pb-20 pe-20 sm:pe-4 md:pb-6 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap" />
+        </CartBarGate>
         <CartDrawer ctx={rc} />
         {/* lift the float above the mobile order bar: the unlayered `.t-fab` bottom beats `bottom-*` utilities,
             so use its --t-fab-offset hook (the float sat on top of the bar and hid the call button) */}
@@ -132,7 +141,8 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="relative overflow-hidden bg-t-primary text-t-primary-fg">
       <div aria-hidden="true" className="pointer-events-none absolute -end-20 -top-20 size-80 rounded-full bg-t-primary-fg/15 blur-2xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 start-1/4 size-80 rounded-full bg-t-accent/30 blur-3xl" />
+      {/* warm glow only: the former green accent blob mixed with the orange into a muddy olive-brown smudge */}
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 start-1/4 size-80 rounded-full bg-t-primary-fg/10 blur-3xl" />
       <Container className="relative grid items-center gap-10 py-12 lg:grid-cols-[1.1fr_1fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-flex rounded-full bg-t-primary-fg/20 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
@@ -283,24 +293,27 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         {zones.length ? (
           <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-3">
             {zones.map((z) => (
-              <li key={z.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[1.5rem] border border-t-border bg-t-card py-2 pe-4 ps-2 text-sm shadow-sm">
+              // pin + a wrapping details column: on phones the min order / ETA wrap under the zone name, not under the pin
+              <li key={z.id} className="flex items-center gap-2 rounded-[1.5rem] border border-t-border bg-t-card py-2 pe-4 ps-2 text-sm shadow-sm max-sm:w-full">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
                   <MapPin className="size-4" aria-hidden="true" />
                 </span>
-                <span className="font-bold">{t(z.name, ctx.lang)}</span>
-                <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", z.fee === 0 ? "bg-t-accent text-t-accent-fg" : "bg-t-muted text-t-muted-fg")}>
-                  {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-bold">{t(z.name, ctx.lang)}</span>
+                  <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", z.fee === 0 ? "bg-t-accent text-t-accent-fg" : "bg-t-muted text-t-muted-fg")}>
+                    {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}
+                  </span>
+                  {z.minOrder > 0 ? (
+                    <span className="whitespace-nowrap text-xs text-t-muted-fg">
+                      {t(rs.minOrder, lang)} {formatPKR(z.minOrder)}
+                    </span>
+                  ) : null}
+                  {z.etaMins ? (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-t-muted-fg">
+                      <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
+                    </span>
+                  ) : null}
                 </span>
-                {z.minOrder > 0 ? (
-                  <span className="whitespace-nowrap text-xs text-t-muted-fg">
-                    {t(rs.minOrder, lang)} {formatPKR(z.minOrder)}
-                  </span>
-                ) : null}
-                {z.etaMins ? (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-t-muted-fg">
-                    <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
-                  </span>
-                ) : null}
               </li>
             ))}
           </ul>
@@ -334,7 +347,8 @@ function Hours({ ctx }: TemplatePageProps) {
     <section id="hours" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container className="grid gap-6 lg:grid-cols-3">
         <div className="rounded-[var(--t-radius)] bg-t-card p-6 shadow-sm lg:col-span-2">
-          <HoursTable ctx={ctx} title={t(hs.title, lang)} />
+          {/* no table status pill: the orange card's OpenBadge already shows it ("Open now" appeared twice) */}
+          <HoursTable ctx={ctx} title={t(hs.title, lang)} showStatus={false} />
         </div>
         <div className="flex flex-col gap-4 rounded-[var(--t-radius)] bg-t-primary p-6 text-t-primary-fg">
           {/* the shared closed notice is text-t-muted-fg (grey on orange, unreadable); the table already lists the times.

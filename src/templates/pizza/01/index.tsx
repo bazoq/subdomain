@@ -28,8 +28,7 @@ import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 
-/* Header fixes: the unlayered `.t-btn{display:inline-flex}` beats the shared `hidden md:inline-flex`, so the
- * header CTA is re-hidden on phones (the drawer keeps its own CTA). Brand, nav links and buttons never wrap
+/* Header fixes: the header CTA is hidden on phones (the drawer keeps its own full-width CTA). Brand, nav links and buttons never wrap
  * or shrink, so the brand is not cut to "Slice Ho…" and "Order Now" / "ہمارے بارے میں" stay on one line.
  * backdrop-blur is dropped for an opaque bg: the blur made <header> the containing block of the fixed mobile
  * drawer, which clipped the drawer to the header and pushed its off-screen panel into a 332px horizontal
@@ -44,6 +43,17 @@ const FOOTER_CLS = "[&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal 
 /* Centred wrapping rows: 1 / 2 / 3 per row, so 2 or 4 cards do not leave an empty column hugging one side. */
 const CARD_ROW = "flex flex-wrap justify-center";
 const CARD_COL = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
+/* Same centred rows for the deal tickets (gap-8, 2 per row from md): 3 deals on a tablet no longer leave the
+ * third ticket hugging one side. */
+const DEAL_COL = "w-full md:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]";
+
+/* Every action button is the brand's red pill (brief: "'Order now' red pill"), including the shared About / CTA
+ * blocks, the contact form, checkout and the cart drawer, which otherwise use the square theme radius. */
+const PILL_BTNS = "[&_.t-btn]:rounded-full";
+
+/* Floating cart bar on phones: stay clear of the WhatsApp float (size-14 at end-5 = 76px) without squeezing
+ * "View order" and the total onto two lines each. */
+const CART_BAR_CLS = "pe-20 sm:pe-4 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -63,7 +73,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <OrderProvider host={ctx.host}>
       {/* Lobster (headings) has a single 400 weight: stop the browser faking bold on every font-bold heading. */}
-      <div className="flex min-h-screen flex-col bg-t-bg [font-synthesis:none]">
+      <div className={cn("flex min-h-screen flex-col bg-t-bg [font-synthesis:none]", PILL_BTNS)}>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <SiteHeader
           ctx={ctx}
@@ -86,7 +96,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         <Checkered />
         <SiteFooter ctx={ctx} variant="dark" showHours className={FOOTER_CLS} />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        <CartBar ctx={rc} className={CART_BAR_CLS} />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -142,7 +152,7 @@ function Hero({ ctx }: TemplatePageProps) {
                   <BadgePercent className="size-5" aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider opacity-80"><bdi>{badgeLabel(topDeal.badge, lang) || t(rs.deals, lang)}</bdi></span>
+                  <span className="block text-xs font-bold opacity-90"><bdi>{badgeLabel(topDeal.badge, lang) || t(rs.deals, lang)}</bdi></span>
                   <span className="font-heading block text-lg leading-tight">
                     {t(topDeal.title, lang)} · {formatPKR(topDeal.price)}
                   </span>
@@ -166,14 +176,15 @@ function Deals({ ctx }: TemplatePageProps) {
     <section id="deals" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <ul className={cn(CARD_ROW, "gap-8")}>
           {d.items.map((it, i) => (
-            <li key={i} className="relative rounded-[var(--t-radius)] bg-t-primary p-2 text-t-primary-fg shadow-lg">
+            <li key={i} className={cn(DEAL_COL, "relative rounded-[var(--t-radius)] bg-t-primary p-2 text-t-primary-fg shadow-lg")}>
               <span aria-hidden="true" className="absolute -start-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-t-muted" />
               <span aria-hidden="true" className="absolute -end-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-t-muted" />
               <div className="flex h-full flex-col rounded-[calc(var(--t-radius)-4px)] border-2 border-dashed border-t-primary-fg/50 p-5">
                 {it.image ? <Img src={it.image} alt="" className="mb-4 aspect-[16/9] w-full rounded-[var(--t-radius)] object-cover" /> : null}
-                {badgeLabel(it.badge, lang) ? <bdi className="self-start rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">{badgeLabel(it.badge, lang)}</bdi> : null}
+                {/* no uppercase: it turned the currency into "SAVE RS 600" */}
+                {badgeLabel(it.badge, lang) ? <bdi className="self-start rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold text-t-accent-fg">{badgeLabel(it.badge, lang)}</bdi> : null}
                 <h3 className="font-heading mt-3 text-2xl">{t(it.title, lang)}</h3>
                 <p className="mb-4 mt-2 text-sm leading-relaxed text-t-primary-fg/80">{t(it.description, lang)}</p>
                 <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-t-primary-fg/40 pt-4">
@@ -293,33 +304,34 @@ function Hours({ ctx }: TemplatePageProps) {
           <h2 className="font-heading text-4xl sm:text-5xl">{t(hs.title, lang)}</h2>
           {/* light: the closed notice stays readable on this dark band */}
           <OpenBadge ctx={ctx} light className="mt-5" />
-          <dl className="mt-8 space-y-4 text-sm">
+          {/* a list, not a <dl>: the icon-only <dt> gave screen readers an empty term */}
+          <ul className="mt-8 space-y-4 text-sm">
             {c.phone ? (
-              <div className="flex items-center gap-3">
-                <dt className="flex size-10 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
-                  <Phone className="size-4" aria-hidden="true" />
-                </dt>
-                <dd>
-                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/60">{t(L.callUs, lang)}</span>
-                  <a href={`tel:${c.phone}`} className="font-heading text-xl" dir="ltr">
+              <li className="flex items-center gap-3">
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
+                  <Phone className="size-4" />
+                </span>
+                <div>
+                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(L.callUs, lang)}</span>
+                  <a href={`tel:${c.phone}`} className="font-heading text-xl hover:text-t-accent" dir="ltr">
                     {formatPhone(c.phone)}
                   </a>
-                </dd>
-              </div>
+                </div>
+              </li>
             ) : null}
             {c.address ? (
-              <div className="flex items-center gap-3">
-                <dt className="flex size-10 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
-                  <MapPin className="size-4" aria-hidden="true" />
-                </dt>
-                <dd>
-                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/60">{t(L.findUs, lang)}</span>
+              <li className="flex items-center gap-3">
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
+                  <MapPin className="size-4" />
+                </span>
+                <div>
+                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(L.findUs, lang)}</span>
                   {/* shared formatter: no "Main Boulevard, Lahore, Lahore" when the address already names the city */}
                   <bdi className="block">{formatAddress(c.address, c.city)}</bdi>
-                </dd>
-              </div>
+                </div>
+              </li>
             ) : null}
-          </dl>
+          </ul>
         </div>
         <div className="rounded-[var(--t-radius)] border border-t-dark-fg/10 bg-t-dark-fg/5 p-6">
           <HoursTable ctx={ctx} light showStatus={false} />

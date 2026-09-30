@@ -66,7 +66,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header and otherwise widens
     // the page (horizontal scroll on phones). `clip` keeps the sticky header working.
-    <div className="flex min-h-screen flex-col overflow-x-clip">
+    // rtl: SectionHeading puts its h2/h1 only mt-2 under the eyebrow; tall Nastaliq ascenders ("کہتے") touched the
+    // eyebrow in Urdu, so give it more room there.
+    <div className="flex min-h-screen flex-col overflow-x-clip rtl:[&_.t-eyebrow+h1]:mt-4 rtl:[&_.t-eyebrow+h2]:mt-4">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader ctx={ctx} variant="light" className={HEADER_CLASS} />
       <main id="main" className="flex-1">{children}</main>
@@ -96,7 +98,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </span>
           ) : null}
           {t(h.eyebrow, lang) ? <span className="mt-5 block text-sm font-semibold text-t-primary">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-3 text-4xl font-semibold leading-[1.12] text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.7]">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-3 text-4xl font-semibold leading-[1.12] text-balance text-t-fg sm:text-5xl lg:text-6xl rtl:leading-[1.7]">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -115,10 +117,12 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        {/* lg: cap the 4/5 portrait (it was ~585x730 and ran past the fold with the call pill cut off) */}
+        {/* lg: cap the 4/5 portrait (it was ~585x730 and ran past the fold with the call pill cut off).
+            Below lg the image stacks above the text, so it stays landscape 5/4: a 4/5 portrait (448x560 at 768)
+            pushed the headline below the fold on tablets. */}
         <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:me-0 lg:max-w-[30rem]">
           <div className="absolute -end-2 -top-2 h-full w-full rounded-[2rem] bg-t-accent/60 sm:-end-4 sm:-top-4" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[5/4] w-full rounded-[2rem] object-cover sm:aspect-[4/5]" fallback={<Heart className="size-16 opacity-30" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[5/4] w-full rounded-[2rem] object-cover lg:aspect-[4/5]" fallback={<Heart className="size-16 opacity-30" />} />
           {ctx.settings.contact.phone ? (
             <a href={`tel:${ctx.settings.contact.phone.replace(/[^\d+]/g, "")}`} className="absolute -bottom-5 start-6 flex items-center gap-3 rounded-full bg-t-card px-5 py-3 text-sm shadow-lg ring-1 ring-t-border">
               <span className="flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg" aria-hidden="true">

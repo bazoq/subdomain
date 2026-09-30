@@ -71,8 +71,10 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
         <RetailHeader ctx={ctx} categories={categories} />
         <main id="main" className="flex-1">{children}</main>
         {/* trust band above the dark footer */}
-        <div className="bg-t-dark text-t-dark-fg">
-          <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-b border-t-dark-fg/10 py-5 text-xs font-bold uppercase tracking-wide rtl:text-sm rtl:tracking-normal">
+        {/* the divider sits on the full-width band (on the padded container it overshot the content edges);
+            phones get a 2 x 2 grid instead of three ragged centred lines */}
+        <div className="border-b border-t-dark-fg/10 bg-t-dark text-t-dark-fg">
+          <Container className={cn("items-center gap-x-8 gap-y-3 py-5 text-xs font-bold uppercase tracking-wide sm:flex sm:flex-wrap sm:justify-center rtl:text-sm rtl:tracking-normal", ctx.settings.commerce.codEnabled ? "grid grid-cols-2" : "flex flex-wrap justify-center")}>
             {ctx.settings.commerce.codEnabled ? (
               <span className="inline-flex items-center gap-2">
                 <Banknote className="size-4 text-t-accent" /> {t(ui.cashOnDelivery, ctx.lang)}
@@ -123,7 +125,8 @@ function Hero({ ctx }: TemplatePageProps) {
               return (
                 <div key={i} className="relative flex w-full shrink-0 snap-center items-center bg-t-dark text-t-dark-fg" aria-roledescription="slide" aria-label={`${t(SLIDE, lang)} ${i + 1} / ${frames.length}`}>
                   <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
-                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 rtl:bg-gradient-to-l" aria-hidden="true" />
+                  {/* phones: the copy spans the whole slide, so the far end of the gradient stays dark enough to read on */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 max-sm:via-t-dark/85 max-sm:to-t-dark/60 rtl:bg-gradient-to-l" aria-hidden="true" />
                   <div className="relative w-full px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
                     {eyebrow ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg rtl:text-xs rtl:tracking-normal">{eyebrow}</span> : null}
                     {i === 0 ? (
@@ -216,7 +219,8 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="border-y-4 border-t-muted py-12 sm:py-14">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-6" />
-        <ul className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", COLS[Math.min(4, d.items.length)])}>
+        {/* 3 tiles: one column until they fit three across (2 columns at sm left an orphan tile) */}
+        <ul className={cn("grid grid-cols-1 gap-3", d.items.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2", COLS[Math.min(4, d.items.length)])}>
           {d.items.map((c, i) => (
             <li key={i}>
               <Link href={c.href || "/shop"} className="group flex items-center gap-3 border-2 border-t-muted bg-t-card p-3 transition hover:border-t-primary">
@@ -249,12 +253,14 @@ async function Products({ ctx }: TemplatePageProps) {
           </h2>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-4 py-2 text-sm font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
+        {/* brief: the Add button (or "Choose options") is always visible, prices are red (the PriceTag amount is a
+            <bdi>). Phones stack price over a full-width button: side by side, the Urdu label covered the price. */}
         <ProductGrid
           products={products}
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="gap-2 sm:gap-3 [&_article]:rounded-none [&_article]:border-2 [&_article]:border-t-border [&_article_button]:inline-flex [&_article_span.font-heading]:text-t-primary"
+          className="gap-2 sm:gap-3 [&_article]:rounded-none [&_article]:border-2 [&_article]:border-t-border [&_article_button]:inline-flex [&_article_a.t-btn]:inline-flex [&_article_bdi.font-heading]:text-t-primary max-sm:[&_article_div.mt-auto]:flex-col max-sm:[&_article_div.mt-auto]:items-stretch"
         />
       </Container>
     </section>

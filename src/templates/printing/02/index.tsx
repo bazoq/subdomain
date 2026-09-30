@@ -89,7 +89,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
            stuck out sideways as horizontal scroll. The header is near-opaque, so drop the filter. */
         className={cn(
           "border-b-0 [backdrop-filter:none]! [&>div>a>span]:text-lg [&>div>a>span]:font-bold [&>div>a>span]:tracking-[0.08em] sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.12em]",
-          "[&_nav_a]:text-[0.7rem] [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em] rtl:[&_nav_a]:text-sm rtl:[&_nav_a]:normal-case rtl:[&_nav_a]:tracking-normal",
+          /* thin letter-spaced nav on the desktop bar only (`header > div > nav`): applied to every nav it also
+             shrank the phone drawer links to 11px, too small to read or tap */
+          "[&>div>nav_a]:text-[0.7rem] [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.2em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
+          /* the outlined quote button is always visible next to the desktop nav (button sm+, nav lg+), so drop
+             the duplicate "Get a quote" nav item there; the phone drawer keeps it */
+          "[&>div>nav>a[href='/quote']]:hidden",
         )}
         rightSlot={
           /* phones: the quote link lives in the drawer nav, so the outlined button (which wrapped onto two
@@ -119,7 +124,7 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="bg-t-muted">
       <Container className="py-14 sm:py-20">
         <div className={cn("t-fade-up mx-auto max-w-3xl px-6 py-12 text-center sm:px-12 sm:py-16", EMBOSS)}>
-          {t(h.eyebrow, lang) ? <span className={cn("block text-[0.7rem] font-bold uppercase tracking-[0.3em] text-t-accent", RTL_PLAIN, "rtl:text-sm")}>{t(h.eyebrow, lang)}</span> : null}
+          {t(h.eyebrow, lang) ? <span className={cn("block text-balance text-[0.7rem] font-bold uppercase tracking-[0.3em] text-t-accent", RTL_PLAIN, "rtl:text-sm")}>{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <span className="mx-auto mt-6 flex items-center justify-center gap-3 text-t-accent" aria-hidden="true">
             <span className="h-px w-12 bg-t-border" />
@@ -127,9 +132,10 @@ function Hero({ ctx }: TemplatePageProps) {
             <span className="h-px w-12 bg-t-border" />
           </span>
           <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* phones: the buttons stack; a shared minimum width stops them reading as two mismatched blocks */}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary uppercase tracking-[0.15em]", RTL_PLAIN)} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn t-btn-outline uppercase tracking-[0.15em] text-t-fg", RTL_PLAIN)} />
+            <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary uppercase tracking-[0.15em] max-sm:min-w-56", RTL_PLAIN)} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn t-btn-outline uppercase tracking-[0.15em] text-t-fg max-sm:min-w-56", RTL_PLAIN)} />
           </div>
           {h.badges?.some((b) => badgeLabel(b.text, lang).trim()) ? (
             <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-t-border pt-6">
@@ -145,7 +151,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        {h.image ? <Img src={h.image} alt="" className="mx-auto mt-12 aspect-[21/9] w-full max-w-5xl border border-t-border object-cover" /> : null}
+        {h.image ? <Img src={h.image} alt="" priority className="mx-auto mt-12 aspect-[21/9] w-full max-w-5xl border border-t-border object-cover" /> : null}
       </Container>
     </section>
   );
@@ -175,7 +181,8 @@ async function LetterpressServices({ ctx }: TemplatePageProps) {
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <h3 className="font-heading mt-5 text-xl font-bold text-t-fg group-hover:text-t-accent">{name}</h3>
-                  {summary ? <p className="mt-2 line-clamp-3 text-sm leading-6 text-t-muted-fg">{summary}</p> : null}
+                  {/* Nastaliq needs a taller line: at leading-6 the Urdu lines touched */}
+                  {summary ? <p dir="auto" className="mt-2 line-clamp-3 text-sm leading-6 text-t-muted-fg rtl:leading-8">{summary}</p> : null}
                   {/* spacer: the price rule sat flush under the summary; keep room above it and push it down */}
                   <span className="mt-auto block pt-5" aria-hidden="true" />
                   <span className={cn("w-full text-balance border-t border-t-border pt-4 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-t-accent sm:tracking-[0.2em]", RTL_PLAIN, "rtl:text-xs")}>
@@ -248,7 +255,16 @@ function Home({ ctx }: TemplatePageProps) {
         contact: () => (
           <>
             {/* hours are already listed in the footer on every page: do not repeat the table here */}
-            <ContactBlock ctx={ctx} layout="stacked" formKey="contact" showHours={false} subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className="border-t border-t-border" />
+            {/* the stacked layout splits into two columns from md: at tablet width the form got ~340px and its
+                placeholders were cut off, so info and form stay stacked until lg */}
+            <ContactBlock
+              ctx={ctx}
+              layout="stacked"
+              formKey="contact"
+              showHours={false}
+              subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))}
+              className="border-t border-t-border max-lg:[&_.space-y-10>.grid]:grid-cols-1"
+            />
             <QuoteStrip ctx={ctx} />
           </>
         ),

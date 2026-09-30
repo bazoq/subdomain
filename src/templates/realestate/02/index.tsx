@@ -199,13 +199,15 @@ async function AreaList({ ctx }: TemplatePageProps) {
       return res.total;
     }),
   );
+  // A row whose link lists nothing sends visitors to an empty results page: drop it, unless every row is
+  // empty (new agency without listings yet), where the owner still needs to see the section they configured.
+  const rows = d.items.map((a, i) => ({ a, n: counts[i] })).filter((r, _, all) => r.n > 0 || all.every((x) => !x.n));
   return (
     <section id="areas" className="border-t border-t-border py-16 sm:py-20">
       <Container className="grid gap-10 lg:grid-cols-3">
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} align="left" lang={ctx.lang} className="mb-0" />
         <ul className="divide-y divide-t-border lg:col-span-2">
-          {d.items.map((a, i) => {
-            const n = counts[i];
+          {rows.map(({ a, n }, i) => {
             return (
               <li key={i}>
                 <SmartLink href={a.href || "/properties"} ctx={ctx} className="group flex items-center gap-4 py-4 transition hover:text-t-accent">

@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Baby, BriefcaseMedical, CheckCircle2, Cross, FileHeart, HeartPulse, Phone, Pill, Search, Stethoscope, Syringe, Thermometer } from "lucide-react";
+import { ArrowRight, Baby, BriefcaseMedical, CheckCircle2, Cross, FileHeart, HeartPulse, MapPin, Phone, Pill, Search, Stethoscope, Syringe, Thermometer } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
@@ -14,7 +14,8 @@ import { bannerSection, collectionsSection, featuredProductsSection, prescriptio
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, formatPkPhone } from "@/lib/utils";
+import { formatAddress } from "@/modules/shared/ui/contact-info";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
@@ -42,19 +43,32 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const phone = ctx.settings.contact.phone;
+  const { phone, address, city } = ctx.settings.contact;
+  // The strip sits right above the logo, so it shows where the pharmacy is instead of repeating the store name
+  // (full address from sm, just the city on phones; the store name only when no location is configured).
+  const fullAddress = formatAddress(address, city);
+  const shortAddress = city.trim() || fullAddress;
   return (
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="primary" />
         <div className="bg-t-primary text-t-primary-fg">
-          <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 text-xs">
-            <span className="flex items-center gap-2 font-semibold">
-              <Cross className="size-4 fill-current" aria-hidden="true" /> {ctx.tenant.name}
-            </span>
+          <Container className="flex items-center justify-between gap-x-6 py-2 text-xs">
+            {fullAddress ? (
+              <Link href="/contact" className="flex min-w-0 items-center gap-2 font-semibold hover:underline">
+                <Cross className="size-4 shrink-0 fill-current" aria-hidden="true" />
+                <MapPin className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                <bdi className="truncate sm:hidden">{shortAddress}</bdi>
+                <bdi className="hidden truncate sm:inline">{fullAddress}</bdi>
+              </Link>
+            ) : (
+              <span className="flex min-w-0 items-center gap-2 font-semibold">
+                <Cross className="size-4 shrink-0 fill-current" aria-hidden="true" /> <bdi className="truncate">{ctx.tenant.name}</bdi>
+              </span>
+            )}
             {phone ? (
-              <a href={`tel:${phone}`} className="flex items-center gap-1.5 font-semibold hover:underline">
-                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+              <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex shrink-0 items-center gap-1.5 font-semibold hover:underline">
+                <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{formatPkPhone(phone)}</span>
               </a>
             ) : null}
           </Container>
@@ -65,7 +79,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           cta={null}
           /* backdrop-blur would make the header the containing block of the fixed mobile drawer (clipped to 64px
              and pushing the page to 722px wide on phones), so use an opaque background instead. */
-          className="bg-t-bg backdrop-blur-none [&_nav_a]:font-medium"
+          /* Phones: a slightly smaller wordmark and tighter icon spacing so "CarePlus Pharmacy" fits next to the
+             language switch, Rx, cart and menu buttons at 360-390px instead of being cut to "CarePlus Phar…". */
+          className="bg-t-bg backdrop-blur-none [&_nav_a]:font-medium max-sm:[&_.t-container]:gap-3 max-sm:[&_.t-container>a:first-child_span]:text-lg max-[380px]:[&_.t-container>a:first-child_span]:text-base! max-sm:[&_.t-container>div:last-child]:gap-1"
           rightSlot={
             <>
               <form action="/shop" method="get" role="search" className="relative hidden w-56 xl:block">
@@ -108,18 +124,19 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.15em] text-t-primary shadow-sm rtl:tracking-normal">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.15em] text-t-primary shadow-sm rtl:text-sm rtl:tracking-normal">
               <BriefcaseMedical className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* phones: two equal full-width buttons instead of a short one and a wrapped long one */}
+          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-accent font-semibold" />
           </div>
           {badges.length ? (
-            <ul className="mt-9 grid gap-2.5 sm:grid-cols-2">
+            <ul className="mt-9 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-x-10">
               {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2.5 text-sm font-semibold text-t-secondary">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-t-accent/15 text-t-accent [&_svg]:size-4">
@@ -254,7 +271,8 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
             {t(d.eyebrow, lang) ? <span className="t-eyebrow">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight text-t-secondary sm:text-4xl">{title}</h2>
+            {/* Urdu Nastaliq ascenders reach well above the line box, so the heading gets more room under the eyebrow */}
+            <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight text-t-secondary sm:text-4xl rtl:mt-7">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -294,7 +312,8 @@ function Home({ ctx }: TemplatePageProps) {
           />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" />,
+        // clinical-blue brand wash instead of the default grey (distinct from the navy footer below): the white copy stays readable over light product photos
+        cta: () => <CtaBlock ctx={ctx} variant="banner" overlayClassName="bg-t-primary/85" />,
       })}
     </>
   );

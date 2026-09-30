@@ -24,6 +24,13 @@ export const restaurantBlueprints: Blueprint[] = [
           en: "We started with one oven and a simple promise: dough made fresh every morning, real mozzarella and generous toppings. Every pizza is baked to order and delivered hot to your door.",
           ur: "ہم نے ایک اوون اور ایک سادہ وعدے سے آغاز کیا: ہر صبح تازہ آٹا، اصلی موزریلا اور بھرپور ٹاپنگز۔ ہر پیزا آرڈر پر تیار ہوتا ہے اور گرم گرم آپ کے دروازے تک پہنچتا ہے۔",
         },
+        // pizzeria highlights instead of the generic "Friendly customer support / Fair pricing"
+        highlights: [
+          { text: { en: "Dough made fresh every morning", ur: "ہر صبح تازہ آٹا" }, icon: "Wheat" },
+          { text: { en: "Real mozzarella, generous toppings", ur: "اصلی موزریلا، بھرپور ٹاپنگز" }, icon: "Pizza" },
+          { text: { en: "Delivered hot in 30–45 minutes", ur: "30 سے 45 منٹ میں گرم ڈیلیوری" }, icon: "Timer" },
+        ],
+        cta: { label: { en: "See our menu", ur: "ہمارا مینیو دیکھیں" }, href: "/menu" },
       },
       // food footer: add Menu, and "/#about" so the About link also works from /menu and /contact
       footer: {
@@ -93,7 +100,9 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Fast-delivery app style",
     description: "Bright orange delivery-app layout with sticky order bar, 30-minute promise and zone-based delivery emphasis.",
     style: ["app-like", "fast", "bright"],
-    theme: theme({ primary: "#ff6b00", primaryFg: "#fff", secondary: "#1f2937", accent: "#16a34a", accentFg: "#fff", bg: "#ffffff", fg: "#1f2937", muted: "#fff4ea", mutedFg: "#6b7280", heading: "Poppins", body: "Poppins", radius: "xl", dark: "#1f2937" }),
+    // WCAG AA: white on the former #ff6b00 was 2.9:1 (header nav, buttons, hero copy) and #16a34a 3.3:1 (badges);
+    // #c84300 is 4.9:1 on white / 4.55:1 on the muted band, #15803d 5.0:1, mutedFg #5f6673 5.3:1 on muted.
+    theme: theme({ primary: "#c84300", primaryFg: "#fff", secondary: "#1f2937", accent: "#15803d", accentFg: "#fff", bg: "#ffffff", fg: "#1f2937", muted: "#fff4ea", mutedFg: "#5f6673", heading: "Poppins", body: "Poppins", radius: "xl", dark: "#1f2937" }),
     brief: {
       header: "Orange header with location chip 'Deliver to: Gulberg', logo, cart pill.",
       hero: "Search/quick-order card over an orange gradient, ETA badge '30 min', deal chips.",
@@ -329,7 +338,9 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Desi flavours, spicy & vibrant",
     description: "Saffron, chilli-red and green with truck-art inspired accents for tikka/tandoori pizza brands.",
     style: ["desi", "vibrant", "spicy"],
-    theme: theme({ primary: "#e65100", primaryFg: "#fff", secondary: "#1b5e20", accent: "#fdd835", accentFg: "#1f1f1f", bg: "#fffdf7", fg: "#1f1f1f", muted: "#fff3e0", mutedFg: "#7a5c3a", heading: "Righteous", body: "Poppins", radius: "lg", dark: "#3e1a00" }),
+    // primary deepened from #e65100 (3.7:1 with white): nav links, "Add" buttons, prices and eyebrows on the muted
+    // bands now pass WCAG AA (white 5.0:1, on bg 4.9:1, on muted 4.6:1) while staying a saffron orange
+    theme: theme({ primary: "#c24700", primaryFg: "#fff", secondary: "#1b5e20", accent: "#fdd835", accentFg: "#1f1f1f", bg: "#fffdf7", fg: "#1f1f1f", muted: "#fff3e0", mutedFg: "#7a5c3a", heading: "Righteous", body: "Poppins", radius: "lg", dark: "#3e1a00" }),
     brief: {
       header: "Saffron header with pattern border (CSS repeating gradient), bold logo, green order button.",
       hero: "Spicy tikka pizza photo, headline with chilli icon, 'Spice level' chips.",
@@ -337,7 +348,12 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Vibrant colours, pattern borders, rounded cards.",
     },
     overrides: {
-      hero: { eyebrow: { en: "Tikka · Tandoori · Malai Boti", ur: "تکہ · تندوری · ملائی بوٹی" }, title: { en: "Desi flavours on a pizza", ur: "پیزا پر دیسی ذائقے" } },
+      hero: {
+        eyebrow: { en: "Tikka · Tandoori · Malai Boti", ur: "تکہ · تندوری · ملائی بوٹی" },
+        title: { en: "Desi flavours on a pizza", ur: "پیزا پر دیسی ذائقے" },
+        // brief: a spicy chicken tikka pizza, not the pool's pepperoni-and-ham shot (off-brand for a desi, halal menu)
+        image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65?w=1600&q=80&auto=format&fit=crop",
+      },
       // real desi-pizzeria copy instead of the generic "Tell your story…" placeholder
       about: {
         title: { en: "Tandoor heat, desi masala", ur: "تندور کی حرارت، دیسی مصالحہ" },
@@ -372,7 +388,8 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Modern chain look, multi-branch",
     description: "Clean corporate chain look with red and charcoal, branch locator block and consistent grid for multi-outlet brands.",
     style: ["chain", "modern", "consistent"],
-    theme: theme({ primary: "#d62828", primaryFg: "#fff", secondary: "#2b2d42", accent: "#f77f00", accentFg: "#fff", bg: "#ffffff", fg: "#2b2d42", muted: "#f4f4f6", mutedFg: "#6b6e85", heading: "Montserrat", body: "Montserrat", radius: "md", dark: "#2b2d42" }),
+    // accentFg charcoal: white on the #f77f00 orange is 2.6:1 (deal badges, "Bestseller" tags, the CTA button); charcoal is 5.1:1
+    theme: theme({ primary: "#d62828", primaryFg: "#fff", secondary: "#2b2d42", accent: "#f77f00", accentFg: "#2b2d42", bg: "#ffffff", fg: "#2b2d42", muted: "#f4f4f6", mutedFg: "#6b6e85", heading: "Montserrat", body: "Montserrat", radius: "md", dark: "#2b2d42" }),
     brief: {
       header: "White header with red top bar (phone, hours), logo, nav, order button.",
       hero: "Slider hero with 2 slides, branch/hours strip beneath.",
@@ -388,6 +405,9 @@ export const restaurantBlueprints: Blueprint[] = [
           ur: "سلائس ریپبلک ایک کچن سے شروع ہوا اور اب شہر بھر میں اس کی برانچز ہیں۔ ہر برانچ میں وہی تازہ آٹا، ساس اور چیز استعمال ہوتی ہے، اس لیے آپ کا پسندیدہ پیزا ہر جگہ ایک جیسا ذائقہ رکھتا ہے اور آپ کے قریب ترین برانچ سے گرم گرم پہنچتا ہے۔",
         },
       },
+      // home meta description: without it the page fell back to the platform's category blurb
+      // ("Online ordering with sizes, toppings, deals, delivery zones and a live kitchen order board.")
+      seo: { title: "", description: "Order pizza online: hot deals, fast delivery from the branch nearest you, and cash on delivery." },
       // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
       footer: {
         about: { en: "Pizza, deals and fast delivery from branches across the city, with cash on delivery.", ur: "شہر بھر کی برانچز سے پیزا، ڈیلز اور تیز ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔" },
@@ -414,7 +434,8 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Playful cartoon kids-friendly",
     description: "Cartoonish yellow and red, rounded everything, mascot-friendly layout for family pizza places and kids' parties.",
     style: ["cartoon", "playful", "kids"],
-    theme: theme({ primary: "#f4b400", primaryFg: "#1f1f1f", secondary: "#d32f2f", accent: "#d32f2f", accentFg: "#fff", bg: "#fffef5", fg: "#1f1f1f", muted: "#fff7d6", mutedFg: "#7a6a2a", heading: "Luckiest Guy", body: "Nunito", radius: "xl", dark: "#3b1b1b" }),
+    // warm border: the default slate #e2e8f0 drew cool blue-grey outlines on the cream cards, inputs and dividers
+    theme: theme({ primary: "#f4b400", primaryFg: "#1f1f1f", secondary: "#d32f2f", accent: "#d32f2f", accentFg: "#fff", bg: "#fffef5", fg: "#1f1f1f", muted: "#fff7d6", mutedFg: "#7a6a2a", border: "#f0dc97", heading: "Luckiest Guy", body: "Nunito", radius: "xl", dark: "#3b1b1b" }),
     brief: {
       header: "Yellow bubbly header, chunky logo, red pill nav.",
       hero: "Cartoon-style hero with wobbly shapes (CSS border-radius blobs), big fun headline.",

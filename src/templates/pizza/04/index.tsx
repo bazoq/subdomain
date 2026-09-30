@@ -53,9 +53,10 @@ const HEADER_CLS = cn(
 const MAIN_CLS = "flex-1 [&>section.bg-t-muted+section.bg-t-muted]:border-t [&>section.bg-t-muted+section.bg-t-muted]:border-t-border";
 
 /* ---------- signature: tricolour hairline ---------- */
+// dir=ltr: a flag does not mirror; in RTL the flex row put red first (the Italian flag read reversed)
 function Tricolore({ className }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("flex h-1 w-full", className)}>
+    <div aria-hidden="true" dir="ltr" className={cn("flex h-1 w-full", className)}>
       <span className="flex-1 bg-t-primary" />
       <span className="flex-1 bg-t-bg" />
       <span className="flex-1 bg-t-accent" />
@@ -122,15 +123,16 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="bg-t-bg">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
+        {/* 4:3 below lg: a full-width 4:5 photo was ~950px tall on tablets and pushed everything below the fold */}
         <div className="relative order-2 lg:order-1">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover" fallback={<Leaf className="size-16 opacity-25" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover lg:aspect-[4/5]" fallback={<Leaf className="size-16 opacity-25" />} />
           <span className="absolute -bottom-5 end-6 hidden items-center gap-2 rounded-[var(--t-radius)] bg-t-primary px-4 py-3 text-sm font-semibold text-t-primary-fg shadow-lg sm:flex">
             <Leaf className="size-4" aria-hidden="true" /> {t(L.fresh, lang)}
           </span>
         </div>
         <div className="t-fade-up order-1 lg:order-2">
           {t(h.eyebrow, lang) ? <span className="t-eyebrow">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-3 text-4xl leading-[1.08] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-3 text-balance text-4xl leading-[1.08] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <Tricolore className="mt-6 w-24" />
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -214,16 +216,19 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
             <h2 className="font-heading mt-2 text-3xl sm:text-4xl">{t(fm.title, lang)}</h2>
           </div>
           <ul className="mt-10 grid gap-x-12 gap-y-6 lg:grid-cols-2">
-            {items.map((item) => {
+            {items.map((item, i) => {
               const name = t(item.name, lang);
               const desc = t(item.description, lang);
+              // an odd last item is centred under the two columns instead of hanging alone in the left one
+              const lone = items.length % 2 === 1 && i === items.length - 1;
               return (
-                <li key={item.id}>
+                <li key={item.id} className={cn(lone && "lg:col-span-2 lg:mx-auto lg:w-[calc(50%-1.5rem)]")}>
                   <Link href={`/menu#item-${item.slug}`} className="group block">
                     <span className="flex items-baseline gap-2">
-                      <span className="font-heading shrink-0 text-xl group-hover:text-t-primary">{name}</span>
+                      {/* the name may wrap: three no-shrink parts overflowed 320px phones by ~20px */}
+                      <span className="font-heading min-w-0 text-xl group-hover:text-t-primary">{name}</span>
                       {/* dotted leader: border-t-border was near-invisible on white */}
-                      <span aria-hidden="true" className="min-w-8 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
+                      <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
                       <span className="font-heading shrink-0 text-xl text-t-accent">
                         {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 align-middle text-[11px] font-normal uppercase tracking-wider text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                         <bdi>{formatPKR(itemStartingPrice(item))}</bdi>

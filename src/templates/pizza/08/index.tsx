@@ -26,6 +26,7 @@ import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
+import { CartBarGate } from "./cart-bar-gate";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -37,7 +38,7 @@ const L = {
  * - brief: green order button. The unlayered `.t-btn-primary` background beat the plain utilities, so "Order Now"
  *   was plain white text on saffron; the green is forced with `!` (also on the drawer CTA).
  * - the active nav link used text-t-primary (saffron) on the saffron bar and vanished, leaving a hole in the nav;
- *   it is yellow there.
+ *   it is now white on a darkened pill with a yellow underline.
  * - the unlayered `.t-btn{display:inline-flex}` beat the shared `hidden md:inline-flex`, so "Order Now" leaked onto
  *   phones, wrapped onto 2 lines and cut the brand to "DESI TAN…"; it is re-hidden below md (the drawer keeps it).
  * - brand, nav links and the CTA never shrink or wrap.
@@ -46,7 +47,12 @@ const HEADER_CLS = cn(
   "bg-t-primary text-t-primary-fg [&_.t-btn-primary]:bg-t-secondary! [&_.t-btn-primary]:text-t-secondary-fg! [&_.t-btn-primary]:border-transparent!",
   // phones: the full uppercase brand + cart + menu button were 3px wider than 390 in Urdu, so the brand drops to text-lg there
   "[&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide max-sm:[&_a>span.font-heading]:text-lg",
-  "[&>div>nav_a[aria-current=page]]:text-t-accent [&>div>nav_a]:whitespace-nowrap [&>div>a:first-child]:shrink-0",
+  // active link: white text on a darkened pill with a yellow underline (yellow text on saffron was 2.7:1, and the
+  // shared white/10 tint lowered white text below AA)
+  "[&>div>nav_a[aria-current=page]]:bg-black/15 [&>div>nav_a[aria-current=page]]:decoration-t-accent [&>div>nav_a]:whitespace-nowrap",
+  // phones: the header language toggle made brand + toggle + cart + menu button 12px wider than 390 (sideways
+  // scroll on every page); the brand may wrap onto 2 lines below sm and never shrinks from sm up
+  "sm:[&>div>a:first-child]:shrink-0 max-sm:[&_a>span.font-heading]:whitespace-normal max-sm:[&_a>span.font-heading]:leading-none",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
 );
@@ -101,7 +107,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   href={whatsappLink(wa, `${t(ui.orderNow, lang)} — ${ctx.tenant.name}`)}
                   target="_blank"
                   rel="noreferrer"
-                  className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary-fg/15 px-3 py-1.5 text-sm font-bold sm:inline-flex"
+                  className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--t-radius)] bg-black/15 px-3 py-1.5 text-sm font-bold transition hover:bg-black/25 sm:inline-flex"
                 >
                   {/* icon-only at lg (1024), where the Urdu row overflowed by 16px next to the nav */}
                   <MessageCircle className="size-4" aria-hidden="true" /> <span className="lg:max-xl:sr-only">{t(ui.whatsapp, lang)}</span>
@@ -113,15 +119,26 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   <Phone className="size-4" aria-hidden="true" /> {formatPhone(c.phone)}
                 </a>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-[var(--t-radius)] bg-t-accent px-3 py-1.5 text-sm font-bold text-t-accent-fg" />
+              {/* icon + count only on phones (the link keeps its aria-label), so the header row fits 320-390px */}
+              <CartCountLink
+                host={ctx.host}
+                label={t(ui.cart, lang)}
+                className="shrink-0 whitespace-nowrap rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1.5 text-sm font-bold text-t-accent-fg sm:px-3 max-sm:[&>span:not(.absolute)]:sr-only"
+              />
             </div>
           }
         />
         <TruckArt />
-        <main id="main" className="flex-1">{children}</main>
+        {/* the /menu page renders its own CartBar (a direct child of main) under this layout's bar: two overlapping
+            "View order" bars, the lower one poking out beside the WhatsApp float. The layout's bar is kept. */}
+        <main id="main" className="flex-1 [&>.pointer-events-none.fixed.bottom-0]:hidden">
+          {children}
+        </main>
         <TruckArt thick />
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        <CartBarGate>
+          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        </CartBarGate>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>

@@ -71,7 +71,7 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up mx-auto max-w-3xl">
           <Leaf className="mx-auto size-7 text-t-primary" aria-hidden="true" />
           {t(h.eyebrow, lang) ? <span className="mt-6 block text-xs font-medium uppercase tracking-[0.4em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-balance text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-9 flex flex-col items-center gap-4">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8 py-3.5 text-base" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -246,12 +246,14 @@ async function Home({ ctx }: TemplatePageProps) {
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`${bg("faq")} ${SERIF}`} />,
         // The shared split banner puts white text straight on the photo (no wash), which read as a muddy grey
         // band. A deep-sage wash (strong behind the copy, lighter towards the button) keeps the text readable
-        // and the studio palette; the focal point sits above centre so the model's head is not cropped.
+        // and the studio palette; the focal point sits above centre so the model's head is not cropped. The far
+        // end fades into the sage primary at 75%: a thinner deep-green wash turned the pale photo into a flat grey
+        // block behind the button.
         cta: () => (
           <CtaBlock
             ctx={ctx}
             variant="split"
-            overlayClassName="bg-linear-to-r from-t-secondary/90 via-t-secondary/70 to-t-secondary/45 rtl:bg-linear-to-l max-sm:via-t-secondary/80 max-sm:to-t-secondary/75"
+            overlayClassName="bg-linear-to-r from-t-secondary/90 via-t-secondary/75 to-t-primary/75 rtl:bg-linear-to-l max-sm:via-t-secondary/80 max-sm:to-t-primary/80"
             className={`${bg("cta")} ${SERIF} [&_img]:object-[center_30%]`}
           />
         ),

@@ -26,10 +26,22 @@ import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
+import { CartBarGate } from "./cart-bar-gate";
 
 /* Uppercase + letter-spacing is the monochrome signature, but letter-spacing breaks the joins of
  * Nastaliq script, so Urdu gets normal case and tracking. */
 const CAPS = "uppercase rtl:normal-case rtl:tracking-normal";
+
+/* Prices use the body face: Syne's extended display digits are old-style ("1" reads as "ı", "0" as "o"),
+ * which made "Rs 1,599" / "Rs 850" hard to scan. Extrabold + tabular keeps the stark look. */
+const PRICE = "font-body font-extrabold tabular-nums tracking-tight";
+
+/* Item tags as square outline chips like the deal badges (the shared filled pills clashed with the square,
+ * monochrome system and put two different reds side by side); each tag keeps its own colour as the text. */
+const TAGS_CLS = cn(
+  "[&>span]:rounded-none [&>span]:border [&>span]:border-current [&>span]:bg-transparent [&>span]:shadow-none rtl:[&>span]:tracking-normal",
+  "[&>span.bg-red-600]:text-red-600 [&>span.bg-emerald-600]:text-emerald-700 [&>span.bg-t-accent]:text-t-accent [&>span.bg-t-primary]:text-t-fg",
+);
 
 /* Header fixes:
  * - opaque white bar without backdrop-blur: the blur made <header> the containing block of the fixed
@@ -42,10 +54,13 @@ const HEADER_CLS = cn(
   "bg-t-bg backdrop-blur-none",
   "[&>div>nav_a]:whitespace-nowrap [&>div>nav_a]:text-[11px] [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.2em]",
   "rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
-  "[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.2em]",
+  "sm:[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.2em]",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   // phones: the letter-spaced wordmark + "CART" pushed the hamburger past the right edge (clipped at 390px)
-  "max-sm:[&>div>a:first-child>span.font-heading]:tracking-[0.1em]",
+  "max-sm:[&>div>a:first-child>span.font-heading]:tracking-[0.07em]",
+  // 320-380px: even that overflowed by ~58px (hamburger cut off); a smaller, tighter wordmark and a tighter row gap fit, and below sm the
+  // brand may shrink (the shared span truncates) instead of pushing the controls off-screen
+  "max-[380px]:[&>div]:gap-2 max-[380px]:[&>div>a:first-child>span.font-heading]:text-xs max-[380px]:[&>div>a:first-child>span.font-heading]:tracking-[0.02em]",
   // Latin wordmark in RTL: the trailing period jumped to the front (".CRUST & CO"); take direction from the text
   "[&_span.font-heading]:[unicode-bidi:plaintext]",
   // the closed drawer's shadow-2xl bled a grey band onto the right edge of every phone screen
@@ -59,16 +74,21 @@ const L = {
 };
 
 /* ---------- signature: one accent word in a big headline ---------- */
+const UR_AUX = new Set(["ہے", "ہیں", "ہو", "ہوں", "تھا", "تھی", "تھے", "گا", "گی", "گے"]);
+
 function AccentHeadline({ value, lang, className }: { value: LocalizedString | undefined; lang: "en" | "ur"; className?: string }) {
   const text = t(value, lang).trim();
   if (!text) return null;
   const words = text.split(/\s+/);
-  const last = words.length > 1 ? words[words.length - 1] : null;
-  const head = last ? words.slice(0, -1).join(" ") : text;
+  // Urdu sentences end in a helper verb ("…پسند ہے"): accenting only "ہے" (is) put the red on a
+  // meaningless word, alone on its own line; accent the word before it together with the verb.
+  const take = lang === "ur" && words.length > 2 && UR_AUX.has(words[words.length - 1]) ? 2 : 1;
+  const last = words.length > take ? words.slice(-take).join(" ") : null;
+  const head = last ? words.slice(0, -take).join(" ") : text;
   return (
     <h1 className={className}>
       {head}
-      {last ? <span className="text-t-accent"> {last}</span> : null}
+      {last ? <> <span className="whitespace-nowrap text-t-accent">{last}</span></> : null}
     </h1>
   );
 }
@@ -88,7 +108,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           cta={{ label: ui.orderNow, href: "/menu" }}
           className={HEADER_CLS}
           rightSlot={
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               {phone ? (
                 <a href={`tel:${phone}`} dir="ltr" className="hidden items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold tracking-[0.15em] md:inline-flex lg:hidden xl:inline-flex">
                   <Phone className="size-3.5" aria-hidden="true" /> {formatPhone(phone)}
@@ -99,9 +119,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           }
         />
         <main id="main" className="flex-1">{children}</main>
-        {/* footer wordmark: same RTL bidi fix as the header (".Crust & Co" in Urdu) */}
-        <SiteFooter ctx={ctx} variant="dark" showHours className="[&_a>span.font-heading]:[unicode-bidi:plaintext]" />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        {/* footer wordmark: the header's uppercase letter-spaced wordmark, with the same RTL bidi fix (".Crust & Co" in Urdu) */}
+        <SiteFooter ctx={ctx} variant="dark" showHours className="[&_a>span.font-heading]:whitespace-nowrap [&_a>span.font-heading]:text-xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.15em] max-[380px]:[&_a>span.font-heading]:text-lg max-[380px]:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:[unicode-bidi:plaintext]" />
+        <CartBarGate>
+          {/* square bar and count chip, like every other control of this template; one line always (at 320px "View order"
+              and the total wrapped): below 380px the middle "View order" label is dropped, the whole bar still opens the order */}
+          <CartBar ctx={rc} className="pe-20 sm:pe-4 [&>button]:rounded-none [&>button]:whitespace-nowrap [&>button>span>span]:rounded-none max-[380px]:[&>button>span:nth-child(2)]:hidden" />
+        </CartBarGate>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -120,8 +144,9 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="border-b border-t-border">
       <Container className="py-16 lg:py-24">
         {t(h.eyebrow, lang) ? <span className={cn("block text-[11px] font-semibold tracking-[0.35em] text-t-muted-fg rtl:text-sm", CAPS)}>{t(h.eyebrow, lang)}</span> : null}
-        <AccentHeadline value={h.title} lang={lang} className="font-heading t-fade-up mt-6 max-w-5xl text-5xl font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.5rem]" />
-        <div className="mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+        <AccentHeadline value={h.title} lang={lang} className="font-heading t-fade-up mt-6 max-w-5xl text-5xl font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.5rem] rtl:leading-[1.35] rtl:tracking-normal rtl:sm:text-6xl rtl:lg:text-7xl" />
+        {/* top-aligned: the centred text column left a tall empty band between the headline and the subtitle */}
+        <div className="mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
           <div>
             <p className="max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -164,7 +189,7 @@ function Deals({ ctx }: TemplatePageProps) {
               <p className="mt-2 text-sm text-t-muted-fg">{t(it.description, lang)}</p>
               {badgeLabel(it.badge, lang) ? <bdi className={cn("mt-4 self-start border border-t-accent px-2 py-0.5 text-[10px] font-bold tracking-[0.2em] text-t-accent rtl:text-xs", CAPS)}>{badgeLabel(it.badge, lang)}</bdi> : null}
               <div className="mt-auto flex items-baseline justify-between gap-3 pt-6">
-                <bdi className="font-heading text-2xl font-extrabold text-t-accent">{formatPKR(it.price)}</bdi>
+                <bdi className={cn(PRICE, "text-2xl text-t-accent")}>{formatPKR(it.price)}</bdi>
                 <Link href="/menu" className={cn("whitespace-nowrap text-[11px] font-semibold tracking-[0.2em] underline underline-offset-4 hover:text-t-accent rtl:text-sm", CAPS)}>
                   {t(ui.orderNow, lang)}
                 </Link>
@@ -202,10 +227,10 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                   <span className="min-w-0 flex-1">
                     <span className="font-heading block text-lg font-bold uppercase tracking-tight group-hover:text-t-accent rtl:normal-case rtl:tracking-normal sm:text-2xl">{name}</span>
                     {desc ? <span className="mt-1 block max-w-2xl text-sm text-t-muted-fg">{desc}</span> : null}
-                    <TagBadges tags={item.tags} lang={lang} className="mt-2" />
+                    <TagBadges tags={item.tags} lang={lang} className={cn("mt-2", TAGS_CLS)} />
                   </span>
                   <span className="shrink-0 text-end">
-                    <span className="font-heading block text-xl font-extrabold tabular-nums sm:text-2xl">
+                    <span className={cn(PRICE, "block text-xl sm:text-2xl")}>
                       {/* phones: "FROM" sits above the price, so the price column stays narrow and item names do not wrap word by word */}
                       {/* Urdu reads "Rs 850 سے شروع": rs.fromSuffix follows the amount there (below it on phones) */}
                       {item.sizes.length > 1 && lang !== "ur" ? <span className={cn("block text-[10px] font-normal tracking-[0.15em] text-t-muted-fg sm:me-1 sm:inline", CAPS)}>{t(rs.fromSuffix, lang)}</span> : null}
@@ -250,7 +275,15 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             <tbody>
               {zones.map((z) => (
                 <tr key={z.id} className="border-b border-t-border">
-                  <td className="py-3 font-semibold">{t(z.name, ctx.lang)}</td>
+                  <td className="py-3 font-semibold">
+                    {t(z.name, ctx.lang)}
+                    {/* the min-order column is hidden on phones: show it under the zone name instead */}
+                    {z.minOrder > 0 ? (
+                      <span className="block text-xs font-normal text-t-muted-fg sm:hidden">
+                        {t(rs.minOrder, lang)}: <bdi>{formatPKR(z.minOrder)}</bdi>
+                      </span>
+                    ) : null}
+                  </td>
                   <td className={cn("py-3 text-end tabular-nums", z.fee === 0 && "font-semibold text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</td>
                   <td className="hidden py-3 text-end tabular-nums text-t-muted-fg sm:table-cell">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder)}</bdi> : "—"}</td>
                   <td className="whitespace-nowrap py-3 text-end tabular-nums text-t-muted-fg">{z.etaMins ? <bdi>{`${z.etaMins} ${t(rs.mins, lang)}`}</bdi> : "—"}</td>
@@ -314,12 +347,15 @@ function Home({ ctx }: TemplatePageProps) {
             className="border-b border-t-border [&_ol]:border-t-fg/20 [&_ol>li>span:first-child]:rounded-none [&_ol>li>span:first-child]:bg-t-fg"
           />
         ),
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 border-b border-t-border bg-t-muted [&_img]:rounded-none" />,
+        // flat and square: no drop shadow on the photo, square icon tiles instead of circles
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 border-b border-t-border bg-t-muted [&_.shadow-lg]:shadow-none [&_img]:rounded-none [&_li>span]:rounded-none" />,
         // 3 squares: on phones (2 columns) the first spans both, so the third is not an orphan in a half-empty row
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} take={3} className="border-b border-t-border [&_button]:rounded-none [&_img]:aspect-square max-md:[&_.grid>button:first-child]:col-span-2" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-b border-t-border bg-t-muted" />,
+        // quote in the body face: Syne's old-style digits turned "30 minutes" into "3o minutes" (also the Latin digits in
+        // Urdu). `!` because the shared `.font-heading` rule in globals.css is unlayered and beats any utility.
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-b border-t-border bg-t-muted [&_figure>p]:font-body! [&_figure>p]:font-medium ltr:[&_figure>p]:tracking-tight" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-b border-t-border" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-muted" />,
       })}

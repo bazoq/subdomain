@@ -32,7 +32,7 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
 import { FeaturedProperties } from "@/modules/realestate/ui";
-import { getTeam, getTestimonials } from "@/modules/shared/queries";
+import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
@@ -111,7 +111,8 @@ function Hero({ ctx }: TemplatePageProps) {
           {h.badges?.length ? (
             <ul className="relative -mt-6 ms-4 me-4 grid grid-cols-2 gap-2">
               {h.badges.map((b, i) => (
-                <li key={i} className="flex items-center gap-2 bg-t-dark px-3 py-2.5 text-xs font-semibold text-t-dark-fg shadow-lg">
+                // an odd last badge spans both columns (three badges would otherwise leave an empty slot)
+                <li key={i} className="flex items-center gap-2 bg-t-dark px-3 py-2.5 text-xs font-semibold text-t-dark-fg shadow-lg last:odd:col-span-2">
                   <span className="text-t-accent [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>
@@ -190,9 +191,22 @@ function BigStats({ ctx }: TemplatePageProps) {
 
 /* ---------- Agents: three agents stay on one row from sm up (no 2 + orphan on tablets) ---------- */
 async function Agents({ ctx }: TemplatePageProps) {
-  const n = (await getTeam(ctx.tenant.id, 8)).length;
-  const columns = n === 4 || n >= 7 ? 4 : n <= 2 ? 2 : 3;
-  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={8} showSpecialties className={cn(n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
+  const found = (await getTeam(ctx.tenant.id, 8)).length;
+  // whole rows only: 5 → 4 across, 7 → 6 in rows of 3 (the full list stays on /team)
+  const n = found === 5 ? 4 : found === 7 ? 6 : found;
+  const columns = n <= 2 ? 2 : n % 4 === 0 ? 4 : 3;
+  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={n} showSpecialties className={cn(n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
+}
+
+/* ---------- Services: whole rows only (4 services in a 3-column grid left a lone card) ---------- */
+async function Services({ ctx, heading }: TemplatePageProps & { heading: ServicesHeading }) {
+  const n = (await getServices(ctx.tenant.id, { take: heading.count ?? 6 })).length;
+  if (!n) return null;
+  // 4 or 8 → 4 across (2 x 2 on tablets), 2 → two wide cards, otherwise rows of 3; a remainder of 1 or 2 is
+  // left off the home page (the full list stays on /services)
+  const columns = n % 4 === 0 ? 4 : n === 2 ? 2 : 3;
+  const take = columns === 3 && n > 3 ? n - (n % 3) : n;
+  return <ServicesBlock ctx={ctx} variant="icon" columns={columns} take={take} heading={heading} className="bg-t-muted" />;
 }
 
 /* ---------- Reviews: pick a count that fills every row (5 in a 3-column grid left an empty slot) ---------- */
@@ -222,7 +236,7 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         featuredProperties: () => (featured ? <FeaturedProperties ctx={ctx} take={featured.count ?? 6} eyebrow={t(featured.eyebrow, ctx.lang)} title={featured.title} subtitle={featured.subtitle} className="bg-t-muted" /> : null),
         areas: () => <SocietyCards ctx={ctx} />,
-        services: () => (services ? <ServicesBlock ctx={ctx} variant="icon" columns={3} take={services.count ?? 6} heading={services} className="bg-t-muted" /> : null),
+        services: () => (services ? <Services ctx={ctx} heading={services} /> : null),
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={2} />,
         stats: () => <BigStats ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,

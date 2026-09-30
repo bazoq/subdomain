@@ -31,6 +31,7 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   coupon: ls("Cut out the deal", "ڈیل کاٹ لیں"),
   funTime: ls("Fun time", "مزے کا وقت"),
+  hungry: ls("Hungry? Call us", "بھوک لگی ہے؟ کال کریں"),
 };
 
 /* wobbly blob shapes (inline styles: the radii are too irregular for utilities) */
@@ -44,12 +45,15 @@ const BLOB_B: React.CSSProperties = { borderRadius: "44% 56% 38% 62% / 46% 40% 6
  *   yellow button on the yellow header (it read as plain text); the red pill is forced with `!`.
  * - the unlayered `.t-btn{display:inline-flex}` beat `hidden md:inline-flex`, so "Order Now" leaked onto phones, wrapped
  *   onto 2 lines and cut the brand to "Cheesy C…"; it is re-hidden below md (the drawer keeps its own CTA).
- * - the red pill nav only targets the desktop nav (`>div>nav`), no longer every link inside the mobile drawer. */
+ * - the red pill nav only targets the desktop nav (`>div>nav`), no longer every link inside the mobile drawer.
+ * - phones (<sm): the brand is text-lg and may wrap onto 2 tight lines instead of being shrink-0; a shrink-0 brand
+ *   pushed the hamburger ~17px off-screen at 320-390px (horizontal scroll, half-hidden menu button). */
 const HEADER_CLS = cn(
   "border-b-0 bg-t-primary text-t-fg backdrop-blur-none",
   "[&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg!",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
-  "[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-xl sm:[&_a>span.font-heading]:text-2xl xl:[&_a>span.font-heading]:text-3xl",
+  "sm:[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg sm:[&_a>span.font-heading]:text-2xl xl:[&_a>span.font-heading]:text-3xl",
+  "max-sm:[&>div>a:first-child>span]:whitespace-normal! max-sm:[&>div>a:first-child>span]:leading-none",
   "[&>div>nav]:gap-1.5 [&>div>nav_a]:whitespace-nowrap [&>div>nav_a]:rounded-full [&>div>nav_a]:bg-t-accent [&>div>nav_a]:text-t-accent-fg",
   "[&>div>nav_a:hover]:bg-t-accent [&>div>nav_a:hover]:brightness-110",
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
@@ -67,6 +71,19 @@ const FOOTER_CLS = "[&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal 
 
 /* Uppercase + letter-spacing pull Nastaliq apart; Urdu keeps normal case and tracking. */
 const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
+
+/* Luckiest Guy has no lowercase, so "Rs 2,999" rendered as "RS 2,999"; the currency is set in the body face. */
+function DealPrice({ value }: { value: number }) {
+  const m = /^(-?)Rs (.+)$/.exec(formatPKR(value));
+  if (!m) return <>{formatPKR(value)}</>;
+  return (
+    <>
+      <span className="font-body me-1.5 align-[0.4em] text-lg font-extrabold">Rs</span>
+      {m[1]}
+      {m[2]}
+    </>
+  );
+}
 
 /* Centred wrapping rows, so 2/4/5 cards do not leave an empty column hugging one side of the grid. */
 const THIRD_6 = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
@@ -97,16 +114,24 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   <Phone className="size-4 text-t-accent" aria-hidden="true" /> {formatPhone(phone)}
                 </a>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="whitespace-nowrap rounded-full bg-t-bg px-3 py-1.5 text-sm font-bold" />
+              {/* icon-only on phones (the label stays as aria-label); the count bubble is red, a yellow one vanished on the yellow header */}
+              <CartCountLink
+                host={ctx.host}
+                label={t(ui.cart, lang)}
+                className="whitespace-nowrap rounded-full bg-t-bg px-2.5 py-1.5 text-sm font-bold sm:px-3 max-sm:[&>span:not(.absolute)]:sr-only [&>span.absolute]:bg-t-accent [&>span.absolute]:text-t-accent-fg"
+              />
             </div>
           }
         />
         {/* bubbly bottom edge of the header */}
-        <div aria-hidden="true" className="-mt-px h-5 w-full bg-t-primary" style={{ borderBottomLeftRadius: "50% 100%", borderBottomRightRadius: "50% 100%" }} />
-        <main id="main" className="flex-1">{children}</main>
+        <div aria-hidden="true" className="relative z-10 -mt-px h-5 w-full bg-t-primary" style={{ borderBottomLeftRadius: "50% 100%", borderBottomRightRadius: "50% 100%" }} />
+        {/* main slides under the bubbly edge, so a yellow page hero (/contact) meets the header without a cream crescent */}
+        <main id="main" className="-mt-5 flex-1 pt-5 [&>section.from-t-primary:first-child]:-mt-5">{children}</main>
         <div aria-hidden="true" className="h-5 w-full bg-t-dark" style={{ borderTopLeftRadius: "50% 100%", borderTopRightRadius: "50% 100%" }} />
         <SiteFooter ctx={ctx} variant="dark" showHours className={FOOTER_CLS} />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        {/* clears the WhatsApp float on phones without wrapping "View order" / the total onto 2 lines; below 380px the
+         * middle "View order" label is dropped (the whole bar is the button) */}
+        <CartBar ctx={rc} className="pe-20 sm:pe-4 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap max-[379px]:[&>button>span:nth-child(2)]:hidden" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -132,7 +157,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Smile className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl leading-[1.05] text-t-accent sm:text-5xl lg:text-6xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl leading-[1.05] text-t-accent sm:text-5xl lg:text-6xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-t-muted-fg lg:mx-0">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent px-7 text-base" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -184,7 +209,9 @@ function Deals({ ctx }: TemplatePageProps) {
               <h3 className="font-heading mt-3 text-2xl text-t-accent">{t(it.title, lang)}</h3>
               <p className="mt-2 text-sm leading-6 text-t-muted-fg rtl:leading-8">{t(it.description, lang)}</p>
               <span aria-hidden="true" className="my-4 block border-t-2 border-dashed border-t-border" />
-              <bdi className="font-heading block text-4xl">{formatPKR(it.price)}</bdi>
+              <bdi className="font-heading block text-4xl">
+                <DealPrice value={it.price} />
+              </bdi>
               <Link href="/menu" className="t-btn t-btn-accent mt-5 px-6">
                 {t(ui.orderNow, lang)}
               </Link>
@@ -373,6 +400,7 @@ function PartyCta({ ctx }: TemplatePageProps) {
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
+  const phone = ctx.settings.contact.phone;
   return (
     <>
       <Hero ctx={ctx} />
@@ -391,9 +419,17 @@ function Home({ ctx }: TemplatePageProps) {
       })}
       <section className="py-8">
         <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
-          <span className="inline-flex items-center gap-2 font-bold">
-            <Smile className="size-4 text-t-accent" aria-hidden="true" /> {t(L.funTime, ctx.lang)}
-          </span>
+          {/* footer lead-in: a call-to-order line (was a bare "Fun time" label that did nothing) */}
+          {phone ? (
+            <a href={`tel:${phone}`} className="inline-flex items-center gap-2 font-bold hover:text-t-fg">
+              <Phone className="size-4 text-t-accent" aria-hidden="true" /> {t(L.hungry, ctx.lang)}
+              <bdi dir="ltr" className="text-t-fg">{formatPhone(phone)}</bdi>
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-2 font-bold">
+              <Smile className="size-4 text-t-accent" aria-hidden="true" /> {t(L.funTime, ctx.lang)}
+            </span>
+          )}
           <SmartLink href="/menu" ctx={ctx} className="font-extrabold text-t-accent hover:underline">
             {t(ui.orderNow, ctx.lang)} <ArrowRight className="inline size-4 rtl:rotate-180" aria-hidden="true" />
           </SmartLink>

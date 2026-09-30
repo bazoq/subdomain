@@ -57,6 +57,9 @@ const QUOTE_STRIP_TEXT: LocalizedString = {
 /** Uppercase and wide letter-spacing are Latin-only: letter-spaced Urdu breaks its joined script. */
 const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
 
+/** Shared blocks render sentence-case buttons: match the all-caps hero, header and quote-strip buttons. */
+const BTN_CAPS = "[&_.t-btn]:uppercase [&_.t-btn]:tracking-wide rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal";
+
 /**
  * Stats band on the dark background. The shared light row colours values with the theme accent, which
  * is #111 here (invisible on the #111 band), and its divide-x rules sit on the outer edge of the 2-column
@@ -77,8 +80,10 @@ function TurnaroundBadge({ ctx }: TemplatePageProps) {
   // parsed through the section schema, so legacy plain-string badges arrive as { en }
   const b = section(ctx, heroSection)?.badges?.find((x) => badgeLabel(x.text, ctx.lang).trim());
   if (!b) return null;
+  // outlined, so it does not read as a second orange button right next to the header CTA; from xl only,
+  // because at 1024px it squeezed the wordmark to "QUICKPRINT …" and wrapped the nav and CTA onto two lines
   return (
-    <span className={cn("hidden items-center gap-1.5 whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-t-primary-fg lg:inline-flex", RTL_PLAIN)}>
+    <span className={cn("hidden items-center gap-1.5 whitespace-nowrap rounded-[var(--t-radius)] border border-t-primary/70 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-t-primary xl:inline-flex", RTL_PLAIN)}>
       <span className="[&_svg]:size-3.5" aria-hidden="true">
         <Icon name={b.icon} />
       </span>
@@ -96,7 +101,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="dark"
         cta={quoteLink(ctx)}
-        className="[&>div>a>span]:uppercase [&>div>a>span]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide rtl:[&_nav_a]:normal-case rtl:[&_nav_a]:tracking-normal"
+        className="[&>div>a>span]:uppercase [&>div>a>span]:text-t-primary [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide rtl:[&_nav_a]:normal-case rtl:[&_nav_a]:tracking-normal [&_nav_a]:whitespace-nowrap [&_a.t-btn]:whitespace-nowrap [&_a.t-btn]:font-bold [&_a.t-btn]:uppercase [&_a.t-btn]:tracking-wide rtl:[&_a.t-btn]:normal-case rtl:[&_a.t-btn]:tracking-normal"
         rightSlot={<TurnaroundBadge ctx={ctx} />}
       />
       <main id="main" className="flex-1">{children}</main>
@@ -178,7 +183,8 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn("font-heading block text-xl font-bold uppercase tracking-tight text-t-fg group-hover:text-t-primary", RTL_PLAIN)}>{name}</span>
-                    {summary ? <span dir="auto" className="mt-1 line-clamp-2 block text-sm text-t-muted-fg">{summary}</span> : null}
+                    {/* Nastaliq needs a taller line: at text-sm leading the two clamped Urdu lines collided */}
+                    {summary ? <span dir="auto" className="mt-1 line-clamp-2 block text-sm text-t-muted-fg rtl:leading-7">{summary}</span> : null}
                     <span className="mt-3 flex flex-wrap items-center gap-2">
                       {price ? <span className={cn("bg-t-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg", RTL_PLAIN)}>{price}</span> : null}
                       {/* priceNote is the pricing unit ("per 100 cards"), not a turnaround time: no timer icon */}
@@ -212,12 +218,13 @@ async function PortfolioStrip({ ctx }: TemplatePageProps) {
   return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className="bg-t-bg py-14 sm:py-16 [&_h2]:uppercase" />;
 }
 
+/** Orange band with a black button: on #111 it ran straight into the #111 footer and read as its top row. */
 function QuoteStrip({ ctx }: TemplatePageProps) {
   return (
-    <section className="bg-t-dark py-8 text-t-dark-fg">
+    <section className="bg-t-primary py-8 text-t-primary-fg">
       <Container className="flex flex-col items-center justify-center gap-4 text-center sm:flex-row sm:gap-6">
         <p className={cn("font-heading text-xl font-bold uppercase tracking-wide", RTL_PLAIN)}>{t(QUOTE_STRIP_TEXT, ctx.lang)}</p>
-        <Link href="/quote" className={cn("t-btn t-btn-primary shrink-0 whitespace-nowrap text-base font-bold uppercase tracking-wide", RTL_PLAIN)}>
+        <Link href="/quote" className={cn("t-btn t-btn-accent shrink-0 whitespace-nowrap hover:opacity-90 text-base font-bold uppercase tracking-wide", RTL_PLAIN)}>
           <Zap className="size-4" aria-hidden="true" /> {t(quoteLink(ctx).label, ctx.lang)}
         </Link>
       </Container>
@@ -236,17 +243,18 @@ function Home({ ctx }: TemplatePageProps) {
         portfolio: () => <PortfolioStrip ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted py-14 sm:py-16 [&_h2]:uppercase" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("[&_dd]:uppercase", STATS_FIX)} />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:uppercase" />,
+        // the centered variant stacks a 4:3 photo (about 580px tall) over the copy: a wide crop keeps the band compact
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("bg-t-muted [&_h2]:uppercase sm:[&_img]:aspect-[16/9]", BTN_CAPS)} />,
         brands: () => <BrandsMarquee ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="[&_h2]:uppercase" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:uppercase" />,
         // the banner button uses the theme accent (#111): a black button on the darkened photo. Use orange.
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn("[&_h2]:uppercase [&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg", BTN_CAPS)} />,
         contact: () => (
           <>
             {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section
                 over the quote strip, so it gets a fixed height on desktop */}
-            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className="[&_h2]:uppercase lg:[&_div:has(>iframe)]:h-72" />
+            <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className={cn("[&_h2]:uppercase lg:[&_div:has(>iframe)]:h-72", BTN_CAPS)} />
             <QuoteStrip ctx={ctx} />
           </>
         ),

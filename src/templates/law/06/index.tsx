@@ -83,17 +83,10 @@ const TEAM_CLS = [
   // English bio/specialties (no Urdu in the data) in RTL: resolve each paragraph's own direction so the full stop
   // is not moved to the front (".Barrister-at-Law …"), and keep it right-aligned with the rest of the card
   "[&_article_p]:[unicode-bidi:plaintext] rtl:[&_article_p]:text-right [&_article_li]:[unicode-bidi:isolate]",
-].join(" ");
-
-/*
- * ProcessBlock "timeline": the numbered markers sat off the line (centre ~9px right of it) and poked past the phone
- * gutter. Centre them on the 2px line and indent the list on phones so they stay inside the container.
- */
-const PROCESS_CLS = [
-  "[&_ol>li>span:first-child]:-start-[calc(3.125rem+1px)] max-sm:[&_ol]:ms-[1.125rem]",
-  // the line (the ol's start border) ran on below the last marker, down past the last step's text; mask that tail
-  // with the section background so the line ends at the final marker
-  "[&_ol>li:last-child]:before:absolute [&_ol>li:last-child]:before:-start-[calc(2rem+2px)] [&_ol>li:last-child]:before:top-9 [&_ol>li:last-child]:before:bottom-0 [&_ol>li:last-child]:before:w-0.5 [&_ol>li:last-child]:before:bg-t-bg",
+  // the only advocate's card is the "about" card: show the whole bio (the shared card clamps it to 3 lines, which cut
+  // the demo bio mid-word on phones)
+  // (globals.css defines an unlayered .line-clamp-3 that outranks layered utilities, hence the !important)
+  "[&_article_p]:line-clamp-none!",
 ].join(" ");
 
 /*
@@ -154,7 +147,10 @@ async function Hero({ ctx }: TemplatePageProps) {
   const adv = await advocateFor(ctx.tenant.id);
   // The brief is a personal brand: the advocate's own portrait leads, the generic hero image is the fallback.
   const portrait = adv?.imageUrl || h.image || "";
-  const role = t(adv?.role as LocalizedString | undefined, lang);
+  const eyebrow = t(h.eyebrow, lang);
+  // the eyebrow already names the enrolment ("Advocate High Court"); a role that only repeats it is not shown twice
+  const rawRole = t(adv?.role as LocalizedString | undefined, lang);
+  const role = rawRole && rawRole.trim().toLowerCase() !== eyebrow.trim().toLowerCase() ? rawRole : "";
   // hero trust badges: tenant Urdu first, stock English badges translated; emptied badges are dropped
   const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
@@ -165,7 +161,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           <Img src={portrait} alt={adv?.name ?? ""} className="relative aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<UserRound className="size-20 opacity-30" aria-hidden="true" />} />
         </div>
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-block rounded-[var(--t-radius)] bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
+          {eyebrow ? <span className="inline-block rounded-[var(--t-radius)] bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">{eyebrow}</span> : null}
           {/* name and role on their own lines (inline, the long role wrapped with an orphan "Court") */}
           {adv ? (
             <p className="mt-5">
@@ -190,7 +186,8 @@ async function Hero({ ctx }: TemplatePageProps) {
               ))}
             </ul>
           ) : null}
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* phones: the two CTAs wrap onto two lines; full width there instead of two ragged widths */}
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
@@ -278,7 +275,7 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <CredentialsTimeline ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg" />,
         team: () => <TeamBlock ctx={ctx} variant="wide" take={1} showSpecialties className={`bg-t-muted ${TEAM_CLS}`} />,
-        process: () => <ProcessBlock ctx={ctx} variant="timeline" className={PROCESS_CLS} />,
+        process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,

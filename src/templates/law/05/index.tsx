@@ -47,6 +47,8 @@ const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
 const HEADER_CLASS = [
   "border-b border-t-primary/40",
   "[&>div>a>span]:text-t-primary [&>div>a>span]:tracking-[0.15em]",
+  // below 390px the tracked 20px wordmark was cut to "JUSTICE CHA…" (238px wanted, 186px free at 320)
+  "max-[389px]:[&>div>a>span]:text-[17px] max-[389px]:[&>div>a>span]:tracking-[0.04em]",
   "[&_nav_a]:text-xs [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em]",
   "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
 ].join(" ");
@@ -59,6 +61,23 @@ const STATS_CLASS = "bg-t-bg [&_dd]:text-4xl sm:[&_dd]:text-5xl";
 
 /** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezes the portrait cards; 1 column there. */
 const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
+
+/*
+ * Attorneys on phones: one full-width 4:5 portrait per card made six attorneys ~3,400px of photos.
+ * A 4:3 crop held on the face (object position 25% from the top) keeps the portraits and cuts the scroll by a third.
+ */
+const TEAM_PHONE_PORTRAIT = "max-sm:[&_article_img]:aspect-[4/3] max-sm:[&_article_img]:object-[50%_25%]";
+
+/*
+ * <main> scope: the law consultation page renders the `features` section as "#why-us" in a 3-column grid, so the
+ * usual 4 reasons left one card alone on a second row; 4 columns when there are exactly 4. Its heading is gold like
+ * every home section heading.
+ */
+const MAIN_CLASS = [
+  "flex-1",
+  "lg:[&_#why-us_ul:has(>li:nth-child(4):last-child)]:grid-cols-4",
+  "[&_#why-us_h2]:text-t-primary",
+].join(" ");
 
 /** CTA banner button: the theme accent is a pale stone (a grey placeholder look); use the gold primary, like the hero CTA. */
 const CTA_BUTTON_CLASS = "t-btn t-btn-primary px-8 uppercase tracking-[0.15em] rtl:tracking-normal";
@@ -90,9 +109,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ) : null
         }
       />
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className={MAIN_CLASS}>{children}</main>
       <GoldRule />
-      <SiteFooter ctx={ctx} variant="dark" />
+      {/* footer wordmark in gold, like the header logo (it was plain white) */}
+      <SiteFooter ctx={ctx} variant="dark" className="[&>div>div:first-child>a>span]:text-t-primary" />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -116,7 +136,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="flex min-h-[70vh] flex-col justify-end pb-20 pt-24 lg:pb-28 lg:pt-36">
         <div className="t-fade-up max-w-3xl">
           {t(h.eyebrow, lang) ? (
-            <span className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-t-primary sm:tracking-[0.35em] rtl:tracking-normal">
+            <span className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-t-primary sm:tracking-[0.35em] rtl:text-sm rtl:tracking-normal">
               <span className="h-px w-10 bg-t-primary" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -173,7 +193,7 @@ async function GoldNumeralAreas({ ctx }: TemplatePageProps) {
                   <span className="font-heading w-10 shrink-0 text-2xl font-bold text-t-primary sm:w-12" aria-hidden="true">{ROMAN[i] ?? i + 1}</span>
                   <span className="min-w-0 flex-1">
                     {/* dir="auto": seed names/summaries without Urdu kept their full stop on the wrong side in RTL */}
-                    <span dir="auto" className="font-heading block text-start text-lg font-bold uppercase tracking-wide text-t-fg group-hover:text-t-primary sm:text-xl">{name}</span>
+                    <span dir="auto" className="font-heading block text-start text-lg font-bold uppercase tracking-wide text-t-fg rtl:tracking-normal group-hover:text-t-primary sm:text-xl">{name}</span>
                     {summary ? <span dir="auto" className="mt-1 block text-start text-sm leading-6 text-t-muted-fg">{summary}</span> : null}
                   </span>
                   <ArrowRight aria-hidden="true" className="mt-1 size-5 shrink-0 text-t-primary/60 transition group-hover:translate-x-1 group-hover:text-t-primary rtl:rotate-180 rtl:group-hover:-translate-x-1" />
@@ -207,7 +227,7 @@ async function Home({ ctx }: TemplatePageProps) {
           </>
         ),
         team: () => (
-          <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={teamColumns === 4 ? `[&_h2]:text-t-primary ${TEAM_4_COL_PHONE_FIX}` : "[&_h2]:text-t-primary"} />
+          <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={`[&_h2]:text-t-primary ${TEAM_PHONE_PORTRAIT} ${teamColumns === 4 ? TEAM_4_COL_PHONE_FIX : ""}`} />
         ),
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className="bg-t-muted [&_h2]:text-t-primary" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:text-t-primary" />,

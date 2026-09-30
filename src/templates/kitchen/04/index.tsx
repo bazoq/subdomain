@@ -61,7 +61,7 @@ const TILES = ["bg-t-primary text-t-primary-fg", "bg-t-accent text-t-accent-fg",
  * which is teal on the teal bar and made the current link ("Shop" on /shop) invisible; it is now a mango pill.
  */
 const HEADER_CLS =
-  "[&>div>nav_a]:rounded-full [&>div>nav_a]:px-4 [&>div>nav_a]:font-bold [&>div>nav_a]:whitespace-nowrap [&>div>nav_a[aria-current=page]]:bg-t-accent [&>div>nav_a[aria-current=page]]:text-t-accent-fg";
+  "[&>div>nav_a]:rounded-full [&>div>nav_a]:px-4 [&>div>nav_a]:font-bold [&>div>nav_a]:whitespace-nowrap [&>div>nav_a[aria-current=page]]:bg-t-accent [&>div>nav_a[aria-current=page]]:text-t-accent-fg [&>div>nav_a[aria-current=page]]:no-underline";
 
 const WA_LINE: LocalizedString = { en: "Not sure which size or set? Ask us on WhatsApp.", ur: "سائز یا سیٹ کے بارے میں سوال ہے؟ واٹس ایپ پر پوچھیں۔" };
 
@@ -87,7 +87,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           <div className="bg-t-accent text-t-accent-fg">
             <Container className="flex flex-col items-center justify-center gap-3 py-6 text-center sm:flex-row">
               {/* a friendly line instead of repeating the brand name, which the footer right below already shows */}
-              <p className="font-heading text-lg font-bold">{t(WA_LINE, ctx.lang)}</p>
+              <p className="font-heading text-balance text-lg font-bold">{t(WA_LINE, ctx.lang)}</p>
               <a href={whatsappLink(wa)} target="_blank" rel="noreferrer" className="t-btn rounded-full bg-t-secondary text-t-primary-fg hover:opacity-90">
                 <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.whatsapp, ctx.lang)}
               </a>
@@ -276,7 +276,8 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_li]:rounded-[1.75rem] [&_li]:border-0 [&_span]:rounded-full" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[2rem]" />,
+        // shared buttons get the template's bold pill style (like the hero, featured and banner buttons)
+        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[2rem] [&_.t-btn]:rounded-full [&_.t-btn]:px-7 [&_.t-btn]:font-bold" />,
         stats: () => (
           <div className="contents" style={TEAL_BAND}>
             {/* white cards on the teal band with teal numbers and muted labels. The fill is set explicitly: .t-card is
@@ -286,7 +287,7 @@ function Home({ ctx }: TemplatePageProps) {
         ),
         testimonials: () => <Bubbles ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2.5rem]" />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2.5rem]" buttonClassName="t-btn t-btn-accent rounded-full px-7 font-bold" />,
       })}
     </>
   );

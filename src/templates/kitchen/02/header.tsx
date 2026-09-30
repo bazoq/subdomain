@@ -39,17 +39,49 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
+    const panel = panelRef.current;
+    const trigger = triggerRef.current;
+    // move focus into the dialog, keep Tab inside it, lock the page scroll, and hand focus back on close
+    panel?.querySelector<HTMLElement>("button")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenAt(null);
+      if (e.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>("a[href], button"));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+      trigger?.focus({ preventScroll: true });
+    };
   }, [open]);
 
   const lang = ctx.lang;
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const other = lang === "ur" ? "en" : "ur";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
+  // keep the query and hash (e.g. /shop?q=kettle&sort=newest) when switching language; the server href is the no-JS fallback
+  const keepQuery = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const back = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(back)}`;
+  };
+  // drawer links close it explicitly: a same-page link such as "/#about" does not change the pathname
+  const close = () => setOpenAt(null);
   const phone = ctx.settings.contact.phone;
   const wa = ctx.settings.contact.whatsapp || phone;
   // display form "0300 1234567" (the raw "+923001234567" stays in the tel: link)
@@ -88,7 +120,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
               </a>
             ) : null}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} className="inline-flex items-center gap-1 font-semibold hover:text-t-accent" title={t(A11Y.lang, lang)}>
+              <a href={langHref} onClick={keepQuery} className="inline-flex items-center gap-1 font-semibold hover:text-t-accent" title={t(A11Y.lang, lang)}>
                 <Languages className="size-3.5" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}
@@ -109,7 +141,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
           {searchForm("shop-q-desktop", "hidden flex-1 md:flex")}
           <div className="ms-auto flex items-center gap-1 md:ms-0">
             <CartButton ctx={{ lang }} mode="drawer" showLabel className="rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90" />
-            <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
+            <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
               <Menu className="size-6" />
             </button>
           </div>
@@ -132,7 +164,12 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
           ))}
           <span className="mx-2 h-5 w-px bg-t-border" aria-hidden="true" />
           {categories.map((c) => (
-            <Link key={c.href} href={c.href} className="shrink-0 px-3 py-2 text-xs font-semibold text-t-muted-fg transition hover:text-t-primary">
+            <Link
+              key={c.href}
+              href={c.href}
+              aria-current={isActive(c.href) ? "page" : undefined}
+              className={cn("shrink-0 px-3 py-2 text-xs font-semibold text-t-muted-fg transition hover:text-t-primary rtl:text-sm", isActive(c.href) && "text-t-primary")}
+            >
               {c.label}
             </Link>
           ))}
@@ -142,7 +179,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
       {/* mobile drawer */}
       <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
+        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full rtl:-translate-x-full")} ref={panelRef} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
           <div className="flex items-center justify-between border-b-2 border-t-border px-4 py-3">
             <span className="font-heading text-lg font-extrabold uppercase text-t-primary">{ctx.tenant.name}</span>
             <button type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(A11Y.close, lang)}>
@@ -151,21 +188,21 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
           </div>
           <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label={t(A11Y.menu, lang)}>
             {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} className={cn("block px-3 py-3 text-base font-bold uppercase hover:bg-t-muted", isActive(n.href) && "text-t-primary")}>
+              <Link key={n.href} href={n.href} onClick={close} aria-current={isActive(n.href) ? "page" : undefined} className={cn("block px-3 py-3 text-base font-bold uppercase hover:bg-t-muted", isActive(n.href) && "text-t-primary")}>
                 {t(n.label, lang)}
               </Link>
             ))}
             {categories.length ? (
               <div className="mt-3 border-t border-t-border pt-3">
                 {categories.map((c) => (
-                  <Link key={c.href} href={c.href} className="block px-3 py-2.5 text-sm font-medium text-t-muted-fg hover:bg-t-muted hover:text-t-primary">
+                  <Link key={c.href} href={c.href} onClick={close} aria-current={isActive(c.href) ? "page" : undefined} className={cn("block px-3 py-2.5 text-sm font-medium text-t-muted-fg hover:bg-t-muted hover:text-t-primary", isActive(c.href) && "text-t-primary")}>
                     {c.label}
                   </Link>
                 ))}
               </div>
             ) : null}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} className="mt-3 flex items-center gap-2 border-t border-t-border px-3 py-3 text-base font-bold hover:bg-t-muted">
+              <a href={langHref} onClick={keepQuery} className="mt-3 flex items-center gap-2 border-t border-t-border px-3 py-3 text-base font-bold hover:bg-t-muted">
                 <Languages className="size-5" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}

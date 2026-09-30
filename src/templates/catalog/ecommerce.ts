@@ -1665,7 +1665,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Friendly, green wellness",
     description: "Soft green wellness mood with rounded cards, Urdu-friendly type and a family-pharmacy feel.",
     style: ["friendly", "green", "wellness"],
-    theme: theme({ primary: "#16a34a", primaryFg: "#fff", secondary: "#14532d", accent: "#fbbf24", accentFg: "#14532d", bg: "#f9fdf9", fg: "#14532d", muted: "#ecfdf5", mutedFg: "#4d7c5e", border: "#d1fae5", heading: "Nunito", body: "Nunito", radius: "xl", dark: "#14532d" }),
+    // primary green-700 (was green-600 #16a34a: white button/header text and green eyebrows were ~3.3:1, below AA)
+    theme: theme({ primary: "#15803d", primaryFg: "#fff", secondary: "#14532d", accent: "#fbbf24", accentFg: "#14532d", bg: "#f9fdf9", fg: "#14532d", muted: "#ecfdf5", mutedFg: "#4d7c5e", border: "#d1fae5", heading: "Nunito", body: "Nunito", radius: "xl", dark: "#14532d" }),
     brief: {
       header: "Green rounded header, white logo, WhatsApp order button.",
       hero: "Rounded image, friendly headline, 'Order by WhatsApp' and 'Upload prescription' CTAs.",
@@ -1722,7 +1723,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Fast delivery app-style",
     description: "App-like layout with sticky search, quick reorder emphasis, delivery ETA and a bold red-white palette.",
     style: ["app-like", "fast", "bold"],
-    theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#111827", accent: "#0ea5e9", accentFg: "#fff", bg: "#ffffff", fg: "#111827", muted: "#f9fafb", mutedFg: "#6b7280", heading: "Urbanist", body: "Inter", radius: "lg", dark: "#111827" }),
+    // accent #0277b6 (was #0ea5e9): white on the old sky blue was 2.8:1 (promo bar, ETA chip, "Buy now", -% pills,
+    // step numbers); this keeps the blue but reaches 4.9:1 with white and 4.7:1 as text on the muted background
+    theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#111827", accent: "#0277b6", accentFg: "#fff", bg: "#ffffff", fg: "#111827", muted: "#f9fafb", mutedFg: "#6b7280", heading: "Urbanist", body: "Inter", radius: "lg", dark: "#111827" }),
     brief: {
       header: "Compact header with big search input and 'Deliver to: city' chip; cart.",
       hero: "App-style hero: search-first card with 'Search medicines by name or generic', ETA badge '60-min delivery'.",

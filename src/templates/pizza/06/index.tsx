@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, PartyPopper, Phone, Pizza, Timer, Users } from "lucide-react";
+import { ArrowRight, MapPin, PartyPopper, Phone, Pizza, Tag, Timer, Users } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
@@ -26,6 +26,7 @@ import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
+import { CartBarGate } from "./cart-bar-gate";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -50,7 +51,8 @@ const HEADER_CLS = cn(
 
 /* Centred wrapping rows, so an odd number of cards does not leave an empty column hugging one side. */
 const ROW = "flex flex-wrap justify-center";
-const HALF = "w-full md:w-[calc((100%-1.25rem)/2)]";
+// two list cards per row only from lg: at md they squeezed the text and cut descriptions to "creamy fajita…"
+const HALF = "w-full lg:w-[calc((100%-1.25rem)/2)]";
 const QUARTER = "w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3.75rem)/4)]";
 
 /* Uppercase + letter-spacing pull Nastaliq apart; Urdu keeps normal case and tracking. */
@@ -92,7 +94,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        {/* not on checkout, where it covered the order summary and duplicated "Place order" */}
+        <CartBarGate>
+          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        </CartBarGate>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -120,7 +125,7 @@ function Hero({ ctx }: TemplatePageProps) {
               {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl leading-[1.05] text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl font-bold leading-[1.05] text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -140,7 +145,8 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative">
+        {/* capped below lg: at tablet width the full-width collage was ~700px tall and pushed the deals off-screen */}
+        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="grid grid-cols-3 gap-3">
             <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="col-span-3 aspect-[16/10] w-full rounded-[var(--t-radius)] object-cover shadow-lg" fallback={<Pizza className="size-16 opacity-25" />} />
             {extra.map((src, i) => (
@@ -175,21 +181,22 @@ function Deals({ ctx }: TemplatePageProps) {
     <section id="deals" className="scroll-mt-20 py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className="space-y-5">
+        {/* narrower list: at 1440 a wide empty gap opened between the combo text and its price */}
+        <ul className="mx-auto max-w-5xl space-y-5">
           {d.items.map((it, i) => (
             <li key={i} className="grid gap-5 overflow-hidden rounded-[var(--t-radius)] border-2 border-t-muted bg-t-bg p-4 shadow-sm transition hover:border-t-primary/30 sm:grid-cols-[14rem_1fr_auto] sm:items-center sm:p-5">
               <Img src={it.image} alt={t(it.title, lang)} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
               <div>
-                <h3 className="font-heading text-2xl text-t-primary sm:text-3xl">{t(it.title, lang)}</h3>
+                <h3 className="font-heading text-2xl font-bold text-t-primary sm:text-3xl">{t(it.title, lang)}</h3>
                 <p className="mt-2 text-t-muted-fg">{t(it.description, lang)}</p>
                 {badgeLabel(it.badge, lang) ? (
                   <span className={cn("mt-3 inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg", RTL_TRACK)}>
-                    <Users className="size-3.5" aria-hidden="true" /> <bdi>{badgeLabel(it.badge, lang)}</bdi>
+                    <Tag className="size-3.5" aria-hidden="true" /> <bdi>{badgeLabel(it.badge, lang)}</bdi>
                   </span>
                 ) : null}
               </div>
               <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                <bdi className="font-heading text-3xl text-t-fg sm:text-4xl">{formatPKR(it.price)}</bdi>
+                <bdi className="font-heading text-3xl font-bold text-t-fg sm:text-4xl">{formatPKR(it.price)}</bdi>
                 <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6">
                   {t(ui.orderNow, lang)}
                 </Link>
@@ -255,7 +262,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
                   <MapPin className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="font-heading mt-3 text-xl">{t(z.name, ctx.lang)}</h3>
+                <h3 className="font-heading mt-3 text-xl font-bold">{t(z.name, ctx.lang)}</h3>
                 <p className={cn("font-heading mt-2 text-2xl", z.fee === 0 ? "text-t-primary" : "text-t-fg")}>
                   {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
                 </p>
@@ -298,7 +305,7 @@ function Hours({ ctx }: TemplatePageProps) {
       <Container>
         <div className="mx-auto max-w-3xl overflow-hidden rounded-[var(--t-radius)] bg-t-bg shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-t-dark px-6 py-5 text-t-dark-fg">
-            <h2 className="font-heading text-2xl sm:text-3xl">{t(hs.title, lang)}</h2>
+            <h2 className="font-heading text-2xl font-bold sm:text-3xl">{t(hs.title, lang)}</h2>
             {/* light + compact: the closed notice sits on the navy bar next to the title */}
             <OpenBadge ctx={ctx} showHours={false} light compact />
           </div>
