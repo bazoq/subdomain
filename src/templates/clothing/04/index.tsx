@@ -68,11 +68,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <div className="contents" style={INDIGO}>
+          {/* the desktop nav only shows at lg and the light mobile drawer only below it: the lg: scope keeps the
+              white active-link colour off the cream drawer, where the current page was invisible */}
           <SiteHeader
             ctx={ctx}
             variant="dark"
             cta={null}
-            className="[&_nav_a]:rounded-none [&_nav_a]:border-b-2 [&_nav_a]:border-transparent [&_nav_a]:text-sm [&_nav_a]:uppercase [&_nav_a]:tracking-[0.12em] [&_nav_a:hover]:bg-transparent [&_nav_a[aria-current=page]]:border-b-2 [&_nav_a[aria-current=page]]:border-t-accent [&_nav_a[aria-current=page]]:text-t-dark-fg"
+            className="lg:[&_nav_a]:rounded-none lg:[&_nav_a]:border-b-2 lg:[&_nav_a]:border-transparent lg:[&_nav_a]:text-sm lg:[&_nav_a]:uppercase lg:[&_nav_a]:tracking-[0.12em] lg:[&_nav_a:hover]:bg-transparent lg:[&_nav_a:hover]:border-t-accent/50 lg:[&_nav_a[aria-current=page]]:border-t-accent lg:[&_nav_a[aria-current=page]]:text-t-dark-fg lg:[&_nav_a[aria-current=page]]:bg-transparent lg:[&_nav_a[aria-current=page]]:no-underline"
             rightSlot={
               <>
                 <form action="/shop" method="get" role="search" className="relative hidden items-center md:flex">
@@ -82,6 +84,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   <input id="khaadi-q" name="q" type="search" placeholder={t(sui.searchPlaceholder, ctx.lang)} className="h-10 w-48 border border-t-dark-fg/30 bg-t-dark-fg/10 ps-9 text-sm text-t-dark-fg placeholder:text-t-dark-fg/60 focus:outline-none focus:ring-2 focus:ring-t-accent lg:w-64" />
                   <Search className="pointer-events-none absolute start-3 size-4 text-t-dark-fg/70" aria-hidden="true" />
                 </form>
+                {/* phones hide the inline search: an icon link to the shop, which has the full search field (not below 360px,
+                    where it squeezed the logo to "Khaadi L…") */}
+                <Link href="/shop" aria-label={t(ui.search, ctx.lang)} className="inline-flex size-10 items-center justify-center hover:bg-t-dark-fg/10 max-[359px]:hidden md:hidden">
+                  <Search className="size-5" aria-hidden="true" />
+                </Link>
                 <CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-dark-fg/10 [&>span]:rounded-none [&>span]:bg-t-accent [&>span]:text-t-accent-fg" />
               </>
             }
@@ -114,7 +121,7 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="grid gap-3 lg:min-h-[36rem] lg:grid-cols-3 lg:grid-rows-2">
           <div className="t-fade-up flex flex-col justify-center bg-t-muted p-8 sm:p-12 lg:col-span-2 lg:row-span-2">
             {t(h.eyebrow, lang) ? <span className="inline-block self-start bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
-            <h1 className="font-heading mt-6 text-4xl leading-[1.08] tracking-tight text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+            <h1 className="font-heading mt-6 text-balance text-4xl leading-[1.08] tracking-tight text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
             <p className="mt-5 max-w-xl text-base leading-8 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -249,7 +256,7 @@ async function Lookbook({ ctx }: TemplatePageProps) {
   }
   if (!rows.length) return null;
   const take = rows.length >= 4 ? rows.length - (rows.length % 4) : rows.length;
-  return <GalleryBlock ctx={ctx} album={use} take={take} variant="grid" columns={4} className={cn(CHIP, "[&_h2]:text-t-primary")} />;
+  return <GalleryBlock ctx={ctx} album={use} take={take} variant="grid" columns={4} className={cn(CHIP, "[&_h2]:text-t-primary [&_button[aria-haspopup]]:rounded-none")} />;
 }
 
 /* ---------- Reviews: no orphan cards ---------- */
@@ -284,7 +291,8 @@ function Home({ ctx }: TemplatePageProps) {
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn(CHIP, "[&_h2]:text-t-primary")} />,
         cta: () => (
           <div className="contents" style={INDIGO}>
-            <CtaBlock ctx={ctx} variant="banner" />
+            {/* indigo wash instead of the neutral grey one, so the closing band matches the header, stats and footer */}
+            <CtaBlock ctx={ctx} variant="banner" overlayClassName="bg-t-primary/85" />
           </div>
         ),
       })}

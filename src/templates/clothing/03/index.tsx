@@ -146,19 +146,22 @@ function Hero({ ctx }: TemplatePageProps) {
 function Collections({ ctx }: TemplatePageProps) {
   const d = sectionData<CollectionsData>(ctx, collectionsSection);
   if (!d?.items?.length) return null;
+  const pairs = d.items.length === 2 || d.items.length === 4;
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <FloralDivider />
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="mt-4" />
-        <ul className="flex flex-wrap justify-center gap-8 sm:gap-12">
+        {/* phones: bubbles are sized to fill whole rows (3 across, or 2 across for 2 or 4 items); the fixed 7rem
+            width left the third bubble alone on a second row at 390px */}
+        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-8 sm:gap-12">
           {d.items.map((c, i) => (
-            <li key={i} className="w-28 text-center sm:w-36">
+            <li key={i} className={cn("max-w-32 text-center sm:w-36 sm:max-w-none sm:basis-auto", pairs ? "basis-[calc((100%-1rem)/2)]" : "basis-[calc((100%-2rem)/3)]")}>
               <Link href={c.href || "/shop"} className="group block">
                 <span className="block overflow-hidden rounded-full ring-4 ring-t-accent/60 transition group-hover:ring-t-primary">
                   <Img src={c.image} alt="" className="aspect-square w-full object-cover transition duration-500 group-hover:scale-110" fallback={<Flower2 className="size-8 text-t-primary/40" />} />
                 </span>
-                <span className="font-heading mt-4 block text-base font-bold text-t-secondary group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
+                <span className="font-heading mt-3 block text-sm font-bold sm:mt-4 sm:text-base text-t-secondary group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
                 {t(c.subtitle, ctx.lang) ? <span className="mt-0.5 block text-xs text-t-muted-fg">{t(c.subtitle, ctx.lang)}</span> : null}
               </Link>
             </li>
@@ -224,8 +227,9 @@ async function Reviews({ ctx }: TemplatePageProps) {
   return (
     <section id="testimonials" className="relative overflow-hidden py-16 sm:py-20">
       {/* lucide's Quote is a closing mark: turn the top-start one over so the section opens with an opening quote */}
-      <Quote className="pointer-events-none absolute -start-4 top-6 size-40 rotate-180 text-t-accent/50 rtl:-scale-x-100" aria-hidden="true" />
-      <Quote className="pointer-events-none absolute -end-4 bottom-2 size-40 text-t-accent/50 rtl:-scale-x-100" aria-hidden="true" />
+      {/* smaller on phones: at 10rem the marks sat on top of the heading and the carousel arrows */}
+      <Quote className="pointer-events-none absolute -start-3 top-3 size-20 rotate-180 text-t-accent/50 rtl:-scale-x-100 sm:-start-4 sm:top-6 sm:size-40" aria-hidden="true" />
+      <Quote className="pointer-events-none absolute -end-3 bottom-2 size-20 text-t-accent/50 rtl:-scale-x-100 sm:-end-4 sm:size-40" aria-hidden="true" />
       <Container className="relative">
         <SectionHeading eyebrow={h.eyebrow} title={h.title} subtitle={h.subtitle} lang={ctx.lang} />
         {/* stars default to the accent colour, pale blush on white here: use the rose primary instead */}
@@ -246,6 +250,8 @@ async function Lookbook({ ctx }: TemplatePageProps) {
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
+  const featureCount = (ctx.sections.features?.data as { items?: unknown[] } | undefined)?.items?.length ?? 0;
+  const evenFeatures = featureCount > 0 && featureCount % 2 === 0;
   return (
     <>
       <Hero ctx={ctx} />
@@ -254,7 +260,9 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-[1.5rem] [&_li]:border-t-accent/60 [&_span]:rounded-full" />,
+        // phones: two compact columns instead of four tall full-width cards stacked one under another
+        // (only for an even count, so an odd list never leaves an orphan card, and not below 360px where Urdu text got cramped)
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(evenFeatures && "min-[360px]:max-sm:[&_ul]:grid-cols-2 min-[360px]:max-sm:[&_ul]:gap-3 min-[360px]:max-sm:[&_li]:p-4 min-[360px]:max-sm:[&_h3]:text-base", "[&_li]:rounded-[1.5rem] [&_li]:border-t-accent/60 [&_span]:rounded-full")} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted [&_img]:rounded-[2rem]" />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg [&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60" />,

@@ -85,6 +85,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             // amber-underline nav: desktop nav only (the mobile drawer's <nav> keeps its own roomy styling)
             "[&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wider [&>div>nav_a]:text-xs rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
             "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-t-primary",
+            // the dark header's default active pill (grey box + text underline) would double the amber underline
+            "[&>div>nav_a[aria-current=page]]:bg-transparent [&>div>nav_a[aria-current=page]]:no-underline",
+            // 320px phones: "Damascus Forge Wazirabad" needs a smaller size to fit two lines without an ellipsis
+            "max-[359px]:[&>div>a>span]:text-[13px]! max-[359px]:[&>div>a>span]:tracking-[0.02em]!",
           )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-dark-fg/10" />}
         />
@@ -121,15 +125,16 @@ function Hero({ ctx }: TemplatePageProps) {
           </ul>
         ) : null}
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.35em] rtl:tracking-normal text-t-primary">
-            <Anvil className="size-4" /> {t(h.eyebrow, lang)}
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary sm:tracking-[0.35em] rtl:text-sm rtl:tracking-normal">
+            <Anvil className="size-4 shrink-0" aria-hidden="true" /> {t(h.eyebrow, lang)}
           </span>
         ) : null}
         <h1 className="font-heading mt-6 text-4xl font-bold uppercase leading-[1.1] tracking-wide text-t-secondary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-secondary" />
+        {/* phones: both CTAs full width (same size), smaller text and tighter tracking so labels fit on one line */}
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary w-full uppercase tracking-wide max-sm:text-sm sm:w-auto sm:tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline w-full uppercase tracking-wide text-t-secondary max-sm:text-sm sm:w-auto sm:tracking-wider" />
         </div>
       </Container>
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-t-primary to-transparent" aria-hidden="true" />
@@ -145,7 +150,7 @@ function Collections({ ctx }: TemplatePageProps) {
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />
         <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
@@ -178,8 +183,17 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
   const steel = steelOf(product, lang);
-  // skip the spec already shown as the steel chip
-  const specs = product.specs.filter((s) => s.value && attributeValue(s, lang) !== steel).slice(0, 2);
+  // Mini spec table: specs first, then plain attributes (most seeded blades keep origin/length/handle there),
+  // skipping the row already shown as the steel chip and duplicate keys.
+  const seenKeys = new Set<string>();
+  const specs = [...product.specs, ...product.attributes]
+    .filter((s) => {
+      const k = s.key.trim().toLowerCase();
+      if (!s.value || seenKeys.has(k) || attributeValue(s, lang) === steel) return false;
+      seenKeys.add(k);
+      return true;
+    })
+    .slice(0, 2);
   return (
     <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary/60">
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
@@ -195,9 +209,10 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
           </span>
         ) : null}
       </Link>
-      <div className="flex flex-1 flex-col p-4">
-        {product.category ? <span className="text-[11px] uppercase tracking-[0.2em] rtl:tracking-normal text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading mt-1 line-clamp-2 text-sm font-semibold leading-snug text-t-secondary sm:text-base">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        {product.category ? <span className="text-[11px] uppercase leading-snug tracking-[0.12em] text-t-muted-fg sm:tracking-[0.2em] rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
+        {/* narrow two-up cards get a third line so names like "Damascus Chef Knife 8" – Rosewood Handle" are not cut mid-word */}
+        <h3 className="font-heading mt-1 line-clamp-3 text-sm sm:line-clamp-2 font-semibold leading-snug text-t-secondary sm:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
@@ -239,7 +254,7 @@ async function Products({ ctx }: TemplatePageProps) {
   return (
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
           {products.map((p) => (
             <ForgeCard key={p.id} product={p} ctx={ctx} />
@@ -266,7 +281,7 @@ function CraftTimeline({ ctx }: TemplatePageProps) {
       <Container>
         <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div>
-            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="mb-5 [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="mb-5 [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />
             <RichText value={d.body} lang={lang} className="text-t-muted-fg" />
           </div>
           {images.length ? (
@@ -312,12 +327,13 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-center border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="p-8 sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-3 text-3xl font-bold uppercase tracking-wide text-t-secondary sm:text-4xl">{title}</h2>
+          <div className="p-6 sm:p-12">
+            {t(d.eyebrow, lang) ? <span className="block text-xs font-bold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
+            {/* Nastaliq ascenders reach well above the line box, so Urdu gets more room under the eyebrow */}
+            <h2 className="font-heading mt-3 text-3xl font-bold uppercase tracking-wide text-t-secondary sm:text-4xl rtl:mt-5">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           <div className="relative">
@@ -341,11 +357,12 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         craft: () => <CraftTimeline ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4 [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border [&_dd]:text-t-primary" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
+        // "masonry" centres a short last row (5 reviews → 3 + 2) instead of leaving an empty grid cell
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
       })}
     </>

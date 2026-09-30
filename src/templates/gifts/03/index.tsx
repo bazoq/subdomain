@@ -21,7 +21,8 @@ import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 /* hand-drawn underline for headings (applied to h1/h2 via arbitrary variants) */
 const WAVY = "underline decoration-wavy decoration-t-accent decoration-[3px] underline-offset-8";
-const WAVY_H2 = "[&_h2]:underline [&_h2]:decoration-wavy [&_h2]:decoration-t-accent [&_h2]:decoration-[3px] [&_h2]:underline-offset-8";
+// rtl: Nastaliq ascenders reached into the eyebrow line above, so Urdu headings get extra top margin and line height
+const WAVY_H2 = "[&_h2]:underline [&_h2]:decoration-wavy [&_h2]:decoration-t-accent [&_h2]:decoration-[3px] [&_h2]:underline-offset-8 rtl:[&_h2]:mt-6 rtl:[&_h2]:leading-[1.7]";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -98,8 +99,8 @@ async function Hero({ ctx }: TemplatePageProps) {
             <Sparkles className="size-4 text-t-primary" aria-hidden="true" /> {t(h.eyebrow, lang)}
           </span>
         ) : null}
-        <h1 className={cn("font-heading mx-auto mt-6 max-w-3xl text-4xl font-bold leading-[1.1] text-t-fg sm:text-5xl lg:text-6xl", WAVY)}>{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+        <h1 className={cn("font-heading mx-auto mt-6 max-w-3xl text-4xl font-bold leading-[1.1] text-balance text-t-fg sm:text-5xl lg:text-6xl rtl:mt-8 rtl:max-w-4xl rtl:leading-[1.6]", WAVY)}>{t(h.title, lang)}</h1>
+        <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-pretty text-t-muted-fg rtl:leading-9">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary" />
@@ -135,20 +136,22 @@ function Collections({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const n = d.items.length;
   // columns follow the item count so 3 (or 2) collections never leave an empty slot in a 4-col grid
-  const lgCols = n === 1 ? "lg:grid-cols-1 lg:max-w-sm" : n === 2 ? "lg:grid-cols-2 lg:max-w-3xl" : n === 3 || n === 6 ? "lg:grid-cols-3" : "lg:grid-cols-4";
+  // 3 / 6 items use 3 columns from tablet up (a 2-col tablet grid left a huge full-width last card); 3 stay compact on desktop
+  const threes = n === 3 || n === 6;
+  const cols = n === 1 ? "lg:grid-cols-1 lg:max-w-sm" : n === 2 ? "lg:grid-cols-2 lg:max-w-3xl" : threes ? cn("sm:grid-cols-3", n === 3 && "lg:max-w-5xl") : "lg:grid-cols-4";
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className={WAVY_H2} />
-        <ul className={cn("mx-auto grid grid-cols-2 gap-4 sm:gap-6", lgCols)}>
+        <ul className={cn("mx-auto grid grid-cols-2 gap-4 sm:gap-6", cols)}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             // an odd last card spans the full mobile row instead of sitting alone next to an empty cell
             const wide = n % 2 === 1 && i === n - 1;
             return (
-              <li key={i} className={cn(wide && "col-span-2 lg:col-span-1")}>
+              <li key={i} className={cn(wide && (threes ? "col-span-2 sm:col-span-1" : "col-span-2 lg:col-span-1"))}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block rounded-[var(--t-radius)] border-2 border-dashed border-t-border bg-t-card p-3 transition hover:border-t-primary">
-                  <Img src={it.image} alt="" className={cn("w-full rounded-[var(--t-radius)] object-cover", wide ? "aspect-[2/1] lg:aspect-square" : "aspect-square")} fallback={<Sparkles className="size-10 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" className={cn("w-full rounded-[var(--t-radius)] object-cover", wide ? (threes ? "aspect-[2/1] sm:aspect-square" : "aspect-[2/1] lg:aspect-square") : "aspect-square")} fallback={<Sparkles className="size-10 text-t-primary/40" />} />
                   <h3 className="font-heading mt-3 text-lg font-semibold text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
                   {sub ? <p className="text-sm text-t-muted-fg">{sub}</p> : null}
                 </SmartLink>
@@ -171,7 +174,8 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className={WAVY_H2} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="[&_article]:border-2 [&_article]:transition [&_article:hover]:border-dashed [&_article:hover]:border-t-primary [&_article:hover]:shadow-none" />
+        {/* sm:grid-cols-2 overrides the grid's 3-col tablet step: the loader returns whole rows of 4, which left 3 + 3 + 2 */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-2 [&_article]:transition [&_article:hover]:border-dashed [&_article:hover]:border-t-primary [&_article:hover]:shadow-none" />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -185,24 +189,29 @@ function StepStrip({ ctx }: TemplatePageProps) {
   const d = sectionData<FeaturesData>(ctx, featuresSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
-  const cols = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[Math.min(4, d.items.length) as 1 | 2 | 3 | 4];
+  const n = d.items.length;
+  const cols = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[Math.min(4, n) as 1 | 2 | 3 | 4];
   return (
     <section id="features" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} className={WAVY_H2} />
-        <ol className={cn("relative grid gap-10 sm:grid-cols-2", cols)}>
-          {d.items.length > 1 ? <div className="absolute inset-x-[12%] top-7 hidden border-t-2 border-dashed border-t-primary/40 lg:block" aria-hidden="true" /> : null}
-          {d.items.map((it, i) => (
-            <li key={i} className="relative text-center">
-              <span className="font-heading relative mx-auto flex size-14 items-center justify-center rounded-full bg-t-primary text-xl font-bold text-t-primary-fg ring-8 ring-t-muted">{i + 1}</span>
-              <span className="mx-auto mt-4 flex size-12 items-center justify-center rounded-[var(--t-radius)] bg-t-card text-t-primary shadow-sm [&_svg]:size-6">
-                <Icon name={it.icon} />
-              </span>
-              <h3 className="font-heading mt-3 text-lg font-bold">{t(it.title, lang)}</h3>
-              <p className="mt-1 text-sm text-t-muted-fg">{t(it.text, lang)}</p>
-            </li>
-          ))}
-        </ol>
+        {/* the dashed connector sits beside the <ol> (an <ol> may only contain <li>) */}
+        <div className="relative">
+          {n > 1 ? <div className="absolute inset-x-[12%] top-7 hidden border-t-2 border-dashed border-t-primary/40 lg:block" aria-hidden="true" /> : null}
+          <ol className={cn("relative grid gap-x-4 gap-y-10 sm:gap-x-8", n === 1 ? "grid-cols-1" : "grid-cols-2", cols)}>
+            {d.items.map((it, i) => (
+              // an odd last step spans the 2-column phone/tablet row instead of leaving an empty cell
+              <li key={i} className={cn("relative text-center", n > 1 && n % 2 === 1 && i === n - 1 && "col-span-2 lg:col-span-1")}>
+                <span className="font-heading relative mx-auto flex size-14 items-center justify-center rounded-full bg-t-primary text-xl font-bold text-t-primary-fg ring-8 ring-t-muted">{i + 1}</span>
+                <span className="mx-auto mt-4 flex size-12 items-center justify-center rounded-[var(--t-radius)] bg-t-card text-t-primary shadow-sm [&_svg]:size-6">
+                  <Icon name={it.icon} />
+                </span>
+                <h3 className="font-heading mt-3 text-base font-bold text-balance sm:text-lg rtl:leading-[1.8]">{t(it.title, lang)}</h3>
+                <p className="mt-1 text-sm text-pretty text-t-muted-fg rtl:mt-2 rtl:leading-[1.9]">{t(it.text, lang)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </Container>
     </section>
   );
@@ -220,9 +229,9 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-8 rounded-[var(--t-radius)] border-2 border-dashed border-t-primary/40 bg-t-card p-4 lg:grid-cols-2 lg:p-6", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-4 sm:p-8">
-            {t(d.eyebrow, lang) ? <span className="t-eyebrow">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className={cn("font-heading mt-2 text-3xl font-bold sm:text-4xl", WAVY)}>{title}</h2>
-            <p className="mt-5 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
+            {t(d.eyebrow, lang) ? <span className="t-eyebrow block">{t(d.eyebrow, lang)}</span> : null}
+            <h2 className={cn("font-heading mt-2 text-3xl font-bold text-balance sm:text-4xl rtl:mt-6 rtl:leading-[1.7]", WAVY)}>{title}</h2>
+            <p className="mt-5 max-w-lg text-t-muted-fg rtl:leading-loose">{t(d.text, lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full" />
             </div>
@@ -245,7 +254,7 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <StepStrip ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={WAVY_H2} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("[&_img]:aspect-[16/9] lg:[&_img]:aspect-[2/1]", WAVY_H2)} />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className={cn("bg-t-muted", WAVY_H2)} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} take={3} className={cn("bg-t-muted", WAVY_H2)} />,

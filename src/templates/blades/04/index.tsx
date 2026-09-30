@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ArrowRight, Check, ChefHat, Ruler, Utensils } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { featuresSection, heroSection } from "@/templates/shared/sections";
+import { ctaSection, featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, craftSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
@@ -32,7 +32,8 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 
 /** Blade length / size from the product spec table (kitchen knives are sold by length). */
 function lengthOf(p: ProductDTO, lang: Lang): string | null {
-  const kv = [...p.specs, ...p.attributes].find((x) => /length|size|blade/i.test(x.key) && x.value);
+  // only length/size keys: a bare "blade" match also caught "Blade material" and showed steel names next to a ruler
+  const kv = [...p.specs, ...p.attributes].find((x) => /length|size/i.test(x.key) && x.value);
   return kv ? attributeValue(kv, lang) : null;
 }
 
@@ -48,8 +49,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           variant="light"
           cta={null}
           className={cn(
-            // opaque, no backdrop-blur: a blurred header becomes the containing block of the fixed mobile drawer and clips it
-            "bg-t-bg backdrop-blur-none",
+            // opaque white bar (brief: white header); the shared variant is 95% translucent
+            "bg-t-bg",
             // thin nav with a teal underline: desktop nav only, so the mobile drawer's links keep their own roomy styling
             "[&>div>nav]:gap-0 [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a]:px-4 [&>div>nav_a]:text-[13px] [&>div>nav_a]:font-semibold [&>div>nav_a]:tracking-wide rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
             "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary [&>div>nav_a[aria-current=page]]:border-t-primary",
@@ -80,9 +81,10 @@ function Hero({ ctx }: TemplatePageProps) {
               {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem] rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem] rtl:mt-12 rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* phones: equal full-width buttons instead of two ragged widths */}
+          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
@@ -101,12 +103,12 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative">
           {/* soft steel "floor" shadow under the knife (a full blurred disc showed as a grey box around the white image) */}
-          <div className="absolute inset-x-16 -bottom-1 h-8 rounded-[50%] bg-t-accent/25 blur-xl" aria-hidden="true" />
+          <div className="absolute inset-x-12 -bottom-3 h-8 rounded-[50%] bg-t-accent/30 blur-xl" aria-hidden="true" />
           <Img
             src={h.image}
             alt=""
             priority
-            className="relative aspect-[4/3] w-full rounded-[var(--t-radius)] bg-t-bg object-contain p-4"
+            className="relative aspect-[16/10] w-full rounded-[var(--t-radius)] border border-t-border bg-t-bg object-cover lg:aspect-[4/3]"
             fallback={<Utensils className="size-16 text-t-accent" />}
           />
         </div>
@@ -125,13 +127,14 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" />
-        <ul className={cn("grid gap-5 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {/* column count follows the tile count so tablets never show a lone orphan tile (3 tiles: 1 column, then 3) */}
+        <ul className={cn("grid gap-5", d.items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : d.items.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:border-t-primary">
-                  <Img src={it.image} alt="" className="aspect-[5/4] w-full bg-t-muted object-cover" fallback={<ChefHat className="size-10 text-t-accent" />} />
+                  <Img src={it.image} alt="" className="aspect-[16/10] w-full bg-t-muted object-cover sm:aspect-[5/4]" fallback={<ChefHat className="size-10 text-t-accent" />} />
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="font-heading text-lg font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
@@ -160,7 +163,8 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const size = lengthOf(product, lang);
   return (
     <article className="group relative flex flex-col">
-      <Link href={href} aria-label={name} className="relative block overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">
+      {/* image link duplicates the title link: kept out of the tab order so keyboard users get one stop per product */}
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-[1.04]" fallback={<Utensils className="size-10 text-t-accent" />} />
         {!inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-t-bg/70">
@@ -169,19 +173,23 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         ) : null}
         {size ? (
           <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-bg/90 px-2 py-0.5 text-[11px] font-semibold text-t-fg">
-            <Ruler className="size-3 text-t-primary" aria-hidden="true" /> <bdi dir="ltr">{size}</bdi>
+            <Ruler className="size-3 text-t-primary" aria-hidden="true" /> {/* bdi = dir auto: "103 cm" stays LTR, "103 سینٹی میٹر" reads RTL */}
+            <bdi>{size}</bdi>
           </span>
         ) : null}
       </Link>
-      {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-sm:p-2! max-sm:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
+      {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-lg:p-2! max-lg:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
       <div className="flex flex-1 flex-col pt-3">
-        {product.category ? <span className="text-xs text-t-muted-fg">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug">
+        {product.category ? <span className="text-xs text-t-muted-fg rtl:text-sm rtl:leading-loose">{t(product.category.name, lang)}</span> : null}
+        <h3 className="font-heading mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug rtl:text-base rtl:leading-loose">
           <Link href={href} className="hover:text-t-primary">
             {name}
+            {/* the image overlay is aria-hidden, so screen readers get the stock state here */}
+            {!inStock ? <span className="sr-only"> ({t(ui.outOfStock, lang)})</span> : null}
           </Link>
         </h3>
-        <div className="mt-2">
+        {/* mt-auto: prices line up across a row even when one name wraps to two lines */}
+        <div className="mt-auto pt-2">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} size="sm" />
         </div>
       </div>
@@ -201,7 +209,8 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+        {/* 2 then 4 columns: product counts are multiples of 4, so a 3-column tablet grid left an orphan row */}
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
           {products.map((p) => (
             <SteelCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -226,10 +235,10 @@ function CraftCards({ ctx }: TemplatePageProps) {
           <RichText value={d.body} lang={lang} className="text-t-muted-fg" />
         </div>
         {steps.length ? (
-          <ol className={cn("mt-12 grid gap-6", steps.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3")}>
+          <ol className={cn("mt-12 grid gap-6", steps.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : steps.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
             {steps.map((s, i) => (
               <li key={i} className="flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card">
-                <Img src={images[i] ?? images[0]} alt="" className="aspect-[4/3] w-full bg-t-muted object-cover" fallback={<Utensils className="size-10 text-t-accent" />} />
+                <Img src={images[i] ?? images[0]} alt="" className="aspect-[16/10] w-full bg-t-muted object-cover sm:aspect-[4/3]" fallback={<Utensils className="size-10 text-t-accent" />} />
                 <div className="flex flex-1 flex-col p-6">
                   <span className="font-heading text-sm font-bold tracking-[0.2em] text-t-accent">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="font-heading mt-2 text-lg font-bold">{t(s.title, lang)}</h3>
@@ -284,7 +293,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, lang) ? <span className="t-eyebrow">{t(d.eyebrow, lang)}</span> : null}
-          <h2 className="font-heading mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-4 rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
+          <h2 className="font-heading mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-9 rtl:leading-[1.8] rtl:tracking-normal">{title}</h2>
           <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
           <div className="mt-7">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -297,6 +306,12 @@ function Banner({ ctx }: TemplatePageProps) {
       </Container>
     </section>
   );
+}
+
+/* ---------- CTA: navy steel wash over the photo, teal button (the default black/60 wash + grey accent button looked muddy) ---------- */
+function SteelCta({ ctx }: TemplatePageProps) {
+  const hasImage = Boolean(section(ctx, ctaSection)?.image);
+  return <CtaBlock ctx={ctx} variant="card" overlayClassName="bg-t-dark/80" buttonClassName={hasImage ? "t-btn t-btn-primary" : undefined} />;
 }
 
 /* ---------- Home ---------- */
@@ -315,7 +330,7 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-t border-t-border bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" />,
+        cta: () => <SteelCta ctx={ctx} />,
       })}
     </>
   );

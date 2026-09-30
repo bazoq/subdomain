@@ -24,6 +24,7 @@ import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { OpenBadge } from "@/modules/restaurant/ui/open-badge";
 import { formatPhone } from "@/modules/shared/ui/contact-info";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
+import { HideOnCheckout } from "./hide-on-checkout";
 
 /* ---------- signature: kraft paper hatch + wheat rule ---------- */
 function Kraft({ className }: { className?: string }) {
@@ -46,6 +47,18 @@ function WheatRule({ className }: { className?: string }) {
   );
 }
 
+/*
+ * Brief: "serif logo with wheat icon". The shared header renders a text-only brand when no logo is uploaded, so the
+ * wheat mark is drawn in front of that text with a CSS mask (lucide "wheat" paths, tinted with the primary colour).
+ * An uploaded logo (an <img>, not span.font-heading) is left untouched.
+ * Also: below 360px the header bar's own language link and the wheat mark are hidden (the drawer has a language
+ * link) and the brand steps down to 18px, so the name fits instead of being cut to "Daily Cru…".
+ */
+const WHEAT_MASK =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 22 16 8'/%3E%3Cpath d='M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z'/%3E%3Cpath d='M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z'/%3E%3Cpath d='M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z'/%3E%3Cpath d='M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z'/%3E%3Cpath d='M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z'/%3E%3Cpath d='M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z'/%3E%3Cpath d='M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z'/%3E%3C/svg%3E\")";
+const BRAND_CSS = `.b02-header a[href="/"] > span.font-heading::before{content:"";display:inline-block;width:1.1em;height:1.1em;margin-inline-end:.4em;vertical-align:-.15em;background-color:var(--t-primary);-webkit-mask:${WHEAT_MASK} center/contain no-repeat;mask:${WHEAT_MASK} center/contain no-repeat}
+@media (max-width:359.98px){.b02-header>div>div>a[hreflang]{display:none}.b02-header a[href="/"]>span.font-heading{font-size:1.125rem}.b02-header a[href="/"]>span.font-heading::before{display:none}}`;
+
 const PICKUP_CTA = { en: "Order for pickup", ur: "پک اپ آرڈر کریں" };
 const DELIVERY_EYEBROW = { en: "Delivery", ur: "ڈیلیوری" };
 const FREE = { en: "Free", ur: "مفت" };
@@ -56,6 +69,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <OrderProvider host={ctx.host}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+        <style>{BRAND_CSS}</style>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <div className="h-1.5 w-full bg-t-muted" style={{ backgroundImage: "repeating-linear-gradient(90deg, var(--t-primary) 0 8px, transparent 8px 20px)" }} aria-hidden="true" />
         <SiteHeader
@@ -72,12 +86,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           }
           /* `.t-btn` (unlayered display:inline-flex) beats the header CTA's `hidden md:inline-flex`, so the
              desktop CTA leaked onto phones (wrapping to 2 lines and truncating the brand). Re-hide it below md;
-             the drawer CTA has no `.hidden` class and stays visible. */
-          className="border-b-2 border-t-border bg-t-muted/95 [&_.t-btn-primary]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_a>span.font-heading]:tracking-tight [&_nav_a]:rounded-none"
+             the drawer CTA has no `.hidden` class and stays visible.
+             Below 360px the bar's language link is dropped in BRAND_CSS (the drawer keeps its own), so the brand
+             is not cut to "Daily Cru…". */
+          className="b02-header border-b-2 border-t-border bg-t-muted/95 [&_.t-btn-primary]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_a>span.font-heading]:tracking-tight [&_nav_a]:rounded-none"
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
-        <CartBar ctx={rc} className="pb-20 sm:pb-6" />
+        {/* the checkout already shows the order; the floating bar would cover its fields on phones */}
+        <HideOnCheckout>
+          <CartBar ctx={rc} className="pb-20 sm:pb-6" />
+        </HideOnCheckout>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -142,7 +161,7 @@ function CustomCake({ ctx }: TemplatePageProps) {
       <Container>
         <div className="relative grid items-stretch gap-0 border-2 border-t-border bg-t-card lg:grid-cols-[1fr_0.9fr]">
           <Kraft className="opacity-25" />
-          <div className="relative p-6 sm:p-10">
+          <div className="relative flex flex-col justify-center p-6 sm:p-10">
             <span className="t-eyebrow">{t(rs.customCake, lang)}</span>
             <h2 className="font-heading mt-2 text-3xl font-bold sm:text-4xl">{t(d.title, lang)}</h2>
             <WheatRule className="mt-5 max-w-xs" />
@@ -151,8 +170,10 @@ function CustomCake({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <div className="relative min-h-56">
-            <Img src={d.image} alt="" className="h-full w-full object-cover" fallback={<Croissant className="size-12 text-t-primary/40" />} />
+          {/* fixed crop when stacked (a portrait photo was ~700px tall at tablet width); from lg the photo fills
+              the text column's height instead of stretching the slip and stranding the copy at the top */}
+          <div className="relative aspect-[16/10] overflow-hidden border-t-2 border-t-border lg:aspect-auto lg:min-h-80 lg:border-s-2 lg:border-t-0">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Croissant className="size-12 text-t-primary/40" />} />
           </div>
         </div>
       </Container>

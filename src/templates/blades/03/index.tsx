@@ -56,7 +56,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           variant="dark"
           cta={{ label: ui.shop, href: "/shop" }}
           className={cn(
-            "[&>div>a>span]:uppercase [&>div>a>span]:tracking-tight [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider",
+            "[&>div>a>span]:uppercase [&>div>a>span]:tracking-tight [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal",
             // condensed caps nav: desktop nav only (the mobile drawer's <nav> keeps its own roomy styling); Urdu keeps normal tracking
             "[&>div>nav_a]:rounded-none [&>div>nav_a]:font-heading [&>div>nav_a]:text-base [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wider rtl:[&>div>nav_a]:tracking-normal [&>div>nav_a[aria-current=page]]:text-t-accent",
           )}
@@ -91,8 +91,8 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-6 break-words text-5xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-dark-fg" />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider rtl:tracking-normal text-t-dark-fg" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-10 flex flex-wrap gap-2">
@@ -165,8 +165,9 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
   ].filter((m): m is { Icon: typeof Ruler; v: string } => Boolean(m.v));
   return (
     <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary hover:shadow-md">
-      <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
-        <Img src={product.images[0]} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
+      {/* the title link below is the card's keyboard/screen-reader target; the photo link is a mouse shortcut only */}
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden bg-t-muted">
+        <Img src={product.images[0]} alt="" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
         {!inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-t-bg/60">
             <span className="bg-t-dark px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
@@ -180,6 +181,8 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
             {name}
           </Link>
         </h3>
+        {/* the visual "out of stock" overlay sits in the aria-hidden photo link */}
+        {!inStock ? <span className="sr-only">{t(ui.outOfStock, lang)}</span> : null}
         {micro.length ? (
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-y border-t-border py-2 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
             {micro.map((m, i) => (
@@ -193,9 +196,9 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         <div className="mt-auto flex flex-col gap-3 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-2">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap lg:ms-auto lg:w-auto" />
+            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm lg:ms-auto lg:w-auto">
+            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : null}
@@ -208,16 +211,19 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
 async function Products({ ctx }: TemplatePageProps) {
   const d = section(ctx, featuredProductsSection);
   if (!d) return null;
-  const products = await loadProducts(ctx, d.mode, d.count);
-  if (!products.length) return null;
+  const loaded = await loadProducts(ctx, d.mode, d.count);
+  if (!loaded.length) return null;
+  // an odd count (e.g. 5 in stock) would leave one orphan card on the 2-column grid: drop the last one
+  const products = loaded.length > 2 && loaded.length % 2 === 1 ? loaded.slice(0, -1) : loaded;
   return (
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className={cn("mb-0", CAPS)} />
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+        {/* 2 columns up to lg, then 4: the default 8 (or any even count) always fills full rows; 3 columns left 3+3+2 */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((p) => (
             <GearCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -241,7 +247,7 @@ function CraftNotes({ ctx }: TemplatePageProps) {
           <div className="absolute -inset-3 opacity-40" style={TOPO} aria-hidden="true" />
           <div className={cn("relative grid gap-3", images.length === 2 && "grid-cols-2")}>
             {(images.length ? images : [""]).map((src, i) => (
-              <Img key={i} src={src} alt="" className={cn("w-full border-2 border-t-secondary object-cover", images.length === 2 && i === 1 ? "mt-8 aspect-[3/4]" : "aspect-[4/3]")} fallback={<Mountain className="size-16 text-t-muted-fg/50" />} />
+              <Img key={i} src={src} alt="" className={cn("w-full border-2 border-t-secondary object-cover", images.length === 2 ? cn("aspect-[3/4]", i === 1 ? "mt-8" : "mb-8") : "aspect-[4/3]")} fallback={<Mountain className="size-16 text-t-muted-fg/50" />} />
             ))}
           </div>
         </div>
@@ -285,11 +291,14 @@ function Banner({ ctx }: TemplatePageProps) {
               <h2 className="font-heading mt-4 text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl rtl:leading-[1.5] rtl:tracking-normal">{title}</h2>
               <p className="mt-4 max-w-lg text-t-dark-fg/80">{t(d.text, lang)}</p>
               <div className="mt-8">
-                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               </div>
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto lg:min-h-[20rem]" fallback={<Mountain className="size-16 text-t-accent/40" />} />
+          {/* lg: the photo fills the copy column's height instead of its intrinsic (often portrait) size stretching the row */}
+          <div className="relative lg:min-h-[22rem]">
+            <Img src={d.image} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full" fallback={<Mountain className="size-16 text-t-accent/40" />} />
+          </div>
         </div>
       </Container>
     </section>
@@ -302,7 +311,7 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-heading [&_p]:text-lg [&_p]:uppercase [&_p]:tracking-wider" />,
+        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-heading [&_p]:text-lg [&_p]:uppercase [&_p]:tracking-wider rtl:[&_p]:tracking-normal" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         craft: () => <CraftNotes ctx={ctx} />,
@@ -316,7 +325,7 @@ function Home({ ctx }: TemplatePageProps) {
             className={cn("[&_h3]:uppercase [&_h3]:tracking-wide rtl:[&_h3]:tracking-normal [&_ul]:grid [&_ul]:max-w-5xl [&_ul]:gap-x-12 [&_ul]:gap-y-8 [&_ul]:space-y-0 sm:[&_ul]:grid-cols-2", CAPS)}
           />
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("[&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-secondary [&_img]:shadow-none [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider", CAPS)} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("[&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-secondary [&_img]:shadow-none [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal", CAPS)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-t border-t-dark-fg/10" />,
         // 4 reviews in a 4/2-column grid: always full rows (5 reviews in 3 columns left an orphan row)
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className={cn("bg-t-muted", CAPS)} />,

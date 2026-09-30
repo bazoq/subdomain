@@ -64,7 +64,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Urdu: Nastaliq ascenders overflow the 1.25 leading of `.t-btn` (text poked out of the button top) and touch the
+          heading below an eyebrow; give buttons Urdu leading with less vertical padding (same height) and eyebrows a gap. */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg rtl:[&_.t-btn]:py-2 rtl:[&_.t-btn]:leading-[1.9] rtl:[&_.t-eyebrow]:mb-2">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <div className="sticky top-0 z-50">
           <SiteHeader
@@ -72,7 +74,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             variant="dark"
             sticky={false}
             cta={null}
-            className="[&>div>a>span]:text-[15px] [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.06em] sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.12em] lg:[&>div>a>span]:text-2xl [&_nav_a]:text-xs [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] [&_nav_a:hover]:bg-t-primary/20 [&_nav_a:hover]:text-t-accent"
+            className="[&>div>a>span]:text-[15px] [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.06em] max-[359px]:[&>div>a>span]:text-xs max-[359px]:[&>div>a>span]:tracking-normal sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.12em] lg:[&>div>a>span]:text-2xl [&_nav_a]:text-xs [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] [&_nav_a:hover]:bg-t-primary/20 [&_nav_a:hover]:text-t-accent"
             rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-primary/25" />}
           />
           <div className="h-px w-full bg-gradient-to-r from-t-primary via-t-accent to-t-primary" aria-hidden="true" />
@@ -103,12 +105,13 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-6 text-3xl font-bold uppercase leading-[1.15] tracking-tight text-t-secondary sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <span className="relative inline-flex">
+          {/* Phones: both CTAs full width instead of two ragged widths stacked on top of each other. */}
+          <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+            <span className="relative flex sm:inline-flex">
               <span className="absolute -inset-2 animate-pulse rounded-full bg-t-primary/40 blur-lg" aria-hidden="true" />
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary relative uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary relative w-full uppercase tracking-wider rtl:tracking-normal sm:w-auto" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </span>
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-accent rtl:tracking-normal" />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline w-full uppercase tracking-wider text-t-accent rtl:tracking-normal sm:w-auto" />
           </div>
           {h.badges?.length ? (
             <ul className="mt-9 flex flex-wrap gap-2">
@@ -146,7 +149,7 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-tight" />
-        <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4", d.items.length === 3 ? "sm:grid-cols-3" : d.items.length >= 4 && "lg:grid-cols-4")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
@@ -154,8 +157,11 @@ function Collections({ ctx }: TemplatePageProps) {
                 key={i}
                 className={cn(
                   "group transition hover:from-t-accent hover:via-t-primary",
-                  // An odd last tile would leave half a row empty in the 2-column grid; let it span the row.
-                  "[&:last-child:nth-child(odd)]:col-span-2 lg:[&:last-child:nth-child(odd)]:col-span-1",
+                  // An odd last tile would leave half a row empty in the 2-column grid: it spans the row with a wider crop
+                  // (a full-width 4:3 tile was taller than the whole row above). Only while the grid has 2 columns.
+                  d.items.length === 3
+                    ? "max-sm:[&:last-child]:col-span-2 max-sm:[&:last-child_img]:aspect-[2/1]"
+                    : "max-lg:[&:last-child:nth-child(odd)]:col-span-2 max-lg:[&:last-child:nth-child(odd)_img]:aspect-[2/1]",
                   GRADIENT_EDGE,
                 )}
               >
@@ -187,8 +193,9 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
   return (
     <article className={cn("group h-full transition hover:from-t-accent hover:via-t-primary", GRADIENT_EDGE)}>
       <div className="flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card">
-        <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
-          <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Cpu className="size-12 text-t-primary/50" />} />
+        {/* The name link below is the card's link; the image link is a mouse shortcut only (one tab stop per card). */}
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden bg-t-muted">
+          <Img src={product.images[0]} alt="" className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Cpu className="size-12 text-t-primary/50" />} />
           {!inStock ? (
             <span className="absolute inset-0 flex items-center justify-center bg-t-bg/70">
               <span className={cn("rounded-[var(--t-radius)] bg-t-primary px-3 py-1 text-t-primary-fg", lang === "ur" ? "text-xs" : "text-[11px]", latinMono(lang))}>{t(ui.outOfStock, lang)}</span>
@@ -261,17 +268,22 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={GRADIENT_EDGE}>
-          <div className={cn("relative grid items-center overflow-hidden rounded-[var(--t-radius)] bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:nth-child(2)]:order-1")}>
+          <div className={cn("relative grid items-center overflow-hidden rounded-[var(--t-radius)] bg-t-card lg:min-h-[420px] lg:grid-cols-2", d.align === "left" && "lg:[&>*:nth-child(2)]:order-1")}>
             <div className="absolute inset-0" style={ORBS} aria-hidden="true" />
             <div className="relative p-8 sm:p-12">
-              {t(d.eyebrow, lang) ? <span className={cn("font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-[11px]", latinMono(lang, "tracking-[0.3em]"))}>{t(d.eyebrow, lang)}</span> : null}
-              <h2 className="font-heading mt-3 text-2xl font-bold uppercase leading-tight tracking-tight text-t-secondary sm:text-3xl">{title}</h2>
+              {t(d.eyebrow, lang) ? <span className={cn("block font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-[11px]", latinMono(lang, "tracking-[0.3em]"))}>{t(d.eyebrow, lang)}</span> : null}
+              <h2 className="font-heading mt-3 text-2xl rtl:mt-5 font-bold uppercase leading-tight tracking-tight text-t-secondary sm:text-3xl">{title}</h2>
               <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
               <div className="mt-8">
                 <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               </div>
             </div>
-            <Img src={d.image} alt="" className="relative aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Gamepad2 className="size-16 text-t-primary/50" />} />
+            {/* lg: h-0 + min-h-full keeps the photo from setting the row height (a tall photo stretched the banner to
+                ~760px); it fills whatever height the copy column (min 420px) gives the row. */}
+            <Img
+              src={d.image}
+              alt=""
+              className="relative aspect-[4/3] h-full w-full self-stretch object-cover lg:aspect-auto lg:h-0 lg:min-h-full" fallback={<Gamepad2 className="size-16 text-t-primary/50" />} />
           </div>
         </div>
       </Container>
@@ -291,12 +303,15 @@ function Features({ ctx }: TemplatePageProps) {
         <ul className={cn("grid gap-4", d.items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
           {d.items.map((it, i) => (
             <li key={i} className={GRADIENT_EDGE}>
-              <div className="h-full rounded-[var(--t-radius)] bg-t-card p-6">
-                <span className="flex size-12 items-center justify-center rounded-[var(--t-radius)] border border-t-accent/40 bg-t-accent/10 text-t-accent [&_svg]:size-6">
+              {/* Phones: icon beside the text, so four features are not four tall stacked cards. */}
+              <div className="flex h-full gap-4 rounded-[var(--t-radius)] bg-t-card p-5 sm:block sm:p-6">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--t-radius)] border border-t-accent/40 bg-t-accent/10 text-t-accent [&_svg]:size-6">
                   <Icon name={it.icon} />
                 </span>
-                <h3 className="font-heading mt-4 text-base font-bold uppercase tracking-wide text-t-secondary rtl:tracking-normal">{t(it.title, lang)}</h3>
-                <p className="mt-2 text-sm text-t-muted-fg">{t(it.text, lang)}</p>
+                <div>
+                  <h3 className="font-heading text-base font-bold uppercase sm:mt-4 tracking-wide text-t-secondary rtl:tracking-normal">{t(it.title, lang)}</h3>
+                <p className="mt-1 text-sm text-t-muted-fg sm:mt-2">{t(it.text, lang)}</p>
+                </div>
               </div>
             </li>
           ))}
@@ -344,10 +359,10 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <Features ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted/40 [&_h2]:uppercase [&_h2]:tracking-tight" />,
         brands: () => <BrandPlates ctx={ctx} />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" light className="py-14" />,
+        stats: () => <StatsBlock ctx={ctx} variant="cards" light className="py-14 [&_dl>div]:border-t-border [&_dl>div]:bg-t-card" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted/40 [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
       })}
     </>
   );

@@ -40,12 +40,12 @@ function Scallop({ token, flip, className }: { token: "bg" | "muted" | "accent" 
 }
 
 /*
- * Script (Pacifico) eyebrows and headings for the shared blocks. `.t-eyebrow` is an unlayered rule in
- * globals.css, so its uppercase/tracking/size/weight beat plain layered utilities: those need `!`.
- * Pacifico ships a single weight, so bold would be synthesised (smeared) — keep it at normal weight.
+ * Script (Pacifico) eyebrows and headings for the shared blocks: the shared `.t-eyebrow` is small, bold,
+ * uppercase and letter-spaced; here it becomes an 18px normal-case script line. Pacifico ships a single
+ * weight, so bold would be synthesised (smeared) — keep it at normal weight.
  */
 const SCRIPT_EYEBROW =
-  "[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg! [&_.t-eyebrow]:font-normal! [&_.t-eyebrow]:normal-case! [&_.t-eyebrow]:tracking-normal! [&_.t-eyebrow]:text-t-primary";
+  "[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:font-normal [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary";
 const SCRIPT_HEADINGS = `${SCRIPT_EYEBROW} [&_h2.font-heading]:font-normal [&_h3.font-heading]:font-normal`;
 
 const ORDER_CAKE = { en: "Order cake", ur: "کیک آرڈر کریں" };
@@ -65,7 +65,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   return (
     <OrderProvider host={ctx.host}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Urdu: Nastaliq needs more line height than the shared 1.25 button leading, or its ascenders poke out of
+          the rounded pills; py-2 keeps padded buttons ~46px (fixed-height h-9/h-12 buttons keep their height). */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg rtl:[&_.t-btn]:py-2 rtl:[&_.t-btn]:leading-[1.9]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <SiteHeader
           ctx={ctx}
@@ -79,10 +81,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               className="shrink-0 whitespace-nowrap rounded-full border border-t-border bg-t-card p-2.5 text-sm font-semibold text-t-primary sm:px-3 sm:py-2 max-sm:[&>span:not(.absolute)]:sr-only"
             />
           }
-          /* `.t-btn` (unlayered display:inline-flex) overrides the header CTA's `hidden md:inline-flex`,
-             so the desktop CTA leaked onto phones; re-hide it with an important utility. The drawer CTA
-             has no `.hidden` class and stays visible. */
-          className="border-b-0 bg-t-accent/40 backdrop-blur [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
+          /* No `backdrop-blur` here: a backdrop-filter on <header> makes it the containing block of the fixed
+             mobile drawer (drawer clipped to the 64px bar). The light header already blurs via a pseudo-element. */
+          className="border-b-0 bg-t-accent/40 [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:whitespace-nowrap [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
         />
         <main id="main" className="flex-1">{children}</main>
         {/* muted domes rising from the footer into the page background */}
@@ -199,13 +200,17 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
             const name = t(item.name, lang);
             return (
               <li key={item.id} className="group flex w-full flex-col items-center sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] rounded-[2rem] border border-t-border bg-t-card p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                <a href={`/menu#item-${item.slug}`} className="relative size-40 overflow-hidden rounded-full bg-t-muted ring-4 ring-t-accent">
-                  <Img src={item.imageUrl ?? ""} alt={name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" fallback={<Cake className="size-10 text-t-primary/40" />} />
-                </a>
-                <TagBadges tags={item.tags} lang={lang} className="mt-4 justify-center" />
-                <h3 className="mt-3 text-lg font-bold">{name}</h3>
+                {/* badges sit as a sticker on the frame's lower edge, so cards with and without badges line up */}
+                <div className="relative">
+                  <a href={`/menu#item-${item.slug}`} className="block size-40 overflow-hidden rounded-full bg-t-muted ring-4 ring-t-accent" tabIndex={-1} aria-hidden="true">
+                    <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" fallback={<Cake className="size-10 text-t-primary/40" />} />
+                  </a>
+                  <TagBadges tags={item.tags} lang={lang} className="absolute inset-x-0 -bottom-2 justify-center" />
+                </div>
+                <h3 className="mt-5 text-lg font-bold">{name}</h3>
                 {t(item.description, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(item.description, lang)}</p> : null}
-                <div className="mt-4 flex items-center gap-3">
+                {/* price row pinned to the card bottom: one- and two-line descriptions still align across a row */}
+                <div className="mt-auto flex items-center gap-3 pt-4">
                   {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                   <span className="font-semibold text-t-primary">
                     {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}

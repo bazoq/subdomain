@@ -20,7 +20,6 @@ import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, Gallery
 import type { HeadingData, LinkData, PromoData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
-import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -53,6 +52,16 @@ function isolatePercents(text: string, lang: Lang) {
 
 /** Bebas Neue is already condensed: the shared headings' tight tracking made the letters touch. */
 const HEAD = "[&_h2]:uppercase [&_h2]:tracking-normal";
+
+/**
+ * Hard-edged uppercase button text. In Urdu the wide tracking pulls Nastaliq letters apart and the tight line
+ * box clips the tall ascenders (ک, گ) against the top edge, so RTL gets normal tracking and a taller line.
+ */
+const BTN_TEXT = "text-sm font-bold uppercase tracking-[0.18em] rtl:tracking-normal rtl:leading-[2]";
+/** marquee / ticker rows: same reasoning, no letter-spacing on Urdu */
+const TICKER_TEXT = "text-sm font-bold uppercase tracking-[0.22em] rtl:tracking-normal";
+/** shared blocks (about, CTA) render plain rounded buttons: give them the template's hard-edged uppercase look */
+const BLOCK_BTN = "[&_.t-btn]:rounded-none! [&_.t-btn]:px-7 [&_.t-btn]:text-sm [&_.t-btn]:font-bold [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.18em] rtl:[&_.t-btn]:tracking-normal rtl:[&_.t-btn]:leading-[2]";
 
 /** film-grain / halftone overlay built only from theme tokens */
 const GRAIN: React.CSSProperties = {
@@ -130,22 +139,24 @@ function Hero({ ctx }: TemplatePageProps) {
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-t-muted-fg">{t(h.subtitle, lang)}</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 text-sm font-bold uppercase tracking-[0.18em]" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-accent px-7 text-sm font-bold uppercase tracking-[0.18em] text-t-accent hover:bg-t-accent hover:text-t-accent-fg" />
+              <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-primary px-7 max-sm:w-full", BTN_TEXT)} icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn border border-t-accent px-7 text-t-accent hover:bg-t-accent hover:text-t-accent-fg max-sm:w-full", BTN_TEXT)} />
             </div>
           </div>
         </Container>
       </section>
       {loop.length ? (
-        <div className="overflow-hidden border-y border-t-border bg-t-primary py-2.5 text-t-primary-fg">
+        <div dir="ltr" className="overflow-hidden border-y border-t-border bg-t-primary py-2.5 text-t-primary-fg">
+          {/* .t-marquee slides left: in an RTL box the track starts at the right edge and slides out of view, leaving the strip
+              blank for half the loop. The track is always LTR; each item keeps the page direction. */}
           <ul className="t-marquee flex w-max items-center gap-8" aria-hidden="true">
             {loop.map((text, i) => (
-              <li key={i} className="flex items-center gap-8 whitespace-nowrap text-sm font-bold uppercase tracking-[0.22em]">
+              <li key={i} dir={lang === "ur" ? "rtl" : "ltr"} className={cn("flex items-center gap-8 whitespace-nowrap", TICKER_TEXT)}>
                 {text} <span>—</span>
               </li>
             ))}
           </ul>
-          <ul className="sr-only">
+          <ul className="sr-only" dir={lang === "ur" ? "rtl" : "ltr"}>
             {ticker.map((text, i) => (
               <li key={i}>{text}</li>
             ))}
@@ -166,15 +177,15 @@ function DiagonalTicker({ ctx }: TemplatePageProps) {
   const loop = [line, line, line, line, line, line];
   return (
     <section id="promo" className="relative overflow-hidden py-10">
-      <div className="-mx-4 -rotate-2 overflow-hidden bg-t-accent py-2.5 text-t-accent-fg" style={d.bg ? { backgroundColor: d.bg } : undefined}>
+      <div dir="ltr" className="-mx-4 -rotate-2 overflow-hidden bg-t-accent py-2.5 text-t-accent-fg" style={d.bg ? { backgroundColor: d.bg } : undefined}>
         <ul className="t-marquee flex w-max items-center gap-8" aria-hidden="true">
           {loop.map((l, i) => (
-            <li key={i} className="flex items-center gap-8 whitespace-nowrap text-sm font-bold uppercase tracking-[0.22em]">
+            <li key={i} dir={ctx.lang === "ur" ? "rtl" : "ltr"} className={cn("flex items-center gap-8 whitespace-nowrap", TICKER_TEXT)}>
               {l} <Flame className="size-4" />
             </li>
           ))}
         </ul>
-        <p className="sr-only">{line}</p>
+        <p className="sr-only" dir={ctx.lang === "ur" ? "rtl" : "ltr"}>{line}</p>
       </div>
     </section>
   );
@@ -195,7 +206,7 @@ function Collections({ ctx }: TemplatePageProps) {
             const wide = all.length % 2 === 1 && i === all.length - 1;
             return (
               <li key={i} className={cn(wide && "sm:max-lg:col-span-2")}>
-                <Link href={c.href || "/shop"} className={cn("group relative block aspect-[4/5] overflow-hidden border border-t-border bg-t-card transition hover:border-t-primary", wide && "sm:max-lg:aspect-[16/7]")}>
+                <Link href={c.href || "/shop"} className={cn("group relative block aspect-[4/3] overflow-hidden sm:aspect-[4/5] border border-t-border bg-t-card transition hover:border-t-primary", wide && "sm:max-lg:aspect-[16/7]")}>
                   <Img src={c.image} alt="" className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" fallback={<Shirt className="size-12 opacity-25" />} />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" aria-hidden="true" />
                   <span className="absolute inset-x-0 bottom-0 p-5">
@@ -223,7 +234,7 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className={cn("mb-0", HEAD)} />
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary px-5 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary px-5 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary hover:bg-t-primary hover:text-t-primary-fg rtl:text-sm rtl:tracking-normal rtl:leading-[2]" />
         </div>
         {/*
           Both card actions (QUICK ADD button for simple products, "View details" link for products with variants)
@@ -235,7 +246,7 @@ async function Products({ ctx }: TemplatePageProps) {
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 max-sm:[&_article_a.t-btn]:hidden! [&_article_span.font-heading]:text-t-primary"
+          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 max-sm:[&_article_a.t-btn]:hidden! [&_article_bdi.font-heading]:text-t-primary [&_article_.rounded-full]:rounded-none"
         />
       </Container>
     </section>
@@ -258,7 +269,7 @@ function Banner({ ctx }: TemplatePageProps) {
             <h2 className="font-heading mt-5 text-4xl font-normal uppercase leading-[0.95] sm:text-5xl">{title}</h2>
             <p className="mt-4 max-w-md text-sm leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 text-sm font-bold uppercase tracking-[0.18em]" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-primary px-7", BTN_TEXT)} icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           {/* the photo fills its half at a fixed height instead of stretching the row to the image's natural height */}
@@ -272,11 +283,10 @@ function Banner({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Lookbook strip from the gallery ---------- */
-async function Lookbook({ ctx }: TemplatePageProps) {
-  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
-  // the clothing pack asks for album "lookbook", but photos may live in another album: fall back to every album
-  const own = await getGallery(ctx.tenant.id, album, 8);
-  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="strip" columns={4} className={HEAD} />;
+function Lookbook({ ctx }: TemplatePageProps) {
+  // no explicit album: GalleryBlock reads the section's album and falls back to every album when it is empty;
+  // the tiles get the template's hard edges
+  return <GalleryBlock ctx={ctx} variant="strip" columns={4} className={cn("[&_button]:rounded-none", HEAD)} />;
 }
 
 /* ---------- Home ---------- */
@@ -292,16 +302,17 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => (
           <div className="relative">
             <div className="pointer-events-none absolute inset-0 opacity-70" style={GRID} aria-hidden="true" />
-            <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn("relative [&_h3]:font-normal [&_h3]:uppercase [&_h3]:tracking-wide [&_li]:rounded-none! [&_li]:border-t-border [&_span]:rounded-none [&_span]:bg-t-primary/15 [&_span]:text-t-primary", HEAD)} />
+            <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn("relative [&_h3]:font-normal [&_h3]:uppercase [&_h3]:tracking-wide [&_li]:rounded-none! [&_li]:border-t-border [&_li>span]:rounded-none [&_li>span]:bg-t-primary/15 [&_li>span]:text-t-primary", HEAD)} />
           </div>
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-border bg-t-muted [&_img]:rounded-none", HEAD)} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-border bg-t-muted [&_img]:rounded-none [&_img]:shadow-none [&_li>span]:rounded-none", BLOCK_BTN, HEAD)} />,
         gallery: () => <Lookbook ctx={ctx} />,
         // the row variant's divide-x leaves a stray divider at the end of each 2-column mobile row
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border py-16 max-lg:[&_dl>div:nth-child(even)]:border-e-0" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={cn("bg-t-muted", HEAD)} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={HEAD} />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className={HEAD} />,
+        // the default black/60 wash left white copy on a light-grey photo: a deeper, on-theme wash keeps it readable
+        cta: () => <CtaBlock ctx={ctx} variant="banner" overlayClassName="bg-gradient-to-b from-t-bg/90 via-t-bg/75 to-t-bg/90" className={cn("border-t border-t-border", BLOCK_BTN, HEAD)} />,
       })}
     </>
   );

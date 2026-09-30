@@ -26,6 +26,20 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
 }
 
+/*
+ * The home product teaser shows complete rows only: ProductGrid is 2 columns on phones, 3 on tablets and 4 on
+ * desktop, so e.g. 8 products leave 2 orphan cards on tablets. Cards past the last full row are hidden per
+ * breakpoint ("View all products" sits right below). Class names are listed statically so Tailwind generates them.
+ */
+const HIDE_FROM_2: Record<number, string> = { 3: "max-sm:[&>*:nth-child(n+3)]:hidden", 5: "max-sm:[&>*:nth-child(n+5)]:hidden", 7: "max-sm:[&>*:nth-child(n+7)]:hidden", 9: "max-sm:[&>*:nth-child(n+9)]:hidden", 11: "max-sm:[&>*:nth-child(n+11)]:hidden", 13: "max-sm:[&>*:nth-child(n+13)]:hidden", 15: "max-sm:[&>*:nth-child(n+15)]:hidden" };
+const HIDE_FROM_3: Record<number, string> = { 4: "sm:max-lg:[&>*:nth-child(n+4)]:hidden", 7: "sm:max-lg:[&>*:nth-child(n+7)]:hidden", 10: "sm:max-lg:[&>*:nth-child(n+10)]:hidden", 13: "sm:max-lg:[&>*:nth-child(n+13)]:hidden", 16: "sm:max-lg:[&>*:nth-child(n+16)]:hidden" };
+const HIDE_FROM_4: Record<number, string> = { 5: "lg:[&>*:nth-child(n+5)]:hidden", 9: "lg:[&>*:nth-child(n+9)]:hidden", 13: "lg:[&>*:nth-child(n+13)]:hidden" };
+function completeRows(n: number): string {
+  // first hidden card index = full rows * columns + 1; nothing is hidden when that would empty the grid
+  const from = (cols: number) => (n > cols && n % cols ? n - (n % cols) + 1 : 0);
+  return cn(HIDE_FROM_2[from(2)], HIDE_FROM_3[from(3)], HIDE_FROM_4[from(4)]);
+}
+
 /** Latin "label" styling (uppercase + wide tracking); letter-spacing breaks Urdu Nastaliq joins, so Urdu gets plain text. */
 function labelCase(lang: Lang, tracking: string): string {
   return lang === "ur" ? "" : cn("uppercase", tracking);
@@ -46,7 +60,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="bg-t-muted/95 [&>div>a>span]:text-t-primary [&_nav_a]:font-medium [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary"
+          // Phones: the name wraps onto two tight lines instead of truncating to "HomeVolt Appli…" next to the call/cart/menu buttons.
+          className="bg-t-muted/95 [&>div>a>span]:text-t-primary max-sm:[&>div>a>span]:line-clamp-2 max-sm:[&>div>a>span]:whitespace-normal max-sm:[&>div>a>span]:text-base max-sm:[&>div>a>span]:leading-[1.15] [&_nav_a]:font-medium [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary"
           rightSlot={
             <>
               {phone ? (
@@ -95,7 +110,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
           </div>
         </div>
@@ -140,7 +155,8 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className={cn("grid gap-5 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {/* In the 2-column tablet grid an odd last card spans the full row instead of sitting alone as an orphan. */}
+        <ul className={cn("grid gap-5 sm:grid-cols-2 sm:max-lg:[&>li:last-child:nth-child(odd)]:col-span-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
@@ -174,9 +190,9 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} />
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className={completeRows(products.length)} />
         <div className="mt-10 text-center">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -195,7 +211,7 @@ function SolarBanner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-center overflow-hidden rounded-[1.5rem] bg-t-secondary text-t-secondary-fg lg:grid-cols-[1.05fr_0.95fr]", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="relative p-8 sm:p-12">
+          <div className="relative overflow-hidden p-8 sm:p-12">
             <Sun className="pointer-events-none absolute -end-6 -top-6 size-40 text-t-accent/20" aria-hidden="true" />
             {t(d.eyebrow, lang) ? (
               <span className={cn("relative inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 font-bold text-t-accent-fg", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.18em]"))}>
@@ -205,7 +221,7 @@ function SolarBanner({ ctx }: TemplatePageProps) {
             <h2 className="font-heading relative mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
             <p className="relative mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="relative mt-7 flex flex-wrap gap-3">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               {phone ? (
                 <a href={`tel:${phone}`} className="t-btn t-btn-outline border-t-secondary-fg/40 text-t-secondary-fg hover:bg-t-secondary-fg/10">
                   <Phone className="size-4" aria-hidden="true" /> <span dir="ltr">{phone}</span>
@@ -231,12 +247,15 @@ function ServiceFeatures({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} />
         <ul className={cn("grid gap-5", d.items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
           {d.items.map((it, i) => (
-            <li key={i} className="flex h-full flex-col rounded-[1.25rem] border border-t-border bg-t-card p-6 transition hover:shadow-md">
-              <span className="flex size-14 items-center justify-center rounded-full bg-t-primary text-t-primary-fg [&_svg]:size-6">
+            // Phones: icon beside the text (compact service rows); from sm up: the stacked service card.
+            <li key={i} className="flex h-full items-start gap-4 rounded-[1.25rem] border border-t-border bg-t-card p-5 transition hover:shadow-md sm:flex-col sm:gap-0 sm:p-6">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-t-primary text-t-primary-fg sm:size-14 [&_svg]:size-5 sm:[&_svg]:size-6">
                 <Icon name={it.icon} />
               </span>
-              <h3 className="font-heading mt-4 text-lg font-bold">{t(it.title, lang)}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-t-muted-fg">{t(it.text, lang)}</p>
+              <div className="min-w-0">
+                <h3 className="font-heading text-lg font-bold sm:mt-4">{t(it.title, lang)}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-t-muted-fg sm:mt-2">{t(it.text, lang)}</p>
+              </div>
             </li>
           ))}
         </ul>

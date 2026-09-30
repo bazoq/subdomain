@@ -311,8 +311,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     description: "Dark, energetic streetwear store with neon lime accents, marquee text and bold uppercase type for menswear and casual brands.",
     style: ["dark", "streetwear", "bold"],
     // secondary is a deeper lime (was white): inner-page gradient heroes (contact, faq) faded from lime to white,
-    // washing out the breadcrumb and title
-    theme: theme({ primary: "#c6ff00", primaryFg: "#0a0a0a", secondary: "#8fbf00", secondaryFg: "#0a0a0a", accent: "#ff3d81", accentFg: "#fff", bg: "#0a0a0a", fg: "#f5f5f5", muted: "#171717", mutedFg: "#a3a3a3", card: "#141414", border: "#262626", heading: "Bebas Neue", body: "Space Grotesk", radius: "sm", dark: "#000000" }),
+    // washing out the breadcrumb and title. accentFg is near-black (was white): white on the pink accent is only
+    // 3.3:1, too low for the small bold labels it carries (CTA button, sale badges, cart count); black is 6.3:1
+    theme: theme({ primary: "#c6ff00", primaryFg: "#0a0a0a", secondary: "#8fbf00", secondaryFg: "#0a0a0a", accent: "#ff3d81", accentFg: "#0a0a0a", bg: "#0a0a0a", fg: "#f5f5f5", muted: "#171717", mutedFg: "#a3a3a3", card: "#141414", border: "#262626", heading: "Bebas Neue", body: "Space Grotesk", radius: "sm", dark: "#000000" }),
     brief: {
       header: "Black sticky header, huge condensed logo, nav in lime on hover, cart count in pink.",
       hero: "Giant headline (Bebas) over a grainy photo, scrolling marquee strip 'FREE DELIVERY ABOVE RS 3000 —'.",
@@ -813,7 +814,11 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Occasions grid (collections) as pastel tiles with emoji-style icons; 'Add a gift message' callout.",
       layout: "Playful pastels, extra-rounded cards, ribbon-like section dividers.",
     },
-    overrides: { collections: { title: { en: "Shop by occasion", ur: "موقع کے مطابق خریداری" }, items: [{ title: { en: "Birthday", ur: "سالگرہ" }, subtitle: { en: "Cakes, balloons, boxes", ur: "کیک، غبارے، گفٹ باکس" }, image: "", href: "/shop?q=birthday" }, { title: { en: "Eid", ur: "عید" }, subtitle: { en: "Eidi boxes & sweets", ur: "عیدی باکس اور مٹھائیاں" }, image: "", href: "/shop?q=eid" }, { title: { en: "Wedding", ur: "شادی" }, subtitle: { en: "Nikkah & valima gifts", ur: "نکاح اور ولیمہ کے تحائف" }, image: "", href: "/shop?q=wedding" }, { title: { en: "Anniversary", ur: "سالگرۂ شادی" }, subtitle: { en: "Flowers & personalised", ur: "پھول اور پرسنلائزڈ تحائف" }, image: "", href: "/shop?q=anniversary" }] }, banner: { eyebrow: { en: "Eid gifting", ur: "عید کے تحائف" }, title: { en: "Eidi boxes are here", ur: "عیدی باکس آ گئے" }, text: { en: "Hand-packed Eid hampers, sweets and Eidi envelopes, delivered the same day in the city with cash on delivery.", ur: "ہاتھ سے سجے عید ہیمپر، مٹھائیاں اور عیدی لفافے، شہر میں اسی دن ڈیلیوری اور کیش آن ڈیلیوری کے ساتھ۔" }, cta: { label: { en: "Shop Eid gifts", ur: "عید کے تحائف دیکھیں" }, href: "/shop?q=eid" } }, about: { body: { en: "We make gifting easy: hand-picked boxes, fresh flowers and personalised keepsakes, wrapped with care and delivered with your own message.", ur: "ہم تحفہ دینا آسان بناتے ہیں: چنے ہوئے گفٹ باکس، تازہ پھول اور پرسنلائزڈ تحائف، محبت سے پیک کیے اور آپ کے اپنے پیغام کے ساتھ پہنچائے گئے۔" } } },
+    overrides: { collections: { title: { en: "Shop by occasion", ur: "موقع کے مطابق خریداری" }, items: [{ title: { en: "Birthday", ur: "سالگرہ" }, subtitle: { en: "Cakes, balloons, boxes", ur: "کیک، غبارے، گفٹ باکس" }, image: "", href: "/shop?q=birthday" }, { title: { en: "Eid", ur: "عید" }, subtitle: { en: "Eidi boxes & sweets", ur: "عیدی باکس اور مٹھائیاں" }, image: "", href: "/shop?q=eid" }, { title: { en: "Wedding", ur: "شادی" }, subtitle: { en: "Nikkah & valima gifts", ur: "نکاح اور ولیمہ کے تحائف" }, image: "", href: "/shop?q=wedding" }, { title: { en: "Anniversary", ur: "سالگرۂ شادی" }, subtitle: { en: "Flowers & personalised", ur: "پھول اور پرسنلائزڈ تحائف" }, image: "", href: "/shop?q=anniversary" }] }, banner: { eyebrow: { en: "Eid gifting", ur: "عید کے تحائف" }, title: { en: "Eidi boxes are here", ur: "عیدی باکس آ گئے" }, text: { en: "Hand-packed Eid hampers, sweets and Eidi envelopes, delivered the same day in the city with cash on delivery.", ur: "ہاتھ سے سجے عید ہیمپر، مٹھائیاں اور عیدی لفافے، شہر میں اسی دن ڈیلیوری اور کیش آن ڈیلیوری کے ساتھ۔" }, cta: { label: { en: "Shop Eid gifts", ur: "عید کے تحائف دیکھیں" }, href: "/shop?q=eid" } }, about: { body: { en: "We make gifting easy: hand-picked boxes, fresh flowers and personalised keepsakes, wrapped with care and delivered with your own message.", ur: "ہم تحفہ دینا آسان بناتے ہیں: چنے ہوئے گفٹ باکس، تازہ پھول اور پرسنلائزڈ تحائف، محبت سے پیک کیے اور آپ کے اپنے پیغام کے ساتھ پہنچائے گئے۔" } },
+      // same-day city gifting promises instead of the pack's nationwide-store copy ("Delivered … across Pakistan", "120+ cities served")
+      features: { items: [{ icon: "Truck", title: { en: "Same-day delivery", ur: "اسی دن ڈیلیوری" }, text: { en: "Order before 4 pm and we deliver across the city today.", ur: "شام 4 بجے سے پہلے آرڈر کریں، ہم آج ہی شہر بھر میں پہنچا دیں گے۔" } }, { icon: "Gift", title: { en: "Wrapped with care", ur: "محبت سے پیکنگ" }, text: { en: "Every gift is hand-wrapped and checked before it leaves.", ur: "ہر تحفہ ہاتھ سے پیک اور روانگی سے پہلے چیک کیا جاتا ہے۔" } }, { icon: "MessageSquareHeart", title: { en: "Free message card", ur: "مفت پیغام کارڈ" }, text: { en: "Write your words at checkout; we print them on a card.", ur: "چیک آؤٹ پر اپنا پیغام لکھیں، ہم اسے کارڈ پر پرنٹ کریں گے۔" } }, { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Pay when the gift arrives. No card needed.", ur: "تحفہ پہنچنے پر ادائیگی کریں۔ کارڈ کی ضرورت نہیں۔" } }] },
+      stats: { items: [{ value: "10,000+", label: { en: "Gifts delivered", ur: "تحائف پہنچائے" } }, { value: "300+", label: { en: "Gift ideas", ur: "تحفوں کے آئیڈیاز" } }, { value: "100%", label: { en: "Hand-wrapped", ur: "ہاتھ سے پیک" } }, { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } }] },
+    },
     features: ["Pastel occasions grid with icons", "'Add a gift message' callout", "Cheerful rounded product cards"],
     demo: { name: "Wrapped Gifts", city: "Islamabad" },
   },
@@ -831,7 +836,48 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Banner section pitched as 'Corporate & bulk gifting' with a lead CTA; gold divider ornaments.",
       layout: "Formal, symmetric, gold hairlines, emerald footer.",
     },
-    overrides: { banner: { eyebrow: { en: "Corporate", ur: "کارپوریٹ" }, title: { en: "Bulk & corporate gifting", ur: "بلک اور کارپوریٹ گفٹنگ" }, text: { en: "Branded hampers for clients and teams. Minimum 25 units, custom packaging available.", ur: "کلائنٹس اور ٹیموں کے لیے برانڈڈ ہیمپرز۔ کم از کم 25 یونٹس، کسٹم پیکیجنگ دستیاب۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } }, about: { body: { en: "Every hamper is hand-packed in our studio with premium dry fruits, chocolates and keepsakes, finished with gold ribbon and your personal message. From family Eidi to branded corporate gifts, we deliver on time with cash on delivery.", ur: "ہر ہیمپر ہمارے اسٹوڈیو میں اعلیٰ ڈرائی فروٹ، چاکلیٹ اور یادگار تحائف کے ساتھ ہاتھ سے تیار کیا جاتا ہے، سنہری ربن اور آپ کے ذاتی پیغام کے ساتھ۔ گھر والوں کی عیدی سے لے کر برانڈڈ کارپوریٹ تحائف تک، ہم کیش آن ڈیلیوری کے ساتھ وقت پر پہنچاتے ہیں۔" } } },
+    overrides: { banner: { eyebrow: { en: "Corporate", ur: "کارپوریٹ" }, title: { en: "Bulk & corporate gifting", ur: "بلک اور کارپوریٹ گفٹنگ" }, text: { en: "Branded hampers for clients and teams. Minimum 25 units, custom packaging available.", ur: "کلائنٹس اور ٹیموں کے لیے برانڈڈ ہیمپرز۔ کم از کم 25 یونٹس، کسٹم پیکیجنگ دستیاب۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } }, about: { body: { en: "Every hamper is hand-packed in our studio with premium dry fruits, chocolates and keepsakes, finished with gold ribbon and your personal message. From family Eidi to branded corporate gifts, we deliver on time with cash on delivery.", ur: "ہر ہیمپر ہمارے اسٹوڈیو میں اعلیٰ ڈرائی فروٹ، چاکلیٹ اور یادگار تحائف کے ساتھ ہاتھ سے تیار کیا جاتا ہے، سنہری ربن اور آپ کے ذاتی پیغام کے ساتھ۔ گھر والوں کی عیدی سے لے کر برانڈڈ کارپوریٹ تحائف تک، ہم کیش آن ڈیلیوری کے ساتھ وقت پر پہنچاتے ہیں۔" } },
+      // four hamper-led tiles (one formal row of four) instead of the pack's New / Best sellers / "Sale up to 40%" trio
+      collections: {
+        eyebrow: { en: "Browse", ur: "دیکھیں" },
+        title: { en: "Shop by occasion", ur: "موقع کے مطابق خریداری" },
+        items: [
+          { title: { en: "Eid hampers", ur: "عید ہیمپرز" }, subtitle: { en: "Eidi for family & friends", ur: "گھر والوں اور دوستوں کی عیدی" }, image: "", href: "/shop?tags=eid" },
+          { title: { en: "Corporate gifts", ur: "کارپوریٹ تحائف" }, subtitle: { en: "Branded, from 25 units", ur: "برانڈڈ، 25 یونٹس سے" }, image: "", href: "/shop?tags=corporate" },
+          { title: { en: "Gift boxes", ur: "گفٹ باکس" }, subtitle: { en: "Chocolates & dry fruits", ur: "چاکلیٹ اور ڈرائی فروٹ" }, image: "", href: "/shop/c/boxes" },
+          { title: { en: "Flowers", ur: "پھول" }, subtitle: { en: "Bouquets & arrangements", ur: "گلدستے اور سجاوٹ" }, image: "", href: "/shop/c/flowers" },
+        ],
+      },
+      // the pack's "As seen on our customers" is clothing copy
+      gallery: { eyebrow: { en: "Lookbook", ur: "لُک بُک" }, title: { en: "Hampers we have delivered", ur: "ہمارے تیار کردہ ہیمپرز" } },
+      cta: {
+        title: { en: "Planning Eid or corporate gifts?", ur: "عید یا کارپوریٹ تحائف کا ارادہ ہے؟" },
+        text: { en: "Send us your budget and quantity on WhatsApp and we will suggest hampers within the hour.", ur: "اپنا بجٹ اور تعداد واٹس ایپ پر بھیجیں، ہم ایک گھنٹے میں ہیمپرز تجویز کریں گے۔" },
+      },
+      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      footer: {
+        about: { en: "Hand-packed hampers for Eid, weddings and corporate gifting, delivered across Pakistan.", ur: "عید، شادی اور کارپوریٹ گفٹنگ کے لیے ہاتھ سے تیار ہیمپرز، پورے پاکستان میں ڈیلیوری۔" },
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "Eid hampers", ur: "عید ہیمپرز" }, href: "/shop?tags=eid" },
+              { label: { en: "Corporate gifts", ur: "کارپوریٹ تحائف" }, href: "/shop?tags=corporate" },
+              { label: { en: "Flowers", ur: "پھول" }, href: "/shop/c/flowers" },
+              { label: { en: "All gifts", ur: "تمام تحائف" }, href: "/shop" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Corporate & bulk gifting lead banner", "Gold divider ornaments", "Dark header with gold accents"],
     demo: { name: "Noor Hampers", city: "Karachi" },
   },
@@ -842,7 +888,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Minimal, cute stationery & keepsakes",
     description: "Soft lilac, tidy grid and hand-drawn feel for personalised mugs, frames, stationery and small keepsakes.",
     style: ["minimal", "cute", "pastel"],
-    theme: theme({ primary: "#7c3aed", primaryFg: "#fff", secondary: "#2e1065", accent: "#fbbf24", accentFg: "#2e1065", bg: "#fdfcff", fg: "#2e1065", muted: "#f3efff", mutedFg: "#7c6f99", border: "#e9e2fb", heading: "Fredoka", body: "Karla", radius: "lg", dark: "#2e1065" }),
+    // mutedFg #6b5e8a: AA contrast on both the page bg and the lilac bands (#7c6f99 was 4.0:1 on #f3efff)
+    theme: theme({ primary: "#7c3aed", primaryFg: "#fff", secondary: "#2e1065", accent: "#fbbf24", accentFg: "#2e1065", bg: "#fdfcff", fg: "#2e1065", muted: "#f3efff", mutedFg: "#6b5e8a", border: "#e9e2fb", heading: "Fredoka", body: "Karla", radius: "lg", dark: "#2e1065" }),
     brief: {
       header: "Slim lilac header, rounded logo mark, minimal nav, cart with heart icon.",
       hero: "Centered hero with big rounded headline, product mosaic (6 small images) below.",
@@ -909,7 +956,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         ],
       },
     },
-    features: ["'Personalise it' step strip", "Dashed hover border on product cards", "Compact occasions icon grid"],
+    features: ["'Personalise it' step strip", "Dashed hover border on product cards", "Tidy 4-col grids with pastel lilac bands"],
     demo: { name: "Little Things", city: "Rawalpindi" },
   },
   {
@@ -950,6 +997,26 @@ export const ecommerceBlueprints: Blueprint[] = [
         body: {
           en: "We are florists first. Every bouquet is arranged by hand from fresh stems each morning, paired with chocolates, cakes or keepsakes when you want a little more, and delivered the same day so it arrives looking its best.",
           ur: "ہم سب سے پہلے پھولوں کے کاریگر ہیں۔ ہر گلدستہ ہر صبح تازہ پھولوں سے ہاتھ سے بنایا جاتا ہے، چاہیں تو چاکلیٹ، کیک یا یادگار تحفے کے ساتھ، اور اسی دن ڈیلیور کیا جاتا ہے تاکہ بہترین حالت میں پہنچے۔",
+        },
+        // florist highlights instead of the generic "Quality you can trust / Friendly support / Fair pricing"
+        title: { en: "Florists first, gift makers second", ur: "پہلے پھول، پھر تحائف" },
+        highlights: [
+          { text: { en: "Fresh stems every morning", ur: "ہر صبح تازہ پھول" }, icon: "Flower2" },
+          { text: { en: "Hand-wrapped with a free card", ur: "ہاتھ سے پیکنگ اور مفت کارڈ" }, icon: "Gift" },
+          { text: { en: "Same-day delivery in the city", ur: "شہر میں اسی دن ڈیلیوری" }, icon: "Clock" },
+        ],
+      },
+      // florist gallery copy instead of the apparel "Lookbook / As seen on our customers"
+      gallery: {
+        eyebrow: { en: "From our studio", ur: "ہمارے اسٹوڈیو سے" },
+        title: { en: "Freshly arranged this week", ur: "اس ہفتے کے تازہ گلدستے" },
+      },
+      // florist closing banner instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Sending flowers today?", ur: "آج ہی پھول بھیجنے ہیں؟" },
+        text: {
+          en: "WhatsApp us the message and address before 4pm and we will deliver it the same day in the city.",
+          ur: "شام 4 بجے سے پہلے پیغام اور پتہ واٹس ایپ کریں، ہم شہر میں اسی دن ڈیلیور کر دیں گے۔",
         },
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
@@ -1029,7 +1096,7 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Rugged outdoor & hunting knives",
     description: "Olive and blaze-orange, rugged type and gear-store layout for hunting, camping and tactical knives.",
     style: ["rugged", "outdoor", "bold"],
-    theme: theme({ primary: "#ea580c", primaryFg: "#fff", secondary: "#1f2a1c", accent: "#84cc16", accentFg: "#1f2a1c", bg: "#f7f7f2", fg: "#1f2a1c", muted: "#e9ebe2", mutedFg: "#5f6b58", border: "#d9ddd0", heading: "Barlow Condensed", body: "Barlow", radius: "sm", dark: "#1f2a1c" }),
+    theme: theme({ primary: "#b93d0b", primaryFg: "#fff", secondary: "#1f2a1c", accent: "#84cc16", accentFg: "#1f2a1c", bg: "#f7f7f2", fg: "#1f2a1c", muted: "#e9ebe2", mutedFg: "#5f6b58", border: "#d9ddd0", heading: "Barlow Condensed", body: "Barlow", radius: "sm", dark: "#1f2a1c" }),
     brief: {
       header: "Olive header, condensed uppercase nav, orange 'Shop' button.",
       hero: "Outdoor photo hero with topographic-line overlay (CSS), headline in condensed caps, spec badges.",
@@ -1041,6 +1108,12 @@ export const ecommerceBlueprints: Blueprint[] = [
       // spec-style badges from the brief ("spec badges") instead of the generic COD / nationwide pair
       hero: {
         eyebrow: { en: "Field-tested in Sialkot", ur: "سیالکوٹ میں آزمودہ" },
+        // outdoor headline instead of the pack's "swords and collectibles… Worldwide shipping" line
+        title: { en: "Built for the wild", ur: "جنگل اور پہاڑوں کے لیے تیار" },
+        subtitle: {
+          en: "Hunting, camping and bushcraft knives with full-tang steel and leather sheaths. Cash on delivery across Pakistan.",
+          ur: "فل ٹینگ اسٹیل اور چمڑے کے غلاف والے شکاری، کیمپنگ اور بش کرافٹ چاقو۔ پاکستان بھر میں کیش آن ڈیلیوری۔",
+        },
         badges: [
           { text: { en: "Full-tang builds", ur: "فل ٹینگ ساخت" }, icon: "Layers" },
           { text: { en: "Leather sheath included", ur: "چمڑے کا غلاف شامل" }, icon: "Shield" },
@@ -1454,6 +1527,17 @@ export const ecommerceBlueprints: Blueprint[] = [
     overrides: {
       banner: { eyebrow: { en: "Upgrade offer", ur: "اپ گریڈ آفر" }, title: { en: "Trade in your old phone", ur: "پرانا فون دیں، نیا لیں" }, text: { en: "Get the best exchange value on your old mobile or laptop against a new PTA-approved device, with official warranty.", ur: "نئے PTA منظور شدہ ڈیوائس کے بدلے اپنے پرانے موبائل یا لیپ ٹاپ کی بہترین قیمت پائیں، آفیشل وارنٹی کے ساتھ۔" }, cta: { label: { en: "Shop new arrivals", ur: "نئی آمد دیکھیں" }, href: "/shop?sort=newest" } },
       about: { body: { en: "Genuine mobiles, laptops and accessories with official brand warranty. Every device is checked before dispatch and delivered with cash on delivery across Pakistan.", ur: "آفیشل برانڈ وارنٹی کے ساتھ اصلی موبائل، لیپ ٹاپ اور ایکسیسریز۔ ہر ڈیوائس بھیجنے سے پہلے چیک کی جاتی ہے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ پہنچائی جاتی ہے۔" } },
+      // the brief's "warranty features block" instead of the generic delivery/quality/COD/WhatsApp cards
+      features: {
+        eyebrow: { en: "Buy with confidence", ur: "بے فکر خریداری" },
+        title: { en: "Warranty you can count on", ur: "وارنٹی جس پر بھروسہ کریں" },
+        items: [
+          { icon: "ShieldCheck", title: { en: "Official warranty", ur: "آفیشل وارنٹی" }, text: { en: "Brand warranty on every device, with the invoice in the box.", ur: "ہر ڈیوائس پر برانڈ وارنٹی، ڈبے میں رسید کے ساتھ۔" } },
+          { icon: "BadgeCheck", title: { en: "PTA approved", ur: "PTA منظور شدہ" }, text: { en: "Genuine, PTA-approved phones only. No refurbished units.", ur: "صرف اصلی، PTA منظور شدہ فون۔ کوئی ری فربشڈ نہیں۔" } },
+          { icon: "RefreshCw", title: { en: "7-day exchange", ur: "7 دن میں تبدیلی" }, text: { en: "Unused items can be exchanged within 7 days.", ur: "غیر استعمال شدہ آئٹم 7 دن میں تبدیل کروائیں۔" } },
+          { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Check the sealed box, then pay the rider.", ur: "سیل شدہ ڈبہ چیک کریں، پھر رائیڈر کو ادائیگی کریں۔" } },
+        ],
+      },
     },
     features: ["Key specs on product cards", "Header search bar", "Warranty features block"],
     demo: { name: "Voltify Electronics", city: "Lahore" },

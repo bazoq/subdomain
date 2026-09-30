@@ -23,6 +23,7 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { FeaturedItems } from "@/modules/restaurant/ui/featured-items";
+import { HideOnCheckout } from "./hide-on-checkout";
 
 const HEADER_CTA: LocalizedString = { en: "Order cake", ur: "کیک آرڈر کریں" };
 const BULK_EYEBROW: LocalizedString = { en: "Bulk & gift orders", ur: "بلک اور گفٹ آرڈرز" };
@@ -40,9 +41,10 @@ const EYEBROW = "text-xs font-semibold uppercase tracking-[0.35em] rtl:text-sm r
  * - `.t-btn` is unlayered (display:inline-flex) and beats the CTA's `hidden md:inline-flex`, so the desktop
  *   CTA leaked onto phones, wrapped onto 2 lines and truncated the brand ("Mithai & M…"). It is hidden
  *   again below md; the mobile drawer keeps its own full-width CTA.
+ * - on 320px phones the 20px brand was cut to "Mithai & M…"; it steps down to 18px below 360px.
  */
 const HEADER_CLS =
-  "[&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-accent [&_nav_a]:tracking-wide [&>div>nav_a.text-t-primary]:text-t-accent [&>div>nav_a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+  "[&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-accent max-[359px]:[&_a>span.font-heading]:text-lg [&_nav_a]:tracking-wide [&>div>nav_a.text-t-primary]:text-t-accent [&>div>nav_a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
 
 /*
  * Testimonials on the dark band: the shared card's `bg-white/5` loses to the unlayered `.t-card` white
@@ -107,8 +109,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <div className="h-px w-full bg-t-accent" aria-hidden="true" />
         <main id="main" className="flex-1">{children}</main>
         <div className="h-px w-full bg-t-accent" aria-hidden="true" />
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent" />
-        <CartBar ctx={rc} className="pb-20 sm:pb-6" />
+        {/* phones: bottom room so the floating WhatsApp button and the order bar never cover the copyright row */}
+        <SiteFooter ctx={ctx} variant="dark" className="max-sm:pb-20 [&_h3]:font-normal [&_h3]:text-t-accent" />
+        {/* the order bar sits beside the WhatsApp button (not stacked 80px above it, where it hid the footer's
+            last lines), and is dropped on the checkout page, which shows its own summary */}
+        <HideOnCheckout>
+          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
+        </HideOnCheckout>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -169,9 +176,9 @@ function BulkOrders({ ctx }: TemplatePageProps) {
           <h2 className="font-heading mt-4 text-3xl font-normal leading-tight sm:text-4xl rtl:leading-[1.6]">{t(d.title, lang)}</h2>
           <Ornament className="mx-0 mt-6 max-w-xs" light />
           <p className="mt-6 max-w-xl text-t-dark-fg/75 rtl:leading-8">{t(d.text, lang)}</p>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-8 grid grid-cols-2 gap-2 sm:gap-3">
             {GIFTING.map((g) => (
-              <li key={g.en} className="flex items-center gap-3 border border-t-accent/30 px-4 py-3 text-sm font-medium">
+              <li key={g.en} className="flex items-center gap-2.5 border border-t-accent/30 px-3 py-3 text-sm font-medium sm:gap-3 sm:px-4">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
                   <g.icon className="size-4" aria-hidden="true" />
                 </span>
@@ -183,8 +190,9 @@ function BulkOrders({ ctx }: TemplatePageProps) {
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           </div>
         </div>
+        {/* stacked below lg: a full-width 4:5 image was ~900px tall on tablets, so it is landscape until the 2-column layout */}
         <GoldFrame>
-          <Img src={d.image} alt="" className="aspect-[4/5] w-full object-cover" fallback={<Gift className="size-12 text-t-accent/50" />} />
+          <Img src={d.image} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[16/9] lg:aspect-[4/5]" fallback={<Gift className="size-12 text-t-accent/50" />} />
         </GoldFrame>
       </Container>
     </section>
@@ -204,15 +212,16 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
         <div className="mt-6 border border-t-accent/50 p-4 sm:p-8">
           {/* Inside the gold frame: drop the kit's own section padding and container gutter (it doubled the
               frame padding), and turn off its built-in "See full menu" links so only the editable section CTA
-              below remains; the cards keep their Customize buttons. The price row may wrap: on phones the button
-              was clipped at the edge. */}
+              below remains; the cards keep their Customize buttons. On phones the price row always stacks
+              (button under the price): with free wrapping some cards had the button beside the price and others
+              under it, depending on the price's width. */}
           <FeaturedItems
             ctx={ctx}
             take={d.count || 6}
             title={t(d.title, lang)}
             layout="list"
             showCta={false}
-            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! [&_.t-card>div:last-child>div:last-child]:flex-wrap"
+            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! max-sm:[&_.t-card>div:last-child>div:last-child]:flex-col max-sm:[&_.t-card>div:last-child>div:last-child]:items-start"
           />
           <div className="mt-8 text-center">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary bg-transparent px-6 text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />

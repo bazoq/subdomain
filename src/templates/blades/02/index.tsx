@@ -75,7 +75,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="bg-t-bg lg:[&>div]:h-12 lg:[&>div]:justify-center lg:[&>div>a:first-child]:hidden [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
+          className="bg-t-bg lg:[&>div]:h-12 lg:[&>div]:justify-center lg:[&>div>a:first-child]:hidden [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] rtl:[&_nav_a]:tracking-normal[&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -105,12 +105,15 @@ function Hero({ ctx }: TemplatePageProps) {
         <h1 className="font-heading mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary min-w-56 justify-center" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline min-w-56 justify-center text-t-fg" />
         </div>
         {/* exhibit on a plinth */}
         <div className="relative mx-auto mt-14 max-w-4xl">
-          <Img src={h.image} alt="" priority className="mx-auto aspect-[16/7] w-full object-contain" fallback={<Swords className="size-20 text-t-primary/30" />} />
+          {/* display case: a framed photo filling a fixed ratio, so portrait and landscape uploads both read as one exhibit */}
+          <div className="mx-auto w-[86%] border border-t-border bg-t-card p-1.5 sm:p-2.5">
+            <Img src={h.image} alt="" priority className="aspect-[4/3] w-full object-cover sm:aspect-[16/8]" fallback={<Swords className="size-20 text-t-primary/30" />} />
+          </div>
           <div className="mx-auto h-7 w-[92%] border border-t-border bg-t-muted shadow-lg" aria-hidden="true" />
           <div className="mx-auto h-3 w-[97%] border-x border-b border-t-border bg-t-border/60" aria-hidden="true" />
         </div>
@@ -141,7 +144,8 @@ function Collections({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i} className={cn("w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.75rem)]", d.items.length >= 4 ? "lg:w-[calc(25%-1.125rem)]" : "lg:w-[calc(33.333%-1rem)]")}>
+              // tablets: 3 across when the count is a multiple of 3 (2-up left a giant centred orphan)
+              <li key={i} className={cn("w-[calc(50%-0.375rem)]", d.items.length % 3 === 0 ? "sm:w-[calc(33.333%-1rem)]" : "sm:w-[calc(50%-0.75rem)]", d.items.length % 4 === 0 ? "lg:w-[calc(25%-1.125rem)]" : "lg:w-[calc(33.333%-1rem)]")}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block h-full border border-t-border bg-t-card p-2 transition hover:border-t-primary sm:p-3">
                   <div className="relative bg-t-muted">
                     <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Swords className="size-10 text-t-primary/40" />} />
@@ -171,26 +175,35 @@ function ExhibitCard({ product, ctx, index }: { product: ProductDTO; ctx: SiteCo
   const noLabel = lang === "ur" ? "نمبر" : "No.";
   return (
     <article className="group flex w-full flex-col border border-t-border bg-t-card transition hover:border-t-primary">
-      <Link href={href} aria-label={name} className="relative block bg-t-muted p-6">
-        <Img src={product.images[0]} alt={name} className="aspect-[4/3] w-full object-contain transition duration-500 group-hover:scale-[1.03]" fallback={<Swords className="size-12 text-t-primary/40" />} />
-        <span className="absolute start-3 top-3 font-mono text-[11px] uppercase tracking-widest text-t-muted-fg">
-          {noLabel} <span dir="ltr">{cat}</span>
+      {/* the image link duplicates the title link, so it stays out of the tab order and the a11y tree */}
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="block bg-t-muted p-2.5 sm:p-4">
+        {/* catalogue label in normal flow: an absolute label overlapped the photo (worst with Nastaliq line height) */}
+        <span className="mb-2 flex min-h-5 items-center justify-between gap-2 text-t-muted-fg">
+          <span className="truncate font-mono text-[11px] uppercase tracking-widest rtl:tracking-normal">
+            {noLabel} <span dir="ltr">{cat}</span>
+          </span>
+          {!inStock ? <span className="shrink-0 bg-t-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rtl:tracking-normal text-t-dark-fg">{t(ui.outOfStock, lang)}</span> : null}
         </span>
-        {!inStock ? <span className="absolute end-3 top-3 bg-t-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span> : null}
+        <span className="block overflow-hidden border border-t-border/70 bg-t-card">
+          <Img src={product.images[0]} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]" fallback={<Swords className="size-12 text-t-primary/40" />} />
+        </span>
       </Link>
       <div className="flex flex-1 flex-col border-t border-t-border p-3 sm:p-4">
         {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] rtl:tracking-normal text-t-accent">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading mb-3 mt-1 line-clamp-2 text-lg font-medium leading-snug">
+        <h3 className="font-heading mb-3 mt-1 line-clamp-3 text-lg sm:line-clamp-2 font-medium leading-snug">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <div className="mt-auto flex flex-col gap-3 border-t border-dashed border-t-border pt-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-2">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+        <div className="mt-auto flex flex-col gap-3 border-t border-dashed border-t-border pt-3 lg:flex-row lg:items-end lg:justify-between lg:gap-2">
+          {/* price may wrap its compare price / badge, the button keeps its size: one consistent row from lg up */}
+          <div className="min-w-0">
+            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+          </div>
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap sm:ms-auto sm:w-auto" />
+            <QuickAddButton product={product} lang={lang} className="w-full shrink-0 whitespace-nowrap lg:ms-auto lg:w-auto" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm sm:ms-auto sm:w-auto">
+            <Link href={href} className="t-btn t-btn-outline w-full shrink-0 whitespace-nowrap px-3 py-2 text-sm lg:ms-auto lg:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : null}
@@ -211,7 +224,7 @@ async function Products({ ctx }: TemplatePageProps) {
         <PlaqueHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <div className="flex flex-wrap justify-center gap-3 sm:gap-5">
           {products.map((p, i) => (
-            <div key={p.id} className={cn("flex w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.834rem)]", products.length === 3 ? "lg:w-[calc(33.333%-0.834rem)]" : "lg:w-[calc(25%-0.9375rem)]")}>
+            <div key={p.id} className={cn("flex w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.834rem)]", products.length % 4 !== 0 && products.length % 3 === 0 ? "lg:w-[calc(33.333%-0.834rem)]" : "lg:w-[calc(25%-0.9375rem)]")}>
               <ExhibitCard product={p} ctx={ctx} index={i} />
             </div>
           ))}
@@ -251,8 +264,9 @@ function CraftEssay({ ctx }: TemplatePageProps) {
                 <li key={i} className="grid grid-cols-[3.5rem_1fr] gap-4 py-4">
                   <span className="font-heading text-2xl italic text-t-primary">{ROMAN[i] ?? i + 1}</span>
                   <div>
-                    <h3 className="font-heading text-lg font-medium">{t(s.title, lang)}</h3>
-                    <p className="mt-1 text-sm text-t-muted-fg">{t(s.text, lang)}</p>
+                    {/* Nastaliq needs extra line height, otherwise title and text collide */}
+                    <h3 className={cn("font-heading text-lg font-medium", lang === "ur" && "leading-[2]")}>{t(s.title, lang)}</h3>
+                    <p className={cn("mt-1 text-sm text-t-muted-fg", lang === "ur" && "mt-2 leading-7")}>{t(s.text, lang)}</p>
                   </div>
                 </li>
               ))}
@@ -289,8 +303,9 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-8 border-y border-t-border py-8 lg:grid-cols-2 lg:gap-12", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="px-2 sm:px-6">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-3 text-3xl font-medium sm:text-4xl">{title}</h2>
+            {/* block eyebrow so the title margin applies (the inline Urdu eyebrow collided with the title) */}
+            {t(d.eyebrow, lang) ? <span className="block text-xs font-semibold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
+            <h2 className={cn("font-heading mt-3 text-3xl font-medium sm:text-4xl", lang === "ur" && "mt-6 leading-[1.7]")}>{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />

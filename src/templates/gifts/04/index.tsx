@@ -52,7 +52,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="transparent"
             cta={null}
-            className="inset-x-0 backdrop-blur-none [&:not(.absolute)]:fixed [&:not(.absolute)]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8"
+            className="inset-x-0 backdrop-blur-none [&:not(.absolute)]:fixed [&:not(.absolute)]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8 [&_nav_a[aria-current=page]]:bg-transparent"
             rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-primary/10" />}
           />
           {/* pages get room for the header; the hero pulls itself back under it */}
@@ -141,15 +141,19 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:font-medium" />
-        <ul className={cn("grid gap-5 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {/* three tiles sit in one row from tablets up (a 2-col tablet grid left the third tile alone next to an empty
+            slot); 4+ tiles: 2 → 4 columns */}
+        <ul className={cn("grid gap-5", d.items.length === 3 ? "sm:grid-cols-3" : d.items.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group relative block overflow-hidden rounded-[var(--t-radius)] bg-t-card">
-                  <Img src={it.image} alt="" className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Flower2 className="size-12 text-t-primary/40" />} />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark/90 to-transparent p-5 pt-16">
-                    <h3 className="font-heading text-2xl text-t-fg">{t(it.title, lang)}</h3>
+                  {/* phones: landscape tiles (stacked 3:4 portraits were ~480px each); sm+: tall portrait tiles */}
+                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-105 sm:aspect-[3/4]" fallback={<Flower2 className="size-12 text-t-primary/40" />} />
+                  {/* taller, denser scrim: the white title stays readable on pale photos (white gift box, light backdrops) */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark via-t-dark/75 to-transparent p-5 pt-16 sm:pt-24">
+                    <h3 className="font-heading text-2xl text-t-fg rtl:pt-2 rtl:leading-[1.7]">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
                     <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.2em] text-t-primary rtl:tracking-normal">
                       {t(ui.shop, lang)} <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
@@ -179,23 +183,25 @@ function BloomCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         <Img src={product.images[0]} alt={name} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
       </Link>
       {/* phones: details sit below the photo (an overlay covered the whole small card); sm+: the brief's overlay */}
-      <div className="pointer-events-none flex flex-1 flex-col p-3 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/60 sm:to-transparent sm:p-5 sm:pt-20">
+      <div className="pointer-events-none flex flex-1 flex-col p-3 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/75 sm:to-transparent sm:p-5 sm:pt-24">
         {product.category ? <span className="block text-[11px] uppercase leading-5 tracking-[0.2em] text-t-primary rtl:leading-7 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading mt-0.5 text-lg leading-snug text-t-fg sm:text-xl">
+        <h3 className="font-heading mt-0.5 text-lg leading-snug text-t-fg sm:text-xl rtl:mt-1.5 rtl:pt-2 rtl:leading-[1.8]">
           <Link href={href} className="pointer-events-auto hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 transition duration-300 sm:[@media(hover:hover)]:translate-y-2 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
+        {/* phones: price on its own line and a full-width button, so every card (with or without a compare price /
+            discount chip, EN or UR) ends on the same aligned button row; sm+: one row inside the overlay */}
+        <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 transition sm:flex-row sm:flex-wrap sm:items-center sm:justify-between duration-300 sm:[@media(hover:hover)]:translate-y-2 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="pointer-events-auto px-3 py-1.5 text-xs" />
+            <QuickAddButton product={product} lang={lang} className="pointer-events-auto justify-center px-3 py-1.5 text-xs" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline pointer-events-auto px-3 py-1.5 text-xs text-t-fg">
+            <Link href={href} className="t-btn t-btn-outline pointer-events-auto justify-center px-3 py-1.5 text-xs text-t-fg">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : (
-            <span className="rounded-full bg-t-muted px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">{t(ui.outOfStock, lang)}</span>
+            <span className="self-start rounded-full bg-t-muted px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg rtl:tracking-normal sm:self-auto">{t(ui.outOfStock, lang)}</span>
           )}
         </div>
       </div>
@@ -237,14 +243,18 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch overflow-hidden rounded-[var(--t-radius)] border border-t-primary/40 bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="flex flex-col justify-center p-8 sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.3em] text-t-primary rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-3 text-3xl font-medium sm:text-4xl">{title}</h2>
+            {t(d.eyebrow, lang) ? <span className="block text-xs font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:leading-8 rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
+            <h2 className="font-heading mt-3 text-3xl font-medium text-balance sm:text-4xl rtl:mt-4 rtl:pt-3 rtl:leading-[1.7]">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto lg:min-h-[22rem]" fallback={<Leaf className="size-16 text-t-primary/30" />} />
+          {/* The photo fills the copy column's height on desktop instead of dictating it: the portrait demo photo
+              stretched the banner to ~1,000px with the copy floating in an empty panel. */}
+          <div className="relative aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[24rem]">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Leaf className="size-16 text-t-primary/30" />} />
+          </div>
         </div>
       </Container>
     </section>

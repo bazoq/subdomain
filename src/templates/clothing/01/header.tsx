@@ -21,6 +21,8 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
   const [hidden, setHidden] = React.useState(false);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let last = window.scrollY;
@@ -37,21 +39,45 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
 
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
+    const panel = panelRef.current;
+    const trigger = triggerRef.current;
+    // move focus into the dialog, keep Tab inside it, and hand focus back to the menu button on close
+    panel?.querySelector<HTMLElement>("button")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenAt(null);
+      if (e.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>("a[href], button"));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      trigger?.focus({ preventScroll: true });
     };
   }, [open]);
 
   const lang = ctx.lang;
   const other = lang === "ur" ? "en" : "ur";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
+  // keep the query and hash (e.g. /shop?sort=newest) when switching language; the server href is the no-JS fallback
+  const keepQuery = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const back = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(back)}`;
+  };
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
-  const navLink = "text-[10px] font-semibold uppercase tracking-[0.28em] transition hover:text-t-accent";
+  // Urdu: larger and untracked, 10px letter-spaced Nastaliq is unreadable
+  const navLink = "text-[10px] font-semibold uppercase tracking-[0.28em] transition hover:text-t-accent rtl:text-sm rtl:tracking-normal";
 
   return (
     <>
@@ -64,7 +90,7 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
               </Link>
             ))}
           </nav>
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center justify-self-start hover:text-t-accent lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
+          <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center justify-self-start hover:text-t-accent lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
             <Menu className="size-5" />
           </button>
   
@@ -79,7 +105,7 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
   
           <div className="flex items-center justify-end gap-1">
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} className="hidden items-center gap-1 px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] hover:text-t-accent sm:inline-flex" title={t(A11Y.lang, lang)}>
+              <a href={langHref} onClick={keepQuery} className="hidden items-center gap-1 px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] hover:text-t-accent sm:inline-flex" title={t(A11Y.lang, lang)}>
                 <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}
@@ -92,7 +118,7 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
           containing block of this fixed overlay and clip the drawer to the 64px header strip */}
       <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 start-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full")} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
+        <div className={cn("absolute inset-y-0 start-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full")} ref={panelRef} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
           <div className="flex items-center justify-between border-b border-t-border px-5 py-4">
             <span className="font-heading min-w-0 truncate text-base uppercase tracking-[0.3em]">{ctx.tenant.name}</span>
             <button type="button" onClick={() => setOpen(false)} className="p-2 hover:text-t-accent" aria-label={t(A11Y.close, lang)}>
@@ -101,12 +127,12 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
           </div>
           <nav className="flex-1 overflow-y-auto px-5 py-6" aria-label={t(A11Y.menu, lang)}>
             {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={cn("block border-b border-t-border py-4 text-xs font-semibold uppercase tracking-[0.25em] hover:text-t-accent", isActive(n.href) && "text-t-accent")}>
+              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={cn("block border-b border-t-border py-4 text-xs font-semibold uppercase tracking-[0.25em] hover:text-t-accent rtl:text-base rtl:tracking-normal", isActive(n.href) && "text-t-accent")}>
                 {t(n.label, lang)}
               </Link>
             ))}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] hover:text-t-accent">
+              <a href={langHref} onClick={keepQuery} className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] hover:text-t-accent">
                 <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}

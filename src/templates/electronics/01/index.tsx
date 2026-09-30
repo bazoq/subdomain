@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Cpu, Laptop, Search, Smartphone } from "lucide-react";
+import { ArrowRight, Cpu, Laptop, Phone, Search, Smartphone } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
@@ -14,10 +14,11 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
+import { HideOnRoute } from "./route-gate";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -26,14 +27,44 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return (await getProducts(ctx.tenant.id, { sort: mode === "newest" ? "newest" : "featured", take })).items;
 }
 
-/** Up to three spec rows for the card (spec table first, then attributes). */
+/**
+ * Spec keys a shopper compares first. The spec JSON comes back from Postgres (jsonb) with its keys re-ordered by
+ * length, so without this the card showed "Ram / Battery / Display" and dropped the storage of an "8/256" phone.
+ */
+const SPEC_PRIORITY = ["cpu", "processor", "chip", "ram", "memory", "storage", "rom", "ssd", "hdd", "display", "screen", "battery", "camera", "gpu"];
+
+/** Up to three spec rows for the card: the most telling specs first, then the attributes (brand, warranty). */
 function keySpecs(p: ProductDTO) {
-  return [...p.specs, ...p.attributes].filter((x) => x.value).slice(0, 3);
+  const rank = (k: string) => {
+    const i = SPEC_PRIORITY.indexOf(k.trim().toLowerCase());
+    return i < 0 ? SPEC_PRIORITY.length : i;
+  };
+  const specs = [...p.specs].sort((a, b) => rank(a.key) - rank(b.key));
+  return [...specs, ...p.attributes].filter((x) => x.value).slice(0, 3);
 }
 
-/** Urdu names for the attribute keys whose values can carry Urdu (seed: warranty, material, origin, length). */
-const SPEC_KEY_UR: Record<string, LocalizedString> = {
+/** Display labels for common spec / attribute keys (merchants type them free-form and usually in lowercase). */
+const SPEC_LABELS: Record<string, LocalizedString> = {
+  brand: ls("Brand", "برانڈ"),
+  model: ls("Model", "ماڈل"),
   warranty: ls("Warranty", "وارنٹی"),
+  cpu: ls("CPU", "پروسیسر"),
+  processor: ls("Processor", "پروسیسر"),
+  chip: ls("Chip", "چپ"),
+  ram: ls("RAM", "ریم"),
+  memory: ls("Memory", "میموری"),
+  storage: ls("Storage", "اسٹوریج"),
+  rom: ls("Storage", "اسٹوریج"),
+  ssd: ls("SSD", "SSD"),
+  hdd: ls("HDD", "HDD"),
+  display: ls("Display", "ڈسپلے"),
+  screen: ls("Screen", "اسکرین"),
+  battery: ls("Battery", "بیٹری"),
+  camera: ls("Camera", "کیمرہ"),
+  gpu: ls("Graphics", "گرافکس"),
+  os: ls("OS", "OS"),
+  capacity: ls("Capacity", "گنجائش"),
+  power: ls("Power", "پاور"),
   material: ls("Material", "میٹیریل"),
   origin: ls("Origin", "ماخذ"),
   length: ls("Length", "لمبائی"),
@@ -43,15 +74,13 @@ const SPEC_KEY_UR: Record<string, LocalizedString> = {
   weight: ls("Weight", "وزن"),
 };
 
-/**
- * One card spec line. Latin values ("8GB", `6.6" AMOLED`) stay an isolated LTR "key: value" run; when the value
- * itself is Urdu (an attribute's `valueUr` on an Urdu page) the line reads right-to-left with an Urdu key.
- */
-function specLine(s: ProductDTO["specs"][number], lang: Lang): { key: string; value: string; rtl: boolean } {
-  const value = attributeValue(s, lang);
-  const rtl = lang === "ur" && value !== s.value;
-  const known = SPEC_KEY_UR[s.key.trim().toLowerCase()];
-  return { key: rtl && known ? t(known, lang) : s.key, value, rtl };
+/** Label for a spec key: a known label, else the key itself ("gpu" → "GPU", "refresh rate" → "Refresh rate"). */
+function specLabel(key: string, lang: Lang): string {
+  const k = key.trim();
+  const known = SPEC_LABELS[k.toLowerCase()];
+  if (known) return t(known, lang);
+  if (/^[a-z]{2,3}$/.test(k)) return k.toUpperCase();
+  return k.charAt(0).toUpperCase() + k.slice(1);
 }
 
 function SearchForm({ ctx, className }: { ctx: SiteContext; className?: string }) {
@@ -83,7 +112,8 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
           <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 text-xs">
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {trust.slice(0, 3).map((b, i) => (
-                <li key={i} className="flex items-center gap-1.5 font-medium">
+                // Phones keep the strip on one line: the first promise plus the phone number.
+                <li key={i} className={cn("flex items-center gap-1.5 font-medium", i > 0 && "max-sm:hidden")}>
                   <span className="text-t-accent [&_svg]:size-3.5">
                     <Icon name={b.icon} />
                   </span>
@@ -92,8 +122,9 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
               ))}
             </ul>
             {phone ? (
-              <a href={`tel:${phone}`} className="font-semibold hover:underline">
-                <span dir="ltr">{phone}</span>
+              <a href={`tel:${normalizePkPhone(phone) ?? phone}`} className="inline-flex items-center gap-1.5 font-semibold hover:underline">
+                <Phone className="size-3.5 text-t-accent" aria-hidden="true" />
+                <span dir="ltr">{formatPkPhone(phone)}</span>
               </a>
             ) : null}
           </Container>
@@ -110,12 +141,17 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
             </>
           }
         />
-        <div className="border-b border-t-border bg-t-muted">
-          <Container className="space-y-3 py-3">
-            <SearchForm ctx={ctx} className="lg:hidden" />
-            <CategoryChips categories={categories} ctx={lc} />
-          </Container>
-        </div>
+        <HideOnRoute route="checkout">
+          <div className="border-b border-t-border bg-t-muted">
+            <Container className="space-y-3 py-3">
+              {/* The shop pages have their own search box right below; do not stack two on phones. */}
+              <HideOnRoute route="shop">
+                <SearchForm ctx={ctx} className="lg:hidden" />
+              </HideOnRoute>
+              <CategoryChips categories={categories} ctx={lc} />
+            </Container>
+          </div>
+        </HideOnRoute>
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
         <CartDrawer ctx={lc} />
@@ -195,7 +231,14 @@ async function Hero({ ctx }: TemplatePageProps) {
                 ctx={ctx}
                 className="group relative flex min-h-36 flex-1 flex-col justify-between overflow-hidden rounded-[var(--t-radius)] bg-t-card p-4 transition sm:p-5 hover:shadow-md"
               >
-                {c.image ? <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20 transition group-hover:opacity-30" /> : null}
+                {/* The photo shows at full strength on the far side; a card-coloured fade keeps the text side clean
+                    (a 20% wash over the whole tile read as a muddy texture behind the title). */}
+                {c.image ? (
+                  <>
+                    <Img src={c.image} alt="" className="absolute inset-y-0 end-0 h-full w-3/4 object-cover transition duration-500 group-hover:scale-105" />
+                    <span className="absolute inset-0 bg-gradient-to-r from-t-card from-35% via-t-card/80 to-t-card/0 rtl:bg-gradient-to-l" aria-hidden="true" />
+                  </>
+                ) : null}
                 <div className="relative">
                   <I className="size-7 text-t-primary" aria-hidden="true" />
                   <h2 className="font-heading mt-3 text-lg font-bold">{c.title}</h2>
@@ -272,19 +315,17 @@ function SpecCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         </h3>
         {specs.length ? (
           <ul className="mt-2.5 space-y-1 text-xs text-t-muted-fg">
-            {specs.map((s, i) => {
-              const line = specLine(s, lang);
-              return (
-                <li key={`${s.key}-${i}`} className="flex items-center gap-1.5">
-                  <span className="size-1 shrink-0 rounded-full bg-t-primary" aria-hidden="true" />
-                  {/* Spec keys/values are mostly free-form Latin text: isolate them so RTL pages keep "key: value"
-                      order, and give the truncated line enough height for Urdu (Nastaliq / fallback) fonts. */}
-                  <bdi dir={line.rtl ? "rtl" : "ltr"} className={cn("truncate", line.rtl ? "py-1 leading-6" : "py-0.5 leading-4")}>
-                    <span className="capitalize">{line.key}</span>: <span className="font-medium text-t-fg">{line.value}</span>
-                  </bdi>
-                </li>
-              );
-            })}
+            {specs.map((s, i) => (
+              <li key={`${s.key}-${i}`} className="flex items-center gap-1.5">
+                <span className="size-1 shrink-0 rounded-full bg-t-primary" aria-hidden="true" />
+                {/* The line follows the page direction with a localized label ("ریم: 8 GB" in Urdu); the free-form
+                    value is isolated so Latin runs like `6.6" AMOLED` keep their order. The truncated line gets
+                    enough height for Nastaliq in Urdu. */}
+                <span className={cn("min-w-0 truncate", lang === "ur" ? "py-1 leading-6" : "py-0.5 leading-4")}>
+                  {specLabel(s.key, lang)}: <bdi className="font-medium text-t-fg">{attributeValue(s, lang)}</bdi>
+                </span>
+              </li>
+            ))}
           </ul>
         ) : null}
         {/* Price and button stack the same way on every card, whether or not a compare price is shown. */}
@@ -331,8 +372,9 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="t-eyebrow">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+            {t(d.eyebrow, lang) ? <span className="t-eyebrow block">{t(d.eyebrow, lang)}</span> : null}
+            {/* Extra room in Urdu: tall Nastaliq ascenders (ک، گ) otherwise touch the eyebrow. */}
+            <h2 className="font-heading mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-6">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -355,7 +397,8 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:text-center [&_li>span:first-child]:mx-auto [&_li>span:first-child]:rounded-full" />,
+        // Centred warranty/service cards; two per row on phones, where four full-width cards made a long scroll.
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:text-center [&_li>span:first-child]:mx-auto [&_li>span:first-child]:rounded-full max-sm:[&_h3]:text-base max-sm:[&_li]:p-4 max-sm:[&_ul]:grid-cols-2 max-sm:[&_ul]:gap-3" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="border-y border-t-border bg-t-muted" />,
         brands: () => <BrandsMarquee ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-14" />,

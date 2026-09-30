@@ -24,6 +24,7 @@ import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { EditorialHeader } from "./header";
+import { SlideDots } from "./slide-dots";
 
 const SLIDE = ls("Slide", "سلائیڈ");
 
@@ -50,9 +51,13 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   return items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
 
-const LABEL = "text-[10px] font-semibold uppercase tracking-[0.3em]";
+// 10px letter-spaced caps suit Latin only: Nastaliq needs a larger size and no tracking to stay legible
+const LABEL = "text-[10px] font-semibold uppercase tracking-[0.3em] rtl:text-[13px] rtl:tracking-normal";
 /** restyles shared-block buttons (.t-btn) as the thin letter-spaced labels used everywhere else */
-const BTN_LABEL = "[&_.t-btn]:px-8 [&_.t-btn]:text-[10px] [&_.t-btn]:font-semibold [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.3em]";
+const BTN_LABEL = "[&_.t-btn]:px-8 [&_.t-btn]:text-[10px] [&_.t-btn]:font-semibold [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.3em] rtl:[&_.t-btn]:text-[13px] rtl:[&_.t-btn]:tracking-normal";
+
+/** PromoStrip restyle: the coupon chip gets square corners, the CTA becomes a gold letter-spaced label */
+const PROMO_CTA = "[&_span]:rounded-none [&_a]:border-b [&_a]:border-t-accent [&_a]:pb-0.5 [&_a]:text-[10px] [&_a]:font-semibold [&_a]:uppercase [&_a]:tracking-[0.3em] [&_a]:text-t-accent [&_a]:no-underline [&_a:hover]:text-t-dark-fg rtl:[&_a]:text-[13px] rtl:[&_a]:tracking-normal";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -80,9 +85,9 @@ function Hero({ ctx }: TemplatePageProps) {
   const frames = slides.length ? slides.slice(0, 5) : [""];
   return (
     <section aria-label={t(h.title, lang)}>
-      <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth">
+      <div id="zarnish-slide" className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth">
         {frames.map((src, i) => (
-          <div key={i} id={`zarnish-slide-${i}`} className="relative flex min-h-[calc(100vh-4rem)] w-full shrink-0 snap-center items-end bg-t-dark text-t-dark-fg lg:min-h-[calc(100vh-5rem)]">
+          <div key={i} id={`zarnish-slide-${i}`} data-slide={i} className="relative flex min-h-[calc(100vh-4rem)] w-full shrink-0 snap-center items-end bg-t-dark text-t-dark-fg lg:min-h-[calc(100vh-5rem)]">
             <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-24 opacity-20" />} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/25" aria-hidden="true" />
             {t(h.eyebrow, lang) ? (
@@ -96,7 +101,7 @@ function Hero({ ctx }: TemplatePageProps) {
                 {i === 0 ? (
                   <>
                     <h1 className="font-heading text-balance text-4xl font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
-                    <p className="mt-5 max-w-lg text-sm leading-7 text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
+                    <p className="mt-5 max-w-lg text-pretty text-sm leading-7 text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
                   </>
                 ) : (
                   <p className="font-heading text-3xl font-light leading-tight tracking-tight sm:text-5xl rtl:leading-[1.6]">{t(h.subtitle, lang)}</p>
@@ -110,15 +115,7 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
         ))}
       </div>
-      {frames.length > 1 ? (
-        <div className="flex justify-center gap-6 border-b border-t-border py-4">
-          {frames.map((_, i) => (
-            <a key={i} href={`#zarnish-slide-${i}`} className={cn("text-t-muted-fg transition hover:text-t-accent", LABEL)} aria-label={`${t(SLIDE, lang)} ${i + 1}`}>
-              {String(i + 1).padStart(2, "0")}
-            </a>
-          ))}
-        </div>
-      ) : null}
+      {frames.length > 1 ? <SlideDots count={frames.length} trackId="zarnish-slide" label={t(SLIDE, lang)} className="border-b border-t-border py-4" /> : null}
     </section>
   );
 }
@@ -139,7 +136,7 @@ function Collections({ ctx }: TemplatePageProps) {
             <li key={i} className={cn(wide && "sm:col-span-2")}>
               <Link href={c.href || "/shop"} className={cn("group relative block aspect-[3/4] overflow-hidden bg-t-muted", wide && "sm:aspect-[21/9]")}>
                 <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" fallback={<Shirt className="size-12 opacity-25" />} />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" aria-hidden="true" />
                 <span className="absolute inset-x-0 bottom-0 p-7 text-white">
                   {t(c.subtitle, ctx.lang) ? <span className={cn("block text-t-accent", LABEL)}>{t(c.subtitle, ctx.lang)}</span> : null}
                   <span className="font-heading mt-2 block text-2xl font-light tracking-tight sm:text-4xl">{t(c.title, ctx.lang)}</span>
@@ -185,7 +182,8 @@ function Banner({ ctx }: TemplatePageProps) {
   return (
     <section id="banner" className="relative flex min-h-[32rem] items-center justify-center overflow-hidden bg-t-dark text-t-dark-fg">
       <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-20 opacity-20" />} />
-      <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
+      {/* busy campaign photos: a darker centre keeps the small gold eyebrow and body copy readable (AA) */}
+      <div className="absolute inset-0 bg-black/45 bg-[radial-gradient(ellipse_at_center,rgb(0_0_0/0.45),transparent_70%)]" aria-hidden="true" />
       <Container className="relative py-20 text-center">
         {t(d.eyebrow, ctx.lang) ? <span className={cn("block text-t-accent", LABEL)}>{t(d.eyebrow, ctx.lang)}</span> : null}
         <h2 className="font-heading mx-auto mt-5 max-w-2xl text-3xl font-light leading-tight tracking-tight sm:text-5xl">{title}</h2>
@@ -214,11 +212,13 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="bg-t-dark text-t-dark-fg [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-[0.25em]" />,
+        // the shared strip CTA is a bold underlined link: restyle it (and the code chip) as the thin gold labels used elsewhere
+        promo: () => <PromoStrip ctx={ctx} className={cn("bg-t-dark text-t-dark-fg [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-[0.25em] rtl:[&_p]:text-sm rtl:[&_p]:tracking-normal", PROMO_CTA)} />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none" />,
+        // two columns from tablets up: the short single-column list left the right half of the centred column empty
+        features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none md:[&_ul]:grid md:[&_ul]:max-w-4xl md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-12 md:[&_ul]:gap-y-10 md:[&_ul>li]:m-0 lg:[&_ul]:gap-x-16" />,
         about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", BTN_LABEL)} />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light max-lg:[&_dl>div:nth-child(even)]:border-e-0" />,

@@ -11,6 +11,7 @@ import { classesSection, plansSection, transformationsSection } from "@/template
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -37,17 +38,28 @@ import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     /* Anton ships a single 400 weight: without font-synthesis:none every font-bold/extrabold heading
-     * gets a smeared faux-bold. Inter (body) has real weights, so only the headings change. */
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
+     * gets a smeared faux-bold. Inter (body) has real weights, so only the headings change.
+     * Page and section headings are uppercase everywhere (home and the shared inner pages alike), so the
+     * condensed all-caps voice does not drop to title case on /plans, /classes, /team or /join.
+     * Plans grid: with 3 plans the shared grid is 2 columns between sm and lg, which left the third card
+     * orphaned at full-row start; it is centred at single-column width instead (home and /plans). */
+    <div
+      className={cn(
+        "flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]",
+        "[&_main_h1]:uppercase [&_main_h2]:uppercase [&_main_h2]:tracking-tight rtl:[&_main_h2]:tracking-normal",
+        "sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
+      )}
+    >
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}
         variant="dark"
         cta={{ label: { en: "Join now", ur: "ابھی شامل ہوں" }, href: "/join" }}
-        className="border-b-2 border-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wider"
-      />
+        className="border-b-2 border-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wider rtl:[&_nav_a]:tracking-normal"
+     />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-primary" />
+      {/* Brand wordmark matches the header: uppercase Anton with open tracking. */}
+      <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-primary [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide" />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -68,20 +80,20 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-24 lg:py-36">
         <div className="t-fade-up max-w-3xl">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary-fg">
+            <span className="inline-flex items-center gap-2 bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.3em] text-t-primary-fg rtl:tracking-normal">
               <Flame className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.9] tracking-tight rtl:leading-[1.4] sm:text-6xl lg:text-8xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/75">{t(h.subtitle, lang)}</p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-dark-fg/40 px-7 py-3.5 text-base font-bold uppercase tracking-wider text-t-dark-fg hover:border-t-primary hover:text-t-primary" />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-dark-fg/40 px-7 py-3.5 text-base font-bold uppercase tracking-wider text-t-dark-fg hover:border-t-primary hover:text-t-primary rtl:tracking-normal" />
           </div>
           {badges.length ? (
             <ul className="mt-10 flex flex-wrap gap-3">
               {badges.map((b, i) => (
-                <li key={i} className="inline-flex items-center gap-2 border border-t-dark-fg/25 px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
+                <li key={i} className="inline-flex items-center gap-2 border border-t-dark-fg/25 px-3 py-1.5 text-xs font-bold uppercase tracking-wider rtl:tracking-normal">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
@@ -107,8 +119,8 @@ function StatsAndBmi({ ctx }: TemplatePageProps) {
           light
           bare
           className="[&_dd]:whitespace-nowrap [&_dd]:[direction:ltr] [&_dd]:text-3xl xl:[&_dd]:text-4xl"
-        />
-        <BmiCalculator lang={ctx.lang} light ctaHref="/join" className="rounded-none border-2 border-t-primary/40" />
+       />
+        <BmiCalculator lang={ctx.lang} light ctaHref="/join" className="rounded-none border-2 border-t-primary/40!" />
       </Container>
     </section>
   );
@@ -129,13 +141,13 @@ function Hours({ ctx }: TemplatePageProps) {
         </div>
         <div className="flex flex-col gap-4">
           <Dumbbell className="size-9 text-t-primary" aria-hidden="true" />
-          <p className="font-heading text-4xl uppercase leading-none tracking-tight sm:text-5xl rtl:leading-tight">{t(trainAnytime, lang)}</p>
+          <p className="font-heading text-4xl uppercase leading-none tracking-tight sm:text-5xl rtl:leading-tight rtl:tracking-normal">{t(trainAnytime, lang)}</p>
           {ctx.settings.contact.phone ? (
             <a href={`tel:${ctx.settings.contact.phone}`} className="inline-flex items-center gap-2 font-heading text-2xl uppercase tracking-wide hover:text-t-primary">
               <Phone className="size-5 text-t-primary" aria-hidden="true" /> <span dir="ltr">{formatPhone(ctx.settings.contact.phone)}</span>
             </a>
           ) : null}
-          <SmartLink href="/join" ctx={ctx} className="t-btn t-btn-primary w-fit px-6 py-3 text-sm font-bold uppercase tracking-wider">
+          <SmartLink href="/join" ctx={ctx} className="t-btn t-btn-primary w-fit px-6 py-3 text-sm font-bold uppercase tracking-wider rtl:tracking-normal">
             {t(ui.bookNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
           </SmartLink>
         </div>
@@ -163,17 +175,17 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         stats: () => <StatsAndBmi ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-bg [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} light className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
-        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={4} showSpecialties light className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
-        transformations: () => <TransformationsGallery ctx={ctx} variant="masonry" columns={3} heading={trans ?? undefined} className="bg-t-bg [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-tight [&_img]:rounded-none" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-bg" />,
+        plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} light />,
+        classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className="bg-t-muted" />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={4} showSpecialties light />,
+        transformations: () => <TransformationsGallery ctx={ctx} variant="masonry" columns={3} heading={trans ?? undefined} className="bg-t-bg" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_img]:rounded-none" />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" light className="bg-t-dark text-t-dark-fg [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-bg [&_h2]:uppercase [&_h2]:tracking-tight" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_h2]:tracking-tight" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))} showHours={!hoursShown} className="bg-t-muted [&_h2]:uppercase [&_h2]:tracking-tight" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" light className="bg-t-dark text-t-dark-fg" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-bg" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" subjectOptions={contactSubjects.map((o) => t(o, ctx.lang))} showHours={!hoursShown} className="bg-t-muted" />,
       })}
     </>
   );

@@ -107,7 +107,13 @@ function Hero({ ctx }: TemplatePageProps) {
   const occasions = section(ctx, collectionsSection)?.items ?? [];
   return (
     <section className="relative overflow-hidden bg-t-bg">
-      <div className="pointer-events-none absolute inset-0" style={CONFETTI} aria-hidden="true" />
+      {/* The mask keeps the confetti around the edges and clears it behind the copy, where dots between words read
+          as stray punctuation (stacked layout: clear band in the text half; desktop: clear ellipse over the text column). */}
+      <div
+        className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_0,transparent_9%,transparent_46%,#000_58%)] lg:[mask-image:radial-gradient(ellipse_38%_36%_at_29%_52%,transparent_72%,#000_100%)] lg:rtl:[mask-image:radial-gradient(ellipse_38%_36%_at_71%_52%,transparent_72%,#000_100%)]"
+        style={CONFETTI}
+        aria-hidden="true"
+      />
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
@@ -115,7 +121,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <PartyPopper className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.05] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.05] tracking-tight text-balance text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -245,13 +251,17 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center overflow-hidden rounded-[2rem] bg-t-secondary text-t-secondary-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
             {t(d.eyebrow, lang) ? <span className="t-eyebrow text-t-accent">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-2 text-3xl font-bold sm:text-4xl">{title}</h2>
+            <h2 className="font-heading mt-2 text-3xl font-bold text-balance sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full" />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Gift className="size-16 opacity-30" />} />
+          {/* The image fills the text column's height on desktop instead of dictating it: a portrait upload used to
+              stretch the banner to ~1000px with the copy floating in empty maroon space. */}
+          <div className="relative aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[22rem]">
+            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Gift className="size-16 opacity-30" />} />
+          </div>
         </div>
       </Container>
     </section>

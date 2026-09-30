@@ -26,7 +26,10 @@ const CORPORATE = ls("Corporate orders", "کارپوریٹ آرڈرز");
  * sets its colour outside Tailwind's utilities layer.
  */
 const GOLD_TEXT = "[color:color-mix(in_srgb,var(--t-accent)_60%,black)]";
-const BLOCK_EYEBROW = "[&_.t-eyebrow]:[color:color-mix(in_srgb,var(--t-accent)_60%,black)]! [&_.t-eyebrow]:tracking-[0.3em]";
+// The wide tracking is Latin-only: letter-spacing breaks the joins of Urdu script.
+const BLOCK_EYEBROW = "[&_.t-eyebrow]:[color:color-mix(in_srgb,var(--t-accent)_60%,black)]! [&_.t-eyebrow]:tracking-[0.3em] rtl:[&_.t-eyebrow]:tracking-normal";
+// Template-owned eyebrows: small caps in English, a readable size for Nastaliq in Urdu.
+const EYEBROW = "text-xs font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   // Whole rows of 4 so the formal, symmetric grid never ends with empty slots.
@@ -53,7 +56,7 @@ function FormalHeading({ eyebrow, title, light, lang }: { eyebrow?: LocalizedStr
   if (!ttl && !eb) return null;
   return (
     <div className="mx-auto mb-12 max-w-2xl text-center">
-      {eb ? <span className={cn("text-xs font-bold uppercase tracking-[0.3em] rtl:tracking-normal", light ? "text-t-accent" : GOLD_TEXT)}>{eb}</span> : null}
+      {eb ? <span className={cn(EYEBROW, light ? "text-t-accent" : GOLD_TEXT)}>{eb}</span> : null}
       {ttl ? <h2 className={cn("font-heading mt-3 text-3xl font-semibold tracking-wide sm:text-4xl", light ? "text-t-dark-fg" : "text-t-fg")}>{ttl}</h2> : null}
       <GoldRule className="mt-5" />
     </div>
@@ -72,9 +75,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={null}
-          /* gold logotype; active desktop nav link in gold (the shared dark header marks it with the emerald
-             primary, which is invisible on the emerald bar) */
-          className="[&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.18em] [&>div>a>span]:text-t-accent [&>div>nav_a[aria-current=page]]:text-t-accent"
+          /* gold logotype (smaller and tighter on phones so "NOOR HAMPERS" is not truncated next to the language
+             switch, cart and menu); active desktop nav link in gold on the emerald bar */
+          className="[&>div>a>span]:text-lg [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.08em] [&>div>a>span]:text-t-accent max-[359px]:[&>div>a>span]:text-[0.9375rem] max-[359px]:[&>div>a>span]:tracking-normal sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.18em] lg:[&>div>a>span]:text-2xl [&>div>nav_a[aria-current=page]]:text-t-accent"
           rightSlot={
             <>
               {/* the wrapper carries the breakpoint: `.t-btn` sets display outside the utilities layer, so `hidden`
@@ -108,13 +111,13 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-14 py-20 lg:grid-cols-2 lg:py-28">
         <div className="text-center lg:text-start">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.3em] text-t-accent rtl:tracking-normal">
+            <span className={cn("inline-flex items-center gap-3 text-t-accent", EYEBROW)}>
               <span className="h-px w-8 bg-t-accent" aria-hidden="true" />
               {t(h.eyebrow, lang)}
               <span className="h-px w-8 bg-t-accent" aria-hidden="true" />
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.15] tracking-wide text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.15] tracking-wide text-t-accent sm:text-5xl xl:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/75 lg:mx-0">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -153,20 +156,31 @@ function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  const n = d.items.length;
+  /* The formal grid never ends on an orphan tile: three tiles share one row from sm up (a single column of
+     landscape tiles on phones), even counts go two-up on phones (four → 2×2, then one row of four on desktop). */
+  const three = n === 3;
+  const grid = three ? "sm:grid-cols-3" : n % 2 === 0 ? cn("grid-cols-2", n >= 4 && "lg:grid-cols-4") : "sm:grid-cols-2 lg:grid-cols-3";
   return (
     <section id="collections" className="py-16 sm:py-24">
       <Container>
         <FormalHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className={cn("grid gap-6 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        <ul className={cn("grid gap-4 sm:gap-6", grid)}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block text-center">
-                  <div className="border border-t-accent/60 p-2 transition group-hover:border-t-accent">
-                    <Img src={it.image} alt="" className="aspect-square w-full object-cover transition duration-500 group-hover:scale-[1.02]" fallback={<Package className="size-12 text-t-accent/60" />} />
+                  {/* overflow-hidden keeps the hover zoom inside the gold frame */}
+                  <div className="overflow-hidden border border-t-accent/60 p-2 transition group-hover:border-t-accent">
+                    <Img
+                      src={it.image}
+                      alt=""
+                      className={cn("w-full object-cover transition duration-500 group-hover:scale-[1.02]", three ? "aspect-[4/3] sm:aspect-square" : "aspect-square")}
+                      fallback={<Package className="size-12 text-t-accent/60" />}
+                    />
                   </div>
-                  <h3 className="font-heading mt-4 text-lg font-semibold uppercase tracking-wide text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
+                  <h3 className="font-heading mt-4 text-base font-semibold sm:text-lg uppercase tracking-wide text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
                   {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
                 </SmartLink>
               </li>
@@ -188,7 +202,8 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-24">
       <Container>
         <FormalHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="[&_article]:border-t-2 [&_article]:[border-top-color:var(--t-accent)]" />
+        {/* rows of 4 on desktop, 2 below lg: the shared 3-up tablet step left 8 products as 3 + 3 + 2 */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-t-2 [&_article]:[border-top-color:var(--t-accent)]" />
         <div className="mt-12 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -210,7 +225,7 @@ function CorporateBanner({ ctx }: TemplatePageProps) {
         <div className="border border-t-accent p-2">
           <div className={cn("grid items-center gap-8 border border-t-accent/40 bg-t-dark text-t-dark-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
             <div className="p-8 text-center sm:p-12 lg:text-start">
-              {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] text-t-accent rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
+              {t(d.eyebrow, lang) ? <span className={cn(EYEBROW, "text-t-accent")}>{t(d.eyebrow, lang)}</span> : null}
               <h2 className="font-heading mt-3 text-3xl font-semibold tracking-wide sm:text-4xl">{title}</h2>
               <GoldRule className="mt-5 justify-center lg:justify-start" />
               <p className="mx-auto mt-5 max-w-lg text-t-dark-fg/75 lg:mx-0">{t(d.text, lang)}</p>
@@ -219,7 +234,7 @@ function CorporateBanner({ ctx }: TemplatePageProps) {
               </div>
             </div>
             <div className="p-2 lg:p-4">
-              <Img src={d.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Package className="size-16 text-t-accent/50" />} />
+              <Img src={d.image} alt="" className="aspect-[16/9] w-full object-cover lg:aspect-[4/3]" fallback={<Package className="size-16 text-t-accent/50" />} />
             </div>
           </div>
         </div>

@@ -118,15 +118,17 @@ function HoursAndCheckIn({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
   // CSS), so its background override needs `!`.
   const card = tone === "alt" ? "bg-t-card" : "bg-t-muted";
   const bmiCard = tone === "alt" ? "bg-t-card!" : "bg-t-muted!";
+  // Both cards stretch to the row height on lg: a short BMI form beside the tall hours table left a ragged
+  // empty block under it.
   return (
     <section id="hours" className={`${toneBg[tone]} py-16 sm:py-24`}>
-      <Container className={hasHours ? "grid gap-10 lg:grid-cols-2 lg:items-start" : "max-w-2xl"}>
+      <Container className={hasHours ? "grid gap-10 lg:grid-cols-2" : "max-w-2xl"}>
         {hasHours ? (
           <div className={`rounded-[var(--t-radius)] p-7 sm:p-9 ${card}`}>
             <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:font-normal [&_h3]:text-xl" />
             {address ? (
               <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> <bdi>{address}</bdi>
+                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> <bdi className="rtl:text-right">{address}</bdi>
               </p>
             ) : null}
           </div>
@@ -208,7 +210,16 @@ async function Home({ ctx }: TemplatePageProps) {
         ),
         plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className={`${bg("plans")} ${SERIF} [&_.t-card]:shadow-none [&_h3]:font-normal`} />,
         classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className={`${bg("classes")} ${SERIF}`} />,
-        team: () => <TeamBlock ctx={ctx} variant="wide" columns={2} className={`${bg("team")} ${SERIF}`} />,
+        // Phones stack the photo above the text: the shared 4:5 portrait was ~450px tall per teacher (four
+        // teachers = several screens of faces). 4:3 with the focal point near the top keeps the face.
+        team: () => (
+          <TeamBlock
+            ctx={ctx}
+            variant="wide"
+            columns={2}
+            className={`${bg("team")} ${SERIF} max-sm:[&_article>a:first-child_img]:aspect-[4/3] max-sm:[&_article>a:first-child_img]:object-[center_15%]`}
+          />
+        ),
         transformations: () =>
           trans ? (
             <GalleryBlock
@@ -229,11 +240,21 @@ async function Home({ ctx }: TemplatePageProps) {
             ctx={ctx}
             variant="masonry"
             columns={2}
-            className={`${bg("testimonials")} ${SERIF} [&_figure]:rounded-none! [&_figure]:border-x-0! [&_figure]:border-b-0! [&_figure]:border-t! [&_figure]:border-t-border! [&_figure]:bg-transparent! [&_figure]:px-0! [&_figure]:shadow-none! ltr:[&_blockquote]:font-heading ltr:[&_blockquote]:text-xl`}
+            className={`${bg("testimonials")} ${SERIF} [&_figure]:rounded-none! [&_figure]:border-x-0! [&_figure]:border-b-0! [&_figure]:border-t! [&_figure]:border-t-border! [&_figure]:bg-transparent! [&_figure]:px-0! [&_figure]:shadow-none! ltr:[&_blockquote]:font-heading ltr:[&_blockquote]:text-xl ltr:[&_blockquote]:leading-[1.45]`}
           />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`${bg("faq")} ${SERIF}`} />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" className={`${bg("cta")} ${SERIF}`} />,
+        // The shared split banner puts white text straight on the photo (no wash), which read as a muddy grey
+        // band. A deep-sage wash (strong behind the copy, lighter towards the button) keeps the text readable
+        // and the studio palette; the focal point sits above centre so the model's head is not cropped.
+        cta: () => (
+          <CtaBlock
+            ctx={ctx}
+            variant="split"
+            overlayClassName="bg-linear-to-r from-t-secondary/90 via-t-secondary/70 to-t-secondary/45 rtl:bg-linear-to-l max-sm:via-t-secondary/80 max-sm:to-t-secondary/75"
+            className={`${bg("cta")} ${SERIF} [&_img]:object-[center_30%]`}
+          />
+        ),
         contact: () => (
           <ContactBlock
             ctx={ctx}

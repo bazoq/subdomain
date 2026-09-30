@@ -174,7 +174,9 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Friendly community, teal & coral",
     description: "Bright teal and coral, rounded and welcoming for family gyms with ladies sections and group classes.",
     style: ["friendly", "community", "bright"],
-    theme: theme({ primary: "#0d9488", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb7185", accentFg: "#fff", bg: "#ffffff", fg: "#1f2937", muted: "#f0fdfa", mutedFg: "#5b6b6a", heading: "Outfit", body: "Nunito", radius: "xl", dark: "#134e4a" }),
+    // AA contrast: white text on the original teal #0d9488 (3.7:1) and coral #fb7185 (2.7:1) failed on buttons,
+    // badges and banners; teal-700 (5.5:1) and a deeper coral (4.6:1) keep the palette and pass.
+    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#134e4a", accent: "#dc2f4e", accentFg: "#fff", bg: "#ffffff", fg: "#1f2937", muted: "#f0fdfa", mutedFg: "#5b6b6a", heading: "Outfit", body: "Nunito", radius: "xl", dark: "#134e4a" }),
     brief: {
       header: "White header, teal logo, rounded nav, coral 'Free trial'.",
       hero: "Rounded photo collage, friendly headline, 'Ladies timings' badge.",
@@ -205,7 +207,9 @@ export const serviceBlueprints: Blueprint[] = [
         subtitle: { en: "Small, calm classes with certified instructors, separate ladies batches and flexible plans. Your first class is free.", ur: "سرٹیفائیڈ انسٹرکٹرز کے ساتھ چھوٹی، پُرسکون کلاسیں، خواتین کے علیحدہ بیچ اور لچکدار پلانز۔ پہلی کلاس مفت۔" },
         badges: [{ text: { en: "Certified instructors", ur: "سرٹیفائیڈ انسٹرکٹرز" }, icon: "BadgeCheck" }, { text: { en: "Ladies batches", ur: "خواتین کے بیچ" }, icon: "Clock" }],
       },
-      stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "8", label: { en: "Certified instructors", ur: "سرٹیفائیڈ انسٹرکٹرز" } }, { value: "30+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Studios", ur: "اسٹوڈیوز" } }] },
+      // Numbers a small studio can stand behind: the demo has 4 teachers and ~10 classes a week, so no
+      // "8 instructors / 30+ classes" claims that the team and timetable sections below contradict.
+      stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "12", label: { en: "Years of practice", ur: "سال کا تجربہ" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Studios", ur: "اسٹوڈیوز" } }] },
       features: {
         eyebrow: { en: "The studio", ur: "اسٹوڈیو" },
         title: { en: "A quiet space to practise", ur: "مشق کے لیے ایک پُرسکون جگہ" },
@@ -219,7 +223,19 @@ export const serviceBlueprints: Blueprint[] = [
       about: {
         title: { en: "A calm corner of the city", ur: "شہر کا ایک پُرسکون گوشہ" },
         body: { en: "We opened our studio for people who want to move, stretch and breathe without the noise of a big gym. Classes stay small, instructors know you by name and every level is welcome.", ur: "ہم نے یہ اسٹوڈیو ان لوگوں کے لیے کھولا جو بڑے جم کے شور کے بغیر حرکت، اسٹریچ اور سانس کی مشق کرنا چاہتے ہیں۔ کلاسیں چھوٹی رہتی ہیں، انسٹرکٹرز آپ کو نام سے جانتے ہیں اور ہر سطح کے لوگ خوش آمدید ہیں۔" },
+        // The gym pack highlights ("personal trainers", "diet plan with every membership") do not fit a studio.
+        // Four items fill the centred 2-column list evenly.
+        highlights: [
+          { text: { en: "Small, calm classes", ur: "چھوٹی، پُرسکون کلاسیں" }, icon: "Users" },
+          { text: { en: "Certified instructors", ur: "سرٹیفائیڈ انسٹرکٹرز" }, icon: "BadgeCheck" },
+          { text: { en: "Separate ladies batches", ur: "خواتین کے علیحدہ بیچ" }, icon: "Clock" },
+          { text: { en: "Every level welcome", ur: "ہر سطح کے لیے خوش آمدید" }, icon: "Leaf" },
+        ],
       },
+      team: { eyebrow: { en: "Teachers", ur: "اساتذہ" }, title: { en: "Meet your teachers", ur: "اپنے اساتذہ سے ملیں" } },
+      testimonials: { title: { en: "What our members say", ur: "ہمارے ممبرز کیا کہتے ہیں" } },
+      // Pack footer blurb is "Modern equipment, certified trainers…"; the link columns stay the pack's.
+      footer: { about: { en: "Yoga, pilates and meditation in small, calm classes for every level.", ur: "ہر سطح کے لیے چھوٹی، پُرسکون کلاسوں میں یوگا، پیلاٹیز اور مراقبہ۔" } },
       cta: { title: { en: "Your first class is on us", ur: "پہلی کلاس ہماری طرف سے" }, text: { en: "No commitment. Bring a mat or use ours.", ur: "کوئی پابندی نہیں۔ اپنا میٹ لائیں یا ہمارا استعمال کریں۔" }, cta: { label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" } },
     },
     demo: { name: "Zen Studio", city: "Islamabad" },

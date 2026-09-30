@@ -461,7 +461,7 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Pastel patisserie, elegant",
     description: "Blush pastel patisserie look with script accents, cake-first imagery and custom cake ordering.",
     style: ["pastel", "elegant", "patisserie"],
-    theme: theme({ primary: "#c2185b", primaryFg: "#fff", secondary: "#4a1a2c", accent: "#f8bbd0", accentFg: "#4a1a2c", bg: "#fff8fa", fg: "#3d1f2b", muted: "#fdeef3", mutedFg: "#8a6a75", border: "#f6d5e0", heading: "Pacifico", body: "Quicksand", radius: "xl", dark: "#4a1a2c" }),
+    theme: theme({ primary: "#c2185b", primaryFg: "#fff", secondary: "#4a1a2c", accent: "#f8bbd0", accentFg: "#4a1a2c", bg: "#fff8fa", fg: "#3d1f2b", muted: "#fdeef3", mutedFg: "#7d5d69", border: "#f6d5e0", heading: "Pacifico", body: "Quicksand", radius: "xl", dark: "#4a1a2c" }),
     brief: {
       header: "Soft pink header, script logo, rounded nav, 'Order cake' button.",
       hero: "Cake photo in circular frame, script eyebrow, headline, two CTAs.",
@@ -484,6 +484,36 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Featured menu as a chalkboard-style list; hours block prominent.",
       layout: "Warm kraft paper, serif, subtle texture.",
     },
+    overrides: {
+      // bread-first artisan copy (the pack's "Cakes, breads and sweet moments" is cake-led) and the brief's
+      // "Baked at 6am daily" badge
+      hero: {
+        eyebrow: { en: "Artisan bread & bakes", ur: "آرٹیزن بریڈ اور بیکری" },
+        title: { en: "Real bread, baked before sunrise", ur: "اصلی بریڈ، سورج نکلنے سے پہلے تیار" },
+        subtitle: {
+          en: "Sourdough, whole-wheat loaves, buttery croissants and cakes, made from scratch every morning. Order online for pickup or delivery.",
+          ur: "سار ڈو، گندم کی ڈبل روٹی، مکھن والے کروسان اور کیک، ہر صبح شروع سے تیار۔ پک اپ یا ڈیلیوری کے لیے آن لائن آرڈر کریں۔",
+        },
+        badges: [{ text: { en: "Baked at 6am daily", ur: "روزانہ صبح 6 بجے تازہ بیک" }, icon: "Sunrise" }, { text: { en: "Halal certified", ur: "حلال سرٹیفائیڈ" }, icon: "BadgeCheck" }],
+      },
+      // an artisan bread story instead of the generic family-bakery copy
+      about: {
+        title: { en: "Slow-fermented, shaped by hand", ur: "آہستہ خمیر، ہاتھ سے تیار" },
+        body: {
+          en: "Our dough rests overnight and goes into the oven before sunrise. We bake sourdough, whole-wheat and milk bread in small batches with flour, water, salt and time, plus croissants, patties and cakes for the rest of the day.",
+          ur: "ہمارا آٹا رات بھر خمیر ہوتا ہے اور سورج نکلنے سے پہلے اوون میں جاتا ہے۔ ہم آٹے، پانی، نمک اور وقت سے سار ڈو، گندم اور ملک بریڈ تھوڑی تھوڑی مقدار میں بیک کرتے ہیں، اور دن بھر کے لیے کروسان، پیٹیز اور کیک بھی۔",
+        },
+      },
+      // "Craving something sweet?" reads as a cake shop on a bread bakery
+      cta: {
+        title: { en: "Fresh loaves, still warm", ur: "تازہ روٹی، ابھی تک گرم" },
+        text: { en: "Order online for pickup or delivery, or WhatsApp us for bulk bread and custom cakes (24 hours' notice).", ur: "پک اپ یا ڈیلیوری کے لیے آن لائن آرڈر کریں، یا بلک بریڈ اور کسٹم کیک کے لیے واٹس ایپ کریں (24 گھنٹے پہلے)۔" },
+        cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu" },
+      },
+      footer: {
+        about: { en: "An artisan bakery: sourdough, loaves, pastries and cakes baked from scratch every morning.", ur: "ایک آرٹیزن بیکری: سار ڈو، ڈبل روٹی، پیسٹری اور کیک، ہر صبح شروع سے تیار۔" },
+      },
+    },
     demo: { name: "Daily Crust Bakery", city: "Islamabad" },
   },
   {
@@ -493,12 +523,22 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Bold modern custom cakes",
     description: "Bold black, white and hot pink with big photography for designer cakes, cupcakes and custom orders.",
     style: ["bold", "modern", "designer"],
-    theme: theme({ primary: "#ff1f8f", primaryFg: "#fff", secondary: "#111111", accent: "#111111", accentFg: "#fff", bg: "#ffffff", fg: "#111111", muted: "#fff0f7", mutedFg: "#6b6b6b", heading: "Outfit", body: "Outfit", radius: "lg", dark: "#111111" }),
+    // #ff1f8f with white text was 3.6:1 (fails WCAG AA); #e0007a keeps the hot pink at 4.7:1
+    theme: theme({ primary: "#e0007a", primaryFg: "#fff", secondary: "#111111", accent: "#111111", accentFg: "#fff", bg: "#ffffff", fg: "#111111", muted: "#fff0f7", mutedFg: "#6b6b6b", heading: "Outfit", body: "Outfit", radius: "lg", dark: "#111111" }),
     brief: {
       header: "White header, bold black logo, pink 'Order custom cake'.",
       hero: "Large cake photo grid (3 images), bold headline, pink CTA.",
       signature: "Custom cake form emphasised as the main CTA; gallery masonry of cakes.",
       layout: "Bold contrast, pink accents, photography-first.",
+    },
+    overrides: {
+      // the signature section got a bread photo from the demo image pool; pin a designer-cake shot
+      customCake: { image: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=1600&q=80&auto=format&fit=crop" },
+      // "Fresh from the oven" is a bread-bakery line; this gallery is a cake portfolio
+      gallery: { eyebrow: { en: "Portfolio", ur: "پورٹ فولیو" }, title: { en: "Cakes we have made", ur: "ہمارے بنائے ہوئے کیک" } },
+      footer: {
+        about: { en: "Designer cakes, cupcakes and custom orders for birthdays, weddings and every celebration.", ur: "سالگرہ، شادی اور ہر خوشی کے لیے ڈیزائنر کیک، کپ کیکس اور کسٹم آرڈرز۔" },
+      },
     },
     demo: { name: "Cake Studio", city: "Karachi" },
   },

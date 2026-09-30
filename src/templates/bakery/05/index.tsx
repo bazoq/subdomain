@@ -9,9 +9,9 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel, isOpenNow } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel, dayName, isOpenNow } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, karachiNow } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
@@ -21,6 +21,8 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
+import { formatTime12h } from "@/modules/shared/ui/hours-table";
+import { HideOnCheckout } from "./hide-on-checkout";
 
 type Lang = TemplatePageProps["ctx"]["lang"];
 
@@ -42,6 +44,43 @@ const HEADER_CTA: LocalizedString = { en: "Order for pickup", ur: "پک اپ آ�
 const FREE: LocalizedString = { en: "Free", ur: "مفت" };
 const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری" };
 const STRIP_LINE: LocalizedString = { en: "Fresh coffee and bakes every morning", ur: "ہر صبح تازہ کافی اور بیکری" };
+const PICKUP_AVAILABLE: LocalizedString = { en: "Pickup available at the counter", ur: "کاؤنٹر سے پک اپ بھی دستیاب" };
+
+type Hours = TemplatePageProps["ctx"]["settings"]["hours"];
+
+/** While the cafe is closed: the next opening, today (before opening time) or on the next open day. */
+function nextOpening(hours: Hours): { inDays: number; day: number; time: string } | null {
+  const now = karachiNow();
+  for (let k = 0; k < 7; k++) {
+    const day = (now.day + k) % 7;
+    const h = hours.find((x) => x.day === day);
+    if (!h || h.closed) continue;
+    const [hh, mm] = h.open.split(":").map(Number);
+    if (Number.isNaN(hh)) return null;
+    if (k === 0 && now.minutes >= hh * 60 + (mm || 0)) continue;
+    return { inDays: k, day, time: h.open };
+  }
+  return null;
+}
+
+/** "Opens today at 10:00 AM" / "آج 10:00 صبح کھلے گا"; the time is bidi-isolated so it never flips in Urdu. */
+function OpensLine({ next, lang }: { next: { inDays: number; day: number; time: string }; lang: Lang }) {
+  const time = <bdi>{formatTime12h(next.time, lang)}</bdi>;
+  if (lang === "ur") {
+    const when = next.inDays === 0 ? "آج" : next.inDays === 1 ? "کل" : `${dayName(next.day, lang)} کو`;
+    return (
+      <>
+        {when} {time} کھلے گا
+      </>
+    );
+  }
+  const when = next.inDays === 0 ? "today" : next.inDays === 1 ? "tomorrow" : dayName(next.day, lang);
+  return (
+    <>
+      Opens {when} at {time}
+    </>
+  );
+}
 
 /*
  * Header: opaque cream. The shared backdrop-blur makes <header> the containing block of the fixed mobile
@@ -67,7 +106,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   return (
     <OrderProvider host={ctx.host}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
+      {/* /menu renders its own CartBar inside <main>: it is hidden so the page shows one bar (the layout's, which is
+          raised above the WhatsApp button on phones) instead of two stacked bars */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none] [&>main_.fixed.inset-x-0.bottom-0]:hidden">
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
@@ -79,7 +120,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="light" className={FOOTER_CLS} />
-        <CartBar ctx={rc} className="pb-20 sm:pb-6" />
+        {/* the checkout page has its own order summary; the floating bar only covered its fields there */}
+        <HideOnCheckout>
+          <CartBar ctx={rc} className="pb-20 sm:pb-6" />
+        </HideOnCheckout>
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -95,10 +139,12 @@ function Hero({ ctx }: TemplatePageProps) {
   const prep = ctx.settings.restaurant.prepTimeMins;
   return (
     <section className="bg-t-bg">
-      <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1fr_1.05fr] lg:py-24">
+      {/* bottom padding is kept short: the next section brings its own top padding on the same cream */}
+      <Container className="grid items-center gap-12 pt-12 pb-8 sm:pt-16 lg:grid-cols-[1fr_1.05fr] lg:pt-20 lg:pb-12">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className={EYEBROW}>{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
+          {/* Nastaliq swashes overhang the start edge: Urdu gets a little start padding and one size down on desktop */}
+          <h1 className="font-heading mt-5 text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl rtl:leading-[1.6] rtl:ps-3 rtl:lg:text-[3.25rem]">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-muted-fg rtl:leading-9">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6 py-3" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -132,7 +178,7 @@ function Hero({ ctx }: TemplatePageProps) {
             loading="eager"
             fetchPriority="high"
             alt=""
-            className="relative aspect-[4/5] w-full rounded-[2rem] object-cover shadow-sm"
+            className="relative aspect-[4/5] w-full rounded-[2rem] object-cover shadow-sm sm:aspect-[4/3] lg:aspect-square"
             fallback={<Coffee className="size-14 text-t-primary/40" aria-hidden="true" />}
           />
         </div>
@@ -240,7 +286,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           <p className="mt-4 text-t-muted-fg rtl:leading-8">{t(d.text, lang)}</p>
           {ctx.settings.restaurant.pickup ? (
             <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-t-accent/30 px-4 py-2 text-sm font-semibold">
-              <ShoppingBag className="size-4 text-t-primary" aria-hidden="true" /> {t(ui.pickup, lang)}
+              <ShoppingBag className="size-4 text-t-primary" aria-hidden="true" /> {t(PICKUP_AVAILABLE, lang)}
             </p>
           ) : null}
         </div>
@@ -274,6 +320,7 @@ function CafeSign({ ctx }: TemplatePageProps) {
   if (!d || !ctx.settings.hours.length) return null;
   const lang = ctx.lang;
   const open = isOpenNow(ctx.settings.hours);
+  const next = open === false ? nextOpening(ctx.settings.hours) : null;
   return (
     <section id="hours" className="bg-t-muted py-16 sm:py-24">
       <Container>
@@ -288,9 +335,20 @@ function CafeSign({ ctx }: TemplatePageProps) {
             ))}
           </div>
           <div className="rounded-[2rem] border-2 border-t-primary/40 bg-t-card p-7 text-center shadow-sm sm:p-10">
-            <span className="font-heading block text-3xl font-normal text-t-primary sm:text-4xl rtl:leading-[1.6]">
-              {open === null ? t(d.title, lang) : open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}
-            </span>
+            {/* the section title is the sign's real heading; the live status is the big painted word under it */}
+            {open === null ? (
+              <h2 className="font-heading text-3xl font-normal text-t-primary sm:text-4xl rtl:leading-[1.6]">{t(d.title, lang)}</h2>
+            ) : (
+              <>
+                <h2 className={EYEBROW}>{t(d.title, lang)}</h2>
+                <p className="font-heading mt-3 text-3xl font-normal text-t-primary sm:text-4xl rtl:leading-[1.6]">{open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}</p>
+                {next ? (
+                  <p className="mt-2 text-sm text-t-muted-fg rtl:mt-3 rtl:leading-7">
+                    <OpensLine next={next} lang={lang} />
+                  </p>
+                ) : null}
+              </>
+            )}
             <span className="mx-auto mt-4 block h-px w-16 bg-t-primary/40" aria-hidden="true" />
             <HoursTable ctx={ctx} showStatus={false} className="mt-6 text-start" />
             {ctx.settings.contact.address ? (
@@ -314,15 +372,15 @@ function Home({ ctx }: TemplatePageProps) {
         customCake: () => <CustomCake ctx={ctx} />,
         featuredMenu: () => <PairingMenu ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-bg [&_h2]:font-normal" />,
-        // a 3rd highlight in the 2-column list is centred across both columns instead of hugging one side
+        // centred layout: every highlight is centred in its cell (the shared block already puts 3 highlights in 3 columns)
         about: () => (
-          <AboutBlock
-            ctx={ctx}
-            variant="centered"
-            className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li:last-child:nth-child(odd)]:col-span-2 sm:[&_ul>li:last-child:nth-child(odd)]:justify-center"
-          />
+          <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li]:justify-center" />
         ),
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-bg [&_h2]:font-normal [&_button]:rounded-[1.5rem]" />,
+        // 6 photos fill the 3 masonry columns evenly (8 left one column a whole tile short), and tall photos are
+        // capped on desktop so the columns end close together; tablets keep 2 columns (3 / 3) instead of a ragged 3
+        gallery: () => (
+          <GalleryBlock ctx={ctx} variant="masonry" columns={3} take={6} className="bg-t-bg [&_h2]:font-normal [&_button]:rounded-[1.5rem] md:[&_img]:max-h-[20rem] md:max-lg:[&_.columns-2]:columns-2" />
+        ),
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <CafeSign ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className={cn("bg-t-bg [&_h2]:font-normal", CENTER_ORPHAN)} />,

@@ -45,10 +45,16 @@ const STENCIL = "[&_h2]:uppercase ltr:[&_h2]:tracking-[0.06em]";
  * eyebrows become the template's black stencil tag with yellow type, like the hero tag. The template's own
  * yellow-on-black elements use `text-t-primary!` to keep their colour.
  * Inner-page heroes (gradient variant) faded from yellow into a muddy black corner and had white
- * breadcrumbs on yellow (~1.3:1): they become a flat safety-yellow panel with black breadcrumbs. */
+ * breadcrumbs on yellow (~1.3:1): they become a flat safety-yellow panel with black breadcrumbs.
+ * The dark bands (stats, timetable) keep the yellow: inking them black made the stat numbers black on
+ * black (the higher-specificity `.bg-t-dark .text-t-primary` rule restores the brand colour there). */
 const MAIN_CLS = cn(
-  "flex-1 [&_.text-t-primary]:text-t-fg",
-  "[&_.t-eyebrow]:bg-t-secondary [&_.t-eyebrow]:px-3 [&_.t-eyebrow]:py-1",
+  "flex-1 [&_.text-t-primary]:text-t-fg [&_.bg-t-dark_.text-t-primary]:text-t-primary",
+  // The tag sat flush on the title; in Urdu the tall Nastaliq ascenders of the h2 ran into it.
+  "[&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-secondary [&_.t-eyebrow]:px-3 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:mb-1 rtl:[&_.t-eyebrow]:mb-4",
+  // On the dark bands the black tag (and the shared black `text-t-accent` eyebrow) vanished into the band:
+  // invert it to a yellow tag with black type.
+  "[&_.bg-t-dark_.t-eyebrow]:bg-t-primary [&_.bg-t-dark_.t-eyebrow]:text-t-primary-fg",
   "[&_section.bg-gradient-to-br]:to-t-primary [&_section.bg-gradient-to-br_nav]:text-t-primary-fg/70",
   "[&_section.bg-gradient-to-br_nav_[aria-current]]:text-t-primary-fg [&_section.bg-gradient-to-br_nav_a:hover]:text-t-primary-fg",
 );
