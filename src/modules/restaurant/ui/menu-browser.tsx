@@ -131,17 +131,19 @@ export function MenuBrowser({
         .filter((c) => c.items.length)
     : categories;
 
-  // cards: centred flex rows (fixed card widths = the old grid tracks), so a last odd card sits in the middle of its row
-  // instead of alone at the start with an empty track beside it
-  const gridCls =
-    layout === "cards"
-      ? cn(
-          "flex flex-wrap justify-center gap-4 [&>*]:w-full sm:[&>*]:w-[calc((100%-1rem)/2)]",
-          columns === 2 ? "" : columns === 4 ? "lg:[&>*]:w-[calc((100%-3rem)/4)]" : "lg:[&>*]:w-[calc((100%-2rem)/3)]",
-        )
-      : layout === "list"
-        ? "grid gap-3 md:grid-cols-2"
-        : "";
+  // cards: centred flex rows (fixed card widths = the old grid tracks). Per category the desktop column count avoids a
+  // last row with a single card (4 items in 3 columns left one card alone): one column more, else one fewer, else the
+  // requested count (the lone card is then centred).
+  const gridCls = (count: number) => {
+    if (layout === "list") return "grid gap-3 md:grid-cols-2";
+    if (layout !== "cards") return "";
+    const orphan = (n: number) => count > n && count % n === 1;
+    const cols = !orphan(columns) ? columns : columns < 4 && !orphan(columns + 1) ? columns + 1 : columns > 2 && !orphan(columns - 1) ? columns - 1 : columns;
+    return cn(
+      "flex flex-wrap justify-center gap-4 [&>*]:w-full sm:[&>*]:w-[calc((100%-1rem)/2)]",
+      cols === 2 ? "" : cols === 4 ? "lg:[&>*]:w-[calc((100%-3rem)/4)]" : "lg:[&>*]:w-[calc((100%-2rem)/3)]",
+    );
+  };
 
   return (
     <div className={cn("relative", className)} dir={ctx.dir}>
@@ -190,7 +192,7 @@ export function MenuBrowser({
       {filtered.map((c) => (
         <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-24 py-6 sm:py-8">
           <h2 className="font-heading mb-4 text-2xl font-bold">{t(c.name, lang)}</h2>
-          <div className={gridCls}>
+          <div className={gridCls(c.items.length)}>
             {c.items.map((item) => (
               <MenuItemCard key={item.id} item={item} ctx={ctx} layout={layout} onSelect={openItem} onQuickAdd={quickAdd} />
             ))}

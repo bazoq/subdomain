@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
+import { getGallery } from "@/modules/shared/queries";
 
 const CORPORATE = ls("Corporate orders", "کارپوریٹ آرڈرز");
 
@@ -28,6 +29,17 @@ const CORPORATE = ls("Corporate orders", "کارپوریٹ آرڈرز");
 const GOLD_TEXT = "[color:color-mix(in_srgb,var(--t-accent)_60%,black)]";
 // The wide tracking is Latin-only: letter-spacing breaks the joins of Urdu script.
 const BLOCK_EYEBROW = "[&_.t-eyebrow]:[color:color-mix(in_srgb,var(--t-accent)_60%,black)]! [&_.t-eyebrow]:tracking-[0.3em] rtl:[&_.t-eyebrow]:tracking-normal";
+/*
+ * Shared-block headings match the template's own FormalHeading: semibold, slightly tracked serif (normal spacing
+ * in Urdu), and the centred ones get the gold rule-diamond-rule ornament underneath. It is an SVG mask filled with
+ * the accent colour, so a tenant's custom accent still applies.
+ */
+const BLOCK_HEAD = cn(
+  BLOCK_EYEBROW,
+  "[&_h2]:font-semibold [&_h2]:tracking-wide rtl:[&_h2]:tracking-normal",
+  "[&_.mx-auto.text-center>h2]:after:mx-auto [&_.mx-auto.text-center>h2]:after:mt-5 [&_.mx-auto.text-center>h2]:after:block [&_.mx-auto.text-center>h2]:after:h-3 [&_.mx-auto.text-center>h2]:after:w-40 [&_.mx-auto.text-center>h2]:after:bg-t-accent [&_.mx-auto.text-center>h2]:after:content-['']",
+  "[&_.mx-auto.text-center>h2]:after:[mask:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%2012%27%3E%3Cpath%20d=%27M0,5.5h64v1H0zM96,5.5h64v1H96zM80,0.5l5.5,5.5-5.5,5.5-5.5-5.5z%27/%3E%3C/svg%3E)_center/contain_no-repeat]",
+);
 // Template-owned eyebrows: small caps in English, a readable size for Nastaliq in Urdu.
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal";
 
@@ -57,7 +69,7 @@ function FormalHeading({ eyebrow, title, light, lang }: { eyebrow?: LocalizedStr
   return (
     <div className="mx-auto mb-12 max-w-2xl text-center">
       {eb ? <span className={cn(EYEBROW, light ? "text-t-accent" : GOLD_TEXT)}>{eb}</span> : null}
-      {ttl ? <h2 className={cn("font-heading mt-3 text-3xl font-semibold tracking-wide sm:text-4xl", light ? "text-t-dark-fg" : "text-t-fg")}>{ttl}</h2> : null}
+      {ttl ? <h2 className={cn("font-heading mt-3 text-3xl font-semibold tracking-wide rtl:tracking-normal sm:text-4xl", light ? "text-t-dark-fg" : "text-t-fg")}>{ttl}</h2> : null}
       <GoldRule className="mt-5" />
     </div>
   );
@@ -93,7 +105,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <div className="h-px w-full bg-gradient-to-r from-transparent via-t-accent to-transparent" aria-hidden="true" />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-accent" />
+        {/* gold logotype in the footer too, matching the header */}
+        <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-accent [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.12em] [&_a>span.font-heading]:text-t-accent" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -117,7 +130,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <span className="h-px w-8 bg-t-accent" aria-hidden="true" />
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.15] tracking-wide text-t-accent sm:text-5xl xl:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.15] tracking-wide rtl:tracking-normal text-t-accent sm:text-5xl xl:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/75 lg:mx-0">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -180,7 +193,7 @@ function Collections({ ctx }: TemplatePageProps) {
                       fallback={<Package className="size-12 text-t-accent/60" />}
                     />
                   </div>
-                  <h3 className="font-heading mt-4 text-base font-semibold sm:text-lg uppercase tracking-wide text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
+                  <h3 className="font-heading mt-4 text-base font-semibold sm:text-lg uppercase tracking-wide rtl:tracking-normal text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
                   {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
                 </SmartLink>
               </li>
@@ -224,9 +237,10 @@ function CorporateBanner({ ctx }: TemplatePageProps) {
       <Container>
         <div className="border border-t-accent p-2">
           <div className={cn("grid items-center gap-8 border border-t-accent/40 bg-t-dark text-t-dark-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-            <div className="p-8 text-center sm:p-12 lg:text-start">
+            {/* no bottom padding below lg: the grid gap already separates the CTA from the stacked image */}
+            <div className="px-8 pt-10 text-center sm:px-12 sm:pt-12 lg:p-12 lg:text-start">
               {t(d.eyebrow, lang) ? <span className={cn(EYEBROW, "text-t-accent")}>{t(d.eyebrow, lang)}</span> : null}
-              <h2 className="font-heading mt-3 text-3xl font-semibold tracking-wide sm:text-4xl">{title}</h2>
+              <h2 className="font-heading mt-3 text-3xl font-semibold tracking-wide rtl:tracking-normal sm:text-4xl">{title}</h2>
               <GoldRule className="mt-5 justify-center lg:justify-start" />
               <p className="mx-auto mt-5 max-w-lg text-t-dark-fg/75 lg:mx-0">{t(d.text, lang)}</p>
               <div className="mt-8">
@@ -243,6 +257,19 @@ function CorporateBanner({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Gallery ---------- */
+async function Gallery({ ctx }: TemplatePageProps) {
+  // Same album resolution as GalleryBlock: the section's album, then every album when that one is empty.
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
+  let n = (await getGallery(ctx.tenant.id, album, 12)).length;
+  if (!n && album !== "all") n = (await getGallery(ctx.tenant.id, "all", 12)).length;
+  if (!n) return null;
+  /* Only whole rows (phones are always two-up): 8 or 12 photos → rows of four, 6–7 → two rows of three,
+     4–5 → one row of four. Eight photos in the old three-column grid ended on a 2-tile row with an empty slot. */
+  const [columns, take] = n >= 8 ? ([4, n - (n % 4)] as const) : n >= 6 ? ([3, 6] as const) : n >= 4 ? ([4, 4] as const) : n === 3 ? ([3, 3] as const) : ([2, n] as const);
+  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} take={take} className={BLOCK_HEAD} />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -253,13 +280,13 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <CorporateBanner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(BLOCK_EYEBROW, "[&_h3]:tracking-wide")} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-border bg-t-muted", BLOCK_EYEBROW)} />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} className={BLOCK_EYEBROW} />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(BLOCK_HEAD, "[&_h3]:tracking-wide rtl:[&_h3]:tracking-normal")} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("border-y border-t-border bg-t-muted", BLOCK_HEAD)} />,
+        gallery: () => <Gallery ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y-2 border-t-accent" />,
         /* one full, symmetric row of three (five reviews left an orphan pair on a half-empty second row) */
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className={cn("bg-t-muted", BLOCK_EYEBROW)} />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={BLOCK_EYEBROW} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className={cn("bg-t-muted", BLOCK_HEAD)} />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={BLOCK_HEAD} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="border-t-2 border-t-accent" />,
       })}
     </>

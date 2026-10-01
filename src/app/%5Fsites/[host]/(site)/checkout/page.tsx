@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { nameInSentence, tenantPageMetadata } from "@/server/site-seo";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { t, ui } from "@/lib/i18n";
 import { getShippingZones } from "@/modules/ecommerce/queries";
@@ -9,7 +9,13 @@ import { CheckoutForm, EcommerceProviders, PageTitle, sui, toStoreCtx } from "@/
 /** Transactional page: never indexed (also listed in TENANT_DISALLOW). */
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.checkout, ctx.lang), path: "/checkout", noIndex: true });
+  const name = nameInSentence(ctx.tenant.name);
+  const cod = ctx.settings.commerce.codEnabled;
+  const description =
+    ctx.lang === "ur"
+      ? `${name} چیک آؤٹ: ڈیلیوری کا پتہ درج کریں اور ${cod ? "کیش آن ڈیلیوری کے ساتھ " : ""}آرڈر دیں۔`
+      : `Checkout at ${name}: enter your delivery address and place your order${cod ? " with cash on delivery" : ""}.`;
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.checkout, ctx.lang), description, path: "/checkout", noIndex: true });
 }
 
 export default async function CheckoutRoute() {

@@ -87,6 +87,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             // centred whatever the width of the language switch and cart.
             className={cn(
               "border-b border-t-accent bg-t-bg before:hidden [&>div>nav]:hidden [&>div>a_span]:font-normal [&>div>a_span]:tracking-[0.3em]",
+              // phone drawer title: the same regular-weight tracked logotype as the header (was bold, untracked)
+              "[&_[role=dialog]_.font-heading]:font-normal [&_[role=dialog]_.font-heading]:tracking-[0.2em]",
               "lg:[&>.t-container]:grid lg:[&>.t-container]:grid-cols-[1fr_auto_1fr] lg:[&>.t-container>a]:col-start-2 lg:[&>.t-container>div]:col-start-3 lg:[&>.t-container>div]:justify-self-end",
             )}
             rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-muted" />}
@@ -195,13 +197,15 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="border-y border-t-accent/60 bg-t-muted py-16 sm:py-24">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className={cn("mb-12", HEADING)} />
-        {/* two-line uppercase names (one line cut "LEATHER FORMAL OXFORD –…"); square badges; "-13%" kept LTR in Urdu */}
+        {/* two-line uppercase names (one line cut "LEATHER FORMAL OXFORD –…"); the "Featured" chip is hidden here because
+            it only repeats the section title (the discount badge stays) */}
         <ProductGrid
           products={products}
           ctx={ctx}
           layout="minimal"
           columns={4}
-          className="gap-x-6 gap-y-10 [&_article]:text-center [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-10 [&_h3]:text-xs [&_h3]:leading-5 [&_h3]:uppercase [&_h3]:tracking-[0.15em] rtl:[&_h3]:min-h-14 rtl:[&_h3]:text-sm rtl:[&_h3]:leading-7 rtl:[&_h3]:tracking-normal [&_article_a>div>span]:rounded-none [&_article_a>div>span:not(.inline-flex)]:[direction:ltr]"
+          // even columns only (2 → 4 from md): the shared sm:3-column step left 8 products as 3 + 3 + an orphan pair
+          className="gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-4 [&_article]:text-center [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-10 [&_h3]:text-xs [&_h3]:leading-5 [&_h3]:uppercase [&_h3]:tracking-[0.15em] rtl:[&_h3]:min-h-14 rtl:[&_h3]:text-sm rtl:[&_h3]:leading-7 rtl:[&_h3]:tracking-normal [&_article_a>div>span.inline-flex]:hidden"
         />
         <div className="mt-14 text-center">
           <CtaButton value={d.cta} ctx={ctx} className={BLACK_BTN} />
@@ -300,7 +304,8 @@ function Home({ ctx }: TemplatePageProps) {
             className="py-16 [&_dd]:font-normal [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:last-child)]:border-e [&_dt]:uppercase [&_dt]:tracking-[0.2em] rtl:[&_dt]:tracking-normal"
           />
         ),
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={cn("py-16 sm:py-24 [&_figure>p>span]:text-t-accent", HEADING)} />,
+        // gold quote marks; the Urdu quote gets a Nastaliq line height (leading-snug made its wrapped lines touch)
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={cn("py-16 sm:py-24 [&_figure>p>span]:text-t-accent rtl:[&_figure>p]:leading-[1.9]", HEADING)} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn("border-t border-t-accent/60 py-16 sm:py-24", HEADING)} />,
         // regular-weight serif title and the micro-label button shape (was bold title + bold sentence-case button)
         cta: () => (

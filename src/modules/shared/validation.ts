@@ -11,16 +11,20 @@ import { normalizePkPhone } from "@/lib/utils";
 
 /**
  * Normalise a visitor phone number. Pakistani numbers become `+92XXXXXXXXXX`;
- * other international numbers are kept as digits (with a leading +) when they
- * contain 7..15 digits. Returns null when the value cannot be a phone number.
+ * numbers written with a non-Pakistani international prefix (+ / 00) are kept as `+digits`
+ * when they contain 7..15 digits. Anything else must be a complete Pakistani number.
+ * Returns null when the value cannot be a phone number.
  */
 export function normalizeContactPhone(raw: string): string | null {
   const pk = normalizePkPhone(raw);
   if (pk) return pk;
-  const digits = raw.replace(/[^\d]/g, "");
+  // Only an explicit international prefix (+ or 00, not +92/0092) may use the generic 7..15 digit rule.
+  // Local input (0300…, 300…, 92300…, +92…) must be a complete Pakistani number, so "0300123" is rejected.
+  const compact = (raw ?? "").replace(/[^\d+]/g, "");
+  if (!/^(\+|00)/.test(compact) || /^(\+|00)92/.test(compact)) return null;
+  const digits = compact.replace(/^(\+|00)/, "").replace(/\D/g, "");
   if (digits.length < 7 || digits.length > 15) return null;
-  const hasPlus = /^\s*(\+|00)/.test(raw);
-  return hasPlus ? `+${digits.replace(/^00/, "")}` : digits;
+  return `+${digits}`;
 }
 
 /** Strict Pakistani mobile/landline (used where the caller must be reachable locally). */

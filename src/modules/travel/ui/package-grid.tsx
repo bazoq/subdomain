@@ -23,7 +23,8 @@ export function PackageGrid({
   columns?: 2 | 3 | 4;
 }) {
   const lang = ctx.lang;
-  if (result.items.length === 0) {
+  const n = result.items.length;
+  if (n === 0) {
     return (
       <div className={cn("t-card flex flex-col items-center px-6 py-16 text-center", className)}>
         <SearchX className="size-10 text-t-muted-fg" aria-hidden="true" />
@@ -35,14 +36,32 @@ export function PackageGrid({
       </div>
     );
   }
+  // "{n} packages found": the count is a bidi-isolated number with a little inline padding, because the Urdu
+  // Nastaliq space is so narrow that "10 پیکجز" read as one glued word.
+  const [before, after = ""] = t(result.total === 1 ? ts.packageFoundOne : ts.packagesFound, lang).split("{n}");
+  // 3 columns: a short last row is balanced on a 6-track grid (cards span 2 tracks; the cards of an unbalanced
+  // tail span 3 so 10 packages read 3/3/2/2 and 8 read 3/3/2) instead of leaving a lone or off-centre card.
+  const rem = n % 3;
+  const wide = columns === 3 && n > 3 ? (rem === 1 ? 4 : rem === 2 ? 2 : 0) : 0;
   return (
     <div className={className}>
       <p className="mb-4 text-sm text-t-muted-fg" aria-live="polite">
-        <span className="font-semibold text-t-fg">{result.total}</span> {t(ts.packagesFound, lang)}
+        {before}
+        <bdi className="px-1 font-semibold text-t-fg">{result.total}</bdi>
+        {after}
       </p>
-      <div className={cn("grid gap-5 sm:grid-cols-2", columns === 3 && "lg:grid-cols-3", columns === 4 && "lg:grid-cols-4")}>
-        {result.items.map((pkg) => (
-          <PackageCard key={pkg.id} pkg={pkg} ctx={ctx} />
+      <div className={cn("grid gap-5 sm:grid-cols-2", columns === 3 && "lg:grid-cols-6", columns === 4 && "lg:grid-cols-4")}>
+        {result.items.map((pkg, i) => (
+          <PackageCard
+            key={pkg.id}
+            pkg={pkg}
+            ctx={ctx}
+            className={cn(
+              columns === 3 && "lg:col-span-2",
+              // wider tail cards get a wider photo so their rows stay about as tall as the 3-up rows
+              i >= n - wide && "lg:col-span-3 lg:[&>div:first-child]:aspect-[16/9]",
+            )}
+          />
         ))}
       </div>
       <PackagesPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => packagesHref({ ...params, page: p })} />

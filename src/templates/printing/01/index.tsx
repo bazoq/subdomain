@@ -93,7 +93,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           </Link>
         }
       />
-      <main id="main" className="flex-1">{children}</main>
+      {/* Urdu: the shared service cards clamp their description at text-sm with 20px lines, where Nastaliq
+          descenders run into the next line; give the clamped copy Nastaliq room (home + /services). */}
+      <main id="main" className="flex-1 rtl:[&_p.line-clamp-2]:leading-7 rtl:[&_p.line-clamp-2]:pb-[0.15em]">
+        {children}
+      </main>
       <ColourBar onDark />
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
@@ -117,7 +121,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Printer className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={primary} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -145,8 +149,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
 
-        {/* print-sample collage */}
-        <div className="relative">
+        {/* print-sample collage: capped below lg, where it stacks under the copy (full width it ran ~900px tall at 768) */}
+        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <span className="absolute -start-3 -top-3 size-16 bg-t-primary/20" aria-hidden="true" />
           <span className="absolute -bottom-3 -end-3 size-16 bg-t-accent/20" aria-hidden="true" />
           {tiles.length >= 2 ? (
@@ -232,7 +236,7 @@ async function Reviews({ ctx }: TemplatePageProps) {
       take={take || 12}
       className={cn("bg-t-muted", columns === 3 && "md:[&_.grid]:grid-cols-3")}
     />
-  );;
+  );
 }
 
 /* ---------- Signature CTA: magenta quote band ---------- */

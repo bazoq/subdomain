@@ -125,7 +125,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         {/* bubbly bottom edge of the header */}
         <div aria-hidden="true" className="relative z-10 -mt-px h-5 w-full bg-t-primary" style={{ borderBottomLeftRadius: "50% 100%", borderBottomRightRadius: "50% 100%" }} />
         {/* main slides under the bubbly edge, so a yellow page hero (/contact) meets the header without a cream crescent */}
-        <main id="main" className="-mt-5 flex-1 pt-5 [&>section.from-t-primary:first-child]:-mt-5">{children}</main>
+        {/* the muted PageHero (/contact) is pulled up the same way, else a cream crescent shows under the curve's corners */}
+        <main id="main" className="-mt-5 flex-1 pt-5 [&>section.bg-t-muted:first-child]:-mt-5 [&>section.from-t-primary:first-child]:-mt-5">{children}</main>
         <div aria-hidden="true" className="h-5 w-full bg-t-dark" style={{ borderTopLeftRadius: "50% 100%", borderTopRightRadius: "50% 100%" }} />
         <SiteFooter ctx={ctx} variant="dark" showHours className={FOOTER_CLS} />
         {/* clears the WhatsApp float on phones without wrapping "View order" / the total onto 2 lines; below 380px the
@@ -147,7 +148,8 @@ function Hero({ ctx }: TemplatePageProps) {
   const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden pb-14 pt-10 sm:pt-14">
-      <div aria-hidden="true" className="pointer-events-none absolute -start-16 top-10 size-64 bg-t-primary/40" style={BLOB_A} />
+      {/* /25, not /40: the muted subtitle runs over this blob on phones and at 40% fell to ~4.2:1 (below WCAG AA) */}
+      <div aria-hidden="true" className="pointer-events-none absolute -start-16 top-10 size-64 bg-t-primary/25" style={BLOB_A} />
       <div aria-hidden="true" className="pointer-events-none absolute -end-10 bottom-4 size-72 bg-t-accent/25" style={BLOB_B} />
       <Container className="relative grid items-center gap-12 lg:grid-cols-2">
         <div className="t-fade-up text-center lg:text-start">
@@ -339,11 +341,13 @@ function Hours({ ctx }: TemplatePageProps) {
   if (!hs) return null;
   const lang = ctx.lang;
   const c = ctx.settings.contact;
+  const place = sitePlace(ctx);
   return (
     <section id="hours" className="bg-t-muted py-14 sm:py-20">
       <Container>
         <div className="mx-auto grid max-w-4xl gap-8 rounded-[2.5rem] bg-t-bg p-6 shadow-sm sm:grid-cols-2 sm:p-10">
-          <div>
+          {/* the column ends with an order CTA: beside the 7-row table it otherwise left a tall empty block */}
+          <div className="flex flex-col items-start">
             <h2 className="font-heading text-3xl text-t-accent sm:text-4xl">{t(hs.title, lang)}</h2>
             <OpenBadge ctx={ctx} className="mt-4" />
             {c.phone ? (
@@ -351,12 +355,21 @@ function Hours({ ctx }: TemplatePageProps) {
                 <Phone className="size-5 text-t-accent" aria-hidden="true" /> {formatPhone(c.phone)}
               </a>
             ) : null}
-            {c.address ? (
-              <p className="mt-3 flex items-start gap-2 text-sm text-t-muted-fg">
+            {/* the address opens Google Maps, like the contact page's address row */}
+            {place.full ? (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.fullEn || place.full)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 flex items-start gap-2 text-sm text-t-muted-fg underline-offset-4 hover:text-t-fg hover:underline"
+              >
                 <MapPin className="mt-0.5 size-4 shrink-0 text-t-accent" aria-hidden="true" />
-                <bdi>{sitePlace(ctx).full}</bdi>
-              </p>
+                <bdi>{place.full}</bdi>
+              </a>
             ) : null}
+            <Link href="/menu" className="t-btn t-btn-accent mt-6 px-6 sm:mt-auto">
+              {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+            </Link>
           </div>
           <div className="rounded-[2rem] bg-t-muted p-5">
             <HoursTable ctx={ctx} showStatus={false} />
@@ -380,7 +393,8 @@ function PartyCta({ ctx }: TemplatePageProps) {
       <Container>
         <div className="relative overflow-hidden rounded-[2.5rem] bg-t-accent px-6 py-12 text-center text-t-accent-fg sm:px-12">
           <span aria-hidden="true" className="absolute -start-8 -top-8 size-32 bg-t-primary/40" style={BLOB_A} />
-          <span aria-hidden="true" className="absolute -bottom-10 -end-6 size-40 bg-t-primary/30" style={BLOB_B} />
+          {/* smaller on phones: the full-size blob ran behind the edge of the centred "Book a party" button */}
+          <span aria-hidden="true" className="absolute -bottom-10 -end-6 size-28 bg-t-primary/30 sm:size-40" style={BLOB_B} />
           <div className="relative">
             <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-t-primary text-t-primary-fg" aria-hidden="true">
               <PartyPopper className="size-8" />

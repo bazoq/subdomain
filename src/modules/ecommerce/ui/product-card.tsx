@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { FileHeart, Sparkles } from "lucide-react";
+import { FileHeart, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Img } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { isInStock, minPrice, salePercent } from "../pricing";
+import { effectivePrice, isInStock, minPrice, salePercent } from "../pricing";
 import type { LangCtx, ProductDTO } from "../types";
 import { PriceTag } from "./price-tag";
 import { QuickAddButton } from "./quick-add";
@@ -15,18 +15,31 @@ const rxLabel = ls("Rx", "نسخہ");
 /** Card button label for products with variants (they open the detail page to pick one). */
 const chooseOptions = ls("Choose options", "آپشن منتخب کریں");
 
+export interface ProductCardProps {
+  product: ProductDTO;
+  ctx: LangCtx;
+  layout?: ProductCardLayout;
+  showQuickAdd?: boolean;
+  /** hide the "Featured" badge, e.g. inside a "Featured products" section where every card would repeat it */
+  hideFeaturedBadge?: boolean;
+  className?: string;
+}
+
 /**
  * Server-safe product card. `showQuickAdd` renders a client button for simple products
  * (products with variants link to the detail page instead).
  */
-export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, className }: { product: ProductDTO; ctx: LangCtx; layout?: ProductCardLayout; showQuickAdd?: boolean; className?: string }) {
+export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, hideFeaturedBadge = false, className }: ProductCardProps) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
-  const pct = salePercent(product.price, product.comparePrice);
+  // A variant with its own price makes the product-level compare price meaningless, so the struck-through price and
+  // the "-12%" badge only show when every variant sells at the base price (or there are no variants).
+  const comparePrice = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
+  const pct = salePercent(product.price, comparePrice);
   const from = hasVariants && lowest < product.price ? t(sui.from, lang) : undefined;
 
   const badges = (
@@ -38,7 +51,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
           -{pct}%
         </span>
       ) : null}
-      {product.isFeatured ? (
+      {product.isFeatured && !hideFeaturedBadge ? (
         <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg">
           <Sparkles className="size-3" /> {t(ui.featured, lang)}
         </span>
@@ -59,7 +72,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
 
   if (layout === "list") {
     return (
-      <article className={cn("t-card group flex gap-4 p-3 transition hover:shadow-md", className)}>
+      <article className={cn("t-card group relative flex gap-4 p-3 transition hover:shadow-md", className)}>
         <Link href={href} className="relative block w-28 shrink-0 overflow-hidden rounded-[var(--t-radius)] bg-t-muted sm:w-36" aria-label={name}>
           <Img src={product.images[0]} alt={name} className="aspect-square h-full w-full object-cover transition duration-300 group-hover:scale-105" />
           {badges}
@@ -75,7 +88,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
           {t(product.shortDesc, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(product.shortDesc, lang)}</p> : null}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
             {/* the discount already shows as the image badge */}
-            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} lang={lang} />
+            <PriceTag price={lowest} comparePrice={comparePrice} from={from} showPercent={false} lang={lang} />
             {showQuickAdd && inStock && !hasVariants ? (
               <QuickAddButton product={product} lang={lang} />
             ) : (
@@ -91,7 +104,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
 
   if (layout === "minimal") {
     return (
-      <article className={cn("group", className)}>
+      <article className={cn("group relative", className)}>
         <Link href={href} className="relative block overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label={name}>
           <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
           {badges}
@@ -102,13 +115,13 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
             {name}
           </Link>
         </h3>
-        <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} size="sm" showPercent={false} lang={lang} />
+        <PriceTag price={lowest} comparePrice={comparePrice} from={from} size="sm" showPercent={false} lang={lang} />
       </article>
     );
   }
 
   return (
-    <article className={cn("t-card group flex flex-col overflow-hidden transition hover:shadow-md", className)}>
+    <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-md", className)}>
       <Link href={href} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
         {product.images[1] ? (
@@ -117,23 +130,27 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
         {badges}
         {soldOut}
       </Link>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
+      {/* a size container: narrow cards (phones, 3-4 column tablet grids, Urdu at 1024) stack the price over the button */}
+      <div className="@container flex flex-1 flex-col p-3 sm:p-4">
         {product.category ? <span className="text-xs text-t-muted-fg rtl:mb-1 rtl:leading-6">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading line-clamp-2 text-sm font-semibold leading-snug sm:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        {/* never wraps, so the button stays pinned bottom-end on every card; a long price wraps inside the PriceTag */}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+        {/* price and button side by side from 16rem of card width, stacked (full-width button) below it, so a long
+            price never meets "آپشن منتخب کریں"; cards in one grid row share a width, so the row stays uniform */}
+        <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 @[16rem]:flex-row @[16rem]:items-end @[16rem]:justify-between">
           {/* the discount already shows as the image badge */}
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={from} showPercent={false} lang={lang} className="min-w-0" />
+          <PriceTag price={lowest} comparePrice={comparePrice} from={from} showPercent={false} lang={lang} className="min-w-0" />
           {showQuickAdd ? (
             inStock && !hasVariants ? (
-              <QuickAddButton product={product} lang={lang} className="shrink-0 max-sm:px-2.5 max-sm:[&>span:not([aria-live])]:sr-only" />
+              <QuickAddButton product={product} lang={lang} className="shrink-0" />
             ) : inStock ? (
-              <Link href={href} className="t-btn t-btn-outline hidden shrink-0 px-3 py-2 text-sm sm:inline-flex">
-                {t(chooseOptions, lang)}
+              // filled like "Add", so one grid row never mixes outlined and filled actions; shown on phones too
+              <Link href={href} className="t-btn t-btn-primary shrink-0 px-3 py-2 text-sm" aria-label={`${t(chooseOptions, lang)}: ${name}`}>
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                <span>{t(chooseOptions, lang)}</span>
               </Link>
             ) : null
           ) : null}

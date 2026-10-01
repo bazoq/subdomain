@@ -94,6 +94,13 @@ const TEAM_CLS = [
  * ("today?" sat on a large white "e"). A deeper, on-brand dark scrim keeps the white text readable.
  */
 const CTA_OVERLAY_CLS = "bg-t-dark/80";
+/*
+ * The shared default is the stone accent (#d6d3d1), which read as a grey, disabled-looking button on the dark card;
+ * a white button with maroon text stays on brand and is the clearest action on the photo (white focus ring too; `!` because the unlayered focus rules in globals.css reset --t-focus on .bg-white).
+ */
+const CTA_BUTTON_CLS = "t-btn bg-white text-t-primary hover:bg-t-muted [--t-focus:#fff]!";
+
+const CREDENTIALS_LABEL: LocalizedString = { en: "Qualifications & enrolment", ur: "تعلیم اور اندراج" };
 
 /** The advocate = first active team member (falls back to tenant name). */
 async function advocateFor(tenantId: string) {
@@ -215,23 +222,26 @@ function CredentialsTimeline({ ctx }: TemplatePageProps) {
           </div>
           {d.image ? <Img src={d.image} alt="" className="mt-10 aspect-[3/2] w-full rounded-[var(--t-radius)] object-cover" /> : null}
         </div>
-        <div>
-          {/* ms-[1.125rem] keeps the 2.25rem markers (centred on the 2px line) inside the container on phones */}
-          {d.highlights?.length ? (
-            // the line is drawn per item (start border), transparent on the last one, so it ends at the last marker
-            // instead of running on past the last credential's text
+        {/* The timeline sits on its own card: bare on the grey band it floated beside the much taller text + photo
+            column with no visual anchor. */}
+        {d.highlights?.length ? (
+          <div className="t-card p-6 sm:p-8">
+            <p className="mb-6 text-xs font-bold uppercase tracking-[0.2em] text-t-primary rtl:tracking-normal">{t(CREDENTIALS_LABEL, ctx.lang)}</p>
+            {/* ms-[1.125rem] keeps the 2.25rem markers (centred on the 2px line) inside the card padding.
+                The line is drawn per item (start border), transparent on the last one, so it ends at the last marker
+                instead of running on past the last credential's text. */}
             <ol className="relative ms-[1.125rem]">
               {d.highlights.map((hl, i) => (
                 <li key={i} className="relative border-s-2 border-t-primary/30 pb-8 ps-8 last:border-transparent last:pb-0">
-                  <span className="absolute -start-[calc(1.125rem+1px)] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg ring-4 ring-t-muted [&_svg]:size-4" aria-hidden="true">
+                  <span className="absolute -start-[calc(1.125rem+1px)] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg ring-4 ring-t-card [&_svg]:size-4" aria-hidden="true">
                     <Icon name={hl.icon} />
                   </span>
                   <p className="font-heading pt-1 text-xl leading-snug text-t-fg">{t(hl.text, ctx.lang)}</p>
                 </li>
               ))}
             </ol>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </Container>
     </section>
   );
@@ -280,7 +290,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" overlayClassName={CTA_OVERLAY_CLS} />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" overlayClassName={CTA_OVERLAY_CLS} buttonClassName={CTA_BUTTON_CLS} />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang]} />,
       })}
     </>

@@ -6,11 +6,13 @@ import { hostUrl } from "@/config/site";
 import { brand } from "@/config/brand";
 import type { CategoryKey } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
-import { ogLocale, otherLang } from "@/lib/i18n";
+import { ogLocale, otherLang, t, ui } from "@/lib/i18n";
 import { log, errorFields } from "@/lib/log";
 import { normalizePkPhone, safeExternalUrl, safeImageSrc, truncate } from "@/lib/utils";
 import { getTemplateMeta } from "@/templates/registry";
-import { contactPlace } from "@/lib/tenant-settings";
+import { businessName, contactPlace } from "@/lib/tenant-settings";
+import { getCurrentTenant } from "@/server/tenant";
+import { currentLang } from "@/server/site";
 import { safeHex, themePrimary } from "@/templates/theme";
 
 /**
@@ -228,7 +230,7 @@ export function buildTenantManifest(tc: TenantContext, lang: Lang = "en"): Metad
   const primary = themePrimary(meta?.theme, tc.settings.branding);
   const bg = safeHex(meta?.theme.colors.bg) ?? "#ffffff";
   const icon = safeImageSrc(tc.settings.branding.faviconUrl);
-  const name = tc.tenant.name.trim() || brand.name;
+  const name = displayName(tc, lang).trim() || brand.name;
   return {
     name,
     short_name: truncate(name, 12).replace(/\.\.\.$/, ""),
@@ -257,6 +259,16 @@ function categoryName(tc: TenantContext, lang: Lang): string {
   return lang === "ur" ? tc.category.nameUr : tc.category.name;
 }
 
+/** Business name in `lang`: the Urdu name (Settings › Business) on Urdu pages when set, else `Tenant.name`. */
+export function displayName(tc: TenantContext, lang: Lang): string {
+  return businessName(tc.tenant.name, tc.settings, lang);
+}
+
+/** A business name inside a sentence: no trailing period, so "Corporate Travel Co." + "." does not read "Co..". */
+export function nameInSentence(name: string): string {
+  return name.trim().replace(/[.۔\s]+$/u, "");
+}
+
 /** The tenant's city in `lang` (Urdu pages: `cityUr`, else the Urdu name of a known city). */
 function cityName(tc: TenantContext, lang: Lang): string {
   return contactPlace(tc.settings.contact, lang).city;
@@ -267,21 +279,76 @@ function cityName(tc: TenantContext, lang: Lang): string {
  * Urdu pages only when written in Urdu script; otherwise the localized fallback is used so Urdu pages do not
  * carry English meta.
  */
-function customSeoText(value: string | undefined, lang: Lang): string | undefined {
+export function customSeoText(value: string | undefined, lang: Lang): string | undefined {
   const v = value?.trim();
   if (!v) return undefined;
   return lang === "ur" && !/[؀-ۿ]/.test(v) ? undefined : v;
 }
 
-/** Default meta description when the tenant has not written one (or wrote it in the other language). */
-export function describeTenant(tc: TenantContext, lang: Lang): string {
+/**
+ * What a visitor can do on the site, by category module (first match wins), in `lang`. Commerce sites say how to
+ * order (cash on delivery only when it is on); nothing promises opening hours, which several templates hide.
+ */
+function actionSentence(tc: TenantContext, lang: Lang, codSaid = false): string {
+  const ur = lang === "ur";
+  const cod = tc.settings.commerce.codEnabled && !codSaid;
+  if (hasModule(tc, "restaurant")) {
+    const { delivery, pickup } = tc.settings.restaurant;
+    if (delivery && pickup) return ur ? "آن لائن آرڈر کریں — ڈیلیوری یا پک اپ۔" : "Order online for delivery or pickup.";
+    if (delivery) return ur ? "آن لائن آرڈر کریں، گھر پر ڈیلیوری۔" : "Order online for home delivery.";
+    if (pickup) return ur ? "آن لائن آرڈر کریں اور خود لے جائیں۔" : "Order online for pickup.";
+    return ur ? "مینو اور ڈیلز دیکھیں۔" : "See the menu and deals.";
+  }
+  if (hasModule(tc, "medical")) {
+    if (ur) return cod ? "دوائیں آن لائن آرڈر کریں یا نسخہ اپلوڈ کریں، کیش آن ڈیلیوری۔" : "دوائیں آن لائن آرڈر کریں یا نسخہ اپلوڈ کریں۔";
+    return cod ? "Order medicines online or upload a prescription, with cash on delivery." : "Order medicines online or upload a prescription.";
+  }
+  if (hasModule(tc, "ecommerce")) {
+    if (codSaid) return ur ? "ابھی آن لائن آرڈر کریں۔" : "Order online today.";
+    if (ur) return cod ? "کیش آن ڈیلیوری کے ساتھ آن لائن آرڈر کریں، پورے پاکستان میں ڈیلیوری۔" : "آن لائن آرڈر کریں، پورے پاکستان میں ڈیلیوری۔";
+    return cod ? "Order online with cash on delivery across Pakistan." : "Order online with delivery across Pakistan.";
+  }
+  if (hasModule(tc, "recruiting")) return ur ? "تازہ نوکریاں دیکھیں اور آن لائن اپلائی کریں۔" : "Browse current jobs and apply online.";
+  if (hasModule(tc, "travel")) return ur ? "ٹور پیکجز دیکھیں اور آن لائن یا واٹس ایپ پر بکنگ کریں۔" : "Browse tour packages and book online or on WhatsApp.";
+  if (hasModule(tc, "realestate")) return ur ? "فروخت اور کرایے کی جائیدادیں دیکھیں۔" : "Browse properties for sale and rent.";
+  if (hasModule(tc, "gym")) return ur ? "ممبرشپ پلانز اور کلاسز دیکھیں اور آن لائن جوائن کریں۔" : "See membership plans and classes, and join online.";
+  if (hasModule(tc, "law")) return ur ? "آن لائن مشاورت بک کریں۔" : "Book a consultation online.";
+  if (hasModule(tc, "printing")) return ur ? "آن لائن پرنٹنگ کا کوٹ حاصل کریں۔" : "Get a printing quote online.";
+  return ur ? "خدمات اور رابطے کی تفصیلات۔" : "Services and contact details.";
+}
+
+/** Ends a sentence with a full stop in the script of `lang` unless it already ends with punctuation. */
+function sentence(text: string, lang: Lang): string {
+  const v = text.trim().replace(/\s+/g, " ");
+  return /[.!?۔؟]$/u.test(v) ? v : `${v}${lang === "ur" ? "۔" : "."}`;
+}
+
+/**
+ * Default meta description when the tenant has not written one in Settings › SEO (or wrote it in the other
+ * language). `lead` is page copy that describes the business (e.g. the home hero sub-headline, in `lang`);
+ * without it the description is "<name> — <kind> in <city>, Pakistan." Both end with what a visitor can do on
+ * the site (category-aware, see `actionSentence`).
+ */
+export function describeTenant(tc: TenantContext, lang: Lang, lead?: string | null): string {
   const custom = customSeoText(tc.settings.seo.description, lang);
   if (custom) return truncate(custom, 300);
+  // The name is always followed by " — " here, so it keeps its own period ("Karachi Pizza Co. — …"); the
+  // trimmed form only matches copy that already names the business with or without that period.
+  const name = displayName(tc, lang).trim();
+  const intro = customSeoText(lead ?? undefined, lang);
+  // Copy that already promises cash on delivery gets the plain "order online" sentence, not a second COD mention.
+  const action = actionSentence(tc, lang, !!intro && /cash on delivery|کیش آن ڈیلیوری|\bCOD\b/i.test(intro));
+  if (intro) {
+    const withName = intro.toLowerCase().includes(nameInSentence(name).toLowerCase()) ? intro : `${name} — ${intro}`;
+    // Skip the action when the copy already says it ("…order online for delivery or pickup." + "Order online…").
+    const actionKey = action.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).slice(0, 3).join(" ");
+    const said = intro.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").includes(actionKey);
+    return truncate(said ? sentence(withName, lang) : `${sentence(withName, lang)} ${action}`, 300);
+  }
   const city = cityName(tc, lang);
-  const name = tc.tenant.name;
   const cat = categoryName(tc, lang);
-  if (lang === "ur") return city ? `${name} — ${city} میں ${cat}۔ رابطہ، اوقات کار اور تفصیلات۔` : `${name} — ${cat}، پاکستان۔`;
-  return city ? `${name} — ${cat} in ${city}, Pakistan. Contact details, opening hours and more.` : `${name} — ${cat} in Pakistan.`;
+  if (lang === "ur") return city ? `${name} — ${city} میں ${cat}۔ ${action}` : `${name} — ${cat}، پاکستان۔ ${action}`;
+  return city ? `${name} — ${cat} in ${city}, Pakistan. ${action}` : `${name} — ${cat} in Pakistan. ${action}`;
 }
 
 /** Default document title (used when a page sets none). */
@@ -290,7 +357,8 @@ export function defaultTitle(tc: TenantContext, lang: Lang): string {
   if (custom) return truncate(custom, 120);
   const city = cityName(tc, lang);
   const cat = categoryName(tc, lang);
-  return city ? `${tc.tenant.name} — ${cat}${lang === "ur" ? "،" : ","} ${city}` : `${tc.tenant.name} — ${cat}`;
+  const name = displayName(tc, lang);
+  return city ? `${name} — ${cat}${lang === "ur" ? "،" : ","} ${city}` : `${name} — ${cat}`;
 }
 
 /** Absolute, validated share image for a tenant (Settings › SEO first, then the given fallback e.g. hero image). */
@@ -312,7 +380,7 @@ const GOOGLEBOT = { index: true, follow: true, "max-image-preview": "large", "ma
  */
 export function tenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.host): Metadata {
   const origin = tenantOrigin(tc, host);
-  const name = tc.tenant.name;
+  const name = displayName(tc, lang);
   const title = defaultTitle(tc, lang);
   const description = describeTenant(tc, lang);
   const image = tenantOgImage(tc, null, host);
@@ -369,7 +437,7 @@ export interface TenantPageMetadataInput {
  * writing partial `openGraph: { images }` blocks.
  */
 export function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host: string = tc.host): Metadata {
-  const name = tc.tenant.name;
+  const name = displayName(tc, lang);
   const rawTitle = input.title?.trim();
   const fullTitle = rawTitle ? (input.absoluteTitle ? truncate(rawTitle, 120) : `${truncate(rawTitle, 90)} | ${name}`) : defaultTitle(tc, lang);
   const description = input.description?.trim() ? truncate(input.description.trim(), 300) : describeTenant(tc, lang);
@@ -398,6 +466,26 @@ export function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantP
       images: image ? [{ url: image, alt: fullTitle }] : undefined,
     },
     ...(indexable ? {} : { robots: { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false } } }),
+  };
+}
+
+/**
+ * Head for a 404 on a tenant host, exported by `(site)/not-found.tsx`. When a page calls `notFound()`, Next
+ * resolves metadata from the layouts plus the nearest not-found file and skips the page's own
+ * `generateMetadata`, so without this the 404 carried the home title and description. The tenant layout's
+ * title template appends " | <name>".
+ */
+export async function tenantNotFoundMetadata(): Promise<Metadata> {
+  const tc = await getCurrentTenant().catch(() => null);
+  const lang: Lang = tc?.settings.languages.urduEnabled ? await currentLang() : "en";
+  const title = t(ui.pageNotFound, lang);
+  const description = t(ui.pageNotFoundText, lang);
+  return {
+    title,
+    description,
+    robots: { index: false, follow: true },
+    openGraph: { title, description, ...(tc ? { siteName: displayName(tc, lang) } : {}) },
+    twitter: { title, description },
   };
 }
 
@@ -489,7 +577,8 @@ export function localBusinessJsonLd(tc: TenantContext, opts: { lang?: Lang; host
     "@context": "https://schema.org",
     "@type": BUSINESS_TYPE[tc.category.key] ?? "LocalBusiness",
     "@id": businessId(tc, host),
-    name: tc.tenant.name,
+    name: displayName(tc, lang),
+    alternateName: displayName(tc, lang) !== tc.tenant.name ? tc.tenant.name : undefined,
     url: origin,
     description: describeTenant(tc, lang),
     image: image ? [image] : undefined,

@@ -5,7 +5,7 @@
  * tiles with icons plus an "Add a gift message" callout; playful pastels, extra-rounded cards, ribbon dividers.
  */
 import * as React from "react";
-import { ArrowRight, Baby, Cake, Flower2, Gift, Heart, MessageSquareHeart, MoonStar, PartyPopper, Sparkles, Star, Truck } from "lucide-react";
+import { ArrowRight, Baby, Cake, Flower2, Gem, Gift, Heart, MessageSquareHeart, MoonStar, PartyPopper, Sparkles, Star, Truck } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
@@ -40,7 +40,9 @@ function occasionIcon(title: string, i: number) {
   const s = title.toLowerCase();
   if (/birth/.test(s)) return Cake;
   if (/eid|ramad|moon/.test(s)) return MoonStar;
-  if (/wedd|nikk|valima|annivers|love|valentine/.test(s)) return Heart;
+  // wedding (rings) and anniversary (heart) get distinct icons: side by side in the hero chips they read as duplicates
+  if (/wedd|nikk|valima|shaadi|bridal/.test(s)) return Gem;
+  if (/annivers|love|valentine/.test(s)) return Heart;
   if (/flower|bouq|mother/.test(s)) return Flower2;
   if (/party|celebr|new year|congrat|gradu/.test(s)) return PartyPopper;
   if (/baby|kid|child/.test(s)) return Baby;
@@ -192,7 +194,7 @@ function Occasions({ ctx }: TemplatePageProps) {
                   )}
                   <div className="p-5">
                     <h3 className="font-heading text-lg font-bold text-t-fg">{t(it.title, lang)}</h3>
-                    {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
+                    {sub ? <p className="mt-1 text-sm leading-relaxed text-t-muted-fg rtl:leading-loose">{sub}</p> : null}
                   </div>
                 </SmartLink>
               </li>
@@ -205,7 +207,7 @@ function Occasions({ ctx }: TemplatePageProps) {
           </span>
           <div className="flex-1">
             <p className="font-heading text-lg font-bold">{t(GIFT_MESSAGE, lang)}</p>
-            <p className="text-sm text-t-muted-fg">{t(sui.giftMessageHelp, lang)}</p>
+            <p className="mt-1 text-sm leading-relaxed text-t-muted-fg rtl:mt-2 rtl:leading-loose">{t(sui.giftMessageHelp, lang)}</p>
           </div>
           <SmartLink href="/shop" ctx={ctx} className="t-btn t-btn-primary rounded-full">
             {t(ui.shop, lang)} <ArrowRight className="size-4 rtl:rotate-180" />

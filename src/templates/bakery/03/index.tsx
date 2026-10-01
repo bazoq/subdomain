@@ -42,7 +42,18 @@ const GALLERY =
 /** Bold uppercase section headings; Urdu keeps normal tracking and a taller line-height so Nastaliq does not collide. */
 const HEADING = "[&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter rtl:[&_h2]:tracking-normal rtl:[&_h2]:leading-[1.5]";
 
-/** Grid children as a centred flex-wrap (1/2/3 per row) so an incomplete last row does not hug one side; `h-auto` undoes the cards' `h-full` so each row stretches to equal height. */
+/** Same treatment for any shared SectionHeading h2 (eyebrow + h2) rendered inside `main`, including inner pages. */
+const SECTION_HEADING =
+  "[&_.t-eyebrow+h2]:font-black [&_.t-eyebrow+h2]:uppercase [&_.t-eyebrow+h2]:tracking-tighter rtl:[&_.t-eyebrow+h2]:tracking-normal rtl:[&_.t-eyebrow+h2]:leading-[1.5]";
+
+/**
+ * Exactly 4 featured cards: 3 + a lone centred card becomes 2 + 2 on small desktops (a 4-up row at 1024 squeezed
+ * the price onto its own line) and a single 4-up row from xl.
+ */
+const FOUR_UP =
+  "lg:[&_.flex-wrap:has(>:nth-child(4):last-child)>*]:w-[calc((100%-1rem)/2)] xl:[&_.flex-wrap:has(>:nth-child(4):last-child)>*]:w-[calc((100%-3rem)/4)]";
+
+/** Grid children as a centred flex-wrap (1/2/3 per row) so an incomplete last row does not hug one side (the shared card now self-stretches; `h-auto` is kept as a guard). */
 const CENTRED_GRID =
   "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:h-auto [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
@@ -76,8 +87,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
              in Urdu the tight tracking is dropped because the Latin fallback font swallowed the word space. */
           className="border-b-2 border-t-fg bg-t-bg max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn-primary]:whitespace-nowrap [&_a>span.font-heading]:text-xl lg:[&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
         />
-        {/* inner pages (menu, checkout, contact, custom cake, 404) get the studio's bold uppercase h1 */}
-        <main id="main" className="flex-1 [&_h1]:font-black [&_h1]:uppercase [&_h1]:tracking-tighter rtl:[&_h1]:tracking-normal">{children}</main>
+        {/* inner pages (menu, checkout, contact, custom cake, 404) get the studio's bold uppercase h1; shared
+            SectionHeading h2s on inner pages (e.g. the FAQ on /contact) match the home section headings */}
+        <main id="main" className={`flex-1 [&_h1]:font-black [&_h1]:uppercase [&_h1]:tracking-tighter rtl:[&_h1]:tracking-normal ${SECTION_HEADING}`}>{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
         <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
@@ -171,7 +183,7 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
         layout="cards"
         /* the built-in "See full menu" links would repeat this section's own editable CTA below */
         showCta={false}
-        className={`pt-4 pb-6 sm:pt-5 sm:pb-8 ${HEADING}`}
+        className={`pt-4 pb-6 sm:pt-5 sm:pb-8 ${HEADING} ${FOUR_UP}`}
       />
       <Container className="pb-14">
         <CtaButton value={d.cta} ctx={ctx} className="t-btn border-2 border-t-fg px-6 py-3 text-sm font-bold uppercase tracking-wide text-t-fg hover:bg-t-fg hover:text-t-bg" />
@@ -229,7 +241,8 @@ function Hours({ ctx }: TemplatePageProps) {
       <Container>
         {/* `max-w-3xl` on Container lost to the unlayered `.t-container` max-width, so the table ran the full
             1216px with days and times far apart; the width cap now sits on the table itself. */}
-        <HoursTable ctx={ctx} light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h3]:font-black [&_h3]:uppercase [&_h3]:tracking-tight" />
+        {/* the open/closed pill uses red-600 / emerald-600 text, about 2.5:1 on this black panel; lighter shades pass AA */}
+        <HoursTable ctx={ctx} light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h3]:font-black [&_h3]:uppercase [&_h3]:tracking-tight [&_.text-red-600]:text-red-300 [&_.text-emerald-600]:text-emerald-300" />
       </Container>
     </section>
   );

@@ -66,6 +66,29 @@ function fullRows(n: number, allowFour: boolean): { take: number; columns: 2 | 3
   return { take: n - (n % 3), columns: 3 };
 }
 
+/** Home sections on the emerald band (they reset the light-surface alternation). */
+const DARK_SECTIONS = new Set(["features", "cta"]);
+/**
+ * Light home sections alternate cream / mint in the tenant's actual order. Fixed surfaces put two mint sections
+ * (featured packages + destinations) and two cream ones (testimonials + FAQ) back to back, which doubled the
+ * padding into a ~170px blank band with no visual break.
+ */
+function surfaces(ctx: TemplatePageProps["ctx"], keys: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  let muted = false;
+  for (const { key } of ctx.orderedSections) {
+    if (!keys.includes(key)) continue;
+    if (DARK_SECTIONS.has(key)) {
+      // the section after a dark band starts on cream again
+      muted = false;
+      continue;
+    }
+    out[key] = muted ? "bg-t-muted" : "bg-t-bg";
+    muted = !muted;
+  }
+  return out;
+}
+
 /* ---------- Geometric divider (pure CSS, theme tokens) ---------- */
 function GeoDivider({ className }: { className?: string }) {
   return (
@@ -107,7 +130,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <GeoDivider className="bg-t-dark" />
       <main id="main" className="flex-1">{children}</main>
       <GeoDivider className="bg-t-dark" />
-      <SiteFooter ctx={ctx} variant="dark" className={cn("[&_h3]:text-t-accent", DARK_FOCUS)} />
+      {/* gold column titles and a gold wordmark, matching the header logo */}
+      <SiteFooter ctx={ctx} variant="dark" className={cn("[&_h3]:text-t-accent [&_span.font-heading]:text-t-accent", DARK_FOCUS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -188,12 +212,12 @@ async function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature: Umrah highlights (custom split + icon list) ---------- */
-function Umrah({ ctx }: TemplatePageProps) {
+function Umrah({ ctx, className }: TemplatePageProps & { className?: string }) {
   const u = section(ctx, umrahSection);
   if (!u) return null;
   const lang = ctx.lang;
   return (
-    <section id="umrah" className="py-16 sm:py-20">
+    <section id="umrah" className={cn("py-16 sm:py-20", className)}>
       <Container>
         <div className="grid items-center gap-10 border border-t-accent/40 p-6 sm:p-10 lg:grid-cols-2">
           <div>
@@ -231,20 +255,21 @@ function Umrah({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Destinations (ornamental list) ---------- */
-function Destinations({ ctx }: TemplatePageProps) {
+function Destinations({ ctx, className }: TemplatePageProps & { className?: string }) {
   const d = section(ctx, destinationsSection);
   if (!d || !d.items?.length) return null;
   return (
-    <section id="destinations" className="bg-t-muted py-16 sm:py-20">
+    <section id="destinations" className={cn("py-16 sm:py-20", className)}>
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* two columns from phone width: four full-width photo tiles made a ~1600px scroll on a 390px screen */}
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block border border-t-border bg-t-card p-2 transition hover:border-t-accent">
                 <Img src={it.image} alt={t(it.name, ctx.lang)} className="aspect-[4/3] w-full object-cover" />
-                <div className="px-2 pb-2 pt-3">
-                  <p className="font-heading text-lg font-bold group-hover:text-t-primary">{t(it.name, ctx.lang)}</p>
+                <div className="px-1 pb-1 pt-2.5 sm:px-2 sm:pb-2 sm:pt-3">
+                  <p className={cn("font-heading text-base font-bold group-hover:text-t-primary sm:text-lg", ctx.lang === "ur" ? "leading-relaxed" : "leading-snug")}>{t(it.name, ctx.lang)}</p>
                   {t(it.note, ctx.lang) ? <p className="mt-1 text-sm text-t-muted-fg">{t(it.note, ctx.lang)}</p> : null}
                 </div>
               </SmartLink>
@@ -264,21 +289,22 @@ async function Home({ ctx }: TemplatePageProps) {
   const [testimonialRows, galleryRows] = await Promise.all([getTestimonials(ctx.tenant.id, 12), getGallery(ctx.tenant.id, galleryAlbum, 12)]);
   const reviews = fullRows(testimonialRows.length, false);
   const photos = fullRows(galleryRows.length, true);
+  const bg = surfaces(ctx, ["umrah", "featuredPackages", "destinations", "process", "features", "services", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact"]);
   return (
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        umrah: () => <Umrah ctx={ctx} />,
-        featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted" /> : null),
-        destinations: () => <Destinations ctx={ctx} />,
-        process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
+        umrah: () => <Umrah ctx={ctx} className={bg.umrah} />,
+        featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className={bg.featuredPackages} /> : null),
+        destinations: () => <Destinations ctx={ctx} className={bg.destinations} />,
+        process: () => <ProcessBlock ctx={ctx} variant="timeline" className={bg.process} />,
         // `light` cards: the unlayered `.t-card` white background beat `bg-white/5`, leaving white text on white
         // cards; the eyebrow kept the emerald `.t-eyebrow` colour on the emerald band
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} light className="[&_.t-card]:border-white/10! [&_.t-card]:bg-white/5! [&_.t-eyebrow]:text-t-accent!" />,
-        services: () => <ServicesBlock ctx={ctx} variant="list" />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-muted" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={photos.columns} take={photos.take} className="bg-t-muted" />,
+        services: () => <ServicesBlock ctx={ctx} variant="list" className={bg.services} />,
+        stats: () => <StatsBlock ctx={ctx} variant="cards" className={bg.stats} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={bg.about} />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={photos.columns} take={photos.take} className={bg.gallery} />,
         testimonials: () => (
           <TestimonialsBlock
             ctx={ctx}
@@ -286,12 +312,12 @@ async function Home({ ctx }: TemplatePageProps) {
             take={reviews.take}
             columns={reviews.columns}
             heading={{ eyebrow: PILGRIMS, title: (ctx.sections.testimonials?.data as { title?: LocalizedString } | undefined)?.title }}
-            className="border-y border-t-accent/40"
+            className={cn("border-y border-t-accent/40", bg.testimonials)}
           />
         ),
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={bg.faq} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn("[&_h2]:text-t-accent", DARK_FOCUS)} />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={SUBJECTS[ctx.lang]} className="bg-t-muted" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={SUBJECTS[ctx.lang]} className={bg.contact} />,
       })}
     </>
   );

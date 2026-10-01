@@ -32,6 +32,7 @@ const L = {
   laCarta: ls("La carta", "مینیو"),
   fresh: ls("Fresh ingredients, daily", "روزانہ تازہ اجزاء"),
   prepTime: ls("Prep time", "تیاری کا وقت"),
+  reserveNote: ls("Planning a family dinner or a celebration? Book your table in advance.", "فیملی ڈنر یا کوئی خاص موقع ہے؟ اپنا ٹیبل پہلے سے بک کر لیں۔"),
 };
 
 /* Header fixes:
@@ -41,13 +42,18 @@ const L = {
  * - brand, nav links and the CTA never wrap or shrink.
  * - the closed drawer sits just off-screen and its shadow-2xl bled a grey band down the edge of phones/tablets. */
 const HEADER_CLS = cn(
-  "bg-t-bg [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide",
+  // Cormorant ships 400/600/700: the shared w500 fell back to a thin 400 that read grey at 16px
+  "bg-t-bg [&_nav_a]:font-heading [&_nav_a]:text-[17px] [&_nav_a]:font-semibold [&_nav_a]:tracking-wide",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
 
 /* With the default section order the gallery and delivery bands are both bg-t-muted and ran into one block;
  * a hairline separates any two adjacent muted bands (the order is tenant-editable, so it is not hard-coded). */
+/* The dark footer is this theme's deep basil green (#1b5e20): the shared 65%/60% white secondary text measured
+ * 4.2:1 and 3.8:1 there (WCAG AA needs 4.5:1); lifted to 85% (~6.5:1). */
+const FOOTER_CLS = "[&_[class*='dark-fg/65']]:text-t-dark-fg/85 [&_[class*='dark-fg/60']]:text-t-dark-fg/85";
+
 const MAIN_CLS = "flex-1 [&>section.bg-t-muted+section.bg-t-muted]:border-t [&>section.bg-t-muted+section.bg-t-muted]:border-t-border";
 
 /* ---------- signature: tricolour hairline ---------- */
@@ -69,7 +75,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const c = ctx.settings.contact;
   return (
     <OrderProvider host={ctx.host}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Cormorant defaults to old-style figures (a descending 9 in "Rs 1,299", "#506"): lining figures site-wide */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
         <AnnouncementBar ctx={ctx} variant="primary" />
         <Tricolore />
         <SiteHeader
@@ -102,7 +109,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <main id="main" className={MAIN_CLS}>{children}</main>
         <Tricolore />
-        <SiteFooter ctx={ctx} variant="dark" showHours />
+        <SiteFooter ctx={ctx} variant="dark" showHours className={FOOTER_CLS} />
         <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -133,7 +140,8 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-3 text-balance text-4xl leading-[1.08] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <Tricolore className="mt-6 w-24" />
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* stacked full-width on phones: two wrapped buttons of different widths read ragged */}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             {ctx.settings.restaurant.reservations ? (
               <Link href="/reserve" className="t-btn t-btn-outline px-7 text-t-fg">
@@ -266,7 +274,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} />
         {zones.length ? (
-          <ul className="mx-auto grid max-w-4xl gap-x-12 gap-y-4 lg:grid-cols-2">
+          <ul className="mx-auto grid max-w-4xl gap-x-12 gap-y-4 lg:grid-cols-2 rtl:gap-y-6">
             {zones.map((z) => {
               const meta = [z.minOrder > 0 ? `${t(rs.minOrder, lang)} ${formatPKR(z.minOrder)}` : "", z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : ""].filter(Boolean);
               return (
@@ -313,7 +321,8 @@ function Hours({ ctx }: TemplatePageProps) {
   const c = ctx.settings.contact;
   return (
     <section id="hours" className="py-16 sm:py-20">
-      <Container className="grid gap-8 lg:grid-cols-2 lg:items-start">
+      {/* stretched: the info card ended halfway down the hours table; its reserve button now sits on the table's baseline */}
+      <Container className="grid gap-8 lg:grid-cols-2">
         <div className="border border-t-border">
           <Tricolore />
           <div className="p-6 sm:p-8">
@@ -341,10 +350,14 @@ function Hours({ ctx }: TemplatePageProps) {
           <p className="inline-flex items-center gap-2 text-sm text-t-muted-fg">
             <Timer className="size-4 text-t-accent" aria-hidden="true" /> {t(L.prepTime, lang)}: {ctx.settings.restaurant.prepTimeMins} {t(rs.mins, lang)}
           </p>
+          {/* pinned to the card's foot with a line of context, so the stretched card does not end in a blank band */}
           {ctx.settings.restaurant.reservations ? (
-            <Link href="/reserve" className="t-btn t-btn-primary mt-auto self-start px-6">
-              <UtensilsCrossed className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
-            </Link>
+            <div className="mt-auto border-t border-t-primary/15 pt-5">
+              <p className="text-sm text-t-muted-fg">{t(L.reserveNote, lang)}</p>
+              <Link href="/reserve" className="t-btn t-btn-primary mt-4 px-6">
+                <UtensilsCrossed className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
+              </Link>
+            </div>
           ) : null}
         </div>
       </Container>

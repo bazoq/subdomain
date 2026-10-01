@@ -23,6 +23,25 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
   const [pending, setPending] = React.useState(false);
   const [done, setDone] = React.useState(false);
   const websiteRef = React.useRef<HTMLInputElement>(null);
+  /* FileField shows its own upload error (e.g. "File upload is not available…" when storage is off); "Please upload
+     your CV." on top of it only repeats the problem, so the CV-required message is dropped while that error shows. */
+  const cvBoxRef = React.useRef<HTMLDivElement>(null);
+  const uploadFailed = () => Boolean(cvBoxRef.current?.querySelector('[role="alert"]'));
+  const withoutCvRequired = React.useCallback((e: Record<string, string>) => {
+    if (!e.cvMediaId) return e;
+    const rest = { ...e };
+    delete rest.cvMediaId;
+    return rest;
+  }, []);
+  React.useEffect(() => {
+    const box = cvBoxRef.current;
+    if (!box || typeof MutationObserver === "undefined") return;
+    const obs = new MutationObserver(() => {
+      if (box.querySelector('[role="alert"]')) setErrors(withoutCvRequired);
+    });
+    obs.observe(box, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [withoutCvRequired]);
   const uid = React.useId();
   const fid = (k: string) => `${uid}-${k}`;
 
@@ -37,10 +56,8 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!value.cvMediaId) {
-      setErrors({ cvMediaId: t(rs.cvRequired, lang) });
-      return;
-    }
+    // No client-side CV short-cut: the server validates every field at once (before its rate limit), so a bad
+    // mobile number is flagged together with a missing CV instead of only after the CV is attached.
     setPending(true);
     setErrors({});
     setMessage(null);
@@ -50,7 +67,8 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
       setDone(true);
       setMessage(res.message ?? t(rs.applied, lang));
     } else {
-      setErrors(res.fieldErrors ?? {});
+      const fe = res.fieldErrors ?? {};
+      setErrors(!value.cvMediaId && uploadFailed() ? withoutCvRequired(fe) : fe);
       setMessage(res.message || t(ui.somethingWrong, lang));
     }
   }
@@ -122,7 +140,18 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
           <span id={fid("cv-label")} className="mb-1 block text-sm font-medium">
             {t(rs.uploadCv, lang)} *
           </span>
-          <FileField value={value.cvMediaId} onChange={(id) => set("cvMediaId", id)} folder={CV_FOLDER} accept={CV_ACCEPT} label={t(rs.uploadCv, lang)} />
+          <div ref={cvBoxRef}>
+            <FileField
+              value={value.cvMediaId}
+              onChange={(id) => {
+                set("cvMediaId", id);
+                setErrors(withoutCvRequired);
+              }}
+              folder={CV_FOLDER}
+              accept={CV_ACCEPT}
+              label={t(rs.uploadCv, lang)}
+            />
+          </div>
           {err("cvMediaId")}
         </div>
       </div>

@@ -63,6 +63,19 @@ const TICKER_TEXT = "text-sm font-bold uppercase tracking-[0.22em] rtl:tracking-
 /** shared blocks (about, CTA) render plain rounded buttons: give them the template's hard-edged uppercase look */
 const BLOCK_BTN = "[&_.t-btn]:rounded-none! [&_.t-btn]:px-7 [&_.t-btn]:text-sm [&_.t-btn]:font-bold [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.18em] rtl:[&_.t-btn]:tracking-normal rtl:[&_.t-btn]:leading-[2]";
 
+/**
+ * Inner pages (shop, product, contact, cart, checkout, 404) render shared markup inside this layout:
+ * - their Bebas h1/h2 carry the shared `tracking-tight`, so the condensed letters touch (home h2s get HEAD)
+ * - their buttons are sentence case next to the template's uppercase tracked ones. The button rule sits in
+ *   `:where()` (zero specificity), so any tracking/case utility a button already has still wins.
+ * - product cards on /shop, category pages and "you may also like" get the same lime price tags as the home grid
+ */
+const INNER = cn(
+  "[&_main_h1]:tracking-normal [&_main_h2]:tracking-normal",
+  "[&_main_article_bdi.font-heading]:text-t-primary",
+  "[:where(&_main_.t-btn)]:uppercase [:where(&_main_.t-btn)]:tracking-[0.12em] [:where([dir=rtl]_&_main_.t-btn)]:tracking-normal",
+);
+
 /** film-grain / halftone overlay built only from theme tokens */
 const GRAIN: React.CSSProperties = {
   backgroundImage: [
@@ -87,7 +100,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <EcommerceProviders ctx={ctx}>
       {/* Bebas Neue only ships a 400 weight: stop the browser smearing a synthetic bold onto font-bold headings */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]", INNER)}>
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
@@ -132,7 +145,7 @@ function Hero({ ctx }: TemplatePageProps) {
               className={cn(
                 "font-heading mt-6 max-w-4xl break-words font-normal uppercase text-balance",
                 // Nastaliq needs room above and below each line: the 0.88 condensed leading made Urdu lines collide
-                lang === "ur" ? "text-5xl leading-[1.6] sm:text-6xl lg:text-7xl" : "text-5xl leading-[0.88] tracking-tight sm:text-7xl lg:text-[8rem]",
+                lang === "ur" ? "text-5xl leading-[1.6] sm:text-6xl lg:text-7xl" : "text-5xl leading-[0.88] tracking-tight! sm:text-7xl lg:text-[8rem]",
               )}
             >
               {t(h.title, lang)}
@@ -146,7 +159,9 @@ function Hero({ ctx }: TemplatePageProps) {
         </Container>
       </section>
       {loop.length ? (
-        <div dir="ltr" className="overflow-hidden border-y border-t-border bg-t-primary py-2.5 text-t-primary-fg">
+        // `relative` contains the absolutely positioned sr-only list: without it the RTL list was placed against the
+        // page's right edge and added 1px of horizontal scroll to every Urdu home page
+        <div dir="ltr" className="relative overflow-hidden border-y border-t-border bg-t-primary py-2.5 text-t-primary-fg">
           {/* .t-marquee slides left: in an RTL box the track starts at the right edge and slides out of view, leaving the strip
               blank for half the loop. The track is always LTR; each item keeps the page direction. */}
           <ul className="t-marquee flex w-max items-center gap-8" aria-hidden="true">
@@ -208,9 +223,9 @@ function Collections({ ctx }: TemplatePageProps) {
               <li key={i} className={cn(wide && "sm:max-lg:col-span-2")}>
                 <Link href={c.href || "/shop"} className={cn("group relative block aspect-[4/3] overflow-hidden sm:aspect-[4/5] border border-t-border bg-t-card transition hover:border-t-primary", wide && "sm:max-lg:aspect-[16/7]")}>
                   <Img src={c.image} alt="" className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100" fallback={<Shirt className="size-12 opacity-25" />} />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" aria-hidden="true" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" aria-hidden="true" />
                   <span className="absolute inset-x-0 bottom-0 p-5">
-                    {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent">{t(c.subtitle, ctx.lang)}</span> : null}
+                    {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-t-accent rtl:text-sm rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
                     <span className="font-heading mt-1 block text-3xl font-normal uppercase leading-none text-white rtl:leading-[1.6] transition group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
                   </span>
                 </Link>
@@ -246,7 +261,7 @@ async function Products({ ctx }: TemplatePageProps) {
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 max-sm:[&_article_a.t-btn]:hidden! [&_article_bdi.font-heading]:text-t-primary [&_article_.rounded-full]:rounded-none"
+          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 max-sm:[&_article_a.t-btn]:hidden! [&_article_.rounded-full]:rounded-none"
         />
       </Container>
     </section>

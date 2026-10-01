@@ -151,7 +151,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Collections: snap-scroll row (on desktop the cards share the row width instead of leaving it half-empty) ---------- */
+/* ---------- Collections: snap-scroll row on phones; from md the cards share the row width (no half-empty row on desktop, no card cut at the container edge on tablets) ---------- */
 function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
@@ -164,7 +164,7 @@ function Collections({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i} className="w-40 shrink-0 snap-start sm:w-48 lg:w-auto lg:min-w-48 lg:flex-1 lg:basis-0">
+              <li key={i} className="w-40 shrink-0 snap-start sm:w-48 md:w-auto md:min-w-40 md:flex-1 md:basis-0 lg:min-w-48">
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-t-border bg-t-card transition hover:shadow-md">
                   <Img src={it.image} alt="" className="aspect-square w-full bg-t-muted object-cover lg:aspect-[4/3]" fallback={<Pill className="size-9 text-t-primary/40" />} />
                   <div className="p-3.5">
@@ -199,8 +199,9 @@ async function Products({ ctx }: TemplatePageProps) {
           ctx={ctx}
           showQuickAdd
           columns={4}
-          /* price above the button on every card (the shared card only stacks them when a compare price is shown) */
-          className="[&_article]:rounded-[1.25rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
+          /* price above the button on every card (the shared card only stacks them when a compare price is shown).
+             2 -> 4 columns: the shared 3-column tablet step left 8 products as 3+3+2 with an empty cell at 768 */
+          className="sm:grid-cols-2 md:grid-cols-4 [&_article]:rounded-[1.25rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
         />
       </Container>
     </section>
@@ -222,7 +223,7 @@ function FloatingPrescription({ ctx }: TemplatePageProps) {
           </span>
           <div className="flex-1">
             <h2 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">{t(d.title, lang)}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-t-muted-fg sm:text-base">{t(d.text, lang)}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-t-muted-fg sm:text-base rtl:mt-3 rtl:leading-loose">{t(d.text, lang)}</p>
             {points.length ? (
               <ul className="mt-4 flex flex-wrap gap-2">
                 {points.map((p, i) => (
@@ -259,12 +260,12 @@ function Banner({ ctx }: TemplatePageProps) {
             {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg rtl:py-1.5 rtl:leading-5 rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             {/* Nastaliq ascenders need a taller line, or the Urdu heading rides up into the eyebrow pill */}
             <h2 className="font-heading mt-4 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-8 rtl:leading-[1.7]">{title}</h2>
-            <p className="mt-3 max-w-lg opacity-90">{t(d.text, lang)}</p>
+            <p className="mt-3 max-w-lg opacity-90 rtl:mt-4 rtl:leading-loose">{t(d.text, lang)}</p>
             <div className="mt-6">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn rounded-full! bg-t-card font-bold text-t-primary hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Pill className="size-16 opacity-40" />} />
+          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover sm:aspect-video lg:aspect-auto" fallback={<Pill className="size-16 opacity-40" />} />
         </div>
       </Container>
     </section>
@@ -283,14 +284,15 @@ function DeliverySteps({ ctx }: TemplatePageProps) {
         <ol className={cn("grid gap-5", d.items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
           {d.items.map((it, i) => (
             <li key={i} className="relative flex h-full flex-col rounded-[1.25rem] bg-t-card p-6 shadow-sm">
-              <span className="absolute end-5 top-5 flex items-center gap-1 text-xs font-bold text-t-accent">
+              <span className="absolute end-5 top-5 flex items-center gap-1 text-xs font-bold text-t-accent" aria-hidden="true">
                 <Timer className="size-3.5" aria-hidden="true" /> {String(i + 1).padStart(2, "0")}
               </span>
               <span className="flex size-12 items-center justify-center rounded-full bg-t-primary/10 text-t-primary [&_svg]:size-6">
                 <Icon name={it.icon} />
               </span>
               <h3 className="font-heading mt-4 text-lg font-extrabold">{t(it.title, lang)}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-t-muted-fg">{t(it.text, lang)}</p>
+              {/* Nastaliq needs a taller line and a little more room under the heading */}
+              <p className="mt-2 text-sm leading-relaxed text-t-muted-fg rtl:mt-3 rtl:leading-loose">{t(it.text, lang)}</p>
             </li>
           ))}
         </ol>

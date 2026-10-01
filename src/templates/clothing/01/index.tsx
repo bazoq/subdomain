@@ -27,6 +27,7 @@ import { EditorialHeader } from "./header";
 import { SlideDots } from "./slide-dots";
 
 const SLIDE = ls("Slide", "سلائیڈ");
+const EXPLORE = ls("Explore", "ابھی دیکھیں");
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };
@@ -64,7 +65,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Cormorant defaults to old-style figures ("IO,OOO+", descending 3/4/9 in prices): use lining figures site-wide */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <EditorialHeader ctx={ctx} />
         <main id="main" className="flex-1">{children}</main>
@@ -91,13 +93,15 @@ function Hero({ ctx }: TemplatePageProps) {
             <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-24 opacity-20" />} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/25" aria-hidden="true" />
             {t(h.eyebrow, lang) ? (
-              // physical sides on purpose: logical insets resolve against the span's own vertical writing mode
-              <span className={cn("absolute right-3 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl] text-t-accent sm:right-6 rtl:left-3 rtl:right-auto sm:rtl:left-6", LABEL)} aria-hidden={i > 0}>
+              // physical side on purpose: logical insets resolve against the span's own vertical writing mode.
+              // Latin only: Nastaliq set vertically turns sideways and is unreadable, so Urdu gets a horizontal eyebrow instead
+              <span className={cn("absolute right-3 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl] text-t-accent sm:right-6 rtl:hidden", LABEL)} aria-hidden={i > 0}>
                 {t(h.eyebrow, lang)}
               </span>
             ) : null}
             <Container className="relative pb-16 sm:pb-24">
               <div className="max-w-2xl t-fade-up">
+                {t(h.eyebrow, lang) ? <p className={cn("mb-3 hidden text-t-accent [text-shadow:0_1px_10px_rgb(0_0_0/0.7)] rtl:block", LABEL, "rtl:text-[15px]")} aria-hidden={i > 0}>{t(h.eyebrow, lang)}</p> : null}
                 {i === 0 ? (
                   <>
                     <h1 className="font-heading text-balance text-4xl font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
@@ -106,7 +110,7 @@ function Hero({ ctx }: TemplatePageProps) {
                 ) : (
                   <p className="font-heading text-3xl font-light leading-tight tracking-tight sm:text-5xl rtl:leading-[1.6]">{t(h.subtitle, lang)}</p>
                 )}
-                <div className="mt-8 flex flex-wrap gap-4">
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                   <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-outline border-t-dark-fg/60 px-8 text-t-dark-fg hover:bg-t-dark-fg hover:text-t-dark", LABEL)} />
                   <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("inline-flex items-center gap-2 border-b border-t-accent pb-1 text-t-accent", LABEL)} />
                 </div>
@@ -140,8 +144,9 @@ function Collections({ ctx }: TemplatePageProps) {
                 <span className="absolute inset-x-0 bottom-0 p-7 text-white">
                   {t(c.subtitle, ctx.lang) ? <span className={cn("block text-t-accent", LABEL)}>{t(c.subtitle, ctx.lang)}</span> : null}
                   <span className="font-heading mt-2 block text-2xl font-light tracking-tight sm:text-4xl">{t(c.title, ctx.lang)}</span>
-                  <span className={cn("mt-4 inline-flex items-center gap-2 border-b border-white/70 pb-1", LABEL)}>
-                    <ArrowRight className="size-3.5 rtl:rotate-180" />
+                  <span className={cn("mt-4 inline-flex items-center gap-2 border-b border-white/70 pb-1 transition-colors group-hover:border-t-accent", LABEL)}>
+                    {t(EXPLORE, ctx.lang)}
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                   </span>
                 </span>
               </Link>
@@ -164,7 +169,9 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="border-y border-t-border py-20 sm:py-28">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="mb-12 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
-        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 [&_h3]:line-clamp-2 [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:line-clamp-1 sm:[&_h3]:tracking-[0.12em]" />
+        {/* portrait 3:4 crops suit full-length outfits; names keep two lines (a one-line clamp cut "… – Gulbahar") with a
+            two-line minimum so prices stay level across a row (not in Urdu: names are short and a 2lh Nastaliq box left a gap); the price is bumped from 14px Cormorant, which read tiny */}
+        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 [&_article>a_img]:aspect-[3/4] [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-[2lh] [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:tracking-[0.12em] rtl:[&_h3]:min-h-0 rtl:[&_h3]:tracking-normal [&_article_bdi:first-of-type]:text-base [&_article_bdi:first-of-type]:font-semibold" />
         <div className="mt-14 text-center">
           <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-outline px-8 text-t-fg", LABEL)} />
         </div>
@@ -219,7 +226,9 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         // two columns from tablets up: the short single-column list left the right half of the centred column empty
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none md:[&_ul]:grid md:[&_ul]:max-w-4xl md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-12 md:[&_ul]:gap-y-10 md:[&_ul>li]:m-0 lg:[&_ul]:gap-x-16" />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", BTN_LABEL)} />,
+        // square highlight chips and a flat photo (the template is square-cornered, shadowless); highlights centred
+        // under the centred copy instead of hugging the start edge of each column
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light [&_img]:shadow-none [&_li>span]:rounded-none sm:[&_li]:justify-center", BTN_LABEL)} />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light max-lg:[&_dl>div:nth-child(even)]:border-e-0" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 sm:py-28 [&_h2]:font-light" />,

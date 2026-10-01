@@ -6,14 +6,14 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Cpu, Gamepad2, Headphones, Zap } from "lucide-react";
+import { ArrowRight, Cpu, Gamepad2, Headphones, ShieldCheck, Zap } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { brandsSection, featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
-import { t, ui, type Lang } from "@/lib/i18n";
+import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
@@ -57,6 +57,25 @@ function specChips(p: ProductDTO) {
       return true;
     })
     .slice(0, 3);
+}
+
+/** Names for the chip keys: the chips show only the value, so the key is given to screen readers and as a tooltip. */
+const CHIP_LABELS: Record<string, LocalizedString> = {
+  brand: ls("Brand", "برانڈ"),
+  warranty: ls("Warranty", "وارنٹی"),
+  cpu: ls("Processor", "پروسیسر"),
+  gpu: ls("Graphics", "گرافکس"),
+  ram: ls("RAM", "ریم"),
+  ssd: ls("Storage", "اسٹوریج"),
+  storage: ls("Storage", "اسٹوریج"),
+  display: ls("Display", "ڈسپلے"),
+};
+
+function chipLabel(key: string, lang: Lang): string {
+  const known = CHIP_LABELS[key.trim().toLowerCase()];
+  if (known) return t(known, lang);
+  const words = key.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /* ---------- Layout ---------- */
@@ -103,7 +122,8 @@ function Hero({ ctx }: TemplatePageProps) {
               <Zap className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-3xl font-bold uppercase leading-[1.15] tracking-tight text-t-secondary sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
+          {/* text-balance: the Urdu title left a lone last word on its own line at lg. */}
+          <h1 className="font-heading mt-6 text-balance text-3xl font-bold uppercase leading-[1.15] tracking-tight text-t-secondary sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           {/* Phones: both CTAs full width instead of two ragged widths stacked on top of each other. */}
           <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
@@ -203,7 +223,8 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           ) : null}
         </Link>
         <div className="flex flex-1 flex-col p-4">
-          <h3 className="font-heading line-clamp-2 text-sm font-bold leading-snug text-t-secondary">
+          {/* Three lines on phones/tablets: the wide Orbitron face cut "RTX 4060 Gaming PC – …" at two. */}
+          <h3 className="font-heading line-clamp-3 text-sm font-bold leading-snug text-t-secondary lg:line-clamp-2">
             <Link href={href} className="hover:text-t-accent">
               {name}
             </Link>
@@ -215,8 +236,13 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
                 // Latin spec values keep the LTR monospace chip; an Urdu value (attribute `valueUr`) gets RTL and the
                 // page font, since the mono face has no Urdu glyphs and tracking breaks the Nastaliq joins.
                 const urdu = lang === "ur" && value !== c.value;
+                const label = chipLabel(c.key, lang);
+                // No uppercase: it turned model names into "CORE I5-13400F". A shield marks the warranty chip, which
+                // would otherwise read as a bare "1 year" / "6 months".
                 return (
-                  <li key={c.key} dir={urdu ? "rtl" : "ltr"} className={cn("rounded border border-t-border bg-t-muted px-1.5 py-0.5 text-t-muted-fg", urdu ? "text-xs" : "font-mono text-[10px] uppercase tracking-wide")}>
+                  <li key={c.key} dir={urdu ? "rtl" : "ltr"} title={label} className={cn("inline-flex items-center gap-1 rounded border border-t-border bg-t-muted px-1.5 py-0.5 text-t-muted-fg", urdu ? "text-xs" : "font-mono text-[10px] tracking-wide")}>
+                    {c.key.toLowerCase() === "warranty" ? <ShieldCheck className="size-3 shrink-0 text-t-accent" aria-hidden="true" /> : null}
+                    <span className="sr-only">{label}: </span>
                     {value}
                   </li>
                 );
@@ -330,13 +356,20 @@ function BrandPlates({ ctx }: TemplatePageProps) {
     <section id="brands" className="border-y border-t-border py-12">
       <Container>
         {title ? <p className={cn("mb-6 text-center font-bold text-t-muted-fg", ctx.lang === "ur" ? "text-sm" : "text-[11px]", latinMono(ctx.lang, "tracking-[0.3em]"))}>{title}</p> : null}
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+        {/* Centred wrap instead of a fixed grid: 8 brands in 6 columns left two orphan plates, and the 2-column phone
+            grid stacked them four rows tall. Plates per row: 2 below 360px, 3 on phones, 4 from sm, and from xl 6
+            (7-8 when there are 7-8 brands, so they fit one row). Widths keep a one-word name like "PLAYSTATION" or
+            "DAWLANCE" inside its plate at every step (measured 320-1440). */}
+        <ul
+          className="flex flex-wrap justify-center gap-3 [--n:3] max-[359px]:[--n:2] sm:[--n:4] xl:[--n:var(--xl-n)]"
+          style={{ "--xl-n": Math.min(8, Math.max(6, d.logos.length)) } as React.CSSProperties}
+        >
           {d.logos.map((l, i) => (
-            <li key={i} className="flex h-16 items-center justify-center rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 transition hover:border-t-accent/60">
+            <li key={i} className="flex h-14 w-[calc((100%-(var(--n)-1)*0.75rem)/var(--n))] items-center justify-center rounded-[var(--t-radius)] border border-t-border bg-t-card px-2 transition hover:border-t-accent/60 sm:h-16 sm:px-3">
               {l.image ? (
                 <Img src={l.image} alt={l.name} className="max-h-8 max-w-full object-contain opacity-75 transition hover:opacity-100" />
               ) : (
-                <span className="font-heading text-center text-xs font-bold uppercase tracking-wide text-t-muted-fg">{l.name}</span>
+                <span className="font-heading text-center text-[10px] font-bold uppercase text-t-muted-fg sm:text-xs sm:tracking-wide">{l.name}</span>
               )}
             </li>
           ))}

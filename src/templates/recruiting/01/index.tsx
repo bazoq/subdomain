@@ -12,6 +12,7 @@ import { employersCtaSection, featuredJobsSection, industriesSection } from "@/t
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
   AboutBlock,
@@ -103,7 +104,8 @@ function Hero({ ctx }: TemplatePageProps) {
               className="text-t-fg [&_input]:ps-9! lg:max-xl:flex-wrap lg:max-xl:[&>label:first-of-type]:basis-full lg:max-xl:[&>label:nth-of-type(2)]:max-w-none xl:[&>label:nth-of-type(2)]:max-w-44"
             />
           </div>
-          <div className="mt-6 flex flex-wrap gap-3">
+          {/* phones: the two CTAs don't fit on one row, so each wraps to its own full-width row (was two ragged widths) */}
+          <div className="mt-6 flex flex-wrap gap-3 max-sm:[&>*]:grow">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary-fg" />
           </div>
@@ -188,6 +190,18 @@ async function Home({ ctx }: TemplatePageProps) {
   const reviewTake = reviewCols === 3 && reviewCount > 3 ? reviewCount - (reviewCount % 3) : 12;
   const teamCount = (await getTeam(ctx.tenant.id, 8)).length;
   const teamCols: 2 | 3 | 4 = teamCount === 4 || teamCount === 8 ? 4 : teamCount === 2 ? 2 : 3;
+  // The shared 3-col grids drop to 2 columns on tablets, which leaves 3 cards as 2 + 1. Team: keep 3 across from sm
+  // (the 4:5 portraits are ~225px wide at 768). Phones: square portraits, so 3 stacked cards aren't ~1,650px tall.
+  const teamClass = cn(
+    "max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-[center_25%]",
+    teamCols === 3 && teamCount % 3 === 0 && "sm:[&_.grid]:grid-cols-3",
+  );
+  // Reviews (no orphan handling in the shared grid): centre a lone last card on the 2-column tablet row.
+  const reviewClass = cn(
+    "bg-t-muted",
+    reviewCols === 3 &&
+      "sm:max-lg:[&_.grid>:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&_.grid>:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&_.grid>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)]",
+  );
   return (
     <>
       <Hero ctx={ctx} />
@@ -199,8 +213,8 @@ async function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamCols} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={reviewCols} take={reviewTake} className="bg-t-muted" />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamCols} className={teamClass} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={reviewCols} take={reviewTake} className={reviewClass} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" />,

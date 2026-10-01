@@ -31,6 +31,7 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   lateNight: ls("Late night", "رات گئے"),
   tonight: ls("Tonight", "آج رات"),
+  zones: ls("Delivery zones", "ڈیلیوری زونز"),
 };
 
 const GLOW = "shadow-[0_0_25px_color-mix(in_srgb,var(--t-primary)_45%,transparent)]";
@@ -56,6 +57,8 @@ const HEADER_CLS = cn(
   "[&>div>a:first-child]:shrink-0 [&>div>a:first-child>span]:tracking-wide [&>div>a:first-child>span]:text-t-primary",
   "[&>div>a:first-child>span]:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--t-primary)_60%,transparent)]",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>nav_a]:whitespace-nowrap",
+  // the header "Order now" was the only mixed-case CTA next to the uppercase nav and the uppercase hero/deal buttons
+  "[&>div>div>.t-btn]:uppercase",
   // the mobile drawer repeated the brand in plain white: same neon wordmark as the header bar
   "[&_#mobile-nav_[role=dialog]>div:first-child>span]:tracking-wide [&_#mobile-nav_[role=dialog]>div:first-child>span]:text-t-primary",
 );
@@ -80,10 +83,20 @@ function Ticker({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const items = d?.items?.length ? d.items : [];
   if (!items.length) return null;
+  /* The loop shifts the track by -50%, so each half must be wider than the widest screen: with 3 deals one
+   * half was ~1350px, which left an empty band at the end of every loop from 1440px up. Each half now repeats
+   * the deals to at least 8 entries, and the duration scales with the entries (about 10s each, the old pace). */
+  const reps = Math.max(1, Math.ceil(8 / items.length));
+  const half = Array.from({ length: reps }, () => items).flat();
   const line = (
     <span className="flex shrink-0 items-center">
-      {items.map((it, i) => (
-        <span key={i} className={cn("flex items-center gap-2 whitespace-nowrap px-6 text-sm font-bold uppercase tracking-[0.2em]", RTL_TRACK)}>
+      {half.map((it, i) => (
+        <span
+          key={i}
+          // the track is forced LTR (see below); each entry keeps the page's reading direction
+          dir={lang === "ur" ? "rtl" : "ltr"}
+          className={cn("flex items-center gap-2 whitespace-nowrap px-6 text-sm font-bold uppercase tracking-[0.2em]", RTL_TRACK)}
+        >
           <Sparkles className={cn("size-3.5", ACCENT_TEXT)} aria-hidden="true" />
           {t(it.title, lang)}
           <bdi className="text-t-primary">{formatPKR(it.price)}</bdi>
@@ -97,13 +110,22 @@ function Ticker({ ctx }: TemplatePageProps) {
       ))}
     </span>
   );
+  /* `dir="ltr"`: in RTL the track was anchored to the right edge, so the -50% shift slid it away from the
+   * right and opened an empty band up to half the screen wide on Urdu pages. Screen readers get the deals
+   * once from the sr-only list; the moving copies are hidden from them. */
   return (
-    <div className="overflow-hidden border-y border-t-border bg-t-muted py-2 text-t-fg">
-      <div className="t-marquee flex w-max">
+    <div dir="ltr" className="overflow-hidden border-y border-t-border bg-t-muted py-2 text-t-fg">
+      <ul dir={lang === "ur" ? "rtl" : "ltr"} className="sr-only">
+        {items.map((it, i) => (
+          <li key={i}>
+            {t(it.title, lang)} {formatPKR(it.price)}
+            {badgeLabel(it.badge, lang) ? ` · ${badgeLabel(it.badge, lang)}` : ""}
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden="true" className="t-marquee flex w-max" style={{ animationDuration: `${half.length * 10}s` }}>
         {line}
-        <span aria-hidden="true" className="flex shrink-0 items-center">
-          {line}
-        </span>
+        {line}
       </div>
     </div>
   );
@@ -299,35 +321,43 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const zones = await getDeliveryZones(ctx.tenant.id);
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
+  /* - the section had no eyebrow (every other home section has one) and, after the same-colour gallery band,
+   *   read as ~200px of dead space: a hairline top border and a fixed "Delivery zones" eyebrow mark the break.
+   * - the one-line pills wrapped unevenly (2 + 1 + 1 rows of different widths on desktop; on phones the ETA or
+   *   the minimum order dropped to a second line depending on the name). Each zone is now an equal-width card
+   *   with the name on top and the fee / minimum / ETA line under it, 1 per row on phones, 2 from sm, and an
+   *   odd last card centred. */
   return (
-    <section id="delivery" className="scroll-mt-20 py-16 sm:py-20">
+    <section id="delivery" className="scroll-mt-20 border-t border-t-border py-16 sm:py-20">
       <Container>
-        <SectionHeading title={d.title} subtitle={d.text} lang={lang} className="[&_h2]:uppercase" />
+        <SectionHeading eyebrow={L.zones} title={d.title} subtitle={d.text} lang={lang} className="[&_h2]:uppercase" />
         {zones.length ? (
           <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-3">
             {zones.map((z) => (
               <li
                 key={z.id}
-                className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--t-radius)] border border-t-primary/50 bg-t-card px-4 py-2.5 text-sm transition hover:border-t-primary sm:w-auto sm:rounded-full sm:py-2"
+                className="flex w-full flex-col gap-1.5 rounded-[var(--t-radius)] border border-t-primary/50 bg-t-card px-4 py-3 text-sm transition hover:border-t-primary hover:shadow-[0_0_16px_color-mix(in_srgb,var(--t-primary)_30%,transparent)] sm:w-[calc((100%-0.75rem)/2)]"
               >
                 <span className="flex items-center gap-2">
                   <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
                   <span className={cn("font-bold uppercase tracking-wider", RTL_TRACK)}>{t(z.name, ctx.lang)}</span>
                 </span>
-                <span className={cn("whitespace-nowrap text-xs font-semibold", z.fee === 0 ? ACCENT_TEXT : "text-t-muted-fg")}>
-                  {z.fee === 0 ? t(L.freeDelivery, lang) : `${t(ui.deliveryFee, lang)} `}
-                  {z.fee === 0 ? null : <bdi>{formatPKR(z.fee)}</bdi>}
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 ps-6">
+                  <span className={cn("whitespace-nowrap text-xs font-semibold", z.fee === 0 ? ACCENT_TEXT : "text-t-muted-fg")}>
+                    {z.fee === 0 ? t(L.freeDelivery, lang) : `${t(ui.deliveryFee, lang)} `}
+                    {z.fee === 0 ? null : <bdi>{formatPKR(z.fee)}</bdi>}
+                  </span>
+                  {z.minOrder > 0 ? (
+                    <span className="whitespace-nowrap text-xs text-t-muted-fg">
+                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                    </span>
+                  ) : null}
+                  {z.etaMins ? (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-t-muted-fg">
+                      <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
+                    </span>
+                  ) : null}
                 </span>
-                {z.minOrder > 0 ? (
-                  <span className="whitespace-nowrap text-xs text-t-muted-fg">
-                    {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
-                  </span>
-                ) : null}
-                {z.etaMins ? (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-t-muted-fg">
-                    <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
-                  </span>
-                ) : null}
               </li>
             ))}
           </ul>

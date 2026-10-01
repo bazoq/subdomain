@@ -19,7 +19,7 @@ import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, sui } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
@@ -41,11 +41,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   if (featured.length >= take) return featured;
   const rest = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items.filter((p) => !featured.some((f) => f.id === p.id));
   return [...featured, ...rest].slice(0, take);
-}
-
-/** a variant saved with a price of 0 has no price of its own: use the base price so cards never read "Rs 0" */
-function withRealVariantPrices(products: ProductDTO[]): ProductDTO[] {
-  return products.map((p) => ({ ...p, variants: p.variants.map((v) => (v.price != null && v.price <= 0 ? { ...v, price: null } : v)) }));
 }
 
 /** the gallery section's album, or every album when that one is empty (the pack points at "lookbook") */
@@ -160,17 +155,19 @@ function Collections({ ctx }: TemplatePageProps) {
         {/* three tiles go 3-up from sm: in 2 columns the third one sat alone on tablets */}
         <ul className={cn("grid gap-5", d.items.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3")}>
           {d.items.map((c, i) => (
-            <li key={i}>
-              <Link href={c.href || "/shop"} className={cn("group relative block rounded-[var(--t-radius)] p-[2px] transition hover:-translate-y-1.5", GRADIENT)}>
-                <span className="block overflow-hidden rounded-[calc(var(--t-radius)-1px)] bg-t-card">
-                  <span className="relative block aspect-[4/3] overflow-hidden bg-t-muted">
+            <li key={i} className="flex">
+              {/* full-height tiles: a title or subtitle that wraps at 768 no longer leaves the row ragged */}
+              <Link href={c.href || "/shop"} className={cn("group relative block w-full rounded-[var(--t-radius)] p-[2px] transition hover:-translate-y-1.5", GRADIENT)}>
+                <span className="flex h-full flex-col overflow-hidden rounded-[calc(var(--t-radius)-1px)] bg-t-card">
+                  {/* 16:9 on phones: three stacked 4:3 tiles took ~1150px of scrolling for three links */}
+                  <span className="relative block aspect-[16/9] overflow-hidden bg-t-muted sm:aspect-[4/3]">
                     <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Gauge className="size-10 text-t-primary/30" />} />
                   </span>
                   <span className="block p-5">
                     {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
                     <span className="font-heading mt-1 flex items-center justify-between gap-2 text-lg font-bold">
                       {t(c.title, ctx.lang)}
-                      <ArrowRight className="size-4 text-t-primary transition group-hover:translate-x-1 rtl:rotate-180" aria-hidden="true" />
+                      <ArrowRight className="size-4 shrink-0 text-t-primary transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
                   </span>
                 </span>
@@ -187,12 +184,18 @@ function Collections({ ctx }: TemplatePageProps) {
 function StrideCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
   const name = t(product.name, ctx.lang);
   const href = `/shop/${product.slug}`;
-  const pct = salePercent(product.price, product.comparePrice);
   const hasVariants = product.variants.length > 0;
   const stocked = isInStock(product);
+  const lowest = minPrice(product);
+  // a size cheaper than the base price: "From" and no badge / strike-through, which would not hold for that size.
+  // Otherwise the card shows the same sale (badge + struck compare price) as the PDP.
+  const from = hasVariants && lowest < product.price;
+  const pct = from ? null : salePercent(product.price, product.comparePrice);
   return (
     <article className="t-card group flex flex-col overflow-hidden transition hover:-translate-y-1.5 hover:shadow-lg">
-      <Link href={href} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
+      {/* the title link below carries the name: the photo link stays out of the tab order and the accessibility tree,
+          so keyboard and screen-reader users get one stop per product instead of three */}
+      <Link href={href} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Gauge className="size-12 text-t-primary/30" />} />
         {pct ? (
           <span dir="ltr" className="absolute start-2 top-2 rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-bold text-t-primary-fg">
@@ -201,18 +204,19 @@ function StrideCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext })
         ) : null}
         {/* bottom corner: at the top it collided with the discount badge on 2-column phone cards */}
         <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-t-accent-fg shadow-[0_0_12px_var(--t-accent)] rtl:text-[11px] rtl:tracking-normal">
-          <Truck className="size-3" aria-hidden="true" /> {t(FAST, ctx.lang)}
+          <Truck className="size-3 rtl:-scale-x-100" aria-hidden="true" /> {t(FAST, ctx.lang)}
         </span>
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="font-heading line-clamp-2 text-sm font-bold leading-snug sm:text-base">
+        {/* text-sm in the 4-column tablet grid (md), where the base size cut names like "Platform Sandals – Maroon" */}
+        <h3 className="font-heading line-clamp-2 text-sm font-bold leading-snug sm:text-base md:text-sm lg:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
         {/* round icon button beside the price: the padded pill wrapped under the price on narrow cards */}
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <PriceTag price={minPrice(product)} comparePrice={hasVariants ? null : product.comparePrice} className="min-w-0" />
+          <PriceTag price={lowest} comparePrice={pct ? product.comparePrice : null} from={from ? t(sui.from, ctx.lang) : undefined} showPercent={false} lang={ctx.lang} className="min-w-0" />
           {stocked && !hasVariants ? (
             <QuickAddButton product={product} lang={ctx.lang} className="size-10 shrink-0 rounded-full !p-0" />
           ) : (
@@ -229,7 +233,8 @@ function StrideCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext })
 async function Products({ ctx }: TemplatePageProps) {
   const d = sectionData<FeaturedData>(ctx, featuredProductsSection);
   if (!d) return null;
-  const products = withRealVariantPrices(await loadProducts(ctx, d));
+  // minPrice() already ignores variants saved with a price of 0, so cards never read "Rs 0"
+  const products = await loadProducts(ctx, d);
   if (!products.length) return null;
   return (
     <section id="featured" className={cn("bg-t-muted py-20 sm:py-24", ANGLE)}>

@@ -13,7 +13,8 @@ import { getTeam, getTeamMember } from "@/modules/shared/queries";
 import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
-import { TeamCard } from "@/modules/shared/ui/team-block";
+import { TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
+import { TimeRange } from "@/modules/shared/ui/hours-table";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 import { db } from "@/server/db";
 
@@ -27,13 +28,19 @@ function firstName(name: string): string {
   return words.find((w) => !HONORIFIC.test(w)) ?? name;
 }
 
-/** Related-members grid: columns follow the count, so 3 cards never sit in 4 columns. */
+/**
+ * Related-members grid: columns follow the count, so 3 cards never sit in 4 columns. Phones get two smaller cards
+ * per row: one full-width 4:5 portrait per row made the gym trainer page ~5,100px tall at 390.
+ */
 function othersGridClass(n: number): string {
-  if (n === 1) return "grid max-w-sm gap-6";
-  if (n === 2) return "grid max-w-3xl gap-6 sm:grid-cols-2";
-  if (n === 3) return "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
-  return "grid gap-6 sm:grid-cols-2 lg:grid-cols-4";
+  if (n === 1) return "grid max-w-sm grid-cols-2 gap-4 sm:grid-cols-1 sm:gap-6";
+  if (n === 2) return "grid max-w-3xl grid-cols-2 gap-4 sm:gap-6";
+  if (n === 3) return "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3";
+  return "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4";
 }
+
+/** Phone-size TeamCard: tighter body padding and a smaller name so two cards fit a 390px row. */
+const COMPACT_CARD = "max-sm:[&>div]:p-3.5 max-sm:[&_h3]:text-base max-sm:[&_p]:text-xs";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [ctx, tc, { slug }] = await Promise.all([getSiteContext(), requireTenant(), params]);
@@ -55,8 +62,9 @@ export default async function TeamMemberPage({ params }: Props) {
   if (!m) notFound();
   const role = t(m.role as LocalizedString, ctx.lang);
   const name = localizedText(m.name, ctx.lang);
-  const listLabel = ctx.category.key === "law" ? t(ui.attorneys, ctx.lang) : ctx.category.key === "gym" ? t(ui.trainers, ctx.lang) : t(ui.team, ctx.lang);
-  const others = (await getTeam(ctx.tenant.id, 5)).filter((x) => x.id !== m.id).slice(0, 4);
+  const team = await getTeam(ctx.tenant.id, 5);
+  const others = team.filter((x) => x.id !== m.id).slice(0, 4);
+  const listLabel = teamPageTitle(ctx, team.length);
   const specialties = localizedTexts(m.specialties, ctx.lang);
   const isGym = ctx.category.key === "gym";
   const classes = isGym ? await db.classSchedule.findMany({ where: { tenantId: ctx.tenant.id, trainerId: m.id, isActive: true }, orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }] }) : [];
@@ -120,7 +128,8 @@ export default async function TeamMemberPage({ params }: Props) {
                     <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                       <span className="font-semibold">{t(c.name as LocalizedString, ctx.lang)}</span>
                       <span className="shrink-0 text-t-muted-fg">
-                        <bdi>{days[c.dayOfWeek]}</bdi> · <bdi dir="ltr">{c.startTime}–{c.endTime}</bdi>
+                        {/* 12-hour, like the timetable and opening hours (Urdu: "صبح 9:00 – صبح 10:00") */}
+                        <bdi>{days[c.dayOfWeek]}</bdi> · <TimeRange open={c.startTime} close={c.endTime} lang={ctx.lang} />
                       </span>
                     </li>
                   ))}
@@ -143,7 +152,7 @@ export default async function TeamMemberPage({ params }: Props) {
             <h2 className="font-heading mb-6 text-2xl font-bold">{ctx.lang === "ur" ? "ٹیم کے دیگر افراد" : `More from our ${listLabel.replace(/^our\s+/i, "").toLowerCase()}`}</h2>
             <div className={othersGridClass(others.length)}>
               {others.map((o) => (
-                <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} />
+                <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} className={COMPACT_CARD} />
               ))}
             </div>
           </Container>

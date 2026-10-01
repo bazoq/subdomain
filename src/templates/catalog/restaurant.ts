@@ -28,7 +28,8 @@ export const restaurantBlueprints: Blueprint[] = [
         highlights: [
           { text: { en: "Dough made fresh every morning", ur: "ہر صبح تازہ آٹا" }, icon: "Wheat" },
           { text: { en: "Real mozzarella, generous toppings", ur: "اصلی موزریلا، بھرپور ٹاپنگز" }, icon: "Pizza" },
-          { text: { en: "Delivered hot in 30–45 minutes", ur: "30 سے 45 منٹ میں گرم ڈیلیوری" }, icon: "Timer" },
+          // word joiners (U+2060) keep "30–45" together; the narrow highlight column broke it as "30–" / "45 minutes"
+          { text: { en: "Delivered hot in 30⁠–⁠45 minutes", ur: "30 سے 45 منٹ میں گرم ڈیلیوری" }, icon: "Timer" },
         ],
         cta: { label: { en: "See our menu", ur: "ہمارا مینیو دیکھیں" }, href: "/menu" },
       },
@@ -201,10 +202,18 @@ export const restaurantBlueprints: Blueprint[] = [
     },
     overrides: {
       hero: {
-        // not "Open till 3 AM": a fixed closing time in default copy contradicted the real hours shown right
-        // below it (demo: 10:00 AM – 10:00 PM); the live Open/Closed pill in the header carries the hours
+        // not "Open till 3 AM": a fixed closing time in default copy can contradict the tenant's real hours;
+        // the live Open/Closed pill in the header and the hours block carry the times
         eyebrow: { en: "Late-night cravings", ur: "رات کی بھوک کا حل" },
         title: { en: "Late night? Pizza night.", ur: "رات دیر تک؟ پیزا نائٹ!" },
+      },
+      // the pack default promised "Free delivery on orders above Rs 2,000", but checkout always charges the zone
+      // fee (there is no free-delivery threshold), so the cards right below contradicted it
+      deliveryAreas: {
+        text: {
+          en: "Hot and fast, even late at night. Delivery fee, minimum order and delivery time for each area:",
+          ur: "رات گئے بھی گرم اور تیز ڈیلیوری۔ ہر علاقے کی ڈیلیوری فیس، کم از کم آرڈر اور وقت:",
+        },
       },
       // real late-night pizzeria copy instead of the generic "Tell your story…" placeholder
       about: {
@@ -240,7 +249,8 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Big deals, family combos",
     description: "Friendly blue and yellow layout centred on family combos, party deals and bulk orders for occasions.",
     style: ["family", "deals", "friendly"],
-    theme: theme({ primary: "#1d4ed8", primaryFg: "#fff", secondary: "#1e3a8a", accent: "#fbbf24", accentFg: "#1e3a8a", bg: "#ffffff", fg: "#1e293b", muted: "#eff6ff", mutedFg: "#64748b", heading: "Fredoka", body: "Nunito", radius: "xl", dark: "#1e3a8a" }),
+    theme: theme({ primary: "#1d4ed8", primaryFg: "#fff", secondary: "#1e3a8a", accent: "#fbbf24", accentFg: "#1e3a8a", bg: "#ffffff", fg: "#1e293b", muted: "#eff6ff", mutedFg: "#56657b", heading: "Fredoka", body: "Nunito", radius: "xl", dark: "#1e3a8a" }),
+    // mutedFg was #64748b: 4.37:1 on the #eff6ff muted bands (hero subtitle, about, FAQ answers), under WCAG AA; now 5.45:1
     brief: {
       header: "Blue header, rounded yellow order button, phone with icon.",
       hero: "Combo image collage, headline 'Feed the whole family', big price badge.",
@@ -252,6 +262,14 @@ export const restaurantBlueprints: Blueprint[] = [
       hero: {
         eyebrow: { en: "Family combos", ur: "فیملی کومبوز" },
         title: { en: "Feed the whole family", ur: "پوری فیملی کا پیٹ بھریں" },
+      },
+      // brief: deals carry "Serves 4-6" chips (the badge renders with a people icon); the saving moves into the description
+      deals: {
+        items: [
+          { title: { en: "Family Feast", ur: "فیملی فیسٹ" }, description: { en: "2 Large pizzas + 1.5L drink + garlic bread. Save Rs 600.", ur: "2 لارج پیزا + 1.5 لٹر ڈرنک + گارلک بریڈ۔ 600 روپے کی بچت۔" }, price: 2999, badge: { en: "Serves 4-6", ur: "4 سے 6 افراد" }, image: "" },
+          { title: { en: "Party Box", ur: "پارٹی باکس" }, description: { en: "4 Large pizzas + 2 garlic breads + two 1.5L drinks.", ur: "4 لارج پیزا + 2 گارلک بریڈ + دو 1.5 لٹر ڈرنکس۔" }, price: 5999, badge: { en: "Serves 8-10", ur: "8 سے 10 افراد" }, image: "" },
+          { title: { en: "Student Deal", ur: "اسٹوڈنٹ ڈیل" }, description: { en: "1 Medium pizza + 2 regular drinks.", ur: "1 میڈیم پیزا + 2 ریگولر ڈرنکس۔" }, price: 1299, badge: { en: "Serves 2", ur: "2 افراد" }, image: "" },
+        ],
       },
       // real family-pizzeria copy instead of the generic "Tell your story…" placeholder
       about: {
@@ -405,9 +423,6 @@ export const restaurantBlueprints: Blueprint[] = [
           ur: "سلائس ریپبلک ایک کچن سے شروع ہوا اور اب شہر بھر میں اس کی برانچز ہیں۔ ہر برانچ میں وہی تازہ آٹا، ساس اور چیز استعمال ہوتی ہے، اس لیے آپ کا پسندیدہ پیزا ہر جگہ ایک جیسا ذائقہ رکھتا ہے اور آپ کے قریب ترین برانچ سے گرم گرم پہنچتا ہے۔",
         },
       },
-      // home meta description: without it the page fell back to the platform's category blurb
-      // ("Online ordering with sizes, toppings, deals, delivery zones and a live kitchen order board.")
-      seo: { title: "", description: "Order pizza online: hot deals, fast delivery from the branch nearest you, and cash on delivery." },
       // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
       footer: {
         about: { en: "Pizza, deals and fast delivery from branches across the city, with cash on delivery.", ur: "شہر بھر کی برانچز سے پیزا، ڈیلز اور تیز ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔" },
@@ -425,6 +440,10 @@ export const restaurantBlueprints: Blueprint[] = [
         ],
       },
     },
+    // English home meta description (else the generic "…Contact details, opening hours and more."). It lives in
+    // Settings › SEO, not the "Home page SEO" section: that section is one plain string, so Urdu pages showed the
+    // English text, whereas Settings › SEO is used on English pages only and Urdu pages get the localized default.
+    defaultSettings: { seo: { description: "Order pizza online: hot deals, fast delivery from the branch nearest you, and cash on delivery." } },
     demo: { name: "Slice Republic", city: "Islamabad" },
   },
   {
@@ -471,6 +490,9 @@ export const restaurantBlueprints: Blueprint[] = [
         ],
       },
     },
+    // English home meta description (else the generic "…Contact details, opening hours and more."); Urdu pages keep the
+    // localized default (see pizza-09)
+    defaultSettings: { seo: { description: "Cheesy pizzas, family deals and kids' pizza parties. Order online for delivery or pickup, cash on delivery." } },
     demo: { name: "Cheesy Cartoon Pizza", city: "Lahore" },
   },
 
@@ -488,6 +510,15 @@ export const restaurantBlueprints: Blueprint[] = [
       hero: "Cake photo in circular frame, script eyebrow, headline, two CTAs.",
       signature: "Custom cake section as a pastel card with occasion icons; featured menu as round-image cards.",
       layout: "Pastel, rounded, script accents, scalloped section edges (CSS radial).",
+    },
+    overrides: {
+      // the generic "Proudly serving customers across Pakistan." says nothing about a patisserie
+      footer: {
+        about: {
+          en: "A family patisserie: celebration cakes, cupcakes and fresh bakes, made by hand every morning.",
+          ur: "ایک خاندانی پیٹیسری: تقریبات کے کیک، کپ کیک اور تازہ بیکری، ہر صبح ہاتھ سے تیار۔",
+        },
+      },
     },
     demo: { name: "Sugar & Flour", city: "Lahore" },
   },
@@ -553,6 +584,32 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Bold contrast, pink accents, photography-first.",
     },
     overrides: {
+      // the pack hero ("Cakes, breads…", "pick up your daily bread") is written for a bread bakery
+      hero: {
+        title: { en: "Cakes that steal the show", ur: "ایسے کیک جو محفل لوٹ لیں" },
+        subtitle: { en: "Designer cakes, cupcakes and dessert boxes made to order for birthdays, weddings and every celebration. Order online or send us your idea.", ur: "سالگرہ، شادی اور ہر خوشی کے لیے آرڈر پر تیار ڈیزائنر کیک، کپ کیکس اور ڈیزرٹ باکس۔ آن لائن آرڈر کریں یا اپنا آئیڈیا بھیجیں۔" },
+      },
+      // step 1 of the pack mentions "breads and pastries"
+      process: {
+        steps: [
+          { title: { en: "Pick your cake", ur: "اپنا کیک چنیں" }, text: { en: "Browse cakes and cupcakes, then choose the size, flavour and message.", ur: "کیک اور کپ کیکس دیکھیں، پھر سائز، ذائقہ اور پیغام چنیں۔" }, icon: "Cake" },
+          { title: { en: "Choose delivery or pickup", ur: "ڈیلیوری یا پک اپ چنیں" }, text: { en: "Enter your area for delivery fee and time.", ur: "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔" }, icon: "MapPin" },
+          { title: { en: "Pay on delivery", ur: "ڈیلیوری پر ادائیگی" }, text: { en: "Cash on delivery. Track your order live.", ur: "کیش آن ڈیلیوری۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
+        ],
+      },
+      // the pack's "family bakery / ovens on before sunrise / breads" story does not fit a designer-cake studio
+      about: {
+        title: { en: "A cake studio built on detail", ur: "باریکی پر بنا ایک کیک اسٹوڈیو" },
+        body: {
+          en: "Every cake starts with a conversation: your theme, your colours, your flavour. Our decorators sketch the design, bake it fresh with pure butter and real cream, and hand-finish every detail so it looks as good as it tastes.",
+          ur: "ہر کیک ایک بات چیت سے شروع ہوتا ہے: آپ کی تھیم، آپ کے رنگ، آپ کا ذائقہ۔ ہمارے ڈیکوریٹرز ڈیزائن بناتے ہیں، خالص مکھن اور اصلی کریم سے تازہ بیک کرتے ہیں، اور ہر تفصیل ہاتھ سے مکمل کرتے ہیں تاکہ کیک دیکھنے میں بھی اتنا ہی اچھا ہو جتنا کھانے میں۔",
+        },
+        highlights: [
+          { text: { en: "Hand-finished designs", ur: "ہاتھ سے مکمل ڈیزائن" }, icon: "Sparkles" },
+          { text: { en: "Halal, pure ingredients", ur: "حلال، خالص اجزاء" }, icon: "BadgeCheck" },
+          { text: { en: "Custom cakes for every occasion", ur: "ہر موقع کے لیے کسٹم کیک" }, icon: "Cake" },
+        ],
+      },
       // the signature section got a bread photo from the demo image pool; pin a designer-cake shot
       customCake: { image: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=1600&q=80&auto=format&fit=crop" },
       // "Fresh from the oven" is a bread-bakery line; this gallery is a cake portfolio

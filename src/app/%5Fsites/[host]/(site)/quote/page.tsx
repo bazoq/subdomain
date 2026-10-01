@@ -17,7 +17,7 @@ const QUOTE_TITLE = ls("Get a quote", "کوٹ حاصل کریں");
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(QUOTE_TITLE, ctx.lang), description: `Request a printing quote from ${ctx.tenant.name}. Upload your design and get a price on WhatsApp.`, path: "/quote" });
+  return tenantPageMetadata(tc, ctx.lang, { title: t(QUOTE_TITLE, ctx.lang), description: ctx.lang === "ur" ? `${ctx.tenant.name} سے پرنٹنگ کی قیمت معلوم کریں۔ اپنا ڈیزائن اپ لوڈ کریں اور واٹس ایپ پر قیمت حاصل کریں۔` : `Request a printing quote from ${ctx.tenant.name}. Upload your design and get a price on WhatsApp.`, path: "/quote" });
 }
 
 export default async function QuotePage({ searchParams }: Props) {

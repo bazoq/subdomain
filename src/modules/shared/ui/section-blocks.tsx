@@ -204,11 +204,16 @@ export function FeaturesBlock({
       </ol>
     );
   } else {
-    const cols = columns === 2 ? "sm:grid-cols-2" : columns === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4";
+    // 4 columns from lg (1024) gave ~220px cards, cramped for Nastaliq: Urdu waits for xl (2x2 at lg).
+    const cols =
+      columns === 2 ? "sm:grid-cols-2" : columns === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : ctx.lang === "ur" ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-4";
+    // Phones: an even number of short cards (e.g. 4 one-line reasons) made a long, mostly empty single-column
+    // stack. They go 2 per row from 360px with tighter padding; longer copy keeps the single column.
+    const compact = d.items.length % 2 === 0 && d.items.every((it) => t(it.title, ctx.lang).length <= 24 && t(it.text, ctx.lang).length <= 70);
     body = (
-      <ul className={cn("grid gap-6", cols)}>
+      <ul className={cn("grid gap-6", compact && "min-[360px]:max-sm:grid-cols-2 min-[360px]:max-sm:gap-3", cols)}>
         {d.items.map((it, i) => (
-          <li key={i} className={cn("t-card p-6", light && "border-white/10 bg-white/5")}>
+          <li key={i} className={cn("t-card p-6", compact && "min-[360px]:max-sm:p-4 min-[360px]:max-sm:[&_h3]:text-base", light && "border-white/10 bg-white/5")}>
             <span className={iconCls}>
               <Icon name={it.icon} />
             </span>
@@ -238,10 +243,13 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
   // Timeline: the line is drawn per step (marker to next marker) so it ends at the last marker instead of running
   // down past the last step's text. Its colour is the ol's border colour (inherited), so `[&_ol]:border-…` still
   // recolours it. The marker is centred on the line, and the list is inset by half a marker so the markers stay
-  // inside the container gutter on phones (and it is still centred at max-w-2xl on wide screens).
+  // inside the container gutter on phones. From sm the list shrinks to its content (w-fit, at most 42rem) and is
+  // centred under the centred heading: a start-aligned 42rem box left the end half of the band empty with short
+  // steps. There the start padding also takes in the marker (which otherwise hangs ~1.125rem outside the box), so
+  // the visible group of markers + text is what gets centred.
   const body =
     variant === "timeline" ? (
-      <ol className="relative ms-[max(1.125rem,calc((100%-42rem)/2))] max-w-2xl space-y-8 border-t-primary/30 ps-[calc(2rem+2px)]">
+      <ol className="relative ms-[1.125rem] max-w-2xl space-y-8 border-t-primary/30 ps-[calc(2rem+2px)] sm:mx-auto sm:w-fit sm:ps-[calc(3.125rem+1px)]">
         {d.steps.map((s, i) => (
           <li
             key={i}
@@ -288,6 +296,8 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
  * white text above AA on a white photo (about 6:1) for any primary, including yellow.
  */
 const CTA_OVERLAY = "bg-[color-mix(in_srgb,color-mix(in_srgb,var(--t-dark)_82%,var(--t-primary))_78%,transparent)]";
+/** A light primary (yellow, lime) mixed into the dark wash reads as an olive/khaki band: plain dark wash instead. */
+const CTA_OVERLAY_PLAIN = "bg-[color-mix(in_srgb,var(--t-dark)_78%,transparent)]";
 
 /** HSL saturation (0–1) of a hex colour: separates neutral greys/whites from brand hues. */
 function saturation(hex: string): number {
@@ -308,7 +318,7 @@ export function CtaBlock({
   bare,
   data,
   buttonClassName,
-  overlayClassName = CTA_OVERLAY,
+  overlayClassName,
 }: Omit<Common, "light"> & {
   variant?: "banner" | "card" | "split";
   data?: Partial<CtaData>;
@@ -319,6 +329,7 @@ export function CtaBlock({
 }) {
   const d = sectionData<CtaData>(ctx, ctaSection, data);
   if (!d) return null;
+  const overlay = overlayClassName ?? (luminance(themeColor(ctx, "primary")) > 0.4 ? CTA_OVERLAY_PLAIN : CTA_OVERLAY);
   const title = t(d.title, ctx.lang);
   const text = t(d.text, ctx.lang);
   if (!title && !text) return null;
@@ -326,7 +337,7 @@ export function CtaBlock({
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className={cn("absolute inset-0", overlayClassName)} />
+      <div className={cn("absolute inset-0", overlay)} />
     </>
   ) : null;
   // Over the darkened photo a dark accent (e.g. black) disappears, and a neutral near-white accent (e.g. stone on a
@@ -385,10 +396,21 @@ export function CtaBlock({
 export function AboutBlock({ ctx, variant = "split", className, light, id = "about", bare, data }: Common & { variant?: "split" | "centered" | "image-left"; data?: Partial<AboutData> }) {
   const d = sectionData<AboutData>(ctx, aboutSection, data);
   if (!d) return null;
-  const highlights = d.highlights?.length ? (
-    // 3 highlights in 2 columns left a half row: use 3 columns for exactly 3
-    <ul className={cn("mt-6 grid gap-3", d.highlights.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-      {d.highlights.map((h, i) => (
+  // 3 highlights in 2 columns left a half row: use 3 columns for exactly 3. Next to the image (split/image-left
+  // from lg) the text column is only ~460-600px, so 3 cells of ~145-190px wrapped "Genuine medicines only" and most
+  // Urdu items: there it is 2 columns (the odd last one spans the row), and 3 again from xl only when every item is
+  // short English.
+  const hl = d.highlights ?? [];
+  const shortHl = ctx.lang !== "ur" && hl.every((h) => t(h.text, ctx.lang).length <= 16);
+  const hlCols =
+    hl.length !== 3
+      ? "sm:grid-cols-2"
+      : variant === "centered"
+        ? "sm:grid-cols-3"
+        : cn("sm:grid-cols-3 lg:grid-cols-2 lg:[&>li:last-child]:col-span-2", shortHl && "xl:grid-cols-3 xl:[&>li:last-child]:col-span-1");
+  const highlights = hl.length ? (
+    <ul className={cn("mt-6 grid gap-3", hlCols)}>
+      {hl.map((h, i) => (
         <li key={i} className={cn("flex items-center gap-3 text-sm font-medium", ctx.lang === "ur" && "leading-loose")}>
           <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
             <Icon name={h.icon} />
@@ -408,7 +430,7 @@ export function AboutBlock({ ctx, variant = "split", className, light, id = "abo
       </div>
     </div>
   );
-  const image = d.image ? <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-lg" /> : null;
+  const image = d.image ? <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-lg md:max-lg:aspect-video" /> : null;
   const body =
     variant === "centered" ? (
       <div className="mx-auto max-w-3xl text-center">
@@ -484,9 +506,10 @@ export function PromoStrip({ ctx, className, id = "promo", data }: Omit<Common, 
   if (!text) return null;
   return (
     <section id={id} className={cn("bg-t-accent text-t-accent-fg", className)} style={d.bg ? { backgroundColor: d.bg } : undefined}>
-      {/* phones: text on the first line, code + link side by side on the second (was 3 stacked lines) */}
+      {/* phones: everything on one row when it fits (short Urdu offers); a longer text takes the first row and the
+          code + link wrap together, centred, onto the second (never 3 stacked lines) */}
       <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-3 text-center sm:flex-nowrap sm:gap-x-5">
-        <p className="basis-full text-sm font-semibold [unicode-bidi:plaintext] sm:basis-auto sm:text-base">{text}</p>
+        <p className="text-sm font-semibold [unicode-bidi:plaintext] sm:text-base">{text}</p>
         {d.code ? (
           <span className="rounded-[var(--t-radius)] border border-current/30 bg-white/20 px-3 py-1 font-mono text-sm font-bold tracking-wider">
             {/* aria-label is ignored on a generic span; a localized visually-hidden prefix is announced reliably */}

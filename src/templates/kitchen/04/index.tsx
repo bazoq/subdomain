@@ -63,7 +63,9 @@ const TILES = ["bg-t-primary text-t-primary-fg", "bg-t-accent text-t-accent-fg",
 const HEADER_CLS =
   "[&>div>nav_a]:rounded-full [&>div>nav_a]:px-4 [&>div>nav_a]:font-bold [&>div>nav_a]:whitespace-nowrap [&>div>nav_a[aria-current=page]]:bg-t-accent [&>div>nav_a[aria-current=page]]:text-t-accent-fg [&>div>nav_a[aria-current=page]]:no-underline";
 
-const WA_LINE: LocalizedString = { en: "Not sure which size or set? Ask us on WhatsApp.", ur: "سائز یا سیٹ کے بارے میں سوال ہے؟ واٹس ایپ پر پوچھیں۔" };
+/* two parts, so a narrow screen breaks between the question and the call, never inside "سوال ہے؟" */
+const WA_ASK: LocalizedString = { en: "Not sure which size or set?", ur: "سائز یا سیٹ کے بارے میں سوال ہے؟" };
+const WA_CALL: LocalizedString = { en: "Ask us on WhatsApp.", ur: "واٹس ایپ پر پوچھیں۔" };
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -82,12 +84,18 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-full bg-t-accent px-3 text-t-accent-fg hover:bg-t-accent/90 [&>span]:bg-t-secondary [&>span]:text-t-primary-fg" />}
           />
         </div>
-        <main id="main" className="flex-1">{children}</main>
+        {/* template look on the shared pages too: extra-rounded product cards (shop, category, PDP "you may also like")
+            and pill buttons (PDP, cart, checkout, 404), like the home grid and hero */}
+        <main id="main" className="flex-1 [&_.t-btn]:rounded-full [&_article.t-card]:rounded-[1.75rem]">
+          {children}
+        </main>
         {wa ? (
           <div className="bg-t-accent text-t-accent-fg">
             <Container className="flex flex-col items-center justify-center gap-3 py-6 text-center sm:flex-row">
               {/* a friendly line instead of repeating the brand name, which the footer right below already shows */}
-              <p className="font-heading text-balance text-lg font-bold">{t(WA_LINE, ctx.lang)}</p>
+              <p className="font-heading text-balance text-lg font-bold">
+                <span className="inline-block">{t(WA_ASK, ctx.lang)}</span> <span className="inline-block">{t(WA_CALL, ctx.lang)}</span>
+              </p>
               <a href={whatsappLink(wa)} target="_blank" rel="noreferrer" className="t-btn rounded-full bg-t-secondary text-t-primary-fg hover:opacity-90">
                 <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.whatsapp, ctx.lang)}
               </a>
@@ -204,7 +212,8 @@ function Banner({ ctx }: TemplatePageProps) {
   const title = t(d.title, ctx.lang);
   if (!title) return null;
   return (
-    <section id="banner" className="py-16 sm:py-20">
+    // overflow-x-clip: the rotated blob behind the image poked 2px past the viewport (horizontal scroll at 640-1023px)
+    <section id="banner" className="overflow-x-clip py-16 sm:py-20">
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, ctx.lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-t-accent-fg rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
@@ -253,8 +262,9 @@ async function Bubbles({ ctx }: TemplatePageProps) {
               <div className="mt-5 flex items-center gap-3 ps-6">
                 {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary" aria-hidden="true">{localizedText(r.name, ctx.lang).charAt(0)}</span>}
                 <span>
-                  <span className="block text-sm font-bold">{localizedText(r.name, ctx.lang)}</span>
-                  {localizedText(r.role, ctx.lang) ? <span className="block text-xs text-t-muted-fg">{localizedText(r.role, ctx.lang)}</span> : null}
+                  {/* Nastaliq needs taller lines: the city line touched the name's descenders */}
+                  <span className="block text-sm font-bold rtl:leading-loose">{localizedText(r.name, ctx.lang)}</span>
+                  {localizedText(r.role, ctx.lang) ? <span className="block text-xs text-t-muted-fg rtl:leading-loose">{localizedText(r.role, ctx.lang)}</span> : null}
                 </span>
               </div>
             </li>

@@ -16,6 +16,10 @@ const cs = {
   rating: ls("{n} out of 5 stars", "{n} از 5 ستارے"),
 } as const;
 
+function isRtl(el: HTMLElement): boolean {
+  return getComputedStyle(el).direction === "rtl";
+}
+
 /** True when the visitor's OS asks for reduced motion (false during SSR / first paint). */
 export function usePrefersReducedMotion(): boolean {
   const subscribe = React.useCallback((cb: () => void) => {
@@ -31,6 +35,12 @@ export function usePrefersReducedMotion(): boolean {
   );
 }
 
+/**
+ * Avatar shape: a circle on rounded themes, square on square-corner ones (`--t-radius: 0px` → 0 × 999 = 0).
+ * Any non-zero theme radius × 999 overshoots, which the browser clamps to a full circle.
+ */
+const AVATAR_RADIUS = "rounded-[calc(var(--t-radius,9999px)*999)]";
+
 export function TestimonialCard({ item, light, lang = "en", className }: { item: TestimonialItem; light?: boolean; lang?: Lang; className?: string }) {
   return (
     // `self-stretch` (not `h-full`): a percentage height cannot resolve in a flex row and would block
@@ -43,13 +53,13 @@ export function TestimonialCard({ item, light, lang = "en", className }: { item:
           <Star key={i} className={cn("size-4", i < item.rating ? "fill-current" : "opacity-30")} aria-hidden="true" />
         ))}
       </span>
-      <blockquote className={cn("mt-3 flex-1 text-base leading-relaxed", light ? "text-t-dark-fg/85" : "text-t-fg")}>{item.text}</blockquote>
+      <blockquote className={cn("mt-3 flex-1 text-base leading-relaxed rtl:leading-[1.9]", light ? "text-t-dark-fg/85" : "text-t-fg")}>{item.text}</blockquote>
       <figcaption className="mt-5 flex items-center gap-3">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt="" className="size-11 rounded-full object-cover" loading="lazy" />
+          <img src={item.imageUrl} alt="" className={cn("size-11 object-cover", AVATAR_RADIUS)} loading="lazy" />
         ) : (
-          <span className={cn("flex size-11 items-center justify-center rounded-full font-semibold", light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")} aria-hidden="true">
+          <span className={cn("flex size-11 items-center justify-center font-semibold", AVATAR_RADIUS, light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")} aria-hidden="true">
             {item.name.charAt(0).toUpperCase()}
           </span>
         )}
@@ -84,11 +94,13 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
       const next = ((i % n) + n) % n;
       const child = el.children[next] as HTMLElement | undefined;
       if (child) {
-        // Centre the slide via rect deltas: works in LTR and RTL (RTL scrollLeft runs 0 → negative and
-        // offsetLeft is not mirrored, so the old offsetLeft maths scrolled the wrong way in Urdu).
+        // Align the slide's start edge with the track's start edge via rect deltas: works in LTR and RTL (RTL
+        // scrollLeft runs 0 → negative and offsetLeft is not mirrored). Slides that cannot reach the start (the
+        // last ones) stop at the scroll end; `onScroll` keeps such a requested index.
         const c = child.getBoundingClientRect();
         const b = el.getBoundingClientRect();
-        el.scrollBy({ left: c.left + c.width / 2 - (b.left + b.width / 2), behavior: reducedMotion ? "auto" : "smooth" });
+        const left = isRtl(el) ? c.right - b.right : c.left - b.left;
+        el.scrollBy({ left, behavior: reducedMotion ? "auto" : "smooth" });
       }
       setIndex(next);
     },
@@ -99,20 +111,27 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
     const el = ref.current;
     if (!el) return;
     const onScroll = () => {
-      // Active slide = the one whose centre is nearest the track centre (direction-agnostic, so RTL dots follow).
+      // Active slide = the one whose start edge is nearest the track's start edge (direction-aware; slides are
+      // snap-start). The old centre test picked slide 2 at rest on load (three cards per view at lg) and the
+      // wrong end in Urdu, so autoplay advanced from the wrong index.
+      const rtl = isRtl(el);
       const b = el.getBoundingClientRect();
-      const mid = b.left + b.width / 2;
+      const start = rtl ? b.right : b.left;
       let best = -1;
       let dist = Infinity;
       Array.from(el.children).forEach((k, i) => {
         const r = k.getBoundingClientRect();
-        const d = Math.abs(r.left + r.width / 2 - mid);
+        const d = Math.abs((rtl ? r.right : r.left) - start);
         if (d < dist) {
           dist = d;
           best = i;
         }
       });
-      if (best >= 0) setIndex(best);
+      if (best < 0) return;
+      // At the scroll end the last slides cannot reach the start edge: keep a later index the visitor (or
+      // autoplay) asked for instead of snapping the dot back to the first slide that does.
+      const atEnd = Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 2;
+      setIndex((prev) => (atEnd && prev > best ? prev : best));
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
@@ -146,7 +165,7 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
         {items.map((it, i) => (
           <div
             key={it.id}
-            className="flex w-[88%] shrink-0 snap-center sm:w-[60%] lg:w-[calc((100%-2.5rem)/3)]"
+            className="flex w-[88%] shrink-0 snap-start sm:w-[60%] lg:w-[calc((100%-2.5rem)/3)]"
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} ${t(cs.ofN, lang)} ${items.length}`}

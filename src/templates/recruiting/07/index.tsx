@@ -45,6 +45,10 @@ const STATS_CLS =
 const SERVICES_CLS =
   "sm:[&>div>div.grid]:flex sm:[&>div>div.grid]:flex-wrap sm:[&>div>div.grid]:justify-center sm:[&>div>div.grid>*]:w-[calc(50%-0.75rem)]";
 
+/* Opening-hours table, contact labels ("PHONE"), map link: the shared blocks use 12px text-xs (the footer hours table)
+   and 14px text-sm, tiny in a large-type template. Raises the two tokens one step, as INNER_TYPE_CLS does in <main>. */
+const SMALL_TYPE_UP_CLS = "[--text-xs:0.875rem] [--text-sm:1rem]";
+
 /* Footer wordmark: a Latin tenant name keeps Nunito in Urdu (it fell back to the Nastaliq stack's serif Latin). */
 const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
 
@@ -67,11 +71,14 @@ const INNER_TYPE_CLS = [
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className="flex min-h-screen flex-col text-[17px] leading-relaxed">
+    // Urdu leading: the wrapper's leading-relaxed (1.625) was inherited by every Urdu line without its own leading
+    // (job description, employers steps, contact list), and text-sm/text-base paragraphs used their 1.43/1.5 token
+    // leading, so Nastaliq lines touched. In RTL the default is 2 (the global Urdu body leading) and paragraphs keep it.
+    <div className="flex min-h-screen flex-col text-[17px] leading-relaxed rtl:leading-loose rtl:[&_p]:leading-loose">
       <AnnouncementBar ctx={ctx} variant="accent" className="text-base font-semibold" />
       <CommunityHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
       <main id="main" className={cn("flex-1", INNER_TYPE_CLS)}>{children}</main>
-      <SiteFooter ctx={ctx} variant="primary" className={cn("[&_a]:text-base [&_p]:text-base", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
+      <SiteFooter ctx={ctx} variant="primary" className={cn("[&_a]:text-base [&_p]:text-base", SMALL_TYPE_UP_CLS, latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -132,7 +139,9 @@ function Industries({ ctx }: TemplatePageProps) {
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           {d.items.map((it, i) => (
             <li key={i}>
-              <SmartLink href={it.href || "/jobs"} ctx={ctx} className={cn("flex min-h-44 flex-col items-center justify-center gap-4 rounded-[var(--t-radius)] p-6 text-center font-heading text-xl font-extrabold shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:text-2xl [&_svg]:size-12", tones[i % tones.length])}>
+              {/* Focus ring in the page text colour: a coloured tile set the global ring to its own white text colour,
+                  drawn outside the tile on the white section, so keyboard focus on the green tiles was invisible. */}
+              <SmartLink href={it.href || "/jobs"} ctx={ctx} className={cn("flex min-h-44 flex-col items-center justify-center gap-4 rounded-[var(--t-radius)] p-6 text-center font-heading text-xl font-extrabold shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-t-fg! sm:text-2xl [&_svg]:size-12", tones[i % tones.length])}>
                 <Icon name={it.icon} />
                 {t(it.title, ctx.lang)}
               </SmartLink>
@@ -187,12 +196,16 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         <div className="grid overflow-hidden rounded-[var(--t-radius)] bg-t-secondary text-t-secondary-fg lg:grid-cols-2">
           <div className="p-8 sm:p-12">
             <h2 className="font-heading text-3xl font-extrabold sm:text-4xl">{t(d.title, ctx.lang)}</h2>
-            <p className="mt-4 text-lg leading-8 opacity-85">{t(d.text, ctx.lang)}</p>
+            <p className="mt-4 text-lg leading-8 opacity-85 rtl:leading-loose">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent px-8 py-4 text-lg" />
             </div>
           </div>
-          <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
+          {/* The text column sets the height on desktop. As a plain grid item the photo kept its own 3:2 height, which left
+              a strip of the green card under it (or stretched the card past a shorter blurb). */}
+          <div className="relative aspect-[3/2] lg:aspect-auto">
+            <Img src={d.image} alt="" className="absolute inset-0 size-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
+          </div>
         </div>
       </Container>
     </section>
@@ -217,7 +230,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <PhotoTestimonials ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn(big, "[&_button]:text-lg")} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_.t-btn]:px-10 [&_.t-btn]:py-5 [&_.t-btn]:text-xl" />,
-        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={big} />,
+        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={cn(big, SMALL_TYPE_UP_CLS)} />,
       })}
     </>
   );

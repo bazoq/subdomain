@@ -132,7 +132,8 @@ function Hero({ ctx }: TemplatePageProps) {
             <dl className={cn("mt-12 grid gap-px border border-t-border bg-t-border", HERO_STATS_COLS[statItems.length])}>
               {statItems.map((s, i) => (
                 <div key={i} className="flex flex-col-reverse justify-end bg-t-bg p-4">
-                  <dt className="mt-1 text-xs text-t-muted-fg">{t(s.label, lang)}</dt>
+                  {/* 12px Nastaliq is hard to read: one step up in Urdu */}
+                  <dt className="mt-1 text-xs text-t-muted-fg rtl:text-sm rtl:leading-6">{t(s.label, lang)}</dt>
                   {/* StatValue: "1,200+" stays LTR on Urdu pages; a localized value ("25+ years") shows its Urdu side */}
                   <dd className="font-heading text-2xl font-semibold text-t-primary">
                     <StatValue value={s.value} lang={lang} />
@@ -253,7 +254,7 @@ function CredentialsStrip({ ctx }: TemplatePageProps) {
               </span>
               <span className="min-w-0">
                 <span className="font-heading block text-sm font-semibold text-t-fg rtl:leading-7">{t(it.title, ctx.lang)}</span>
-                <span className="block text-xs leading-5 text-t-muted-fg rtl:leading-6">{t(it.text, ctx.lang)}</span>
+                <span className="block text-xs leading-5 text-t-muted-fg rtl:text-sm rtl:leading-6">{t(it.text, ctx.lang)}</span>
               </span>
             </li>
           ))}

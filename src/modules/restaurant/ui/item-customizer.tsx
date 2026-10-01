@@ -185,7 +185,7 @@ export function ItemCustomizer({
                     >
                       <input type="radio" name="size" className="sr-only" checked={active} onChange={() => setSizeName(s.name)} />
                       <bdi>{sizeLabel(s.name, lang)}</bdi>
-                      <bdi className="text-xs text-t-muted-fg">{formatPKR(s.price)}</bdi>
+                      <bdi className="text-xs text-t-muted-fg">{formatPKR(s.price, { lang })}</bdi>
                     </label>
                   );
                 })}
@@ -227,8 +227,8 @@ export function ItemCustomizer({
                         />
                         <span className="flex-1">{t(m.name, lang)}</span>
                         {m.price > 0 ? (
-                          <bdi dir="ltr" className="whitespace-nowrap text-xs text-t-muted-fg">
-                            +{formatPKR(m.price)}
+                          <bdi dir={lang === "ur" ? "rtl" : "ltr"} className="whitespace-nowrap text-xs text-t-muted-fg">
+                            +{formatPKR(m.price, { lang })}
                           </bdi>
                         ) : null}
                       </label>
@@ -262,7 +262,7 @@ export function ItemCustomizer({
           </div>
           <button type="button" onClick={submit} className="t-btn t-btn-primary h-11 flex-1 justify-between px-4 text-sm">
             <span>{t(rs.addToOrder, lang)}</span>
-            <bdi className="font-bold">{formatPKR(total)}</bdi>
+            <bdi className="font-bold">{formatPKR(total, { lang })}</bdi>
           </button>
         </div>
       </div>

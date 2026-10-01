@@ -33,7 +33,8 @@ import {
   SiteHeader,
   StatsBlock,
   TestimonialsBlock,
-  servicePriceLabel,
+  hasServicePrice,
+  ServicePrice,
 } from "@/modules/shared/ui";
 import { PackageCard, PackageSearch, UmrahHighlights } from "@/modules/travel/ui";
 import { getDestinations, getFeaturedPackages } from "@/modules/travel/queries";
@@ -103,7 +104,9 @@ async function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-gradient-to-br from-t-primary via-t-primary to-t-secondary text-t-primary-fg">
       <div className="pointer-events-none absolute -end-24 -top-24 size-96 rounded-full bg-t-accent/30 blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -start-24 bottom-0 size-80 rounded-full bg-t-primary-fg/10 blur-3xl" aria-hidden="true" />
-      <Container className="relative grid items-center gap-12 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28">
+      {/* tighter on phones: 80px above the copy and 80px between the photo and the search ticket kept the ticket
+          below the fold at 390 */}
+      <Container className="relative grid items-center gap-10 pb-10 pt-14 sm:gap-12 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-primary-fg/15 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur rtl:tracking-normal">
@@ -112,14 +115,16 @@ async function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/85">{t(h.subtitle, lang)}</p>
+          {/* px-5 on phones: at 390 the two pills were 4px too wide for one row and "Get a quote" dropped onto its own line */}
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg" />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full max-sm:px-5" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg max-sm:px-5" />
           </div>
         </div>
         <div className="relative">
-          {/* 2:1 on tablets: a full-width 4:3 photo was 540px tall at 768 and pushed the search ticket below the fold */}
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-4 ring-t-primary-fg/20 sm:aspect-[2/1] lg:aspect-[4/3]" fallback={<Plane className="size-16 opacity-40" />} />
+          {/* 2:1 on tablets: a full-width 4:3 photo was 540px tall at 768 and pushed the search ticket below the fold;
+              16:10 on phones for the same reason (the boarding-pass search is the hero's job) */}
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[16/10] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-4 ring-t-primary-fg/20 sm:aspect-[2/1] lg:aspect-[4/3]" fallback={<Plane className="size-16 opacity-40" />} />
         </div>
       </Container>
       {/* ticket-shaped search card: side by side only from lg (at 768 the stub squeezed the destination input to
@@ -166,7 +171,6 @@ function TicketIcon() {
 function StubCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }) {
   const lang = ctx.lang;
   const feats = asLocalizedList(s.features).slice(0, 3);
-  const price = servicePriceLabel(s, lang);
   return (
     <Link href={`/services/${s.slug}`} className="group block h-full">
       {/* stacked on phones: the notches sit on the stub/body tear line (60px stub + 1px border) */}
@@ -186,8 +190,10 @@ function StubCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }) {
               ))}
             </ul>
           ) : null}
-          <div className="mt-auto flex items-center justify-between pt-4 text-sm font-semibold text-t-primary">
-            <span className="min-w-0">{price || t(ui.readMore, lang)}</span>
+          <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-sm font-semibold text-t-primary">
+            {/* ServicePrice: the note sits on its own line (a long "From Rs 5,000 · service fee, excl. embassy fee" wrapped
+                a lone "fee" on phones) and amount and note are bidi-isolated in Urdu */}
+            {hasServicePrice(s) ? <ServicePrice service={s} lang={lang} stacked className="min-w-0" /> : <span className="min-w-0">{t(ui.readMore, lang)}</span>}
             <ArrowRight className="size-4 shrink-0 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
           </div>
         </div>
@@ -237,6 +243,7 @@ async function Packages({ ctx }: TemplatePageProps) {
           className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:scroll-px-0 sm:px-0"
           prevLabel={ctx.lang === "ur" ? "پچھلے پیکجز" : "Previous packages"}
           nextLabel={ctx.lang === "ur" ? "اگلے پیکجز" : "Next packages"}
+          rtl={ctx.lang === "ur"}
         >
           {items.map((p) => (
             <PackageCard key={p.id} pkg={p} ctx={ctx} className="w-[82%] shrink-0 snap-start sm:w-80" />
@@ -284,7 +291,7 @@ function Umrah({ ctx }: TemplatePageProps) {
     <section id="umrah" className="py-16 sm:py-20">
       <Container>
         {/* no grid gap and an h-full image: the image stopped ~20px short of the card bottom, leaving a gradient strip */}
-        <div className="grid overflow-hidden rounded-[var(--t-radius)] bg-gradient-to-r from-t-secondary to-t-primary text-t-primary-fg lg:grid-cols-2">
+        <div className="grid overflow-hidden rounded-[var(--t-radius)] bg-gradient-to-r from-t-secondary to-t-primary text-t-primary-fg lg:grid-cols-2 rtl:bg-gradient-to-l">
           <div className="p-8 sm:p-12">
             <h2 className="font-heading text-3xl font-bold sm:text-4xl">{t(u.title, lang)}</h2>
             <p className="mt-4 text-t-primary-fg/85">{t(u.text, lang)}</p>
@@ -331,14 +338,15 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" />,
-        // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
         contact: () => (
           <ContactBlock
             ctx={ctx}
             layout="split"
             formKey="contact"
             subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
-            className="bg-t-muted lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+            // no map override: the shared split layout now gives the map only the height left under the form, so it
+            // lines up with the hours table (the old forced 16:9 box ran ~250px past the left column)
+            className="bg-t-muted"
           />
         ),
       })}

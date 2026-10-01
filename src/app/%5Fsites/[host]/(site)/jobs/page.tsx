@@ -37,7 +37,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
   return (
     <Container className="py-10 sm:py-14">
       <header className="mb-8 max-w-2xl">
-        <span className="t-eyebrow">{ctx.tenant.name}</span>
+        <span className="t-eyebrow">{t(rs.openPositions, ctx.lang)}</span>
         <h1 className="font-heading mt-2 text-3xl tracking-tight [font-weight:var(--t-heading-weight,700)] sm:text-4xl">{t(rs.latestJobs, ctx.lang)}</h1>
       </header>
       <CategoriesStrip ctx={ctx} className="mb-6" showTitle={false} />

@@ -25,7 +25,7 @@ const slugify = (s: string) =>
  * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
  * (catalogue, team, reviews, FAQ, gallery, posts, section rows and their seeded photos) and seeds it again.
  */
-export const DEMO_DATA_VERSION = 6; // 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
+export const DEMO_DATA_VERSION = 7; // 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
 
 /* ------------------------------------------------------------------ */
 /* cities (addresses, delivery zones)                                   */
@@ -81,13 +81,112 @@ export function demoMapEmbed(city: string): string {
   return `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed`;
 }
 
-/** Social links so the icon rows of social-first templates are not empty on the demos (platform home pages). */
-export const DEMO_SOCIAL: TenantSettings["social"] = {
-  facebook: "https://www.facebook.com/",
-  instagram: "https://www.instagram.com/",
-  tiktok: "https://www.tiktok.com/",
-  youtube: "https://www.youtube.com/",
+/**
+ * Social links of one demo, so the icon rows of social-first templates are not empty and do not point at the bare
+ * platform home pages: a profile handle made from the demo business name ("Sugar & Flour" → sugarflour.pk).
+ */
+export function demoSocialFor(name: string): TenantSettings["social"] {
+  const handle = `${slugify(name).replace(/-/g, "") || "baxoqdemo"}.pk`;
+  return {
+    facebook: `https://www.facebook.com/${handle}`,
+    instagram: `https://www.instagram.com/${handle}`,
+    tiktok: `https://www.tiktok.com/@${handle}`,
+    youtube: `https://www.youtube.com/@${handle}`,
+  };
+}
+
+/** Urdu-script names of the demo businesses (settings.business.nameUr: header, footer and titles on Urdu pages). */
+const DEMO_NAME_UR: Record<string, string> = {
+  "Copper & Clay Kitchen": "کاپر اینڈ کلے کچن",
+  "ChefLine Appliances": "شیف لائن اپلائنسز",
+  "Nordic Table": "نارڈک ٹیبل",
+  "Desi Rasoi Store": "دیسی رسوئی اسٹور",
+  "Zarnish Couture": "زرنش کوتور",
+  StreetForm: "اسٹریٹ فارم",
+  "Gulaab Boutique": "گلاب بوتیک",
+  "Khaadi Lane": "کھادی لین",
+  "Sole Studio": "سول اسٹوڈیو",
+  "Kolhapuri Co.": "کولہاپوری کمپنی",
+  "Stride Footwear": "اسٹرائیڈ فٹ ویئر",
+  "Maison Heel": "میزون ہیل",
+  "Wrapped Gifts": "ریپڈ گفٹس",
+  "Noor Hampers": "نور ہیمپرز",
+  "Little Things": "لٹل تھنگز",
+  "Bloom & Box": "بلوم اینڈ باکس",
+  "Damascus Forge Wazirabad": "دمشق فورج وزیرآباد",
+  "Steelcraft Heritage": "اسٹیل کرافٹ ہیریٹیج",
+  "Edge Outdoors": "ایج آؤٹ ڈورز",
+  "Kitchen Steel": "کچن اسٹیل",
+  "Pitch Pro Sports": "پچ پرو اسپورٹس",
+  "IronWorks Fitness Store": "آئرن ورکس فٹنس اسٹور",
+  "Active Kids": "ایکٹو کڈز",
+  "Summit Gear": "سمٹ گیئر",
+  "Court Club": "کورٹ کلب",
+  "Voltify Electronics": "وولٹیفائی الیکٹرانکس",
+  "Nightshift Gaming": "نائٹ شفٹ گیمنگ",
+  "HomeVolt Appliances": "ہوم وولٹ اپلائنسز",
+  "CarePlus Pharmacy": "کیئر پلس فارمیسی",
+  "Sehat Medical Store": "صحت میڈیکل اسٹور",
+  MediDash: "میڈی ڈیش",
+  "TalentBridge Overseas": "ٹیلنٹ برج اوورسیز",
+  "GulfGate Recruitment": "گلف گیٹ ریکروٹمنٹ",
+  HireHub: "ہائر ہب",
+  "WorkForce PK": "ورک فورس پی کے",
+  "MedStaff International": "میڈ اسٹاف انٹرنیشنل",
+  "Skyline Careers": "اسکائی لائن کیریئرز",
+  "Apna Rozgar Centre": "اپنا روزگار سینٹر",
+  "Crew Connect": "کریو کنیکٹ",
+  TechTalent: "ٹیک ٹیلنٹ",
+  "Bridgeway Overseas": "برج وے اوورسیز",
+  "Slice House": "سلائس ہاؤس",
+  "Brick Oven Pizzeria": "برک اوون پزیریا",
+  PizzaGo: "پیزا گو",
+  "Napoli Verde": "ناپولی وردے",
+  "Midnight Slice": "مڈنائٹ سلائس",
+  "Family Feast Pizza": "فیملی فیسٹ پیزا",
+  "Crust & Co.": "کرسٹ اینڈ کو",
+  "Desi Tandoor Pizza": "دیسی تندور پیزا",
+  "Slice Republic": "سلائس ریپبلک",
+  "Cheesy Cartoon Pizza": "چیزی کارٹون پیزا",
+  "Sugar & Flour": "شوگر اینڈ فلور",
+  "Daily Crust Bakery": "ڈیلی کرسٹ بیکری",
+  "Cake Studio": "کیک اسٹوڈیو",
+  "Mithai & More": "مٹھائی اینڈ مور",
+  "Morning Bun": "مارننگ بن",
+  "Estate Prime": "اسٹیٹ پرائم",
+  "Urban Nest Realty": "اربن نیسٹ ریئلٹی",
+  "Plot Point Advisors": "پلاٹ پوائنٹ ایڈوائزرز",
+  "IronPulse Gym": "آئرن پلس جم",
+  "FitFam Family Gym": "فٹ فیم فیملی جم",
+  "Zen Studio": "زین اسٹوڈیو",
+  CrossBox: "کراس باکس",
+  "Ladies Fit": "لیڈیز فٹ",
+  "Lex Chambers": "لیکس چیمبرز",
+  "Advocate Modern": "ایڈووکیٹ ماڈرن",
+  "Family Counsel Associates": "فیملی کونسل ایسوسی ایٹس",
+  "Corporate Counsel LLP": "کارپوریٹ کونسل ایل ایل پی",
+  "Justice Chambers": "جسٹس چیمبرز",
+  "Adv. Ahmed Raza Chambers": "ایڈووکیٹ احمد رضا چیمبرز",
+  "PrintPress Digital": "پرنٹ پریس ڈیجیٹل",
+  "Paper & Ink Press": "پیپر اینڈ اِنک پریس",
+  "QuickPrint 24": "کوئیک پرنٹ 24",
+  "Signage Studio": "سائنیج اسٹوڈیو",
+  "Horizon Travels": "ہورائزن ٹریولز",
+  "Noor Umrah Services": "نور عمرہ سروسز",
+  "North Trails": "نارتھ ٹریلز",
+  "JetSet Travel & Tours": "جیٹ سیٹ ٹریول اینڈ ٹورز",
+  "Safar Luxury Travel": "سفر لگژری ٹریول",
+  "Family Trips Pakistan": "فیملی ٹرپس پاکستان",
+  "Desert Rose Tours": "ڈیزرٹ روز ٹورز",
+  "Visa Desk Consultants": "ویزا ڈیسک کنسلٹنٹس",
+  Wanderly: "وانڈرلی",
+  "Corporate Travel Co.": "کارپوریٹ ٹریول کمپنی",
 };
+
+/** Urdu name of a demo business (undefined: the English name is shown on Urdu pages too). */
+export function demoNameUr(name: string): string | undefined {
+  return DEMO_NAME_UR[name];
+}
 
 const week = (open: string, close: string, closedDays: number[] = [], sunday?: [string, string]): OpeningHours =>
   [0, 1, 2, 3, 4, 5, 6].map((day) =>
@@ -103,6 +202,10 @@ export function demoHoursFor(templateId: string): OpeningHours | undefined {
   // the same timings the gym FAQ promises (women-only gym-05: Mon–Sat 7 am – 9 pm)
   if (templateId === "gym-05") return week("07:00", "21:00", [0]);
   if (/^gym-0[124]$/.test(templateId)) return week("06:00", "23:00", [], ["08:00", "14:00"]);
+  // yoga studio: the first classes start at 7 am (Mon–Sat), so the studio opens before them; no Sunday classes
+  if (templateId === "gym-03") return week("06:30", "21:00", [0]);
+  // "we open early" morning cafe: breakfast from 7 am
+  if (templateId === "bakery-05") return week("07:00", "22:00");
   return undefined;
 }
 
@@ -124,28 +227,58 @@ const T = {
   turkey: ["1524231757912-21f4fe3a7200", "1623621534850-d325a1980c7e", "1564407727371-3eece6c58961"],
   malaysia: ["1596422846543-75c6fc197f07", "1508062878650-88b52897f298"],
   baku: ["1596306499300-0b7b1689b9f6"],
-  beach: ["1514282401047-d79a71a590e8"],
+  // Maldives water villas and resort islands (honeymoon / luxury)
+  beach: ["1514282401047-d79a71a590e8", "1590523277543-a94d2e4eb00b", "1698726654908-834d3a5330d8", "1586861642026-74a6da22a3cd", "1544550581-5f7ceaf7f992", "1697898109604-e06e88b15271"],
   visa: ["1581553673739-c4906b5d0de8", "1553697388-94e804e2f0f6", "1530469525856-cf37954301f7"],
   flight: ["1436491865332-7a61a109cc05", "1530469525856-cf37954301f7"],
   health: ["1516841273335-e39b37888115", "1584432810601-6c7f27d2362b", "1624727828489-a1e03b79bba8", "1551601651-2a8555f1a136", "1622253692010-333f2da6031d", "1576091160550-2173dba999ef", "1594824476967-48c8b964273f"],
   hospitality: ["1759038085950-1234ca8f5fed", "1599640842225-85d111c60e6b", "1771812967957-2e32963cc31d", "1622021142947-da7dedc7c39a", "1769955821416-9273532bb148", "1580256081112-e49377338b7f"],
+  // South Asian cabin crew in uniform (airline / airport roles)
+  airline: ["1774850833592-c68ba97d7cf0", "1774852767820-c260ae3d2e93", "1774852609710-4b158117e45a", "1763641512143-fc097156951f"],
+  // South Asian site workers (blue-collar agencies)
+  site: ["1694521787193-9293daeddbaa", "1710585761854-57ff6839395c", "1785764684103-faa26519fc99", "1644657711115-ee46e8dd7c7d"],
   it: ["1629904853716-f0bc54eea481", "1515879218367-8466d910aaa4", "1534972195531-d756b9bfa9f2", "1607799279861-4dd421887fb3", "1461749280684-dccba630e2f6"],
   labour: ["1541888946425-d81bb19240f5", "1694521787193-9293daeddbaa", "1589939705384-5185137a7f0f", "1587582423116-ec07293f0395", "1593313637552-29c2c0dacd35"],
   interview: ["1686771416282-3888ddaf249b", "1573497620053-ea5300f94f21", "1698047682091-782b1e5c6536", "1549923746-c502d488b3ea", "1521791136064-7986c2920216"],
   yoga: ["1599447421321-1c96150f0f6b", "1554245064-3ab88761ac5d", "1761035005546-62b8018b212a", "1730672961077-45090d35fa83", "1667061481921-b31e615ae740", "1593164842264-854604db2260", "1599447332412-6bc6830c815a"],
-  ladiesGym: ["1649884213944-52c27f2bbcc9", "1660155002587-3b0efeeec64f", "1768929096150-9a76dc1d6560", "1649888187589-552bfa7bf681", "1571019613454-1cb2f99b2d8b"],
+  ladiesGym: ["1649884213944-52c27f2bbcc9", "1660155002587-3b0efeeec64f", "1768929096150-9a76dc1d6560", "1649888187589-552bfa7bf681", "1571019613454-1cb2f99b2d8b", "1541534741688-6078c6bfb5c5", "1546483875-ad9014c88eba", "1518611012118-696072aa579a", "1606903037631-f09fd0bd74b4"],
   gym: ["1534438327276-14e5300c3a48", "1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1571902943202-507ec2618e8f", "1540497077202-7c8a3999166f"],
   outdoor: ["1464547323744-4edd0cd0c746", "1551632811-561732d1e306", "1504280390367-361c6d9f38f4", "1622260614153-03223fb72052", "1509762774605-f07235a08f1f", "1537905569824-f89f14cceb68", "1485809052957-5113b0ff51af", "1622260614927-208cfe3f5cfd", "1596055746427-d5f61aa5df99", "1586022045497-31fcf76fa6cc"],
   rackets: ["1708312604109-16c0be9326cd", "1622163642998-1ea32b0bbc67", "1542144582-1ba00456b5e3", "1559309106-ed14040fd35d", "1632755898125-36cd72575dde", "1521537634581-0dced2fee2ef"],
+  // players on court (section photos that are not also racket product shots)
+  badminton: ["1785488802921-39ce9353e77d", "1722087642932-9b070e9a066e", "1733141732294-f7bbadfa2541", "1776923563156-78ed1e0121a1", "1748323850805-5d6e76e59639", "1748323850888-9ca0943cbd0b"],
+  cricket: ["1593766821405-f605e0f9535f", "1785906359458-a03460ad7073", "1624526267942-ab0ff8a3e972", "1785906359814-d4c467499076", "1531415074968-036ba1b575da", "1602151831496-60a6c9520b52"],
+  football: ["1551958219-acbc608c6377", "1614632537190-23e4146777db", "1486286701208-1d58e9338013", "1575361204480-aadea25e6e68", "1579952363873-27f3bade9f55"],
+  // children playing (kids' sports store)
+  kids: ["1631194758628-71ec7c35137e", "1630739297562-edb7ba5379af", "1624825602528-2ac658281cd7", "1763639700458-38a0fd25335d", "1574744918163-6cef6f4a31b0", "1651614158095-b98b6c1da74b"],
+  teamKits: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"],
   forge: ["1766940973188-598a6bd59ad6", "1775403909624-1d598d64648f", "1716469801932-3b1b5494615c", "1777621285361-c99fc0b82adc"],
   swords: ["1689493720779-f762ab7bb5ae", "1635517006593-cd753762f253", "1662826321315-c72a74f871c0", "1542403764-19e1bb75cc75", "1671015522549-e7aa41ded44f"],
   hunting: ["1582843117210-42646734ab9e", "1588202807093-b41294df13af", "1613504113118-f2a45ece270e", "1588597575483-f4e43e191c94", "1606976467874-31e4342935f4"],
   chefKnives: ["1717126763826-77696b14d5ca", "1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b", "1593618998160-e34014e67546", "1778233770164-2c318e80aac8"],
-  solar: ["1509391366360-2e959784a276", "1624397640148-949b1732bb0a", "1508514177221-188b1cf16e9d"],
-  gaming: ["1542751371-adc38448a05e", "1593305841991-05c297ba4575", "1600861194942-f883de0dfe96"],
-  appliances: ["1588854337115-1c67d9247e4d", "1597418048367-7dd01e4404ee", "1783700776216-cf661c778151"],
+  solar: ["1509391366360-2e959784a276", "1624397640148-949b1732bb0a", "1508514177221-188b1cf16e9d", "1790212763318-bcbbc1831cdd", "1761472823286-9f6093ed6663"],
+  gaming: ["1542751371-adc38448a05e", "1593305841991-05c297ba4575", "1600861194942-f883de0dfe96", "1626218174358-7769486c4b79", "1696710257827-75e2e5954059", "1603481588273-2f908a9a7a1b", "1636489953081-c4ebbd50fa3a"],
+  appliances: ["1588854337115-1c67d9247e4d", "1597418048367-7dd01e4404ee", "1783700776216-cf661c778151", "1639405069836-f82aa6dcb900", "1649083048428-3d8ed23a3ce0"],
   banner: ["1693031630369-bd429a57f115", "1770017863955-56a1501a3c93", "1502739423516-a7da6332f56f", "1693031630146-568e2f72db0e"],
+  // shop signs: illuminated boards, 3D letters, neon (signage house)
+  signs: ["1704823821923-e72c36f6310b", "1721761961411-8d9a578eb246", "1754326450638-840ba690a379", "1676917824872-83f2fa04898b", "1604066867775-43f48e3957d8", "1635439953647-4568bd2a93af"],
+  // women's footwear: heels, bridal pumps, khussa
+  heels: ["1515347619252-60a4bf4fff4f", "1581101767113-1677fc2beaa8", "1591884807537-0bce39888fe0", "1551489186-ccb95a1ea6a3", "1642157690261-d8b52223c9fa", "1632793039179-8d97795d20c6"],
+  khussa: ["1777980157996-6f689bb393ab", "1777980157986-6dcf6ab07790", "1777979926350-bd684446744b", "1777979926381-46ffc1395cf8", "1777980158663-eb1a4fdd230b", "1777979925976-723230e37453"],
+  // women in lawn, pret and bridal wear (no menswear)
+  womenswear: ["1747847471517-952a3eb93a89", "1705920824583-0e783235394d", "1701252072712-e939599623f2", "1597983073493-88cd35cf93b0", "1733731402869-57e0cce24aea", "1583391733956-3750e0ff4e8b", "1704119142483-1269733bcedb", "1708534419572-6e6614a53ca1", "1614098097306-c67b8020c04e", "1733731405209-d454771a8297", "1733731402680-50c115b0c5b3"],
+  bridal: ["1701385206001-bd58ea5d8fe7", "1747847470930-4b672079da40", "1750164944624-e17f4d121a62", "1747847471517-952a3eb93a89"],
+  menswear: ["1734418040900-e964f84e8abb", "1727835523545-70ee992b5763", "1628250521470-28c1fc54616c", "1701365676249-9d7ab5022dec", "1723051948247-01e16b6a1481"],
+  streetwear: ["1615397587950-3cbb55f95b77", "1611817757591-c3f345024273", "1565978771542-0db9ab9ad3de", "1542327534-59a1fe8daf73", "1728394604722-c1007e3edf09", "1632682582909-2b3a2581eef7", "1771041279330-fbf9c497e7f3", "1652845007844-5592b02b52e5"],
+  // property types: empty plots / aerial land, apartment buildings, commercial blocks
+  plots: ["1764223531702-1614efb82e40", "1764222233275-87dc016c11dc", "1599809563132-4b678fb6f611", "1745757392529-c04da3b8a116"],
+  apartments: ["1624204386084-dd8c05e32226", "1626273947634-823f04de159e", "1592276040264-e10344a6a10e"],
+  commercial: ["1515263487990-61b07816b324", "1545324418-cc1a3fa10c00", "1579632652768-6cb9dcf85912"],
 };
+
+/** South Asian professional portraits (recruiting-04's team and section portraits). */
+const DESI_MEN = ["1615787421240-3464c7739197", "1702346339546-b76ae98c0d83", "1766763845727-6970fb9b5295", "1637589274742-8d4c152720a2"];
+const DESI_WOMEN = ["1645540161186-cf8ae8efbfd7", "1739785248579-cd43cdaac06b"];
 
 const IMG = {
   // (the menu photos at the end give pizza templates with many image slots enough distinct photos: no deal card repeats the hero)
@@ -158,7 +291,7 @@ const IMG = {
   electronics: ["1511707171634-5f897ff02aa9", "1496181133206-80ce9b88a853", "1505740420928-5e560c06d30e", "1783700776216-cf661c778151", "1761494296583-99b15e9063c5", "1541807084-5c52b6b3adef", "1579586337278-3befd40fd17a", "1606220588913-b3aacb4d2f46"],
   // cricket, football and fitness gear (what the sports catalogue sells; no track or cycling photos)
   sports: ["1531415074968-036ba1b575da", "1624526267942-ab0ff8a3e972", "1614632537190-23e4146777db", "1552667466-07770ae110d0", "1579952363873-27f3bade9f55", "1576678927484-cc907957088c", "1601925260368-ae2f83cf8b7f", "1517963879433-6ad2b056d712"],
-  gifts: ["1513201099705-a9746e1e201f", "1707944145479-12755f0434d8", "1625552187571-7ee60ac43d2b", "1625552186152-668cd2f0b707", "1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1647221598398-934ed5cb0e4f", "1781263538938-561a5e1acc51"],
+  gifts: ["1513201099705-a9746e1e201f", "1707944145479-12755f0434d8", "1625552187571-7ee60ac43d2b", "1625552186152-668cd2f0b707", "1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1647221598398-934ed5cb0e4f", "1521478706270-f2e33c203d95"],
   blades: ["1766940973188-598a6bd59ad6", "1717126763826-77696b14d5ca", "1775403909624-1d598d64648f", "1593618998160-e34014e67546", "1689493720779-f762ab7bb5ae", "1762514806172-ab9f8c0a0b79", "1716469801932-3b1b5494615c", "1635517006593-cd753762f253", "1582843117210-42646734ab9e"],
   medical: ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521", "1471864190281-a93a3070b6de", "1628771065518-0d82f1938462", "1607619056574-7b8d3ee536b2", "1584308666744-24d5c474f2ae", "1615486511484-92e172cc4fe0"],
   // office / interview photos only (construction-site photos live in T.labour for the blue-collar agencies)
@@ -196,9 +329,11 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
   ],
   recruiting: [
     [/nurse|doctor|medical|health|hospital\b|clinic|medstaff/, T.health],
+    // before hospitality: an "Airlines & airports" tile gets cabin crew, not a chef
+    [/airline|airport|aviation|cabin/, T.airline],
     [/hotel|hospitality|cruise|chef|restaurant|crew/, T.hospitality],
     [/developer|software|\btech|remote|coding|devops|programmer|\bit\b/, T.it],
-    [/construction|driver|welder|electrician|labou?r|skilled|trade|worker|blue.collar|gulf|saudi/, T.labour],
+    [/construction|driver|welder|electrician|labou?r|skilled|trade|worker|blue.collar|gulf|saudi|manpower/, [...new Set([...T.site, ...T.labour])]],
     [/interview|family|people|trust|story|stories|candidate/, T.interview],
   ],
   gym: [
@@ -206,12 +341,18 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
     [/ladies|women|female|sisters/, T.ladiesGym],
   ],
   sports: [
+    // team kits before the sport rules: "Custom team kits" banners and a "Team kits" tile get jerseys
+    [/team.?kits?|jerse?ys?|uniforms?\b/, T.teamKits],
+    [/cricket|willow|\bbat\b|batting/, T.cricket],
+    [/football|soccer|futsal/, T.football],
     [/outdoor|trek|camp|hik|summit|mountain|trail/, T.outdoor],
-    [/racket|badminton|tennis|padel|court/, T.rackets],
+    // players on court first: the racket photos are also the racket product photos
+    [/racket|badminton|tennis|padel|court/, [...T.badminton, ...T.rackets]],
     [/gym|fitness|dumbbell|strength|iron|weights/, T.gym],
   ],
   blades: [
-    [/sword|katana|talwar|scimitar|collect|museum|replica|heritage/, T.swords],
+    // (not "collect": it matched the "collections" section key, so an outdoor store's tiles got swords)
+    [/sword|katana|talwar|scimitar|collector|collectible|museum|replica|heritage/, T.swords],
     [/hunt|outdoor|camp|field|tactical|rugged|bushcraft/, T.hunting],
     [/chef|kitchen|cleaver|cutlery|cook/, T.chefKnives],
     [/forge|craft|workshop|blacksmith|hand.?made|artisan|story|smith/, T.forge],
@@ -228,28 +369,35 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
   ],
   gifts: [
     [/flower|bouquet|florist|rose|botanical|bloom|lil(y|ies)/, ["1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1523693916903-027d144a2b7d", "1512056495345-913a0c261dc8"]],
-    [/hamper|eid|corporate|premium/, ["1773450970981-793e2d72d820", "1781263538938-561a5e1acc51", "1508899203029-1c9eb493c9bd"]],
+    [/hamper|eid|corporate|premium/, ["1773450970981-793e2d72d820", "1638460392258-27e2283cfafb", "1610377507996-dcd4f0cfc125", "1674620213535-9b2a2553ef40"]],
     // (no plain white mug: it made a weak About photo)
     [/personal|mug|frame|keepsake|stationery|engrav|name/, ["1569397288884-4d43d6738fbd", "1611651525502-68b5e15c9195"]],
-    [/wedding|anniversary/, ["1625552186152-668cd2f0b707", "1523693916903-027d144a2b7d"]],
+    [/wedding|anniversary/, ["1625552186152-668cd2f0b707", "1767986012174-9d5c7dd44d7c", "1764269724098-86dab13f5ae9", "1769038936677-98ccdae4fc3a", "1640253621029-7ec13d3b1ece", "1523693916903-027d144a2b7d"]],
     [/birthday|surprise/, ["1549465220-1a8b9238cd48", "1647221598398-934ed5cb0e4f"]],
   ],
   bakery: [
-    [/bread|sourdough|loaf|artisan|rustic|wheat|savour/, ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", "1598373182308-3270495d2f58"]],
+    // ("loa(f|ves)": "Fresh loaves, still warm" did not match "loaf" and got a birthday cake)
+    [/bread|sourdough|loa(f|ves)|artisan|rustic|wheat|savour/, ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", "1598373182308-3270495d2f58", "1746632331935-d912a7f6a11d", "1515182629504-727d7753751f", "1556471013-0001958d2f12", "1732565729552-994c6af761e3"]],
     [/coffee|cafe|café|croissant|brunch|morning/, ["1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1713152752939-07f9975301ea"]],
     [/cupcake/, ["1486427944299-d1955d23e34d", "1563729784474-d77dbb933a9e"]],
-    [/mithai|ladoo|laddu|jamun|halwa|barfi|sweets?|festive|samosa/, [MITHAI.box, MITHAI.ladoo, MITHAI.jamun, MITHAI.samosa]],
+    // a landscape sweets counter first: the mithai-box photo is a tall portrait that a 16:9 hero crops to bokeh
+    [/mithai|ladoo|laddu|jamun|halwa|barfi|sweets?|festive|samosa/, ["1782033032439-a2c656ca2f59", "1760263217152-009971f0bccc", MITHAI.ladoo, MITHAI.jamun, MITHAI.box, MITHAI.samosa]],
     [/cookie|biscuit|khatai/, ["1558961363-fa8fdf82db35", "1499636136210-6f4ee915583e"]],
     [/cake|custom|wedding|birthday|designer/, ["1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1602351447937-745cb720612f", "1606890737304-57a1ca8a5b62"]],
   ],
   clothing: [
-    [/\bmen\b|kurta|shalwar|menswear/, ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"]],
+    // women first, with word boundaries: "womenswear" contains "menswear", so a Womenswear tile got a man in a kurta
+    [/\bwomen|\bwomens\b|\bladies|bridal|lawn|pret\b|kurti|boutique|couture/, T.womenswear],
+    [/\bkids?\b|children|\bgirls?\b|\bboys?\b|little/, ["1724805582310-62b856cfc510", "1651779470878-2a857735e97a", "1762005120040-727e8c3e87c8", "1739047595225-253ca081c99a"]],
+    [/\bmen\b|\bmens\b|kurta|shalwar|\bmenswear/, T.menswear],
     [/fabric|unstitched|heritage|block.?print/, ["1681003564665-62848f8d481e", "1481325545291-94394fe1cf95"]],
-    [/bridal|luxury|couture|lawn|pret|women|boutique|kurti/, ["1747847471517-952a3eb93a89", "1705920824583-0e783235394d", "1701252072712-e939599623f2", "1733731402869-57e0cce24aea"]],
+    [/luxury|wedding|festive/, T.bridal],
   ],
   realestate: [
     // area / society tiles get neighbourhood houses that are not also listing photos
-    [/dha|bahria|gulberg|clifton|society|societies|phase|sector|block|area|neighbou?rhood|location|town|enclave/, ["1582268611958-ebfd161ef9cf", "1523217582562-09d0def993a6", "1600047509807-ba8f99d2cdde", "1613490493576-7fde63acd811", "1591474200742-8e512e6f98f8", "1545324418-cc1a3fa10c00", "1605276374104-dee2a0ed3cd6"]],
+    [/\bdha\b|bahria|gulberg|clifton|society|societies|phase|sector|block|area|neighbou?rhood|location|town|enclave/, ["1582268611958-ebfd161ef9cf", "1523217582562-09d0def993a6", "1600047509807-ba8f99d2cdde", "1613490493576-7fde63acd811", "1591474200742-8e512e6f98f8", "1545324418-cc1a3fa10c00", "1605276374104-dee2a0ed3cd6"]],
+    [/\bplots?\b|\bland\b|investment|installment/, T.plots],
+    [/apartment|\bflats?\b|\brentals?\b/, T.apartments],
   ],
   medical: [
     [/pharmacist|pharmacy|trust|family|about/, ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521"]],
@@ -258,13 +406,18 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
     [/vitamin|wellness|supplement|immunity/, ["1624362772755-4d5843e67047", "1707129785947-ddc627a8bab9"]],
   ],
   printing: [
-    [/banner|flex|sign|vehicle|large.?format|exhibition|billboard|wide/, T.banner],
+    [/sign|neon|acrylic|\bacp\b|3d letter|shop.?front|storefront|\bled\b/, T.signs],
+    [/banner|flex|vehicle|large.?format|exhibition|billboard|wide/, T.banner],
     [/wedding|invitation|kraft|letterpress|craft/, ["1632610992723-82d7c212f6d7", "1633037773384-27d7ac0491e7", "1741893043659-ca8b82a8b637"]],
     [/business card|card|stationery|letterhead/, ["1718670013921-2f144aba173a", "1718670013988-c6e3edb92345", "1777652918753-d66882b15391"]],
     [/packag|\bbox/, ["1626253934161-08cfea22e968", "1556227996-370b60576b84"]],
     [/sticker|label/, ["1621252756235-7f37e5e5125e", "1540651810471-5699df74834f"]],
     [/t.?shirt|apparel/, ["1663433567177-9f94be0bff4c", "1643216674491-33878507b402"]],
     [/press|offset|machine|speed|fast|same.?day|quick|hour/, ["1503694978374-8a2fa686963a", "1758183961426-88d64eb5f787"]],
+  ],
+  pizza: [
+    // soft drinks (deal cards and drink tiles), not another pizza
+    [/drinks?\b|beverage|cola|soda|soft.?drink/, ["1568657624422-1b8713e79461"]],
   ],
 };
 
@@ -277,21 +430,37 @@ type Review = [en: string, ur: string, g: Gender];
 type Profile = {
   /** preferred photos for section images (before the category pool) */
   pool?: string[];
+  /** only `pool` (no category photos after it): the category pool does not fit the brand (a women's shoe store, a kids' store …) */
+  own?: boolean;
+  /** template topics, checked before the category's TOPICS (e.g. kids' cricket photos on a kids' store) */
+  topics?: [RegExp, string[]][];
   /** extra words used to choose the hero photo (e.g. "umrah") */
   hero?: string;
-  /** section portraits (founder, trainer …) */
-  people?: "women" | "men";
+  /** section portraits (founder, trainer …): women / men, or an explicit photo list */
+  people?: "women" | "men" | string[];
   /** replaces the category's product catalogue */
   catalogue?: EcommerceSeed;
   jobs?: JobSeed[];
   reviews?: Review[];
-  gym?: "yoga" | "women";
-  /** solo advocate (law-06) or a corporate practice (law-04: corporate and tax services lead) */
-  law?: "solo" | "corporate";
-  /** bakery menu: a mithai shop (bakery-04) or a custom-cake studio without savouries (bakery-03) */
-  menu?: "mithai" | "cakes";
-  /** recruiting services: white-collar placement (recruiting-03) or IT hiring (recruiting-09) instead of Gulf visas */
-  services?: "office" | "it";
+  /** replaces the category FAQ */
+  faq?: (city: string) => Faq[];
+  /** replaces the category team (recruiting) */
+  team?: TeamSeed[];
+  /** menu items (by English name) to feature in addition to the category's featured ones */
+  featuredMenu?: string[];
+  /** online store that delivers in its own city (FAQ and product copy do not promise COD across Pakistan): same-day or a 60-minute express */
+  delivery?: "city" | "express";
+  gym?: "yoga" | "women" | "crossfit";
+  /** solo advocate (law-06), a corporate practice (law-04: corporate and tax services) or a family-law firm (law-03) */
+  law?: "solo" | "corporate" | "family";
+  /** bakery menu: a mithai shop (bakery-04), a custom-cake studio without savouries (bakery-03) or a bread-first bakery (bakery-02) */
+  menu?: "mithai" | "cakes" | "bread";
+  /** recruiting services: white-collar placement (recruiting-03), executive search (recruiting-06) or IT hiring (recruiting-09) instead of Gulf visas */
+  services?: "office" | "executive" | "it";
+  /** printing: a 24-hour digital shop (printing-03) or a signage / large-format house (printing-04) */
+  printing?: "24h" | "signage";
+  /** real estate: rentals and apartments first (realestate-02), or plots first (realestate-03) */
+  realestate?: "rentals" | "plots";
 };
 
 /* ------------------------------------------------------------------ */
@@ -330,14 +499,14 @@ const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
       { name: "Non-Stick Frying Pan 28cm", ur: "نان اسٹک فرائنگ پین", price: 2450, compare: 2990, cat: 0, imgs: ["1592156328697-079f6ee0cfa5", "1518291344630-4857135fb581"], tags: ["bestseller"], featured: true, attributes: { brand: "Prestige", material: "Aluminium, non-stick coating" } },
       { name: "Pressure Cooker 7 Litre", ur: "پریشر ککر 7 لیٹر", price: 6800, compare: 7500, cat: 0, imgs: ["1693038603562-bb6191269ecc", "1612476930934-b7ef769cbae9"], attributes: { brand: "Sonex", material: "Aluminium" } },
       { name: "Karahi Set (3 pcs)", ur: "کڑاہی سیٹ", price: 5200, cat: 0, imgs: ["1584990347163-2b86b71390d6", "1584990347193-6bebebfeaeee"], attributes: { brand: "Chef", material: "Stainless steel" } },
-      { name: "Stainless Steel Degchi 5 Ltr", ur: "اسٹیل دیگچی", price: 3300, cat: 0, imgs: ["1580929753603-10519c6e480a", "1584990347193-6bebebfeaeee"] },
+      { name: "Stainless Steel Degchi 5 Ltr", ur: "اسٹیل دیگچی", price: 3300, cat: 0, imgs: ["1583778176476-4a8b02a64c01", "1604414499020-f9ac575bc5ec"] },
       { name: "Chef Knife Set (5 pcs)", ur: "شیف چاقو سیٹ", price: 3900, compare: 4500, cat: 1, imgs: ["1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b"], featured: true },
       { name: "Wooden Chopping Board", ur: "لکڑی کا چاپنگ بورڈ", price: 1250, cat: 1, imgs: ["1587302108992-20648821725d", "1624811533744-f85d5325d49c"] },
       { name: "Silicone Spatula Set", ur: "سلیکون اسپیچولا سیٹ", price: 950, cat: 1, imgs: ["1678108040468-0cc9addd984d", "1556910602-38f53e68e15d"] },
-      { name: "Roti Maker Tawa", ur: "روٹی تَوا", price: 1800, cat: 1, imgs: ["1653806347022-d40d152ca3a4", "1592824555997-fdf785dad8d4"], tags: ["new"] },
+      { name: "Roti Maker Tawa", ur: "روٹی تَوا", price: 1800, cat: 1, imgs: ["1780907084874-14d202d39bf1", "1780907084884-ded9fddbb474"], tags: ["new"] },
       { name: "Electric Kettle 1.8L", ur: "الیکٹرک کیتلی", price: 4200, compare: 4800, cat: 2, imgs: ["1748408082799-94daff13e792", "1594213114663-d94db9b17125"], featured: true, attributes: { brand: "Westpoint", warranty: "1 year" } },
       { name: "Hand Blender 400W", ur: "ہینڈ بلینڈر", price: 5600, cat: 2, imgs: ["1622818426197-d54f85b88690", "1745846664210-756817e1b19c"], attributes: { brand: "Anex", warranty: "1 year" } },
-      { name: "Sandwich Maker", ur: "سینڈوچ میکر", price: 3800, cat: 2, imgs: ["1618506408870-64d8bec48248", "1649264191931-9235c8dd03ef"] },
+      { name: "Sandwich Maker", ur: "سینڈوچ میکر", price: 3800, cat: 2, imgs: ["1713164394509-79e8c579c860", "1600168487964-ec7be771d575"] },
       { name: "Air Fryer 5.5L Digital", ur: "ایئر فرائر", price: 18500, compare: 21000, cat: 2, imgs: ["1695089028114-ce28248f0ab9", "1774074645537-f72f70d40d12"], tags: ["bestseller"], attributes: { brand: "Dawlance", warranty: "2 years" } },
     ],
   },
@@ -345,18 +514,18 @@ const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
     categories: [["Women's Lawn|خواتین لان", "womens-lawn"], ["Men's Kurta & Shalwar|مردانہ کرتا", "mens"], ["Kids|بچے", "kids"]],
     pool: IMG.clothing,
     products: [
-      { name: "3-Piece Printed Lawn Suit – Gulbahar", ur: "3 پیس پرنٹڈ لان سوٹ", price: 4850, compare: 5500, cat: 0, imgs: ["1701252072712-e939599623f2", "1681003564665-62848f8d481e"], tags: ["bestseller"], featured: true, variants: [{ options: { Type: "Unstitched" } }, { options: { Type: "Stitched M" } }, { options: { Type: "Stitched L" } }] },
-      { name: "Embroidered Chiffon Dupatta Suit", ur: "کڑھائی شفون سوٹ", price: 7900, cat: 0, imgs: ["1705920824583-0e783235394d", "1733731402869-57e0cce24aea"], featured: true },
-      { name: "Printed Pret Kurti – Pink", ur: "پرنٹڈ پریٹ کرتی – گلابی", price: 2750, cat: 0, imgs: ["1597983073493-88cd35cf93b0", "1701252072712-e939599623f2"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 8 })) },
+      { name: "3-Piece Printed Lawn Suit – Gulbahar", ur: "3 پیس پرنٹڈ لان سوٹ", price: 4850, compare: 5500, cat: 0, imgs: ["1701252072712-e939599623f2", "1705920823272-0faaada76d0b"], tags: ["bestseller"], featured: true, variants: [{ options: { Type: "Unstitched" } }, { options: { Type: "Stitched M" } }, { options: { Type: "Stitched L" } }] },
+      { name: "Embroidered Chiffon Dupatta Suit", ur: "کڑھائی شفون سوٹ", price: 7900, cat: 0, imgs: ["1705920824583-0e783235394d", "1702974779825-7103511e5471"], featured: true },
+      { name: "Printed Pret Kurti – Pink", ur: "پرنٹڈ پریٹ کرتی – گلابی", price: 2750, cat: 0, imgs: ["1597983073493-88cd35cf93b0", "1708534419572-6e6614a53ca1"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 8 })) },
       { name: "Cotton Trouser – Blush Pink", ur: "کاٹن ٹراؤزر – گلابی", price: 1650, cat: 0, imgs: ["1594633312681-425c7b97ccd1", "1597983073493-88cd35cf93b0"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 10 })) },
-      { name: "Men's Wash & Wear Kurta – Off White", ur: "مردانہ کرتا", price: 3200, compare: 3800, cat: 1, imgs: ["1734418040900-e964f84e8abb", "1787733570933-0a19550065f7"], featured: true, variants: clothingVariants() },
-      { name: "Kameez Shalwar Boski – Black", ur: "بوسکی کمیض شلوار", price: 5500, cat: 1, imgs: ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
-      { name: "Cotton Kurta – Mint Green", ur: "کاٹن کرتا – ہلکا سبز", price: 3400, cat: 1, imgs: ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 4 })) },
+      { name: "Men's Wash & Wear Kurta – Off White", ur: "مردانہ کرتا", price: 3200, compare: 3800, cat: 1, imgs: ["1734418040900-e964f84e8abb", "1734418038940-2e5ee6a1b478"], featured: true, variants: clothingVariants() },
+      { name: "Kameez Shalwar Boski – Black", ur: "بوسکی کمیض شلوار", price: 5500, cat: 1, imgs: ["1710242350089-65eef7e49364", "1744551358303-46edae8b374b"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
+      { name: "Cotton Kurta – Mint Green", ur: "کاٹن کرتا – ہلکا سبز", price: 3400, cat: 1, imgs: ["1727835523545-70ee992b5763", "1723051948247-01e16b6a1481"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 4 })) },
       { name: "Men's Cotton T-Shirt – White", ur: "مردانہ کاٹن ٹی شرٹ – سفید", price: 1450, cat: 1, imgs: ["1521572163474-6864f9cf17ab", "1489987707025-afc232f7ea0f"], tags: ["new"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 12 })) },
-      { name: "Girls Frock – Pink Floral", ur: "بچیوں کا فراک", price: 2400, cat: 2, imgs: ["1481325545291-94394fe1cf95", "1681003564665-62848f8d481e"], variants: ["2-3Y", "4-5Y", "6-7Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
-      { name: "Boys Kurta Shalwar – Blue", ur: "لڑکوں کا کرتا شلوار", price: 2100, cat: 2, imgs: ["1787733570933-0a19550065f7", "1734418040900-e964f84e8abb"], variants: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
-      { name: "Kids Hoodie – Grey", ur: "بچوں کی ہوڈی – سرمئی", price: 1750, cat: 2, imgs: ["1556821840-3a63f95609a7", "1515886657613-9f3515b0c78f"] },
-      { name: "Winter Shawl – Kashmiri", ur: "کشمیری شال", price: 3900, compare: 4600, cat: 0, imgs: ["1434389677669-e08b4cac3105", "1481325545291-94394fe1cf95"] },
+      { name: "Girls Frock – Pink Floral", ur: "بچیوں کا فراک", price: 2400, cat: 2, imgs: ["1724805582310-62b856cfc510", "1762005120040-727e8c3e87c8"], variants: ["2-3Y", "4-5Y", "6-7Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
+      { name: "Boys Kurta Shalwar – Blue", ur: "لڑکوں کا کرتا شلوار", price: 2100, cat: 2, imgs: ["1651779470878-2a857735e97a", "1739047595225-253ca081c99a"], variants: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"].map((s) => ({ options: { Age: s }, stock: 8 })) },
+      { name: "Kids Hoodie – Grey", ur: "بچوں کی ہوڈی – سرمئی", price: 1750, cat: 2, imgs: ["1625595234473-c00c86c73353", "1556821840-3a63f95609a7"] },
+      { name: "Winter Shawl – Kashmiri", ur: "کشمیری شال", price: 3900, compare: 4600, cat: 0, imgs: ["1434389677669-e08b4cac3105", "1614098097306-c67b8020c04e"] },
     ],
   },
   shoes: {
@@ -378,11 +547,11 @@ const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
     ],
   },
   gifts: {
-    categories: [["Gift Boxes|گفٹ باکس", "boxes"], ["Flowers|پھول", "flowers"], ["Personalised|ذاتی", "personalised"]],
+    categories: [["Gift Boxes|گفٹ باکس", "boxes"], ["Flowers|پھول", "flowers"], ["Personalised|پرسنلائزڈ", "personalised"]],
     pool: IMG.gifts,
     products: [
       { name: "Chocolate & Dry Fruit Box", ur: "چاکلیٹ اور ڈرائی فروٹ باکس", price: 3500, cat: 0, imgs: ["1548741487-18d363dc4469", "1481391319762-47dff72954d9"], featured: true, tags: ["bestseller", "eid", "wedding", "corporate"] },
-      { name: "Eid Gift Hamper – Premium", ur: "عید گفٹ ہیمپر", price: 7500, compare: 8500, cat: 0, imgs: ["1773450970981-793e2d72d820", "1508899203029-1c9eb493c9bd"], featured: true, tags: ["eid", "corporate"] },
+      { name: "Eid Gift Hamper – Premium", ur: "عید گفٹ ہیمپر", price: 7500, compare: 8500, cat: 0, imgs: ["1773450970981-793e2d72d820", "1610377507996-dcd4f0cfc125"], featured: true, tags: ["eid", "corporate"] },
       { name: "Birthday Surprise Box", ur: "سالگرہ سرپرائز باکس", price: 4200, cat: 0, imgs: ["1549465220-1a8b9238cd48", "1647221598398-934ed5cb0e4f"], tags: ["birthday"] },
       { name: "Corporate Gift Set", ur: "کارپوریٹ گفٹ سیٹ", price: 5900, cat: 0, imgs: ["1674620213535-9b2a2553ef40", "1607344645866-009c320b63e0"], tags: ["corporate", "eid"] },
       { name: "Red Roses Bouquet (24)", ur: "سرخ گلاب کا گلدستہ", price: 3200, cat: 1, imgs: ["1512056495345-913a0c261dc8", "1518709779341-56cf4535e94b"], tags: ["bestseller", "anniversary", "birthday"] },
@@ -418,9 +587,9 @@ const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
     pool: IMG.sports,
     products: [
       { name: "English Willow Cricket Bat – Grade 2", ur: "انگلش ولو کرکٹ بیٹ", price: 18500, compare: 21000, cat: 0, imgs: ["1624526267942-ab0ff8a3e972", "1593341646782-e0b495cff86d"], featured: true, tags: ["bestseller"], attributes: { brand: "CA", origin: "Sialkot" } },
-      { name: "Kashmir Willow Bat", ur: "کشمیر ولو بیٹ", price: 6500, cat: 0, imgs: ["1593341646782-e0b495cff86d", "1624526267942-ab0ff8a3e972"] },
+      { name: "Kashmir Willow Bat", ur: "کشمیر ولو بیٹ", price: 6500, cat: 0, imgs: ["1758791184255-411236a49346", "1593766821405-f605e0f9535f"] },
       { name: "Hard Ball (Pack of 6)", ur: "ہارڈ بال (6)", price: 3600, cat: 0, imgs: ["1531415074968-036ba1b575da", "1593341646782-e0b495cff86d"] },
-      { name: "Batting Pads & Gloves Set", ur: "بیٹنگ پیڈ اور دستانے", price: 8900, cat: 0, imgs: ["1593341646782-e0b495cff86d", "1531415074968-036ba1b575da"] },
+      { name: "Batting Pads & Gloves Set", ur: "بیٹنگ پیڈ اور دستانے", price: 8900, cat: 0, imgs: ["1785906359585-9c053458d551", "1785906359582-65821d0d469f"] },
       { name: "Match Football – Thermo Bonded", ur: "میچ فٹبال", price: 4200, cat: 1, imgs: ["1614632537190-23e4146777db", "1486286701208-1d58e9338013"], featured: true, attributes: { origin: "Sialkot", size: "5" } },
       { name: "Training Football (Size 4)", ur: "ٹریننگ فٹبال (سائز 4)", price: 1900, cat: 1, imgs: ["1575361204480-aadea25e6e68", "1552667466-07770ae110d0"] },
       { name: "Training Footballs (Pack of 3)", ur: "ٹریننگ فٹبال (3)", price: 5200, cat: 1, imgs: ["1551958219-acbc608c6377", "1575361204480-aadea25e6e68"] },
@@ -435,18 +604,18 @@ const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
     categories: [["Mobiles|موبائل", "mobiles"], ["Laptops|لیپ ٹاپ", "laptops"], ["Accessories|لوازمات", "accessories"]],
     pool: IMG.electronics,
     products: [
-      { name: "Samsung Galaxy A55 8/256", ur: "سام سنگ گلیکسی A55", price: 129999, compare: 139999, cat: 0, imgs: ["1598327105666-5b89351aff97", "1592890288564-76628a30a657"], featured: true, tags: ["bestseller"], attributes: { brand: "Samsung", warranty: "1 year official", specs: { display: "6.6\" AMOLED", ram: "8 GB", storage: "256 GB", battery: "5000 mAh" } } },
-      { name: "Infinix Note 40 Pro", ur: "انفینکس نوٹ 40 پرو", price: 74999, cat: 0, imgs: ["1512428559087-560fa5ceab42", "1585060544812-6b45742d762f"], attributes: { brand: "Infinix", warranty: "1 year" } },
-      { name: "Xiaomi Redmi 13C", ur: "ریڈمی 13C", price: 34999, cat: 0, imgs: ["1585060544812-6b45742d762f", "1598327105666-5b89351aff97"], attributes: { brand: "Xiaomi", warranty: "1 year" } },
-      { name: "iPhone 15 128GB (PTA approved)", ur: "آئی فون 15", price: 289999, cat: 0, imgs: ["1523206489230-c012c64b2b48", "1512941937669-90a1b58e7e9c"], featured: true, attributes: { brand: "Apple", warranty: "1 year" } },
-      { name: "HP 15 Core i5 12th Gen 8/512", ur: "ایچ پی لیپ ٹاپ", price: 184999, compare: 199999, cat: 1, imgs: ["1522199755839-a2bacb67c546", "1531297484001-80022131f5a1"], featured: true, attributes: { brand: "HP", warranty: "1 year", specs: { cpu: "Core i5-1235U", ram: "8 GB", ssd: "512 GB" } } },
-      { name: "Lenovo IdeaPad Slim 3 Ryzen 5", ur: "لینووو آئیڈیا پیڈ", price: 159999, cat: 1, imgs: ["1593642632823-8f785ba67e45", "1525547719571-a2d4ac8945e2"], attributes: { brand: "Lenovo", warranty: "1 year" } },
-      { name: "MacBook Air M2 13\"", ur: "میک بک ایئر M2", price: 329999, cat: 1, imgs: ["1541807084-5c52b6b3adef", "1611186871348-b1ce696e52c9"], attributes: { brand: "Apple", warranty: "1 year" } },
-      { name: "Dell Vostro 3520 Core i3", ur: "ڈیل ووسٹرو", price: 119999, cat: 1, imgs: ["1496181133206-80ce9b88a853", "1531297484001-80022131f5a1"], tags: ["new"] },
-      { name: "Wireless Earbuds ANC", ur: "وائرلیس ایئر بڈز", price: 6999, cat: 2, imgs: ["1606220588913-b3aacb4d2f46", "1590658268037-6bf12165a8df"], tags: ["bestseller"] },
-      { name: "Smart Watch – AMOLED", ur: "سمارٹ واچ", price: 9499, cat: 2, imgs: ["1579586337278-3befd40fd17a", "1551816230-ef5deaed4a26"] },
-      { name: "20,000 mAh Power Bank 22.5W", ur: "پاور بینک", price: 5499, cat: 2, imgs: ["1566554738544-d962991c3fee", "1613070541337-b40942ee6527"] },
-      { name: "65W GaN Fast Charger", ur: "فاسٹ چارجر", price: 3299, cat: 2, imgs: ["1586254116951-5263e2cdb44c", "1627886107121-b7daaede3974"] },
+      { name: "Samsung Galaxy A55 8/256", ur: "سام سنگ گلیکسی A55 (8/256)", price: 129999, compare: 139999, cat: 0, imgs: ["1598327105666-5b89351aff97", "1592890288564-76628a30a657"], featured: true, tags: ["bestseller"], attributes: { brand: "Samsung", warranty: "1 year official", specs: { display: "6.6\" AMOLED", ram: "8 GB", storage: "256 GB", battery: "5000 mAh" } } },
+      { name: "Infinix Note 40 Pro", ur: "انفینکس نوٹ 40 پرو (8/256)", price: 74999, cat: 0, imgs: ["1512428559087-560fa5ceab42", "1585060544812-6b45742d762f"], attributes: { brand: "Infinix", warranty: "1 year", specs: { display: "6.78\" AMOLED", ram: "8 GB", storage: "256 GB", battery: "5000 mAh" } } },
+      { name: "Xiaomi Redmi 13C", ur: "شاؤمی ریڈمی 13C (4/128)", price: 34999, cat: 0, imgs: ["1585060544812-6b45742d762f", "1598327105666-5b89351aff97"], attributes: { brand: "Xiaomi", warranty: "1 year", specs: { display: "6.74\"", ram: "4 GB", storage: "128 GB", battery: "5000 mAh" } } },
+      { name: "iPhone 15 128GB (PTA approved)", ur: "آئی فون 15 (128 جی بی، پی ٹی اے منظور شدہ)", price: 289999, cat: 0, imgs: ["1523206489230-c012c64b2b48", "1512941937669-90a1b58e7e9c"], featured: true, attributes: { brand: "Apple", warranty: "1 year", specs: { cpu: "A16 Bionic", display: "6.1\" OLED", storage: "128 GB", battery: "3349 mAh" } } },
+      { name: "HP 15 Core i5 12th Gen 8/512", ur: "ایچ پی 15 کور i5 بارہویں جنریشن (8/512)", price: 184999, compare: 199999, cat: 1, imgs: ["1522199755839-a2bacb67c546", "1531297484001-80022131f5a1"], featured: true, attributes: { brand: "HP", warranty: "1 year", specs: { cpu: "Core i5-1235U", ram: "8 GB", ssd: "512 GB", display: "15.6\" FHD" } } },
+      { name: "Lenovo IdeaPad Slim 3 Ryzen 5", ur: "لینووو آئیڈیا پیڈ سلم 3 رائزن 5", price: 159999, cat: 1, imgs: ["1593642632823-8f785ba67e45", "1525547719571-a2d4ac8945e2"], attributes: { brand: "Lenovo", warranty: "1 year", specs: { cpu: "Ryzen 5 7520U", ram: "8 GB", ssd: "512 GB", display: "15.6\" FHD" } } },
+      { name: "MacBook Air M2 13\"", ur: "میک بک ایئر M2 (13 انچ)", price: 329999, cat: 1, imgs: ["1541807084-5c52b6b3adef", "1611186871348-b1ce696e52c9"], attributes: { brand: "Apple", warranty: "1 year", specs: { cpu: "Apple M2", ram: "8 GB", ssd: "256 GB", display: "13.6\" Liquid Retina" } } },
+      { name: "Dell Vostro 3520 Core i3", ur: "ڈیل ووسٹرو 3520 کور i3", price: 119999, cat: 1, imgs: ["1496181133206-80ce9b88a853", "1531297484001-80022131f5a1"], tags: ["new"], attributes: { brand: "Dell", warranty: "1 year", specs: { cpu: "Core i3-1215U", ram: "8 GB", ssd: "256 GB", display: "15.6\" FHD" } } },
+      { name: "Wireless Earbuds ANC", ur: "وائرلیس ایئر بڈز (اے این سی)", price: 6999, cat: 2, imgs: ["1606220588913-b3aacb4d2f46", "1590658268037-6bf12165a8df"], tags: ["bestseller"], attributes: { warranty: "6 months", specs: { battery: "30 hours" } } },
+      { name: "Smart Watch – AMOLED", ur: "سمارٹ واچ – امولیڈ", price: 9499, cat: 2, imgs: ["1579586337278-3befd40fd17a", "1551816230-ef5deaed4a26"], attributes: { warranty: "1 year", specs: { display: "1.43\" AMOLED", battery: "7 days" } } },
+      { name: "20,000 mAh Power Bank 22.5W", ur: "پاور بینک 20,000 ایم اے ایچ", price: 5499, cat: 2, imgs: ["1566554738544-d962991c3fee", "1613070541337-b40942ee6527"], attributes: { warranty: "6 months", specs: { battery: "20,000 mAh" } } },
+      { name: "65W GaN Fast Charger", ur: "65 واٹ گین فاسٹ چارجر", price: 3299, cat: 2, imgs: ["1586254116951-5263e2cdb44c", "1627886107121-b7daaede3974"], attributes: { warranty: "1 year" } },
     ],
   },
   medical: {
@@ -475,13 +644,13 @@ const OUTDOOR_CATALOGUE: EcommerceSeed = {
   pool: T.outdoor,
   products: [
     { name: "4-Person Dome Tent – Waterproof", ur: "4 افراد کا واٹر پروف ڈوم ٹینٹ", price: 14500, compare: 16900, cat: 0, imgs: ["1504280390367-361c6d9f38f4", "1537905569824-f89f14cceb68"], featured: true, tags: ["bestseller"] },
-    { name: "Sleeping Bag (-5°C)", ur: "سلیپنگ بیگ (منفی 5 ڈگری)", price: 7800, cat: 0, imgs: ["1485809052957-5113b0ff51af", "1596055746427-d5f61aa5df99"] },
+    { name: "Sleeping Bag (-5°C)", ur: "سلیپنگ بیگ (منفی 5 ڈگری)", price: 7800, cat: 0, imgs: ["1558477280-1bfed08ea5db", "1518388389348-b60e09ab7627"] },
     { name: "Camping Chair – Foldable", ur: "فولڈنگ کیمپنگ چیئر", price: 3200, cat: 0, imgs: ["1464547323744-4edd0cd0c746", "1504280390367-361c6d9f38f4"] },
     { name: "Portable Gas Stove", ur: "پورٹیبل گیس چولہا", price: 2900, cat: 0, imgs: ["1596055746427-d5f61aa5df99", "1485809052957-5113b0ff51af"] },
     { name: "Trekking Backpack 50L", ur: "ٹریکنگ بیگ 50 لیٹر", price: 9500, compare: 11000, cat: 1, imgs: ["1622260614153-03223fb72052", "1622260614927-208cfe3f5cfd"], featured: true, tags: ["bestseller"] },
-    { name: "Hiking Boots – Waterproof", ur: "واٹر پروف ہائیکنگ بوٹس", price: 12500, cat: 1, imgs: ["1485809052957-5113b0ff51af", "1551632811-561732d1e306"], featured: true, variants: shoeVariants(12500) },
-    { name: "Trekking Poles (Pair)", ur: "ٹریکنگ پولز (جوڑی)", price: 4200, cat: 1, imgs: ["1551632811-561732d1e306", "1509762774605-f07235a08f1f"] },
-    { name: "Windproof Jacket", ur: "ونڈ پروف جیکٹ", price: 8900, cat: 1, imgs: ["1551632811-561732d1e306", "1622260614927-208cfe3f5cfd"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
+    { name: "Hiking Boots – Waterproof", ur: "واٹر پروف ہائیکنگ بوٹس", price: 12500, cat: 1, imgs: ["1655976795374-6b519928f1e1", "1575987116913-e96e7d490b8a"], featured: true, variants: shoeVariants(12500) },
+    { name: "Trekking Poles (Pair)", ur: "ٹریکنگ پولز (جوڑی)", price: 4200, cat: 1, imgs: ["1632411316785-33d395035a3c", "1776006534692-2c35e298732a"] },
+    { name: "Windproof Jacket", ur: "ونڈ پروف جیکٹ", price: 8900, cat: 1, imgs: ["1567955465163-c355df3b74bf", "1633965288332-cba23d7e157d"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 6 })) },
     { name: "Headlamp 300 Lumens", ur: "ہیڈ لیمپ", price: 1800, cat: 2, imgs: ["1537905569824-f89f14cceb68", "1596055746427-d5f61aa5df99"], tags: ["new"] },
     { name: "Insulated Water Bottle 1L", ur: "انسولیٹڈ پانی کی بوتل", price: 2400, cat: 2, imgs: ["1509762774605-f07235a08f1f", "1622260614153-03223fb72052"] },
     { name: "First Aid Kit – Outdoor", ur: "آؤٹ ڈور فرسٹ ایڈ کٹ", price: 2600, cat: 2, imgs: ["1596055746427-d5f61aa5df99", "1485809052957-5113b0ff51af"] },
@@ -497,7 +666,7 @@ const RACKET_CATALOGUE: EcommerceSeed = {
     { name: "Carbon Badminton Racket", ur: "کاربن بیڈمنٹن ریکٹ", price: 8500, compare: 9900, cat: 0, imgs: ["1708312604109-16c0be9326cd", "1521537634581-0dced2fee2ef"], featured: true, tags: ["bestseller"] },
     { name: "Feather Shuttlecocks (Tube of 12)", ur: "فیدر شٹل کاکس (12)", price: 2800, cat: 0, imgs: ["1521537634581-0dced2fee2ef", "1708312604109-16c0be9326cd"] },
     { name: "Badminton Racket Pair Set", ur: "بیڈمنٹن ریکٹ جوڑی", price: 4500, cat: 0, imgs: ["1559309106-ed14040fd35d", "1708312604109-16c0be9326cd"] },
-    { name: "Court Shoes – Non-marking", ur: "نان مارکنگ کورٹ شوز", price: 9800, cat: 0, imgs: ["1542291026-7eec264c27ff", "1600185365926-3a2ce3cdb9eb"], variants: shoeVariants(9800) },
+    { name: "Court Shoes – Non-marking", ur: "نان مارکنگ کورٹ شوز", price: 9800, cat: 0, imgs: ["1750726134044-1861ce92184c", "1750726134039-9d3d65ece0ab"], variants: shoeVariants(9800) },
     { name: "Graphite Tennis Racket", ur: "گریفائٹ ٹینس ریکٹ", price: 16500, cat: 1, imgs: ["1622163642998-1ea32b0bbc67", "1542144582-1ba00456b5e3"], featured: true },
     { name: "Tennis Balls (Can of 3)", ur: "ٹینس بالز (3)", price: 1600, cat: 1, imgs: ["1632755898125-36cd72575dde", "1542144582-1ba00456b5e3"] },
     { name: "Padel Racket – Pro", ur: "پیڈل ریکٹ پرو", price: 19500, cat: 1, imgs: ["1542144582-1ba00456b5e3", "1622163642998-1ea32b0bbc67"], tags: ["new"] },
@@ -505,7 +674,7 @@ const RACKET_CATALOGUE: EcommerceSeed = {
     { name: "Custom Team Jersey (Sublimated)", ur: "کسٹم ٹیم جرسی", price: 1800, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"], featured: true, variants: sizes.map((s) => ({ options: { Size: s }, stock: 20 })) },
     { name: "Team Shorts", ur: "ٹیم شارٹس", price: 1100, cat: 2, imgs: ["1521572163474-6864f9cf17ab", "1489987707025-afc232f7ea0f"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 20 })) },
     { name: "Sports Socks (3 Pairs)", ur: "اسپورٹس موزے (3 جوڑے)", price: 900, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"] },
-    { name: "Grip Tape (Pack of 3)", ur: "گرپ ٹیپ (3)", price: 750, cat: 2, imgs: ["1559309106-ed14040fd35d", "1521537634581-0dced2fee2ef"] },
+    { name: "Grip Tape (Pack of 3)", ur: "گرپ ٹیپ (3)", price: 750, cat: 2, imgs: ["1776923563156-78ed1e0121a1", "1722003184213-b5dfa47e2476"] },
   ],
 };
 
@@ -514,14 +683,14 @@ const KITCHEN_KNIFE_CATALOGUE: EcommerceSeed = {
   categories: [["Damascus Kitchen Knives|دمشقی کچن چاقو", "damascus"], ["Knife Sets|چاقو سیٹ", "sets"], ["Boards & Care|بورڈ اور دیکھ بھال", "care"]],
   pool: T.chefKnives,
   products: [
-    { name: "Damascus Chef Knife 8\" – Rosewood Handle", ur: "دمشقی شیف چاقو 8 انچ", price: 12500, compare: 14500, cat: 0, imgs: ["1717126763826-77696b14d5ca", "1778233770164-2c318e80aac8"], featured: true, tags: ["bestseller"], attributes: { material: "Damascus steel 256 layers", origin: "Wazirabad" } },
-    { name: "Damascus Santoku 7\"", ur: "دمشقی سانتوکو 7 انچ", price: 11800, cat: 0, imgs: ["1778233770164-2c318e80aac8", "1717126763826-77696b14d5ca"], featured: true, attributes: { material: "Damascus steel", origin: "Wazirabad" } },
-    { name: "Damascus Cleaver", ur: "دمشقی کلیور", price: 13800, cat: 0, imgs: ["1704895291242-1e6f3e761c6b", "1602063238855-524c4d8b9b18"] },
-    { name: "Damascus Slicing Knife 10\"", ur: "دمشقی سلائسنگ چاقو 10 انچ", price: 10900, cat: 0, imgs: ["1778050035291-b5c7cd519a13", "1778233770164-2c318e80aac8"], tags: ["new"] },
-    { name: "Damascus Kitchen Set (3 pcs)", ur: "دمشقی کچن سیٹ (3)", price: 24000, compare: 27000, cat: 1, imgs: ["1778050035291-b5c7cd519a13", "1778233770164-2c318e80aac8"], featured: true },
-    { name: "Chef Knife Set with Cleaver (5 pcs)", ur: "شیف چاقو سیٹ مع کلیور (5)", price: 29500, cat: 1, imgs: ["1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b"], featured: true },
-    { name: "Carving Set with Knife Roll", ur: "کارونگ سیٹ مع نائف رول", price: 32000, cat: 1, imgs: ["1593618998160-e34014e67546", "1602063238855-524c4d8b9b18"] },
-    { name: "Walnut Chopping Board", ur: "اخروٹ کی لکڑی کا چاپنگ بورڈ", price: 3900, cat: 2, imgs: ["1624811533744-f85d5325d49c", "1587302108992-20648821725d"] },
+    { name: "Damascus Chef Knife 8\" – Rosewood Handle", ur: "دمشقی شیف چاقو 8 انچ", price: 12500, compare: 14500, cat: 0, imgs: ["1717126763826-77696b14d5ca", "1778070798261-0c887a3468e3"], featured: true, tags: ["bestseller"], attributes: { material: "Damascus steel 256 layers", origin: "Wazirabad" } },
+    { name: "Damascus Santoku 7\"", ur: "دمشقی سانتوکو 7 انچ", price: 11800, cat: 0, imgs: ["1779506569509-5e0b80068e0e", "1778049692415-736a34626d9a"], featured: true, attributes: { material: "Damascus steel", origin: "Wazirabad" } },
+    { name: "Damascus Cleaver", ur: "دمشقی کلیور", price: 13800, cat: 0, imgs: ["1778050511612-3aed10df030d", "1704895291242-1e6f3e761c6b"] },
+    { name: "Damascus Slicing Knife 10\"", ur: "دمشقی سلائسنگ چاقو 10 انچ", price: 10900, cat: 0, imgs: ["1778050438966-027fb9e43941", "1778050035291-b5c7cd519a13"], tags: ["new"] },
+    { name: "Damascus Kitchen Set (3 pcs)", ur: "دمشقی کچن سیٹ (3)", price: 24000, compare: 27000, cat: 1, imgs: ["1778233770164-2c318e80aac8", "1778049869184-bb8f17ac62c3"], featured: true },
+    { name: "Chef Knife Set with Cleaver (5 pcs)", ur: "شیف چاقو سیٹ مع کلیور (5)", price: 29500, cat: 1, imgs: ["1602063238855-524c4d8b9b18", "1661045063563-2cb5cf28e7d8"], featured: true },
+    { name: "Carving Set with Knife Roll", ur: "کارونگ سیٹ مع نائف رول", price: 32000, cat: 1, imgs: ["1593618998160-e34014e67546", "1690368675879-73bf1fb404d0"] },
+    { name: "Walnut Chopping Board", ur: "اخروٹ کی لکڑی کا چاپنگ بورڈ", price: 3900, cat: 2, imgs: ["1624811533744-f85d5325d49c", "1690983322345-a848a22bf2f3"] },
     { name: "Olive Wood Serving Paddle", ur: "زیتون کی لکڑی کا سرونگ بورڈ", price: 2900, cat: 2, imgs: ["1587302108992-20648821725d", "1624811533744-f85d5325d49c"] },
   ],
 };
@@ -531,15 +700,15 @@ const OUTDOOR_KNIFE_CATALOGUE: EcommerceSeed = {
   categories: [["Hunting & Outdoor|شکاری اور آؤٹ ڈور", "outdoor"], ["Folding Knives|فولڈنگ چاقو", "folding"], ["Damascus Blades|دمشقی بلیڈ", "damascus"]],
   pool: T.hunting,
   products: [
-    { name: "Hunting Knife – Rosewood Handle", ur: "شکاری چاقو – روز ووڈ دستہ", price: 7900, compare: 8900, cat: 0, imgs: ["1582843117210-42646734ab9e", "1606976467874-31e4342935f4"], featured: true, tags: ["bestseller"], attributes: { material: "D2 steel", origin: "Sialkot" } },
-    { name: "Bushcraft Knife – Micarta", ur: "بش کرافٹ چاقو – مائیکارٹا", price: 8800, cat: 0, imgs: ["1588202807093-b41294df13af", "1613504113118-f2a45ece270e"], featured: true },
-    { name: "Bowie Knife 12\"", ur: "بووی چاقو 12 انچ", price: 9200, cat: 0, imgs: ["1606976467874-31e4342935f4", "1762514772931-42fe31cecd9d"], featured: true },
-    { name: "Survival Knife – Green G10", ur: "سروائیول چاقو – سبز G10", price: 6900, cat: 0, imgs: ["1592868433588-f0aabd1174ed", "1588202807093-b41294df13af"], tags: ["new"] },
-    { name: "Damascus Folding Pocket Knife", ur: "دمشقی جیبی چاقو", price: 6800, cat: 1, imgs: ["1732942553411-ce0d40238aae", "1624482117299-7e03a4bcba7b"], featured: true },
-    { name: "Tactical Folding Knife – Sand", ur: "ٹیکٹیکل فولڈنگ چاقو", price: 5400, cat: 1, imgs: ["1624482117299-7e03a4bcba7b", "1732942553411-ce0d40238aae"] },
-    { name: "Wood-Handle Folder", ur: "لکڑی کے دستے والا فولڈر", price: 3900, cat: 1, imgs: ["1588597575483-f4e43e191c94", "1624482117299-7e03a4bcba7b"] },
-    { name: "Damascus Skinner Knife", ur: "دمشقی اسکنر چاقو", price: 9800, cat: 2, imgs: ["1762514806172-ab9f8c0a0b79", "1613504113118-f2a45ece270e"] },
-    { name: "Damascus Hunter – Blue Handle", ur: "دمشقی ہنٹر – نیلا دستہ", price: 11500, cat: 2, imgs: ["1613504113118-f2a45ece270e", "1762514806172-ab9f8c0a0b79"] },
+    { name: "Hunting Knife – Rosewood Handle", ur: "شکاری چاقو – روز ووڈ دستہ", price: 7900, compare: 8900, cat: 0, imgs: ["1582843117210-42646734ab9e", "1606976467874-31e4342935f4"], featured: true, tags: ["bestseller"], attributes: { material: "D2 steel", length: "25 cm", weight: "260 g", origin: "Sialkot" } },
+    { name: "Bushcraft Knife – Micarta", ur: "بش کرافٹ چاقو – مائیکارٹا", price: 8800, cat: 0, imgs: ["1588202807093-b41294df13af", "1613504113118-f2a45ece270e"], featured: true, attributes: { material: "1095 carbon steel", length: "23 cm", weight: "240 g", origin: "Sialkot" } },
+    { name: "Bowie Knife 12\"", ur: "بووی چاقو 12 انچ", price: 9200, cat: 0, imgs: ["1606976467874-31e4342935f4", "1762514772931-42fe31cecd9d"], featured: true, attributes: { material: "440C stainless steel", length: "30 cm", weight: "380 g", origin: "Sialkot" } },
+    { name: "Survival Knife – Green G10", ur: "سروائیول چاقو – سبز G10", price: 6900, cat: 0, imgs: ["1592868433588-f0aabd1174ed", "1588202807093-b41294df13af"], tags: ["new"], attributes: { material: "D2 steel", length: "24 cm", weight: "220 g", origin: "Sialkot" } },
+    { name: "Damascus Folding Pocket Knife", ur: "دمشقی جیبی چاقو", price: 6800, cat: 1, imgs: ["1732942553411-ce0d40238aae", "1624482117299-7e03a4bcba7b"], featured: true, attributes: { material: "Damascus steel", length: "20 cm", weight: "140 g", origin: "Wazirabad" } },
+    { name: "Tactical Folding Knife – Sand", ur: "ٹیکٹیکل فولڈنگ چاقو", price: 5400, cat: 1, imgs: ["1624482117299-7e03a4bcba7b", "1732942553411-ce0d40238aae"], attributes: { material: "440C stainless steel", length: "21 cm", weight: "160 g", origin: "Sialkot" } },
+    { name: "Wood-Handle Folder", ur: "لکڑی کے دستے والا فولڈر", price: 3900, cat: 1, imgs: ["1588597575483-f4e43e191c94", "1624482117299-7e03a4bcba7b"], attributes: { material: "440C stainless steel", length: "17 cm", weight: "110 g", origin: "Sialkot" } },
+    { name: "Damascus Skinner Knife", ur: "دمشقی اسکنر چاقو", price: 9800, cat: 2, imgs: ["1762514806172-ab9f8c0a0b79", "1613504113118-f2a45ece270e"], attributes: { material: "Damascus steel", length: "22 cm", weight: "230 g", origin: "Wazirabad" } },
+    { name: "Damascus Hunter – Blue Handle", ur: "دمشقی ہنٹر – نیلا دستہ", price: 11500, cat: 2, imgs: ["1613504113118-f2a45ece270e", "1762514806172-ab9f8c0a0b79"], attributes: { material: "Damascus steel", length: "26 cm", weight: "270 g", origin: "Wazirabad" } },
   ],
 };
 
@@ -563,16 +732,16 @@ const FITNESS_CATALOGUE: EcommerceSeed = {
 /** Kids' sports & school gear (sports-03). */
 const KIDS_SPORTS_CATALOGUE: EcommerceSeed = {
   categories: [["Cricket|کرکٹ", "cricket"], ["Football & Games|فٹبال اور کھیل", "games"], ["School Sports|اسکول اسپورٹس", "school"]],
-  pool: ["1551958219-acbc608c6377", "1519766304817-4f37bda74a26", "1624526267942-ab0ff8a3e972", "1575361204480-aadea25e6e68", "1560089000-7433a4ebbd64", "1708312604109-16c0be9326cd"],
+  pool: [...T.kids, "1551958219-acbc608c6377", "1575361204480-aadea25e6e68", "1708312604109-16c0be9326cd"],
   products: [
-    { name: "Junior Cricket Bat (Size 4)", ur: "جونیئر کرکٹ بیٹ (سائز 4)", price: 3900, compare: 4500, cat: 0, imgs: ["1624526267942-ab0ff8a3e972", "1593341646782-e0b495cff86d"], featured: true, tags: ["bestseller"], variants: ["Size 3", "Size 4", "Size 5"].map((s) => ({ options: { Size: s }, stock: 8 })) },
-    { name: "Tape Balls (Pack of 6)", ur: "ٹیپ بال (6)", price: 900, cat: 0, imgs: ["1531415074968-036ba1b575da", "1624526267942-ab0ff8a3e972"] },
+    { name: "Junior Cricket Bat (Size 4)", ur: "جونیئر کرکٹ بیٹ (سائز 4)", price: 3900, compare: 4500, cat: 0, imgs: ["1624825602528-2ac658281cd7", "1758791184255-411236a49346"], featured: true, tags: ["bestseller"], variants: ["Size 3", "Size 4", "Size 5"].map((s) => ({ options: { Size: s }, stock: 8 })) },
+    { name: "Tape Balls (Pack of 6)", ur: "ٹیپ بال (6)", price: 900, cat: 0, imgs: ["1531415074968-036ba1b575da", "1630739297562-edb7ba5379af"] },
     { name: "Kids Football (Size 3)", ur: "بچوں کا فٹبال (سائز 3)", price: 1500, cat: 1, imgs: ["1575361204480-aadea25e6e68", "1552667466-07770ae110d0"], featured: true },
     { name: "Mini Football Set (3 Balls)", ur: "منی فٹبال سیٹ (3 گیندیں)", price: 3900, cat: 1, imgs: ["1551958219-acbc608c6377", "1575361204480-aadea25e6e68"] },
     { name: "Junior Basketball (Size 5)", ur: "جونیئر باسکٹ بال (سائز 5)", price: 2400, cat: 1, imgs: ["1519766304817-4f37bda74a26", "1551958219-acbc608c6377"], tags: ["new"] },
     { name: "Junior Badminton Set", ur: "جونیئر بیڈمنٹن سیٹ", price: 3200, cat: 2, imgs: ["1708312604109-16c0be9326cd", "1559309106-ed14040fd35d"], featured: true },
     { name: "Kids Tennis Racket", ur: "بچوں کا ٹینس ریکٹ", price: 4500, cat: 2, imgs: ["1622163642998-1ea32b0bbc67", "1632755898125-36cd72575dde"] },
-    { name: "Swimming Goggles & Cap Set", ur: "سوئمنگ گوگلز اور کیپ سیٹ", price: 1800, cat: 2, imgs: ["1560089000-7433a4ebbd64", "1552667466-07770ae110d0"] },
+    { name: "Swimming Goggles & Cap Set", ur: "سوئمنگ گوگلز اور کیپ سیٹ", price: 1800, cat: 2, imgs: ["1555836685-31706a63b6f4", "1574744918163-6cef6f4a31b0"] },
     { name: "School PE Kit (Shirt + Shorts)", ur: "اسکول پی ای کٹ (شرٹ اور شارٹس)", price: 2200, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"], variants: ["6-7Y", "8-9Y", "10-11Y", "12-13Y"].map((s) => ({ options: { Age: s }, stock: 10 })) },
   ],
 };
@@ -582,15 +751,15 @@ const GAMING_CATALOGUE: EcommerceSeed = {
   categories: [["Consoles & Controllers|کنسولز اور کنٹرولرز", "consoles"], ["Gaming PCs & Monitors|گیمنگ پی سی اور مانیٹر", "pcs"], ["Gaming Accessories|گیمنگ لوازمات", "accessories"]],
   pool: T.gaming,
   products: [
-    { name: "PlayStation 5 Slim (Disc)", ur: "پلے اسٹیشن 5 سلم", price: 164999, compare: 174999, cat: 0, imgs: ["1606144042614-b2417e99c4e3", "1600861194942-f883de0dfe96"], featured: true, tags: ["bestseller"], attributes: { brand: "Sony", warranty: "1 year" } },
-    { name: "Wireless Controller – Neon Purple", ur: "وائرلیس کنٹرولر – نیون", price: 17999, cat: 0, imgs: ["1612287230202-1ff1d85d1bdf", "1600861194942-f883de0dfe96"], attributes: { warranty: "6 months" } },
-    { name: "Xbox Wireless Controller", ur: "ایکس باکس وائرلیس کنٹرولر", price: 16499, cat: 0, imgs: ["1600861194942-f883de0dfe96", "1612287230202-1ff1d85d1bdf"], attributes: { brand: "Microsoft", warranty: "6 months" } },
+    { name: "PlayStation 5 Slim (Disc)", ur: "پلے اسٹیشن 5 سلم", price: 164999, compare: 174999, cat: 0, imgs: ["1606144042614-b2417e99c4e3", "1600861194942-f883de0dfe96"], featured: true, tags: ["bestseller"], attributes: { brand: "Sony", warranty: "1 year", specs: { storage: "1 TB SSD" } } },
+    { name: "Wireless Controller – Neon Purple", ur: "وائرلیس کنٹرولر – نیون پرپل", price: 17999, cat: 0, imgs: ["1612287230202-1ff1d85d1bdf", "1600861194942-f883de0dfe96"], attributes: { warranty: "6 months", specs: { battery: "12 hours" } } },
+    { name: "Xbox Wireless Controller", ur: "ایکس باکس وائرلیس کنٹرولر", price: 16499, cat: 0, imgs: ["1600861194942-f883de0dfe96", "1612287230202-1ff1d85d1bdf"], attributes: { brand: "Microsoft", warranty: "6 months", specs: { battery: "40 hours" } } },
     { name: "RTX 4060 Gaming PC – Core i5", ur: "آر ٹی ایکس 4060 گیمنگ پی سی", price: 289999, cat: 1, imgs: ["1587202372775-e229f172b9d7", "1593640408182-31c70c8268f5"], featured: true, attributes: { warranty: "1 year", specs: { cpu: "Core i5-13400F", gpu: "RTX 4060 8 GB", ram: "16 GB DDR5", ssd: "1 TB NVMe" } } },
-    { name: "27\" 165Hz Gaming Monitor", ur: "27 انچ 165 ہرٹز گیمنگ مانیٹر", price: 64999, compare: 71999, cat: 1, imgs: ["1625842268584-8f3296236761", "1598550476439-6847785fcea6"], featured: true, attributes: { warranty: "3 years" } },
+    { name: "27\" 165Hz Gaming Monitor", ur: "27 انچ 165 ہرٹز گیمنگ مانیٹر", price: 64999, compare: 71999, cat: 1, imgs: ["1625842268584-8f3296236761", "1598550476439-6847785fcea6"], featured: true, attributes: { warranty: "3 years", specs: { display: "27\" IPS, 165 Hz" } } },
     { name: "Streamer Desk Bundle", ur: "اسٹریمر ڈیسک بنڈل", price: 119999, cat: 1, imgs: ["1598550476439-6847785fcea6", "1616588589676-62b3bd4ff6d2"], tags: ["new"] },
-    { name: "Mechanical Keyboard – Hot-Swap", ur: "مکینیکل کی بورڈ", price: 14999, cat: 2, imgs: ["1618384887929-16ec33fab9ef", "1593640408182-31c70c8268f5"] },
+    { name: "Mechanical Keyboard – Hot-Swap", ur: "مکینیکل کی بورڈ – ہاٹ سویپ", price: 14999, cat: 2, imgs: ["1618384887929-16ec33fab9ef", "1593640408182-31c70c8268f5"], attributes: { warranty: "1 year" } },
     { name: "RGB Room & Desk Light Kit", ur: "آر جی بی لائٹ کٹ", price: 8999, cat: 2, imgs: ["1616588589676-62b3bd4ff6d2", "1593305841991-05c297ba4575"] },
-    { name: "Over-Ear Gaming Headphones", ur: "اوور ایئر گیمنگ ہیڈ فونز", price: 12499, cat: 2, imgs: ["1585771724684-38269d6639fd", "1505740420928-5e560c06d30e"], featured: true },
+    { name: "Over-Ear Gaming Headphones", ur: "اوور ایئر گیمنگ ہیڈ فونز", price: 12499, cat: 2, imgs: ["1585771724684-38269d6639fd", "1505740420928-5e560c06d30e"], featured: true, attributes: { warranty: "1 year" } },
   ],
 };
 
@@ -611,6 +780,63 @@ const APPLIANCE_CATALOGUE: EcommerceSeed = {
   ],
 };
 
+/** Streetwear brand (clothing-02): hoodies, tees and cargos. The slugs are the ones the template's tiles link to. */
+const STREETWEAR_CATALOGUE: EcommerceSeed = {
+  categories: [["Menswear|مردانہ", "mens"], ["Womenswear|خواتین", "womens-lawn"], ["Kids|بچے", "kids"]],
+  pool: T.streetwear,
+  products: [
+    { name: "Heavyweight Hoodie – Sand", ur: "ہیوی ویٹ ہوڈی – ریتلا", price: 4900, compare: 5600, cat: 0, imgs: ["1564557287817-3785e38ec1f5", "1685328403732-64be6bb9d112"], featured: true, tags: ["bestseller"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 10 })) },
+    { name: "Graphic Hoodie – Mustard", ur: "گرافک ہوڈی – سرسوں", price: 5200, cat: 0, imgs: ["1609873814058-a8928924184a", "1578768079052-aa76e52ff62e"], featured: true, tags: ["new"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 8 })) },
+    { name: "Oversized Tee – Black", ur: "اوور سائزڈ ٹی شرٹ – سیاہ", price: 1950, cat: 0, imgs: ["1789938581278-4a28ff217f9c", "1789938581123-ed5a5cfddbcf"], featured: true, variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 15 })) },
+    { name: "Utility Cargo Trousers – Olive", ur: "یوٹیلیٹی کارگو ٹراؤزر – زیتونی", price: 4200, cat: 0, imgs: ["1652845008007-2a785735199c", "1652845007791-a69086c45e9f"], featured: true, tags: ["bestseller"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 10 })) },
+    { name: "Denim Trucker Jacket", ur: "ڈینم ٹرکر جیکٹ", price: 6900, compare: 7800, cat: 0, imgs: ["1773236286850-aaaf733e26c6", "1773235893614-eed521a99db5"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 6 })) },
+    { name: "Printed Cargo Pants – Yellow", ur: "پرنٹڈ کارگو پینٹ – پیلا", price: 4500, cat: 0, imgs: ["1758267928031-a87e5a5c6c5b", "1790644896494-7f28d6c65f29"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 6 })) },
+    { name: "Cotton Kurta – White", ur: "کاٹن کرتا – سفید", price: 3200, cat: 0, imgs: ["1734418040900-e964f84e8abb", "1734418038940-2e5ee6a1b478"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 8 })) },
+    { name: "Women's Oversized Tee – White", ur: "خواتین کی اوور سائزڈ ٹی شرٹ – سفید", price: 1950, cat: 1, imgs: ["1780566759823-6ab515d86760", "1508216310976-c518daae0cdc"], featured: true, variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 12 })) },
+    { name: "Women's Hoodie – Black", ur: "خواتین کی ہوڈی – سیاہ", price: 4700, cat: 1, imgs: ["1633292750937-120a94f5c2bb", "1508216310976-c518daae0cdc"], featured: true, tags: ["new"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 8 })) },
+    { name: "Women's Cargo Joggers – Black", ur: "خواتین کے کارگو جوگرز – سیاہ", price: 3900, cat: 1, imgs: ["1552902865-b72c031ac5ea", "1783012687000-26e994270984"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 8 })) },
+    { name: "Everyday Lawn Kurti", ur: "روزمرہ لان کرتی", price: 2750, cat: 1, imgs: ["1597983073493-88cd35cf93b0", "1708534419572-6e6614a53ca1"], variants: sizes.map((sz) => ({ options: { Size: sz }, stock: 8 })) },
+    { name: "Kids Henley Shirt – Grey", ur: "بچوں کی ہینلی شرٹ – سرمئی", price: 1650, cat: 2, imgs: ["1625595234473-c00c86c73353", "1654363761792-5a9e1a562104"], variants: ["4-5Y", "6-7Y", "8-9Y"].map((a) => ({ options: { Age: a }, stock: 8 })) },
+  ],
+};
+
+/** Women's heels and bridal footwear (shoes-04). The slugs are the ones the template's tiles link to (women, ?q=sandals). */
+const WOMENS_SHOE_CATALOGUE: EcommerceSeed = {
+  categories: [["Heels & Pumps|ہیلز اور پمپس", "women"], ["Sandals|سینڈل", "sandals"], ["Khussa & Flats|کھسہ اور فلیٹس", "khussa"]],
+  pool: T.heels,
+  products: [
+    { name: "Classic Pumps – Nude", ur: "کلاسک پمپس – نیوڈ", price: 3900, cat: 0, imgs: ["1535043934128-cf0b28d52f95", "1591884807537-0bce39888fe0"], featured: true, tags: ["bestseller"], variants: [36, 37, 38, 39, 40, 41].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Glitter Bridal Pumps – Silver", ur: "گلیٹر برائیڈل پمپس – سلور", price: 6900, compare: 7900, cat: 0, imgs: ["1581101767113-1677fc2beaa8", "1632793039179-8d97795d20c6"], featured: true, tags: ["new"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 5 })) },
+    { name: "Pointed Stilettos – Black", ur: "پوائنٹڈ اسٹیلیٹوز – سیاہ", price: 4800, cat: 0, imgs: ["1596703263926-eb0762ee17e4", "1551489186-ccb95a1ea6a3"], featured: true, variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Patent Stilettos – Pink", ur: "پیٹنٹ اسٹیلیٹوز – گلابی", price: 5200, cat: 0, imgs: ["1573100925118-870b8efc799d", "1686668572519-1793f1f5f37f"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 5 })) },
+    { name: "Women's Ankle Boots – Tan", ur: "خواتین اینکل بوٹس – ٹین", price: 5950, cat: 0, imgs: ["1531310197839-ccf54634509e", "1614252235316-8c857d38b5f4"], variants: [36, 37, 38, 39, 40, 41].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Platform Sandals – Maroon", ur: "پلیٹ فارم سینڈل – میرون", price: 3400, cat: 1, imgs: ["1562273138-f46be4ebdf33", "1590099033615-be195f8d575c"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Bow Strap Heeled Sandals – Nude", ur: "بو اسٹریپ ہیل سینڈل – نیوڈ", price: 4600, cat: 1, imgs: ["1590099033615-be195f8d575c", "1562273138-f46be4ebdf33"], featured: true, variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Embellished Flat Sandals – Gold", ur: "نگینوں والے فلیٹ سینڈل – سنہری", price: 3600, cat: 1, imgs: ["1777979926381-46ffc1395cf8", "1777979925976-723230e37453"], tags: ["new"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 8 })) },
+    { name: "Bridal Khussa – Red Velvet", ur: "برائیڈل کھسہ – سرخ مخمل", price: 4500, compare: 5200, cat: 2, imgs: ["1777980157996-6f689bb393ab", "1777980158663-eb1a4fdd230b"], featured: true, tags: ["bestseller"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Embroidered Khussa – Multicolour", ur: "کڑھائی والا کھسہ – رنگ برنگا", price: 3200, cat: 2, imgs: ["1777980157986-6dcf6ab07790", "1777980158663-eb1a4fdd230b"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 8 })) },
+    { name: "Kolhapuri Flats – Tan", ur: "کولہاپوری فلیٹس – ٹین", price: 2600, cat: 2, imgs: ["1777979926350-bd684446744b", "1777979925976-723230e37453"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 8 })) },
+  ],
+};
+
+/** Handmade leather shoes, khussa and sports pairs (shoes-02): the products the template's tile subtitles name. */
+const HANDMADE_SHOE_CATALOGUE: EcommerceSeed = {
+  categories: [["Men|مرد", "men"], ["Women|خواتین", "women"], ["Sports|اسپورٹس", "sports"]],
+  pool: [...T.khussa, "1614253429340-98120bd6d753", "1533867617858-e7b97e060509"],
+  products: [
+    { name: "Handmade Leather Chappal – Tan", ur: "ہاتھ سے بنی چمڑے کی چپل – ٹین", price: 3800, compare: 4400, cat: 0, imgs: ["1777979926350-bd684446744b", "1777979925976-723230e37453"], featured: true, tags: ["bestseller"], variants: shoeVariants(3800) },
+    { name: "Leather Formal Oxford – Brown", ur: "لیدر فارمل آکسفورڈ – براؤن", price: 6900, compare: 7900, cat: 0, imgs: ["1614253429340-98120bd6d753", "1449505278894-297fdb3edbc1"], featured: true, variants: shoeVariants(6900) },
+    { name: "Double Monk Strap – Brown", ur: "ڈبل مونک اسٹریپ – براؤن", price: 8500, cat: 0, imgs: ["1533867617858-e7b97e060509", "1614252235316-8c857d38b5f4"], variants: shoeVariants(8500) },
+    { name: "Leather Chukka Boots – Tan", ur: "لیدر چکا بوٹس – ٹین", price: 7800, cat: 0, imgs: ["1520639888713-7851133b1ed0", "1605812860427-4024433a70fd"], variants: shoeVariants(7800) },
+    { name: "Embroidered Khussa – Maroon", ur: "کڑھائی والا کھسہ – میرون", price: 3200, cat: 1, imgs: ["1777980157996-6f689bb393ab", "1777980158663-eb1a4fdd230b"], featured: true, tags: ["new"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 8 })) },
+    { name: "Multicolour Khussa", ur: "رنگ برنگا کھسہ", price: 2900, cat: 1, imgs: ["1777980157986-6dcf6ab07790", "1777980158663-eb1a4fdd230b"], featured: true, variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 8 })) },
+    { name: "Embellished Flats – Gold", ur: "نگینوں والے فلیٹس – سنہری", price: 3400, cat: 1, imgs: ["1777979926381-46ffc1395cf8", "1777979925976-723230e37453"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
+    { name: "Running Shoes – Air Mesh", ur: "رننگ شوز – ایئر میش", price: 7200, compare: 8500, cat: 2, imgs: ["1542291026-7eec264c27ff", "1560072810-1cffb09faf0f"], featured: true, variants: shoeVariants(7200) },
+    { name: "Football Boots", ur: "فٹبال بوٹس", price: 5900, cat: 2, imgs: ["1511886929837-354d827aae26", "1579952363873-27f3bade9f55"], variants: shoeVariants(5900) },
+    { name: "Training Sneakers – Olive", ur: "ٹریننگ اسنیکرز – زیتونی", price: 6500, cat: 2, imgs: ["1582588678413-dbf45f4823e9", "1600185365926-3a2ce3cdb9eb"], variants: shoeVariants(6500) },
+  ],
+};
+
 /** One-line card text per store type (not "genuine quality" boilerplate for everything). */
 const SHORT_COPY: Partial<Record<CategoryKey, [string, string]>> = {
   kitchen: ["Checked and bubble-wrapped before dispatch, with cash on delivery.", "روانگی سے پہلے چیک اور ببل ریپ، کیش آن ڈیلیوری کے ساتھ۔"],
@@ -624,7 +850,7 @@ const SHORT_COPY: Partial<Record<CategoryKey, [string, string]>> = {
 };
 
 /** Card text and detail text of a seeded product (medicines get pharmacy copy, gifts the same-day promise). */
-function productCopy(key: CategoryKey, p: ProductSeed, city: string): { shortDesc: Prisma.InputJsonValue; description: Prisma.InputJsonValue } {
+function productCopy(key: CategoryKey, p: ProductSeed, city: string, profile: Profile = {}): { shortDesc: Prisma.InputJsonValue; description: Prisma.InputJsonValue } {
   const cu = cityInfo(city).ur;
   const ur = (text: string) => (p.ur ? text : undefined);
   if (p.medical) {
@@ -641,13 +867,20 @@ function productCopy(key: CategoryKey, p: ProductSeed, city: string): { shortDes
     };
   }
   const [shortEn, shortUr] = SHORT_COPY[key] ?? ["Cash on delivery anywhere in Pakistan.", "پورے پاکستان میں کیش آن ڈیلیوری۔"];
-  const [deliveryEn, deliveryUr] =
-    key === "gifts"
-      ? [`Same-day delivery in ${city} for orders placed before 3pm; 2-4 working days elsewhere in Pakistan.`, `${cu} میں دوپہر 3 بجے سے پہلے کے آرڈر کی اسی دن ڈیلیوری؛ باقی پاکستان میں 2 سے 4 ورکنگ دن۔`]
-      : ["Nationwide delivery in 2-4 working days.", "پورے ملک میں 2 سے 4 ورکنگ دن میں ڈیلیوری۔"];
+  const [deliveryEn, deliveryUr]: [string, string] =
+    profile.delivery === "express"
+      ? [`Delivered within 60 minutes in ${city}, cash on delivery.`, `${cu} میں 60 منٹ کے اندر ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔`]
+      : key === "gifts" || profile.delivery === "city"
+        ? [`Same-day delivery in ${city} for orders placed before 3pm; 2-4 working days elsewhere in Pakistan.`, `${cu} میں دوپہر 3 بجے سے پہلے کے آرڈر کی اسی دن ڈیلیوری؛ باقی پاکستان میں 2 سے 4 ورکنگ دن۔`]
+        : ["Nationwide delivery in 2-4 working days.", "پورے ملک میں 2 سے 4 ورکنگ دن میں ڈیلیوری۔"];
+  // pharmacy devices and care products: sealed-pack exchange, not the fashion "7-day easy exchange"
+  const [checkEn, checkUr] =
+    key === "medical"
+      ? ["Original sealed pack from authorised distributors, with the warranty card where the maker gives one. Unopened devices can be exchanged within 7 days.", "مجاز ڈسٹری بیوٹرز سے اصل سیل بند پیک، جہاں کمپنی دیتی ہے وہاں وارنٹی کارڈ کے ساتھ۔ نہ کھولے گئے آلات 7 دن میں تبدیل ہو سکتے ہیں۔"]
+      : ["Carefully checked before dispatch. 7-day easy exchange on unused items.", "روانگی سے پہلے اچھی طرح چیک کیا جاتا ہے۔ غیر استعمال شدہ اشیاء پر 7 دن میں آسان تبدیلی۔"];
   return {
     shortDesc: J(ls(shortEn, ur(shortUr))),
-    description: J(ls(`${p.name}. Carefully checked before dispatch. 7-day easy exchange on unused items. ${deliveryEn}`, ur(`${p.ur}۔ روانگی سے پہلے اچھی طرح چیک کیا جاتا ہے۔ غیر استعمال شدہ اشیاء پر 7 دن میں آسان تبدیلی۔ ${deliveryUr}`))),
+    description: J(ls(`${p.name}. ${checkEn} ${deliveryEn}`, ur(`${p.ur}۔ ${checkUr} ${deliveryUr}`))),
   };
 }
 
@@ -669,7 +902,7 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
           categoryId: cats[p.cat].id,
           slug: slugify(p.name),
           name: J(ls(p.name, p.ur)),
-          ...productCopy(key, p, city),
+          ...productCopy(key, p, city, profile),
           price: p.price,
           comparePrice: p.compare ?? null,
           sku: `${key.slice(0, 3).toUpperCase()}-${String(i + 1).padStart(3, "0")}`,
@@ -793,12 +1026,14 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery",
         ...breads.items.slice(0, 1),
       ],
     };
-    // Cake Studio (bakery-03): custom cakes only, no savouries
+    // Cake Studio (bakery-03): custom cakes only, no savouries; Daily Crust (bakery-02): breads lead
     return profile.menu === "mithai"
       ? [mithai, { ...cakes, items: cakes.items.slice(0, 3) }, namkeen, cookies]
       : profile.menu === "cakes"
         ? [cakes, pastries, cookies]
-        : [cakes, pastries, breads, cookies];
+        : profile.menu === "bread"
+          ? [breads, cakes, pastries, cookies]
+          : [cakes, pastries, breads, cookies];
   };
   const menu: MenuCat[] =
     key === "pizza"
@@ -833,7 +1068,7 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery",
           {
             cat: ["Drinks & Desserts", "مشروبات", "drinks"],
             items: [
-              { name: "Soft Drink 1.5 Ltr", ur: "کولڈ ڈرنک", price: 180, desc: "Pepsi / 7UP / Mirinda.", descUr: "پیپسی / سیون اپ / مرنڈا۔", img: "1506354666786-959d6d497f1a" },
+              { name: "Soft Drink 1.5 Ltr", ur: "کولڈ ڈرنک", price: 180, desc: "Pepsi / 7UP / Mirinda.", descUr: "پیپسی / سیون اپ / مرنڈا۔", img: "1568657624422-1b8713e79461" },
               { name: "Molten Lava Cake", ur: "لاوا کیک", price: 380, tags: ["new"], desc: "Warm chocolate cake with a gooey centre.", descUr: "درمیان سے پگھلتی چاکلیٹ والا گرم کیک۔", img: "1762631176731-42672d735b85" },
             ],
           },
@@ -872,7 +1107,7 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery",
           sizes: J((it.sizes ?? []).map((s) => ({ name: s.name, price: Math.round(it.price + s.price) }))),
           imageUrl: u(it.img),
           tags: it.tags ?? [],
-          isFeatured: it.featured ?? false,
+          isFeatured: (it.featured ?? false) || (profile.featuredMenu?.includes(it.name) ?? false),
           sortOrder: ii,
         },
       });
@@ -1005,23 +1240,91 @@ const IT_JOBS: JobSeed[] = [
   { title: "UI/UX Designer", ur: "یو آئی / یو ایکس ڈیزائنر", company: "Pixel Studio", location: "Karachi", country: "Pakistan", type: "Full-time", min: 180000, max: 260000, exp: "Figma portfolio, 2+ years", vac: 2 },
 ];
 
+/**
+ * White-collar placement (recruiting-03): office, tech, finance, sales and support roles. One nurse, one facilities
+ * electrician and one overseas role stay, because the pack's sector tiles search "nurse", "electrician" and Overseas.
+ */
+const OFFICE_JOBS: JobSeed[] = [
+  { title: "Registered Nurse (Female)", ur: "رجسٹرڈ نرس (خاتون)", company: "City Care Hospital", location: "Karachi", country: "Pakistan", type: "Full-time", min: 90000, max: 130000, exp: "BSN + 2 years", vac: 4 },
+  { title: "Facilities Electrician", ur: "فیسیلیٹیز الیکٹریشن", company: "Harbour Towers Management", location: "Karachi", country: "Pakistan", type: "Full-time", min: 55000, max: 75000, exp: "DAE Electrical, 3 years", vac: 2 },
+  { title: "Accountant – UAE", ur: "اکاؤنٹنٹ – متحدہ عرب امارات", company: "Gulf Trading LLC", location: "Dubai", country: "UAE", type: "Overseas", min: 250000, max: 320000, exp: "ACCA + 3 years", vac: 2 },
+  { title: "Digital Marketing Executive", ur: "ڈیجیٹل مارکیٹنگ ایگزیکٹو", company: "Karachi Retail Group", location: "Karachi", country: "Pakistan", type: "Full-time", min: 70000, max: 100000, exp: "1-3 years", vac: 2 },
+  { title: "HR Officer", ur: "ایچ آر آفیسر", company: "Karachi Retail Group", location: "Karachi", country: "Pakistan", type: "Full-time", min: 80000, max: 110000, exp: "BBA/MBA HR, 2 years", vac: 1 },
+  { title: "Customer Support Representative", ur: "کسٹمر سپورٹ نمائندہ", company: "Northstar Telecom", location: "Karachi", country: "Pakistan", type: "Full-time", min: 60000, max: 85000, exp: "Fluent English", vac: 15 },
+  { title: "Sales Executive – FMCG", ur: "سیلز ایگزیکٹو – ایف ایم سی جی", company: "Harbour Foods (Pvt) Ltd", location: "Karachi", country: "Pakistan", type: "Full-time", min: 55000, max: 75000, exp: "1-3 years", vac: 5, feat: true },
+  { title: "Finance Manager", ur: "فنانس منیجر", company: "Seaview Pharma", location: "Karachi", country: "Pakistan", type: "Full-time", min: 300000, max: 420000, exp: "CA/ACCA + 7 years", vac: 1, feat: true },
+  { title: "Software Engineer (React)", ur: "سافٹ ویئر انجینئر (ری ایکٹ)", company: "Clifton Software House", location: "Karachi", country: "Pakistan", type: "Full-time", min: 180000, max: 280000, exp: "2+ years React", vac: 3, feat: true },
+  { title: "Accountant", ur: "اکاؤنٹنٹ", company: "Harbour Foods (Pvt) Ltd", location: "Karachi", country: "Pakistan", type: "Full-time", min: 90000, max: 130000, exp: "ACCA/CA Inter, 2 years", vac: 2, feat: true },
+];
+
+/**
+ * Executive search (recruiting-06): senior roles for confidential clients. The titles still answer the pack's
+ * sector tiles (construction, nurse, hotel, engineer, security).
+ */
+const EXEC_JOBS: JobSeed[] = [
+  { title: "HR Business Partner", ur: "ایچ آر بزنس پارٹنر", company: "Confidential (telecom operator)", location: "Islamabad", country: "Pakistan", type: "Full-time", min: 450000, max: 650000, exp: "8+ years HR", vac: 1 },
+  { title: "Head of Corporate Security", ur: "ہیڈ آف کارپوریٹ سیکیورٹی", company: "Confidential (commercial bank)", location: "Karachi", country: "Pakistan", type: "Full-time", min: 650000, max: 900000, exp: "Ex-forces officer, 10 years", vac: 1 },
+  { title: "Plant Engineering Manager", ur: "پلانٹ انجینئرنگ منیجر", company: "Confidential (textile group)", location: "Faisalabad", country: "Pakistan", type: "Full-time", min: 700000, max: 950000, exp: "B.E Mechanical + 10 years", vac: 1 },
+  { title: "Chief Nurse – Tertiary Hospital", ur: "چیف نرس – ٹرشری ہسپتال", company: "Confidential (private hospital)", location: "Karachi", country: "Pakistan", type: "Full-time", min: 600000, max: 850000, exp: "BSN/MSN + 12 years", vac: 1 },
+  { title: "Construction Project Director", ur: "کنسٹرکشن پروجیکٹ ڈائریکٹر", company: "Confidential (real-estate developer)", location: "Riyadh", country: "Saudi Arabia", type: "Overseas", min: 1800000, max: 2500000, exp: "B.Sc Civil + 15 years", vac: 1 },
+  { title: "Hotel General Manager", ur: "ہوٹل جنرل منیجر", company: "Confidential (5-star hotel group)", location: "Dubai", country: "UAE", type: "Overseas", min: 1500000, max: 2200000, exp: "15 years, 5 as GM", vac: 1, feat: true },
+  { title: "Head of Sales – Pharmaceuticals", ur: "ہیڈ آف سیلز – فارماسیوٹیکلز", company: "Confidential (multinational pharma)", location: "Lahore", country: "Pakistan", type: "Full-time", min: 900000, max: 1300000, exp: "MBA + 10 years", vac: 1, feat: true },
+  { title: "Chief Financial Officer – FMCG", ur: "چیف فنانشل آفیسر – ایف ایم سی جی", company: "Confidential (FMCG group)", location: "Karachi", country: "Pakistan", type: "Full-time", min: 1200000, max: 1800000, exp: "CA/ACCA + 12 years", vac: 1, feat: true },
+];
+
+/**
+ * Blue-collar agency (recruiting-04): drivers, trades and labour are the newest and featured jobs. A nurse, a hotel
+ * and a security job stay (older, not featured) for the pack's sector tiles.
+ */
+const BLUE_COLLAR_JOBS: JobSeed[] = [JOBS[2], JOBS[11], JOBS[7], JOBS[8], JOBS[10], JOBS[3], JOBS[9], JOBS[1], JOBS[0]].map((j) => ({
+  ...j,
+  feat: /driver|electrician|welder|labour/i.test(j.title),
+}));
+
 /** "a Driver" / "an Accountant" / "a UI/UX Designer". */
 const article = (word: string) => (/^[aeiou]/i.test(word) && !/^(u[a-z]*\/|uni|us[aeiou]|eu)/i.test(word) ? "an" : "a");
 
+/** Urdu names of the job cities and countries (Urdu job texts name the place in Urdu, not "Riyadh (Saudi Arabia)"). */
+const PLACE_UR: Record<string, string> = {
+  Dubai: "دبئی",
+  "Abu Dhabi": "ابوظہبی",
+  Riyadh: "ریاض",
+  Jeddah: "جدہ",
+  Dammam: "دمام",
+  Doha: "دوحہ",
+  Muscat: "مسقط",
+  Manchester: "مانچسٹر",
+  Miami: "میامی",
+  Remote: "ریموٹ",
+  UAE: "متحدہ عرب امارات",
+  "Saudi Arabia": "سعودی عرب",
+  Qatar: "قطر",
+  Oman: "عمان",
+  Pakistan: "پاکستان",
+  USA: "امریکہ",
+  "United Kingdom": "برطانیہ",
+  Germany: "جرمنی",
+};
+const placeUr = (place: string) => PLACE_UR[place] ?? (CITIES[place] ? CITIES[place].ur : place);
+
+/** The job's company inside an Urdu sentence: a Latin name is isolated (FSI…PDI) so its "&" or "." keeps its place in RTL text. */
+const companyUr = (company: string) => (/^[؀-ۿ]/.test(company) ? company : `⁨${company}⁩`);
+
 function jobTexts(j: JobSeed, city: string): { desc: LocalizedString; req: LocalizedString } {
   const cu = cityInfo(city).ur;
+  const co = companyUr(j.company);
   if (j.type === "Remote")
     return {
-      desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} to work remotely from Pakistan. Salary paid monthly in PKR equivalent; interviews are held online.`, `${j.company} کو پاکستان سے ریموٹ کام کے لیے ${j.ur} درکار ہے۔ تنخواہ ماہانہ پاکستانی روپے کے برابر ادا کی جائے گی؛ انٹرویو آن لائن ہوں گے۔`),
+      desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} to work remotely from Pakistan. Salary paid monthly in PKR equivalent; interviews are held online.`, `ادارہ ${co} (${placeUr(j.country)}) کو پاکستان سے ریموٹ کام کے لیے ${j.ur} درکار ہے۔ تنخواہ ماہانہ پاکستانی روپے کے برابر ادا کی جائے گی؛ انٹرویو آن لائن ہوں گے۔`),
       req: ls("Relevant degree or equivalent experience. A portfolio or GitHub profile. Reliable internet and a quiet workspace.", "متعلقہ ڈگری یا اس کے برابر تجربہ۔ پورٹ فولیو یا گِٹ ہب پروفائل۔ قابلِ اعتماد انٹرنیٹ اور پُرسکون جگہ۔"),
     };
   if (j.country === "Pakistan")
     return {
-      desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} in ${j.location}. Interviews are held at our ${city} office.`, `${j.company} کو ${j.location} میں ${j.ur} کی ضرورت ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
+      desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} in ${j.location}. Interviews are held at our ${city} office.`, `ادارہ ${co} کو ${placeUr(j.location)} میں ${j.ur} کی ضرورت ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
       req: ls("Relevant degree or diploma. Experience as listed. Two professional references.", "متعلقہ ڈگری یا ڈپلومہ۔ درج کردہ تجربہ۔ دو پیشہ ورانہ حوالہ جات۔"),
     };
   return {
-    desc: ls(`${j.company} is hiring ${j.title} staff for ${j.location}, ${j.country}. Accommodation and transport are provided. Interviews are held at our ${city} office.`, `${j.company} کو ${j.location} (${j.country}) کے لیے ${j.ur} درکار ہیں۔ رہائش اور ٹرانسپورٹ فراہم کی جاتی ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
+    desc: ls(`${j.company} is hiring ${j.title} staff for ${j.location}, ${j.country}. Accommodation and transport are provided. Interviews are held at our ${city} office.`, `ادارہ ${co} کو ${placeUr(j.location)}، ${placeUr(j.country)} کے لیے ${j.ur} درکار ہیں۔ رہائش اور ٹرانسپورٹ فراہم کی جاتی ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
     req: ls("Valid passport with 2+ years validity. Relevant experience. Medical fitness (GAMCA for Gulf). Police character certificate.", "کم از کم 2 سال کی میعاد والا پاسپورٹ۔ متعلقہ تجربہ۔ طبی فٹنس (خلیجی ممالک کے لیے گامکا)۔ پولیس کریکٹر سرٹیفکیٹ۔"),
   };
 }
@@ -1059,7 +1362,13 @@ async function seedRecruiting(db: Db, tenantId: string, city: string, profile: P
           { name: "Remote Team Hiring", ur: "ریموٹ ٹیم ہائرنگ", summary: "Pre-screened developers, QA and DevOps engineers for international remote teams, with payroll in PKR.", summaryUr: "بین الاقوامی ریموٹ ٹیموں کے لیے جانچے ہوئے ڈیولپرز، کیو اے اور ڈیو اوپس انجینئرز، پاکستانی روپے میں پے رول کے ساتھ۔", priceNote: "Fee per successful hire", icon: "Globe", img: T.it[2] },
           { name: "CV & GitHub Review", ur: "سی وی اور گِٹ ہب ریویو", summary: "A senior engineer reviews your CV, GitHub and portfolio and tells you what to fix before you apply.", summaryUr: "ایک سینئر انجینئر آپ کا سی وی، گِٹ ہب اور پورٹ فولیو دیکھ کر بتاتا ہے کہ درخواست سے پہلے کیا بہتر کریں۔", priceFrom: 3000, icon: "FileText", img: T.it[0] },
         ]
-      : profile.services === "office"
+      : profile.services === "executive"
+        ? [
+            { name: "Executive Search", ur: "ایگزیکٹو سرچ", summary: "Confidential headhunting for managers, directors and specialists, with a reference-checked shortlist in two to three weeks.", summaryUr: "مینیجرز، ڈائریکٹرز اور ماہرین کی رازدارانہ تلاش، دو سے تین ہفتوں میں تصدیق شدہ امیدواروں کی مختصر فہرست کے ساتھ۔", priceNote: "Fee per successful hire", icon: "Search", img: T.interview[3] },
+            { name: "Leadership Assessment", ur: "قیادت کی جانچ", summary: "Structured interviews and psychometric assessment of senior candidates before you meet them.", summaryUr: "آپ سے ملاقات سے پہلے سینئر امیدواروں کے منظم انٹرویو اور نفسیاتی جانچ۔", icon: "ClipboardCheck", img: T.interview[4] },
+            { name: "Salary Benchmarking", ur: "تنخواہ کا موازنہ", summary: "Market pay data for senior roles in Pakistan and the Gulf, so your offer lands the first time.", summaryUr: "پاکستان اور خلیج میں سینئر عہدوں کی تنخواہوں کا مارکیٹ ڈیٹا، تاکہ آپ کی پیشکش پہلی بار میں قبول ہو۔", priceFrom: 25000, icon: "Scale", img: "1552664730-d307ca884978" },
+          ]
+        : profile.services === "office"
         ? [
             { name: "Professional CV Writing", ur: "پروفیشنل سی وی رائٹنگ", summary: "ATS-friendly CVs written by HR professionals, delivered in 48 hours.", summaryUr: "ایچ آر ماہرین کے لکھے ATS کے مطابق سی وی، 48 گھنٹوں میں۔", priceFrom: 2500, icon: "FileText", img: T.interview[2] },
             { name: "Interview Coaching", ur: "انٹرویو کوچنگ", summary: "Mock interviews with HR managers for banking, sales, finance and customer-service roles.", summaryUr: "بینکنگ، سیلز، فنانس اور کسٹمر سروس کے عہدوں کے لیے ایچ آر منیجرز کے ساتھ فرضی انٹرویو۔", priceFrom: 3500, icon: "MessagesSquare", img: T.interview[1] },
@@ -1068,12 +1377,13 @@ async function seedRecruiting(db: Db, tenantId: string, city: string, profile: P
         : [
             { name: "Professional CV Writing", ur: "پروفیشنل سی وی رائٹنگ", summary: "ATS-friendly CVs written by HR professionals, delivered in 48 hours.", summaryUr: "ایچ آر ماہرین کے لکھے ATS کے مطابق سی وی، 48 گھنٹوں میں۔", priceFrom: 2500, icon: "FileText", img: T.interview[2] },
             { name: "Visa Processing (Gulf)", ur: "ویزا پروسیسنگ (خلیج)", summary: "Work visa stamping, GAMCA medical, protector and document attestation.", summaryUr: "ورک ویزا اسٹیمپنگ، گامکا میڈیکل، پروٹیکٹر اور دستاویزات کی تصدیق۔", priceFrom: 15000, icon: "Stamp", img: T.visa[0] },
-            { name: "Overseas Placement", ur: "بیرون ملک ملازمت", summary: "Licensed OEP (Bureau of Emigration) placement in UAE, KSA, Qatar and Oman.", summaryUr: "یو اے ای، سعودی عرب، قطر اور عمان میں لائسنس یافتہ او ای پی (بیورو آف امیگریشن) کے ذریعے تعیناتی۔", priceNote: "Fee per demand letter", icon: "Plane", img: (profile.pool ?? T.labour)[0] },
+            { name: "Overseas Placement", ur: "بیرون ملک ملازمت", summary: "Licensed OEP (Bureau of Emigration) placement in UAE, KSA, Qatar and Oman.", summaryUr: "یو اے ای، سعودی عرب، قطر اور عمان میں لائسنس یافتہ او ای پی (بیورو آف امیگریشن) کے ذریعے تعیناتی۔",             // the last pool photo: the hero takes the first one, and a service card should not repeat it
+            priceNote: "Fee per demand letter", icon: "Plane", img: (profile.pool ?? T.labour).at(-1) },
           ];
   await seedServices(db, tenantId, services, "recruiting");
-  await seedTeam(db, tenantId, [
+  await seedTeam(db, tenantId, profile.team ?? [
     { name: "Muhammad Asif Chaudhry", nameUr: "محمد آصف چودھری", role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "20 years in overseas manpower with 12,000+ placements across the Gulf.", bioUr: "بیرون ملک افرادی قوت کے شعبے میں 20 سال، خلیجی ممالک میں 12,000 سے زائد تعیناتیاں۔", img: MEN[7] },
-    { name: "Sana Malik", nameUr: "ثنا ملک", role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for healthcare and corporate clients.", bioUr: "صحت اور کارپوریٹ کلائنٹس کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
+    { name: "Sana Malik", nameUr: "ثنا ملک", role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for employers in the Gulf and Pakistan.", bioUr: "خلیج اور پاکستان کے آجروں کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
     { name: "Bilal Ahmed", nameUr: "بلال احمد", role: "Visa & Documentation Officer", roleUr: "ویزا اور دستاویزات آفیسر", bio: "Handles protector, attestation and GAMCA medical coordination.", bioUr: "پروٹیکٹر، دستاویزات کی تصدیق اور گامکا میڈیکل کی ذمہ داری سنبھالتے ہیں۔", img: MEN[1] },
   ]);
 }
@@ -1174,7 +1484,7 @@ async function seedTravel(db: Db, tenantId: string) {
 /* real estate                                                          */
 /* ------------------------------------------------------------------ */
 
-async function seedRealEstate(db: Db, tenantId: string, city: string) {
+async function seedRealEstate(db: Db, tenantId: string, city: string, profile: Profile = {}) {
   const cu = cityInfo(city).ur;
   await seedServices(db, tenantId, [
     { name: "Buying & Selling", ur: "خرید و فروخت", summary: "Verified houses, plots and apartments with document checks and price negotiation.", summaryUr: "دستاویزات کی جانچ اور قیمت پر بات چیت کے ساتھ تصدیق شدہ گھر، پلاٹ اور اپارٹمنٹس۔", icon: "Home", img: IMG.realestate[0] },
@@ -1190,26 +1500,53 @@ async function seedRealEstate(db: Db, tenantId: string, city: string) {
   if ((await db.property.count({ where: { tenantId } })) > 0) return;
   const existingAgents = agents.length ? agents : await db.teamMember.findMany({ where: { tenantId } });
   const agentId = (i: number) => existingAgents[i % existingAgents.length]?.id ?? null;
-  const all = [
-    { title: "1 Kanal Brand New House – DHA Phase 6", ur: "ایک کنال نیا گھر – ڈی ایچ اے فیز 6", purpose: "SALE", type: "HOUSE", price: 95_000_000, area: 20, unit: "MARLA", bed: 5, bath: 6, city: "Lahore", loc: "DHA Phase 6, Lahore", feat: true, a: 0 },
-    { title: "10 Marla House – Bahria Town Sector C", ur: "10 مرلہ گھر – بحریہ ٹاؤن سیکٹر سی", purpose: "SALE", type: "HOUSE", price: 42_500_000, area: 10, unit: "MARLA", bed: 4, bath: 5, city: "Lahore", loc: "Bahria Town Sector C, Lahore", feat: true, a: 0 },
-    { title: "5 Marla Plot – DHA Phase 9 Prism", ur: "5 مرلہ پلاٹ – ڈی ایچ اے فیز 9 پرزم", purpose: "SALE", type: "PLOT", price: 13_500_000, area: 5, unit: "MARLA", city: "Lahore", loc: "DHA Phase 9 Prism, Block K", a: 0 },
-    { title: "2-Bed Apartment for Rent – Gulberg Heights", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – گلبرگ", purpose: "RENT", type: "FLAT", price: 85_000, priceUnit: "MONTHLY", area: 1250, unit: "SQFT", bed: 2, bath: 2, city: "Lahore", loc: "Gulberg III, Lahore", a: 1 },
-    { title: "3-Bed Apartment – Creek Vista, DHA Phase 8", ur: "3 بیڈ اپارٹمنٹ – کریک وسٹا، ڈی ایچ اے فیز 8", purpose: "SALE", type: "FLAT", price: 68_000_000, area: 2400, unit: "SQFT", bed: 3, bath: 4, city: "Karachi", loc: "Creek Vista, DHA Phase 8, Karachi", feat: true, a: 1 },
-    { title: "500 Sq Yd Bungalow – Clifton Block 5", ur: "500 گز بنگلہ – کلفٹن بلاک 5", purpose: "SALE", type: "HOUSE", price: 185_000_000, area: 500, unit: "SQYD", bed: 6, bath: 7, city: "Karachi", loc: "Clifton Block 5, Karachi", a: 1 },
-    { title: "Bahria Town Karachi Precinct 12 – 250 Sq Yd Plot", ur: "بحریہ ٹاؤن کراچی پریسنکٹ 12 – 250 گز پلاٹ", purpose: "SALE", type: "PLOT", price: 9_800_000, area: 250, unit: "SQYD", city: "Karachi", loc: "Precinct 12, Bahria Town Karachi", a: 1 },
-    { title: "10 Marla House – DHA Phase 2", ur: "10 مرلہ گھر – ڈی ایچ اے فیز 2", purpose: "SALE", type: "HOUSE", price: 52_000_000, area: 10, unit: "MARLA", bed: 5, bath: 5, city: "Islamabad", loc: "DHA Phase 2, Islamabad", feat: true, a: 0 },
-    { title: "1 Kanal Plot – Bahria Enclave Sector H", ur: "ایک کنال پلاٹ – بحریہ انکلیو سیکٹر ایچ", purpose: "SALE", type: "PLOT", price: 21_000_000, area: 1, unit: "KANAL", city: "Islamabad", loc: "Bahria Enclave, Islamabad", a: 0 },
-    { title: "2-Bed Apartment for Rent – Gulberg Greens", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – گلبرگ گرینز", purpose: "RENT", type: "FLAT", price: 95_000, priceUnit: "MONTHLY", area: 1100, unit: "SQFT", bed: 2, bath: 2, city: "Islamabad", loc: "Gulberg Greens, Islamabad", a: 1 },
-    { title: "1 Kanal House for Rent – F-10/3", ur: "ایک کنال گھر کرایہ پر – ایف 10/3", purpose: "RENT", type: "HOUSE", price: 350_000, priceUnit: "MONTHLY", area: 20, unit: "MARLA", bed: 6, bath: 6, city: "Islamabad", loc: "F-10/3, Islamabad", a: 2 },
-    { title: "Office Space 2,000 Sq Ft – Blue Area", ur: "آفس اسپیس 2,000 مربع فٹ – بلیو ایریا", purpose: "RENT", type: "COMMERCIAL", price: 400_000, priceUnit: "MONTHLY", area: 2000, unit: "SQFT", city: "Islamabad", loc: "Jinnah Avenue, Blue Area, Islamabad", feat: true, a: 2 },
-    { title: "4 Kanal Farmhouse – Bedian Road", ur: "4 کنال فارم ہاؤس – بیدیاں روڈ", purpose: "SALE", type: "FARMHOUSE", price: 120_000_000, area: 4, unit: "KANAL", bed: 4, bath: 4, city: "Lahore", loc: "Bedian Road, Lahore", a: 0 },
+  type PropertySeed = { title: string; ur: string; purpose: string; type: string; price: number; priceUnit?: string; area: number; unit: string; bed?: number; bath?: number; city: string; loc: string; locUr: string; feat?: boolean; a: number };
+  const all: PropertySeed[] = [
+    { title: "1 Kanal Brand New House – DHA Phase 6", ur: "ایک کنال نیا گھر – ڈی ایچ اے فیز 6", purpose: "SALE", type: "HOUSE", price: 95_000_000, area: 20, unit: "MARLA", bed: 5, bath: 6, city: "Lahore", loc: "DHA Phase 6, Lahore", locUr: "ڈی ایچ اے فیز 6، لاہور", feat: true, a: 0 },
+    { title: "10 Marla House – Bahria Town Sector C", ur: "10 مرلہ گھر – بحریہ ٹاؤن سیکٹر سی", purpose: "SALE", type: "HOUSE", price: 42_500_000, area: 10, unit: "MARLA", bed: 4, bath: 5, city: "Lahore", loc: "Bahria Town Sector C, Lahore", locUr: "بحریہ ٹاؤن سیکٹر سی، لاہور", feat: true, a: 0 },
+    { title: "5 Marla Plot – DHA Phase 9 Prism", ur: "5 مرلہ پلاٹ – ڈی ایچ اے فیز 9 پرزم", purpose: "SALE", type: "PLOT", price: 13_500_000, area: 5, unit: "MARLA", city: "Lahore", loc: "DHA Phase 9 Prism, Block K", locUr: "ڈی ایچ اے فیز 9 پرزم، بلاک کے", a: 0 },
+    { title: "2-Bed Apartment for Rent – Gulberg Heights", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – گلبرگ", purpose: "RENT", type: "FLAT", price: 85_000, priceUnit: "MONTHLY", area: 1250, unit: "SQFT", bed: 2, bath: 2, city: "Lahore", loc: "Gulberg III, Lahore", locUr: "گلبرگ 3، لاہور", a: 1 },
+    { title: "3-Bed Apartment – Creek Vista, DHA Phase 8", ur: "3 بیڈ اپارٹمنٹ – کریک وسٹا، ڈی ایچ اے فیز 8", purpose: "SALE", type: "FLAT", price: 68_000_000, area: 2400, unit: "SQFT", bed: 3, bath: 4, city: "Karachi", loc: "Creek Vista, DHA Phase 8, Karachi", locUr: "کریک وسٹا، ڈی ایچ اے فیز 8، کراچی", feat: true, a: 1 },
+    { title: "500 Sq Yd Bungalow – Clifton Block 5", ur: "500 گز بنگلہ – کلفٹن بلاک 5", purpose: "SALE", type: "HOUSE", price: 185_000_000, area: 500, unit: "SQYD", bed: 6, bath: 7, city: "Karachi", loc: "Clifton Block 5, Karachi", locUr: "کلفٹن بلاک 5، کراچی", a: 1 },
+    { title: "Bahria Town Karachi Precinct 12 – 250 Sq Yd Plot", ur: "بحریہ ٹاؤن کراچی پریسنکٹ 12 – 250 گز پلاٹ", purpose: "SALE", type: "PLOT", price: 9_800_000, area: 250, unit: "SQYD", city: "Karachi", loc: "Precinct 12, Bahria Town Karachi", locUr: "پریسنکٹ 12، بحریہ ٹاؤن کراچی", a: 1 },
+    // Karachi rentals (an apartments-and-rentals brand in Karachi features these)
+    { title: "2-Bed Apartment for Rent – Clifton Block 2", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – کلفٹن بلاک 2", purpose: "RENT", type: "FLAT", price: 120_000, priceUnit: "MONTHLY", area: 1300, unit: "SQFT", bed: 2, bath: 2, city: "Karachi", loc: "Clifton Block 2, Karachi", locUr: "کلفٹن بلاک 2، کراچی", a: 1 },
+    { title: "3-Bed Apartment for Rent – DHA Phase 6", ur: "3 بیڈ اپارٹمنٹ کرایہ پر – ڈی ایچ اے فیز 6", purpose: "RENT", type: "FLAT", price: 180_000, priceUnit: "MONTHLY", area: 2000, unit: "SQFT", bed: 3, bath: 3, city: "Karachi", loc: "Bukhari Commercial, DHA Phase 6, Karachi", locUr: "بخاری کمرشل، ڈی ایچ اے فیز 6، کراچی", a: 1 },
+    { title: "Studio Apartment for Rent – Gulshan-e-Iqbal", ur: "اسٹوڈیو اپارٹمنٹ کرایہ پر – گلشنِ اقبال", purpose: "RENT", type: "FLAT", price: 55_000, priceUnit: "MONTHLY", area: 650, unit: "SQFT", bed: 1, bath: 1, city: "Karachi", loc: "Block 13-D, Gulshan-e-Iqbal, Karachi", locUr: "بلاک 13 ڈی، گلشنِ اقبال، کراچی", a: 1 },
+    { title: "10 Marla House – DHA Phase 2", ur: "10 مرلہ گھر – ڈی ایچ اے فیز 2", purpose: "SALE", type: "HOUSE", price: 52_000_000, area: 10, unit: "MARLA", bed: 5, bath: 5, city: "Islamabad", loc: "DHA Phase 2, Islamabad", locUr: "ڈی ایچ اے فیز 2، اسلام آباد", feat: true, a: 0 },
+    { title: "1 Kanal Plot – Bahria Enclave Sector H", ur: "ایک کنال پلاٹ – بحریہ انکلیو سیکٹر ایچ", purpose: "SALE", type: "PLOT", price: 21_000_000, area: 1, unit: "KANAL", city: "Islamabad", loc: "Bahria Enclave, Islamabad", locUr: "بحریہ انکلیو، اسلام آباد", a: 0 },
+    // Islamabad plots (a plots-and-investment brand in Islamabad features these)
+    { title: "10 Marla Plot – DHA Phase 5, Sector A", ur: "10 مرلہ پلاٹ – ڈی ایچ اے فیز 5، سیکٹر اے", purpose: "SALE", type: "PLOT", price: 17_500_000, area: 10, unit: "MARLA", city: "Islamabad", loc: "DHA Phase 5, Sector A, Islamabad", locUr: "ڈی ایچ اے فیز 5، سیکٹر اے، اسلام آباد", a: 0 },
+    { title: "5 Marla Plot – B-17 Multi Gardens", ur: "5 مرلہ پلاٹ – بی 17 ملٹی گارڈنز", purpose: "SALE", type: "PLOT", price: 6_800_000, area: 5, unit: "MARLA", city: "Islamabad", loc: "B-17 Multi Gardens, Islamabad", locUr: "بی 17 ملٹی گارڈنز، اسلام آباد", a: 0 },
+    { title: "2-Bed Apartment for Rent – Gulberg Greens", ur: "2 بیڈ اپارٹمنٹ کرایہ پر – گلبرگ گرینز", purpose: "RENT", type: "FLAT", price: 95_000, priceUnit: "MONTHLY", area: 1100, unit: "SQFT", bed: 2, bath: 2, city: "Islamabad", loc: "Gulberg Greens, Islamabad", locUr: "گلبرگ گرینز، اسلام آباد", a: 1 },
+    { title: "1 Kanal House for Rent – F-10/3", ur: "ایک کنال گھر کرایہ پر – ایف 10/3", purpose: "RENT", type: "HOUSE", price: 350_000, priceUnit: "MONTHLY", area: 20, unit: "MARLA", bed: 6, bath: 6, city: "Islamabad", loc: "F-10/3, Islamabad", locUr: "ایف 10/3، اسلام آباد", a: 2 },
+    { title: "Office Space 2,000 Sq Ft – Blue Area", ur: "آفس اسپیس 2,000 مربع فٹ – بلیو ایریا", purpose: "RENT", type: "COMMERCIAL", price: 400_000, priceUnit: "MONTHLY", area: 2000, unit: "SQFT", city: "Islamabad", loc: "Jinnah Avenue, Blue Area, Islamabad", locUr: "جناح ایونیو، بلیو ایریا، اسلام آباد", feat: true, a: 2 },
+    { title: "4 Kanal Farmhouse – Bedian Road", ur: "4 کنال فارم ہاؤس – بیدیاں روڈ", purpose: "SALE", type: "FARMHOUSE", price: 120_000_000, area: 4, unit: "KANAL", bed: 4, bath: 4, city: "Lahore", loc: "Bedian Road, Lahore", locUr: "بیدیاں روڈ، لاہور", a: 0 },
   ];
-  // the demo's own city first (and featured), then the rest
-  const local = all.filter((p) => p.city === city);
-  const props = local.length ? [...local.map((p) => ({ ...p, feat: true })), ...all.filter((p) => p.city !== city).map((p) => ({ ...p, feat: false }))] : all;
+  // the demo's own city first (and featured), then the rest; a rentals brand lists its rentals and apartments first,
+  // a plots brand its plots, and features only those
+  const rank = (p: PropertySeed) =>
+    profile.realestate === "rentals" ? (p.purpose === "RENT" ? 0 : p.type === "FLAT" ? 1 : 2) : profile.realestate === "plots" ? (p.type === "PLOT" ? 0 : 1) : 0;
+  const local = all.filter((p) => p.city === city).sort((a, b) => rank(a) - rank(b));
+  const props = local.length
+    ? [...local.map((p) => ({ ...p, feat: !profile.realestate || rank(p) <= (profile.realestate === "rentals" ? 1 : 0) })), ...all.filter((p) => p.city !== city).sort((a, b) => rank(a) - rank(b)).map((p) => ({ ...p, feat: false }))]
+    : all;
+  // photos that show the listing's type: houses, apartment blocks + interiors, empty plots, offices, a farmhouse
+  const HOUSES = ["1564013799919-ab600027ffc6", "1568605114967-8130f3a36994", "1580587771525-78b9dba3b914", "1512917774080-9991f1c4c750", "1600596542815-ffad4c1539a9", "1600585154340-be6161a56a0c"];
+  const INTERIORS = ["1600607687939-ce8a6c25118c", "1502672260266-1c1ef2d93688", "1522708323590-d24dbb6b0267"];
+  const PHOTOS: Record<string, string[]> = { HOUSE: HOUSES, FLAT: T.apartments, PLOT: T.plots, COMMERCIAL: T.commercial, FARMHOUSE: ["1570129477492-45c003edd2be", "1745757392529-c04da3b8a116"] };
+  const seen: Record<string, number> = {};
+  const photosFor = (type: string): string[] => {
+    const list = PHOTOS[type] ?? HOUSES;
+    const k = (seen[type] = (seen[type] ?? -1) + 1);
+    const inside = INTERIORS[k % INTERIORS.length];
+    return type === "PLOT" ? [list[k % list.length], list[(k + 1) % list.length], list[(k + 2) % list.length]] : [list[k % list.length], inside, list[(k + 1) % list.length]];
+  };
+  // Property.locationLabel (Urdu location line) is written with SQL so the seed also runs on a client generated before
+  // that column existed; skipped (once) when the database has no such column yet
+  let labels = true;
   for (const [i, p] of props.entries()) {
-    await db.property.create({
+    const row = await db.property.create({
       data: {
         tenantId,
         slug: slugify(p.title),
@@ -1227,16 +1564,24 @@ async function seedRealEstate(db: Db, tenantId: string, city: string) {
         description: J(
           ls(
             `${p.title}. Prime location in ${p.loc}. ${p.type === "PLOT" ? "Possession available, all dues clear, ideal for investment." : "Well-maintained with modern fittings, gas, electricity and water available. Contact us to arrange a visit."}`,
-            `${p.ur}۔ بہترین لوکیشن۔ ${p.type === "PLOT" ? "قبضہ دستیاب، تمام واجبات ادا، سرمایہ کاری کے لیے بہترین۔" : "اچھی حالت، جدید فٹنگز، گیس، بجلی اور پانی دستیاب۔ وزٹ کے لیے ہم سے رابطہ کریں۔"}`,
+            `${p.ur}۔ ${p.locUr} میں بہترین لوکیشن۔ ${p.type === "PLOT" ? "قبضہ دستیاب، تمام واجبات ادا، سرمایہ کاری کے لیے بہترین۔" : "اچھی حالت، جدید فٹنگز، گیس، بجلی اور پانی دستیاب۔ وزٹ کے لیے ہم سے رابطہ کریں۔"}`,
           ),
         ),
         features: p.type === "PLOT" ? ["Corner", "Possession", "Near park"] : ["Parking", "Servant quarter", "Backup generator", "Near mosque & school"],
-        images: [u(IMG.realestate[i % IMG.realestate.length]), u(IMG.realestate[(i + 3) % IMG.realestate.length]), u(IMG.realestate[(i + 6) % IMG.realestate.length])],
+        images: photosFor(p.type).map((id) => u(id)),
         agentId: agentId(p.a),
         isFeatured: p.feat ?? false,
         sortOrder: i,
       },
     });
+    if (labels) {
+      try {
+        await db.$executeRaw`UPDATE "Property" SET "locationLabel" = ${JSON.stringify(ls(p.loc, p.locUr))}::jsonb WHERE "id" = ${row.id}`;
+      } catch {
+        labels = false;
+        console.warn("  ! seed: Property.locationLabel is missing (run the 20261001100000_property_location_label migration); Urdu locations skipped");
+      }
+    }
   }
 }
 
@@ -1247,6 +1592,8 @@ async function seedRealEstate(db: Db, tenantId: string, city: string) {
 async function seedGym(db: Db, tenantId: string, profile: Profile) {
   const yoga = profile.gym === "yoga";
   const women = profile.gym === "women";
+  // a CrossFit box (gym-04): no Zumba, ladies or yoga classes
+  const crossfit = profile.gym === "crossfit";
   if ((await db.membershipPlan.count({ where: { tenantId } })) === 0) {
     await db.membershipPlan.createMany({
       data: yoga
@@ -1265,12 +1612,15 @@ async function seedGym(db: Db, tenantId: string, profile: Profile) {
   const nutritionist: TeamSeed = { name: "Dr. Maria Qureshi", nameUr: "ڈاکٹر ماریہ قریشی", role: "Nutritionist", roleUr: "نیوٹریشنسٹ", bio: "Clinical nutritionist designing desi diet plans that actually work.", bioUr: "کلینیکل نیوٹریشنسٹ جو ایسے دیسی ڈائٹ پلان بناتی ہیں جو واقعی کام کرتے ہیں۔", specialties: ["Nutrition", "Diet plans"], img: WOMEN[1] };
   const hira: TeamSeed = { name: "Hira Baig", nameUr: "حرا بیگ", role: "Ladies Fitness & Zumba", roleUr: "لیڈیز فٹنس اور زومبا", bio: "Zumba and HIIT instructor with 6 years of experience in ladies-only sessions.", bioUr: "زومبا اور ہٹ انسٹرکٹر، خواتین کے سیشنز میں 6 سال کا تجربہ۔", specialties: ["Zumba", "HIIT", "Weight loss"], img: WOMEN[3] };
   const sadia: TeamSeed = { name: "Sadia Rauf", nameUr: "سعدیہ رؤف", role: yoga ? "Prenatal & Gentle Yoga" : "Yoga & Pilates", roleUr: yoga ? "پری نیٹل اور ہلکی یوگا" : "یوگا اور پیلاٹیز", bio: yoga ? "Leads prenatal and gentle yoga for beginners." : "Yoga Alliance certified teacher running the morning mobility classes.", bioUr: yoga ? "حاملہ خواتین اور نئے سیکھنے والوں کے لیے ہلکی یوگا کرواتی ہیں۔" : "یوگا الائنس سے سند یافتہ استاد، صبح کی موبلٹی کلاسز کرواتی ہیں۔", specialties: yoga ? ["Prenatal yoga", "Beginners"] : ["Yoga", "Pilates", "Mobility"], img: WOMEN[0] };
+  // a yoga studio has a meditation teacher, not a gym nutritionist
+  const meditation: TeamSeed = { name: "Nida Hassan", nameUr: "ندا حسن", role: "Meditation & Breathwork", roleUr: "مراقبہ اور سانس کی مشق", bio: "Leads the Friday evening meditation and the weekend breathwork workshops.", bioUr: "جمعہ کی شام مراقبہ اور ویک اینڈ پر سانس کی مشق کی ورکشاپس کرواتی ہیں۔", specialties: ["Meditation", "Breathwork"], img: WOMEN[1] };
+  const maham: TeamSeed = { name: "Coach Maham Ali", nameUr: "کوچ ماہم علی", role: "Olympic Lifting & Mobility", roleUr: "اولمپک لفٹنگ اور موبلٹی", bio: "CrossFit L1 coach who teaches the Olympic lifts and runs the mobility and recovery sessions.", bioUr: "کراس فٹ لیول 1 کوچ، اولمپک لفٹس سکھاتی ہیں اور موبلٹی اور ریکوری سیشنز کرواتی ہیں۔", specialties: ["Olympic lifting", "Mobility"], img: WOMEN[3] };
   const team: TeamSeed[] = yoga
     ? [
         { name: "Ayesha Siddiqui", nameUr: "عائشہ صدیقی", role: "Lead Yoga Teacher", roleUr: "لیڈ یوگا ٹیچر", bio: "500-hour certified Hatha and Vinyasa teacher with 10 years of practice.", bioUr: "500 گھنٹے کی سند یافتہ ہٹھا اور وِنیاسا ٹیچر، 10 سال کی مشق۔", specialties: ["Hatha", "Vinyasa"], img: WOMEN[2] },
         { name: "Omar Farooq", nameUr: "عمر فاروق", role: "Pilates & Mobility", roleUr: "پیلاٹیز اور موبلٹی", bio: "Physiotherapist-turned-Pilates coach focused on posture and back care.", bioUr: "فزیو تھراپسٹ سے پیلاٹیز کوچ بنے، پوسچر اور کمر کی دیکھ بھال پر توجہ۔", specialties: ["Pilates", "Back care"], img: MEN[1] },
         sadia,
-        nutritionist,
+        meditation,
       ]
     : women
       ? [
@@ -1281,7 +1631,7 @@ async function seedGym(db: Db, tenantId: string, profile: Profile) {
         ]
       : [
           { name: "Coach Shahzaib Khan", nameUr: "کوچ شاہ زیب خان", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified S&C coach, former national-level powerlifter.", bioUr: "سرٹیفائیڈ اسٹرینتھ اینڈ کنڈیشننگ کوچ، سابق قومی سطح کے پاور لفٹر۔", specialties: ["Powerlifting", "Hypertrophy"], img: MEN[2] },
-          hira,
+          crossfit ? maham : hira,
           { name: "Danish Ali", nameUr: "دانش علی", role: "CrossFit & Conditioning", roleUr: "کراس فٹ اور کنڈیشننگ", bio: "CrossFit L2 trainer, runs the morning conditioning classes.", bioUr: "کراس فٹ لیول 2 ٹرینر، صبح کی کنڈیشننگ کلاسز کرواتے ہیں۔", specialties: ["CrossFit", "Conditioning"], img: MEN[0] },
           nutritionist,
         ];
@@ -1300,7 +1650,7 @@ async function seedGym(db: Db, tenantId: string, profile: Profile) {
           ["Back Care Pilates", "کمر کی دیکھ بھال – پیلاٹیز", 3, "18:00", "19:00", 1, "Beginner"],
           ["Vinyasa Flow", "وِنیاسا فلو", 4, "07:00", "08:00", 0, "Intermediate"],
           ["Prenatal Yoga", "پری نیٹل یوگا", 4, "11:00", "12:00", 2, "Beginner"],
-          ["Meditation & Breathwork", "مراقبہ اور سانس کی مشق", 5, "19:00", "19:45", 0, "Beginner"],
+          ["Meditation & Breathwork", "مراقبہ اور سانس کی مشق", 5, "19:00", "19:45", 3, "Beginner"],
           ["Weekend Yin Yoga", "ویک اینڈ ین یوگا", 6, "09:00", "10:15", 2, "Beginner"],
         ]
       : women
@@ -1315,7 +1665,22 @@ async function seedGym(db: Db, tenantId: string, profile: Profile) {
             ["Yoga & Mobility", "یوگا اور موبلٹی", 5, "11:00", "12:00", 2, "Beginner"],
             ["Weekend Bootcamp", "ویک اینڈ بوٹ کیمپ", 6, "09:00", "10:30", 0, "Intermediate"],
           ]
-        : [
+        : crossfit
+          ? [
+              ["Morning WOD", "صبح کا ورک آؤٹ", 1, "07:00", "08:00", 2, "Intermediate"],
+              ["Olympic Lifting", "اولمپک لفٹنگ", 1, "18:00", "19:00", 1, "Intermediate"],
+              ["Strength Basics", "اسٹرینتھ بیسکس", 1, "19:15", "20:15", 0, "Beginner"],
+              ["HIIT Burn", "ہٹ برن", 2, "07:00", "07:45", 2, "Advanced"],
+              ["Mobility & Recovery", "موبلٹی اور ریکوری", 2, "19:00", "20:00", 1, "Beginner"],
+              ["Powerlifting Club", "پاور لفٹنگ", 3, "18:00", "19:30", 0, "Advanced"],
+              ["Morning WOD", "صبح کا ورک آؤٹ", 3, "07:00", "08:00", 2, "Intermediate"],
+              ["Gymnastics Skills", "جمناسٹکس اسکلز", 4, "18:00", "19:00", 1, "Intermediate"],
+              ["Boxing Conditioning", "باکسنگ کنڈیشننگ", 4, "19:00", "20:00", 2, "Intermediate"],
+              ["Partner WOD", "پارٹنر ورک آؤٹ", 5, "18:00", "19:00", 2, "Intermediate"],
+              ["Saturday Team WOD", "ہفتے کا ٹیم ورک آؤٹ", 6, "08:00", "09:30", 2, "Intermediate"],
+              ["Open Gym", "اوپن جم", 0, "09:00", "11:00", 0, "Beginner"],
+            ]
+          : [
             ["Morning CrossFit", "صبح کراس فٹ", 1, "07:00", "08:00", 2, "Intermediate"],
             ["Ladies Zumba", "لیڈیز زومبا", 1, "11:00", "12:00", 1, "Beginner"],
             ["Strength Basics", "اسٹرینتھ بیسکس", 1, "18:00", "19:00", 0, "Beginner"],
@@ -1364,15 +1729,25 @@ async function seedLaw(db: Db, tenantId: string, profile: Profile) {
     { name: "Overseas Pakistanis Services", ur: "بیرون ملک پاکستانیوں کے لیے خدمات", summary: "Power of attorney, inheritance (wirasat) certificates and property matters handled remotely.", summaryUr: "مختار نامہ، وراثت سرٹیفکیٹ اور جائیداد کے معاملات دور رہتے ہوئے نمٹائے جاتے ہیں۔", icon: "Globe" },
     { name: "Taxation & FBR Matters", ur: "ٹیکس اور ایف بی آر معاملات", summary: "Income tax returns, notices, appeals before Commissioner and ATIR.", summaryUr: "انکم ٹیکس ریٹرن، نوٹسز، کمشنر اور اے ٹی آئی آر کے سامنے اپیلیں۔", icon: "Receipt" },
   ];
-  const corporateFirst = ["Corporate & SECP Compliance", "Taxation & FBR Matters", "Overseas Pakistanis Services", "Property & Civil Litigation", "Family Law", "Criminal Defence"];
-  await seedServices(
-    db,
-    tenantId,
-    profile.law === "corporate"
-      ? corporateFirst.map((n, i) => ({ ...services.find((sv) => sv.name === n)!, featured: i < 3 }))
-      : services,
-    "law",
-  );
+  // corporate practice (law-04): advisory work only, no family or criminal litigation cards
+  const corporate: ServiceSeed[] = [
+    services[3],
+    services[5],
+    { name: "Contracts & Commercial Agreements", ur: "معاہدے اور تجارتی دستاویزات", summary: "Drafting and review of supply, distribution, franchise, lease and shareholder agreements.", summaryUr: "سپلائی، ڈسٹری بیوشن، فرنچائز، لیز اور شیئر ہولڈر معاہدوں کی تیاری اور جائزہ۔", icon: "FileSignature" },
+    { name: "Employment & Labour Law", ur: "ملازمت اور لیبر قوانین", summary: "Employment contracts, HR policies, EOBI and social security, and terminations done by the book.", summaryUr: "ملازمت کے معاہدے، ایچ آر پالیسیاں، ای او بی آئی اور سوشل سیکیورٹی، اور قانون کے مطابق برطرفیاں۔", icon: "UserCheck" },
+    { name: "Trademarks & IP", ur: "ٹریڈ مارک اور دانشورانہ ملکیت", summary: "Trademark search and registration with IPO-Pakistan, copyright and licensing agreements.", summaryUr: "آئی پی او پاکستان میں ٹریڈ مارک کی تلاش اور رجسٹریشن، کاپی رائٹ اور لائسنسنگ معاہدے۔", icon: "BadgeCheck" },
+    { ...services[1], name: "Commercial Disputes", ur: "تجارتی تنازعات", summary: "Recovery suits, banking-court matters and arbitration for companies and partnerships.", summaryUr: "کمپنیوں اور شراکت داریوں کے لیے ریکوری کے دعوے، بینکنگ کورٹ کے مقدمات اور ثالثی۔", featured: false },
+  ].map((sv, i) => ({ ...sv, featured: i < 3 }));
+  // family-law firm (law-03): family, custody, inheritance and the related property work; no corporate, tax or criminal
+  const family: ServiceSeed[] = [
+    services[0],
+    { name: "Child Custody & Guardianship", ur: "بچوں کی حوالگی اور سرپرستی", summary: "Custody, visitation and guardianship petitions in the guardian courts, with the child's welfare first.", summaryUr: "گارڈین عدالتوں میں حوالگی، ملاقات اور سرپرستی کی درخواستیں، بچے کی بہتری کو مقدم رکھتے ہوئے۔", icon: "Baby", featured: true },
+    { name: "Inheritance & Succession", ur: "وراثت اور جانشینی", summary: "Succession certificates, family partition of inherited property and shares under Muslim family law.", summaryUr: "وراثتی سرٹیفکیٹ، وراثتی جائیداد کی تقسیم اور مسلم عائلی قوانین کے تحت حصے۔", icon: "Scale", featured: true },
+    { name: "Protection & Harassment Cases", ur: "تحفظ اور ہراسانی کے مقدمات", summary: "Protection orders under the domestic-violence laws and harassment complaints, handled discreetly.", summaryUr: "گھریلو تشدد کے قوانین کے تحت تحفظ کے احکامات اور ہراسانی کی شکایات، رازداری کے ساتھ۔", icon: "ShieldCheck" },
+    services[4],
+    { ...services[1], name: "Family Property Disputes", ur: "خاندانی جائیداد کے تنازعات", summary: "Partition, possession and title suits over family homes and land.", summaryUr: "خاندانی گھروں اور زمین کی تقسیم، قبضے اور ملکیت کے دعوے۔", featured: false },
+  ];
+  await seedServices(db, tenantId, profile.law === "corporate" ? corporate : profile.law === "family" ? family : services, "law");
   if (profile.law === "solo") {
     // single-advocate practice (law-06): one lawyer, matching the "Advocate High Court" hero
     await seedTeam(db, tenantId, [
@@ -1395,12 +1770,30 @@ async function seedLaw(db: Db, tenantId: string, profile: Profile) {
 /* printing                                                             */
 /* ------------------------------------------------------------------ */
 
-async function seedPrinting(db: Db, tenantId: string) {
+async function seedPrinting(db: Db, tenantId: string, profile: Profile = {}) {
   const tiers = (base: number) => [
     { qty: 100, price: base },
     { qty: 500, price: Math.round(base * 3.5) },
     { qty: 1000, price: Math.round(base * 6) },
   ];
+  // per-sq-ft price breaks of a sign job (1 / 50 / 200 sq ft)
+  const sqft = (base: number) => [
+    { qty: 1, price: base },
+    { qty: 50, price: Math.round(base * 0.92) },
+    { qty: 200, price: Math.round(base * 0.8) },
+  ];
+  if (profile.printing === "signage") {
+    // signage / large-format house (printing-04): boards, letters, neon, wraps and installation, not stationery
+    await seedServices(db, tenantId, [
+      { name: "Flex & Panaflex Signboards", ur: "فلیکس اور پینافلیکس سائن بورڈز", summary: "Backlit and front-lit shop boards up to 16 ft wide in one piece, with steel frames and fitting.", summaryUr: "16 فٹ تک چوڑے ایک ٹکڑا بیک لِٹ اور فرنٹ لِٹ دکان بورڈ، اسٹیل فریم اور فٹنگ کے ساتھ۔", priceFrom: 180, priceNote: "per sq ft", features: sqft(180), icon: "Store", img: T.signs[0] },
+      { name: "ACP Boards & 3D Letters", ur: "اے سی پی بورڈز اور تھری ڈی حروف", summary: "Aluminium composite fascias with acrylic or steel 3D letters, lit with LED modules.", summaryUr: "ایلومینیم کمپوزٹ فاشیا پر ایکریلک یا اسٹیل کے تھری ڈی حروف، ایل ای ڈی ماڈیولز کے ساتھ روشن۔", priceFrom: 650, priceNote: "per sq ft", features: sqft(650), icon: "PanelsTopLeft", img: "1502739423516-a7da6332f56f" },
+      { name: "Acrylic & Neon Signs", ur: "ایکریلک اور نیون سائنز", summary: "LED neon logos and lettering for shop fronts, cafés and reception walls, made in our workshop.", summaryUr: "دکانوں، کیفے اور ریسپشن کی دیواروں کے لیے ایل ای ڈی نیون لوگو اور حروف، ہماری اپنی ورکشاپ میں تیار۔", priceFrom: 14000, priceNote: "per sign (2 × 1 ft)", icon: "Lightbulb", img: T.signs[1] },
+      { name: "Vehicle Branding & Wraps", ur: "گاڑیوں کی برانڈنگ اور ریپس", summary: "Cast-vinyl wraps and printed branding for delivery bikes, vans and company fleets.", summaryUr: "ڈیلیوری بائیکس، وینز اور کمپنی کی گاڑیوں کے لیے کاسٹ وینائل ریپ اور پرنٹڈ برانڈنگ۔", priceFrom: 220, priceNote: "per sq ft", features: sqft(220), icon: "Car", img: T.banner[0] },
+      { name: "Roll-up Standees & Backdrops", ur: "رول اپ اسٹینڈیز اور بیک ڈراپس", summary: "Roll-ups, step-and-repeat backdrops and exhibition panels, printed overnight.", summaryUr: "رول اپس، اسٹیپ اینڈ ریپیٹ بیک ڈراپس اور نمائشی پینلز، راتوں رات پرنٹ۔", priceFrom: 6500, priceNote: "per roll-up (2.5 × 6 ft)", icon: "Flag", img: T.banner[1] },
+      { name: "Window Vinyl & Frosted Film", ur: "ونڈو وینائل اور فراسٹڈ فلم", summary: "Cut-vinyl lettering, one-way vision and frosted privacy film for glass fronts and offices.", summaryUr: "شیشے کے سامنے والے حصوں اور دفاتر کے لیے کٹ وینائل حروف، ون وے وژن اور فراسٹڈ پرائیویسی فلم۔", priceFrom: 150, priceNote: "per sq ft", features: sqft(150), icon: "Sparkles", img: T.signs[5] },
+    ]);
+    return;
+  }
   await seedServices(db, tenantId, [
     { name: "Business Cards", ur: "بزنس کارڈز", summary: "Matte, glossy, spot-UV and textured cards on 300–400gsm art card.", summaryUr: "300 سے 400 جی ایس ایم آرٹ کارڈ پر میٹ، گلوسی، اسپاٹ یو وی اور ٹیکسچرڈ کارڈز۔", priceFrom: 1200, priceNote: "per 100 cards", features: tiers(1200), icon: "CreditCard", img: "1718670013921-2f144aba173a" },
     { name: "Flyers & Brochures", ur: "فلائرز اور بروشرز", summary: "A5/A4 flyers and tri-fold brochures, single or double sided, full colour.", summaryUr: "A5/A4 فلائرز اور ٹرائی فولڈ بروشرز، یک طرفہ یا دو طرفہ، مکمل رنگین۔", priceFrom: 2500, priceNote: "per 100 A5", features: tiers(2500), icon: "FileText", img: "1695634621121-691d54259d37" },
@@ -1426,8 +1819,8 @@ const REVIEWERS: Record<Gender, { names: LocalizedString[]; photos: string[] }> 
   m: { names: [ls("Bilal Hussain", "بلال حسین"), ls("Usman Tariq", "عثمان طارق"), ls("Hamza Sheikh", "حمزہ شیخ"), ls("Imran Qureshi", "عمران قریشی"), ls("Ahmed Raza", "احمد رضا")], photos: ["1492562080023-ab3db95bfbce", MEN[3], MEN[8], "1633332755192-727a05c4013d", MEN[6]] },
   f: { names: [ls("Fatima Noor", "فاطمہ نور"), ls("Ayesha Khan", "عائشہ خان"), ls("Sana Javed", "ثنا جاوید"), ls("Maryam Iqbal", "مریم اقبال"), ls("Hina Aslam", "حنا اسلم")], photos: ["1488426862026-3ee34a7d66df", WOMEN[6], WOMEN[7], WOMEN[5], "1554151228-14d9def656e4"] },
 };
-/** Small square avatar cropped on the face (review cards show it at 40–64 px). */
-const avatar = (id: string) => `https://images.unsplash.com/photo-${id}?w=160&h=160&q=80&auto=format&fit=crop&crop=faces`;
+/** Square avatar cropped on the face: review cards show it at 40–64 px, some templates at up to ~180 px (2× density). */
+const avatar = (id: string) => `https://images.unsplash.com/photo-${id}?w=400&h=400&q=80&auto=format&fit=crop&crop=faces`;
 /** Businesses whose customers are local: every reviewer is from the demo city. Online stores ship nationwide. */
 const LOCAL_CATEGORIES = new Set<CategoryKey>(["pizza", "bakery", "gym", "law", "realestate", "printing", "recruiting", "travel"]);
 
@@ -1610,14 +2003,166 @@ const IT_REVIEWS: Review[] = [
   ["Quick replies on WhatsApp and regular updates after every interview.", "واٹس ایپ پر فوری جواب اور ہر انٹرویو کے بعد باقاعدہ اپڈیٹس۔", "m"],
 ];
 
+/* per-template review sets: the category set talks about products or services the template does not sell */
+const OUTDOOR_KNIFE_REVIEWS: Review[] = [
+  ["Took the bushcraft knife to Fairy Meadows: it split kindling, cleaned fish and held its edge all week.", "بش کرافٹ چاقو فیری میڈوز لے گیا: لکڑیاں چیریں، مچھلی صاف کی اور پورا ہفتہ دھار برقرار رہی۔", "m"],
+  ["The hunting knife sits well in the hand and the leather sheath is properly stitched.", "شکاری چاقو ہاتھ میں اچھی طرح بیٹھتا ہے اور چمڑے کے غلاف کی سلائی پختہ ہے۔", "m"],
+  ["Bought a folding knife for my husband's hiking trips. Light, sharp and it locks firmly.", "شوہر کے ہائیکنگ ٹرپس کے لیے فولڈنگ چاقو خریدا۔ ہلکا، تیز اور مضبوطی سے لاک ہوتا ہے۔", "f"],
+  ["The blade length and steel were exactly as listed. Delivered to Skardu in four days.", "بلیڈ کی لمبائی اور اسٹیل بالکل ویسا ہی تھا جیسا لکھا تھا۔ چار دن میں اسکردو پہنچ گیا۔", "m"],
+  ["Real Sialkot workmanship at a fair price, with cash on delivery.", "مناسب قیمت پر سیالکوٹ کی اصلی کاریگری، کیش آن ڈیلیوری کے ساتھ۔", "f"],
+];
+const KITCHEN_KNIFE_REVIEWS: Review[] = [
+  ["The Damascus chef knife glides through onions and tomatoes. It is the sharpest knife in my kitchen.", "دمشقی شیف چاقو پیاز اور ٹماٹر میں آسانی سے چلتا ہے۔ یہ میرے کچن کا سب سے تیز چاقو ہے۔", "f"],
+  ["The cleaver handles bones for qeema and karahi without a chip in the edge.", "قیمے اور کڑاہی کے لیے ہڈیاں کاٹنے پر بھی کلیور کی دھار میں کوئی دندانہ نہیں آیا۔", "m"],
+  ["Gifted the three-piece set to my mother; it came in a beautiful box with care instructions.", "تین پیس کا سیٹ والدہ کو تحفے میں دیا، خوبصورت ڈبے میں دیکھ بھال کی ہدایات کے ساتھ آیا۔", "f"],
+  ["The walnut board is heavy, does not slip and looks lovely on the counter.", "اخروٹ کی لکڑی کا بورڈ وزنی ہے، پھسلتا نہیں اور کاؤنٹر پر بہت اچھا لگتا ہے۔", "m"],
+  ["They sharpened my old santoku for free when I ordered a new one. Great service.", "نیا سانتوکو منگوانے پر انہوں نے میرا پرانا چاقو مفت تیز کر دیا۔ بہترین سروس۔", "f"],
+];
+const GAMING_REVIEWS: Review[] = [
+  ["My PS5 came sealed with an official warranty card and two days before the weekend tournament.", "میرا پی ایس 5 سیل بند، آفیشل وارنٹی کارڈ کے ساتھ اور ویک اینڈ ٹورنامنٹ سے دو دن پہلے آ گیا۔", "m"],
+  ["They built my RTX 4060 PC, cable-managed it and ran stress tests before delivery.", "انہوں نے میرا آر ٹی ایکس 4060 پی سی بنایا، کیبلز ترتیب دیں اور ڈیلیوری سے پہلے اسٹریس ٹیسٹ کیے۔", "m"],
+  ["The 165Hz monitor is a huge upgrade for Valorant. No dead pixels, packed really well.", "165 ہرٹز مانیٹر ویلورینٹ کے لیے زبردست اپ گریڈ ہے۔ کوئی ڈیڈ پکسل نہیں، بہت اچھی پیکنگ۔", "f"],
+  ["Genuine controllers, not copies. The neon one looks great with my RGB setup.", "اصلی کنٹرولرز، نقل نہیں۔ نیون والا میرے آر جی بی سیٹ اپ کے ساتھ بہت اچھا لگتا ہے۔", "m"],
+  ["WhatsApp support helped me pick parts within my budget for a streaming desk.", "واٹس ایپ سپورٹ نے اسٹریمنگ ڈیسک کے لیے میرے بجٹ میں پرزے چننے میں مدد کی۔", "f"],
+];
+const APPLIANCE_REVIEWS: Review[] = [
+  ["The inverter fridge was delivered and installed the same day, and our bill has gone down.", "انورٹر فریج اسی دن ڈیلیور اور انسٹال ہوا، اور ہمارا بل کم ہو گیا ہے۔", "f"],
+  ["Their team installed a 5 kW solar system on our roof in two days and explained net metering clearly.", "ان کی ٹیم نے دو دن میں ہماری چھت پر 5 کلو واٹ سولر سسٹم لگایا اور نیٹ میٹرنگ اچھی طرح سمجھائی۔", "m"],
+  ["The front-load washing machine is quiet and the installer levelled it properly.", "فرنٹ لوڈ واشنگ مشین خاموش چلتی ہے اور انسٹالر نے اسے صحیح طرح برابر کیا۔", "f"],
+  ["Paid in easy instalments and the warranty card was registered for us.", "آسان اقساط میں ادائیگی کی اور وارنٹی کارڈ بھی انہوں نے رجسٹر کروا دیا۔", "m"],
+  ["The hybrid inverter keeps the house running through load-shedding without a sound.", "ہائبرڈ انورٹر لوڈ شیڈنگ میں بغیر آواز کے گھر کو چلائے رکھتا ہے۔", "m"],
+];
+const FAMILY_LAW_REVIEWS: Review[] = [
+  ["They handled my khula case with sensitivity and kept me informed at every hearing.", "انہوں نے میرا خلع کا مقدمہ حساسیت سے نمٹایا اور ہر پیشی پر مجھے باخبر رکھا۔", "f"],
+  ["The custody arrangement was settled with my children's welfare first, without a long fight.", "حوالگی کا معاملہ بچوں کی بہتری کو مقدم رکھتے ہوئے، کسی لمبی لڑائی کے بغیر طے ہو گیا۔", "m"],
+  ["Our family's inheritance was divided fairly and the succession certificate came in weeks.", "ہمارے خاندان کی وراثت منصفانہ تقسیم ہوئی اور وراثتی سرٹیفکیٹ چند ہفتوں میں مل گیا۔", "m"],
+  ["Everything was explained in plain words, and the fee was agreed in writing on day one.", "ہر بات آسان الفاظ میں سمجھائی گئی، اور فیس پہلے ہی دن تحریری طور پر طے ہو گئی۔", "f"],
+  ["As an overseas Pakistani I got my maintenance case resolved without flying home.", "بیرون ملک پاکستانی ہوتے ہوئے میرا نان نفقہ کا مقدمہ وطن آئے بغیر حل ہو گیا۔", "f"],
+];
+const CORPORATE_LAW_REVIEWS: Review[] = [
+  ["Our private limited company was registered with the SECP in five working days.", "ہماری پرائیویٹ لمیٹڈ کمپنی پانچ ورکنگ دن میں ایس ای سی پی میں رجسٹر ہو گئی۔", "m"],
+  ["They answered an FBR notice for us and the matter was closed without a penalty.", "انہوں نے ہماری طرف سے ایف بی آر نوٹس کا جواب دیا اور معاملہ بغیر جرمانے کے ختم ہو گیا۔", "f"],
+  ["Clear shareholder and distribution agreements, drafted before our investor round.", "ہمارے سرمایہ کاری راؤنڈ سے پہلے واضح شیئر ہولڈر اور ڈسٹری بیوشن معاہدے تیار کیے۔", "m"],
+  ["The monthly retainer keeps our filings on time; we have not missed a deadline in two years.", "ماہانہ ریٹینر سے ہماری فائلنگ وقت پر ہوتی ہے؛ دو سال میں کوئی تاریخ نہیں گزری۔", "f"],
+  ["They registered our trademark and reviewed our employment contracts in one go.", "انہوں نے ہمارا ٹریڈ مارک رجسٹر کرایا اور ملازمت کے معاہدوں کا ایک ساتھ جائزہ لیا۔", "m"],
+];
+const OFFICE_RECRUIT_REVIEWS: Review[] = [
+  ["Their CV rewrite and mock interview got me an accountant role at an FMCG company.", "ان کی سی وی کی دوبارہ تیاری اور فرضی انٹرویو سے مجھے ایک ایف ایم سی جی کمپنی میں اکاؤنٹنٹ کی نوکری ملی۔", "f"],
+  ["We hired three sales executives in two weeks, all screened and ready to start.", "ہم نے دو ہفتوں میں تین سیلز ایگزیکٹوز رکھے، سب جانچے ہوئے اور کام کے لیے تیار۔", "m"],
+  ["No fee for candidates and honest feedback after every interview.", "امیدواروں سے کوئی فیس نہیں اور ہر انٹرویو کے بعد ایماندارانہ رائے۔", "f"],
+  ["They placed me as a React developer at a software house within a month.", "انہوں نے ایک مہینے میں مجھے ایک سافٹ ویئر ہاؤس میں ری ایکٹ ڈیولپر لگوا دیا۔", "m"],
+  ["Our customer-support team was hired through them, with a free replacement when one person left.", "ہماری کسٹمر سپورٹ ٹیم انہی کے ذریعے بھرتی ہوئی، اور ایک شخص کے جانے پر مفت متبادل ملا۔", "m"],
+];
+const EXEC_REVIEWS: Review[] = [
+  ["They found our new CFO in five weeks, and every candidate on the shortlist was strong.", "انہوں نے پانچ ہفتوں میں ہمارا نیا سی ایف او ڈھونڈ دیا، اور فہرست کا ہر امیدوار مضبوط تھا۔", "m"],
+  ["A discreet approach while I was still employed; my move to head of sales was handled perfectly.", "ملازمت کے دوران ہی رازدارانہ رابطہ؛ ہیڈ آف سیلز کے عہدے پر میری منتقلی بہترین طریقے سے ہوئی۔", "f"],
+  ["Their salary benchmark helped us make an offer that was accepted the first time.", "ان کے تنخواہ کے موازنے سے ہم نے ایسی پیشکش کی جو پہلی بار میں قبول ہو گئی۔", "m"],
+  ["Reference checks were thorough and the consultant stayed in touch through my first quarter.", "حوالوں کی جانچ مکمل تھی اور کنسلٹنٹ میری پہلی سہ ماہی تک رابطے میں رہے۔", "f"],
+  ["Placed as a hotel general manager in Dubai, with family status and a clear contract.", "دبئی میں فیملی اسٹیٹس اور واضح معاہدے کے ساتھ ہوٹل جنرل منیجر کی تعیناتی ہوئی۔", "m"],
+];
+const PRINT_24H_REVIEWS: Review[] = [
+  ["Ordered 500 business cards at 6pm and picked them up the next morning. Colours were spot on.", "شام 6 بجے 500 بزنس کارڈز کا آرڈر دیا اور اگلی صبح لے لیے۔ رنگ بالکل درست تھے۔", "m"],
+  ["Our event roll-up and flyers were printed overnight before the expo.", "نمائش سے پہلے ہمارا ایونٹ رول اپ اور فلائرز راتوں رات پرنٹ ہو گئے۔", "f"],
+  ["They printed my thesis copies the same day and bound them neatly.", "انہوں نے میری تھیسس کی کاپیاں اسی دن پرنٹ کر کے صاف ستھری بائنڈنگ کر دی۔", "f"],
+  ["Free digital proof on WhatsApp within an hour, so nothing went wrong.", "ایک گھنٹے میں واٹس ایپ پر مفت ڈیجیٹل پروف، اس لیے کوئی غلطی نہیں ہوئی۔", "m"],
+  ["Product stickers for my home brand were ready in 24 hours, as promised.", "میرے ہوم برانڈ کے پروڈکٹ اسٹیکرز وعدے کے مطابق 24 گھنٹے میں تیار تھے۔", "f"],
+];
+const SIGNAGE_REVIEWS: Review[] = [
+  ["Our ACP board with LED letters was made and fitted in six days. It looks premium at night.", "ہمارا ایل ای ڈی حروف والا اے سی پی بورڈ چھ دن میں تیار ہو کر لگ گیا۔ رات کو بہت شاندار لگتا ہے۔", "m"],
+  ["The neon logo for our café is the first thing customers photograph.", "ہمارے کیفے کا نیون لوگو وہ پہلی چیز ہے جس کی گاہک تصویر لیتے ہیں۔", "f"],
+  ["They wrapped all twelve of our delivery bikes in a weekend, colours matched perfectly.", "انہوں نے ایک ویک اینڈ میں ہماری بارہ ڈیلیوری بائیکس پر ریپ لگائے، رنگ بالکل میچ تھے۔", "m"],
+  ["The scaled proof on a photo of our shop made it easy to approve the size.", "ہماری دکان کی تصویر پر اسکیل شدہ پروف سے سائز منظور کرنا آسان ہو گیا۔", "f"],
+  ["Two summers on, the flex board still has not faded.", "دو گرمیاں گزرنے کے بعد بھی فلیکس بورڈ کا رنگ پھیکا نہیں پڑا۔", "m"],
+];
+const BUSINESS_TRAVEL_REVIEWS: Review[] = [
+  ["They manage all our team's flights and hotels, with one monthly invoice and GST receipts.", "وہ ہماری پوری ٹیم کی پروازیں اور ہوٹل سنبھالتے ہیں، ایک ماہانہ انوائس اور جی ایس ٹی رسیدوں کے ساتھ۔", "m"],
+  ["My Dubai meeting moved a day earlier and they rebooked the flight and hotel within an hour.", "میری دبئی کی میٹنگ ایک دن پہلے ہو گئی اور انہوں نے ایک گھنٹے میں پرواز اور ہوٹل دوبارہ بک کر دیے۔", "f"],
+  ["The China business visa was processed with the invitation letter checked in advance.", "چین کا بزنس ویزا دعوت نامہ پہلے سے چیک کر کے پروسیس کیا گیا۔", "m"],
+  ["Corporate fares on PIA and Emirates beat what we were finding online.", "پی آئی اے اور ایمریٹس پر کارپوریٹ کرائے آن لائن ملنے والے کرایوں سے بہتر تھے۔", "f"],
+  ["A 24/7 WhatsApp line for travellers; someone always answers, even at 3am.", "مسافروں کے لیے 24/7 واٹس ایپ لائن؛ رات 3 بجے بھی کوئی نہ کوئی جواب دیتا ہے۔", "m"],
+];
+const STREETWEAR_REVIEWS: Review[] = [
+  ["The heavyweight hoodie is thick, the oversized fit is spot on and it survived ten washes.", "ہیوی ویٹ ہوڈی موٹی ہے، اوور سائزڈ فٹ بالکل درست ہے اور دس دھلائیوں کے بعد بھی ویسی ہی ہے۔", "m"],
+  ["The cargo pants have real pockets and the olive colour is exactly like the photos.", "کارگو پینٹ میں اصلی جیبیں ہیں اور زیتونی رنگ بالکل تصویروں جیسا ہے۔", "m"],
+  ["Ordered the black women's hoodie in M; the size chart was accurate.", "خواتین کی سیاہ ہوڈی ایم سائز میں منگوائی؛ سائز چارٹ بالکل درست تھا۔", "f"],
+  ["New drops every Friday, and my order still reached Lahore in two days.", "ہر جمعہ نئے ڈراپس، اور میرا آرڈر پھر بھی دو دن میں لاہور پہنچ گیا۔", "f"],
+  ["Exchanged a tee for a bigger size without any hassle.", "ٹی شرٹ بغیر کسی پریشانی کے بڑے سائز سے تبدیل ہو گئی۔", "m"],
+];
+const WOMENS_SHOE_REVIEWS: Review[] = [
+  ["My bridal khussa matched the lehenga perfectly and was comfortable all night.", "میرا برائیڈل کھسہ لہنگے سے بالکل میچ تھا اور ساری رات آرام دہ رہا۔", "f"],
+  ["The nude pumps are elegant and the heel is stable enough for a long office day.", "نیوڈ پمپس خوبصورت ہیں اور ہیل اتنی مضبوط ہے کہ دفتر کا لمبا دن آرام سے گزر جاتا ہے۔", "f"],
+  ["Ordered silver pumps for my walima; they arrived beautifully boxed in two days.", "اپنے ولیمے کے لیے سلور پمپس منگوائے؛ دو دن میں خوبصورت ڈبے میں پہنچ گئے۔", "f"],
+  ["Exchanged a size 38 for a 39 with no questions asked.", "38 سائز بغیر کسی سوال کے 39 سے تبدیل ہو گیا۔", "f"],
+  ["Bought heels as a gift for my wife; she loved the fit and the finish.", "بیوی کے لیے تحفے میں ہیلز خریدیں؛ انہیں فٹنگ اور فنشنگ بہت پسند آئی۔", "m"],
+];
+
 type Faq = [q: string, qUr: string, a: string, aUr: string];
 
+/** Corporate & tax practice (law-04): advisory questions, not "which courts". */
+const CORPORATE_LAW_FAQ: Faq[] = [
+  ["How do I book an advisory call?", "ایڈوائزری کال کیسے بک کروں؟", "Use the consultation form or WhatsApp us. A partner confirms a time within one working day, at our office or by video call.", "مشاورت فارم استعمال کریں یا واٹس ایپ کریں۔ ایک پارٹنر ایک ورکنگ دن کے اندر دفتر یا ویڈیو کال پر وقت طے کر دیتا ہے۔"],
+  ["How are your fees charged?", "آپ کی فیس کیسے لی جاتی ہے؟", "Company formation and filings are fixed-fee. Ongoing advisory is a monthly retainer, and every engagement is quoted in writing before work starts.", "کمپنی رجسٹریشن اور فائلنگ کی فیس مقرر ہے۔ مسلسل مشاورت ماہانہ ریٹینر پر ہوتی ہے، اور ہر کام کی فیس شروع ہونے سے پہلے تحریری طور پر بتائی جاتی ہے۔"],
+  ["How long does it take to register a company with the SECP?", "ایس ای سی پی میں کمپنی رجسٹر کرانے میں کتنا وقت لگتا ہے؟", "Name reservation takes 1–2 days and incorporation usually 3–5 working days once the documents are signed.", "نام کی منظوری میں 1 سے 2 دن اور دستاویزات پر دستخط کے بعد رجسٹریشن میں عموماً 3 سے 5 ورکنگ دن لگتے ہیں۔"],
+  ["Can you handle our annual SECP and FBR compliance?", "کیا آپ ہماری سالانہ ایس ای سی پی اور ایف بی آر کمپلائنس سنبھال سکتے ہیں؟", "Yes. We keep a compliance calendar for each client and file annual returns, statutory forms and tax returns before the deadlines.", "جی ہاں۔ ہم ہر کلائنٹ کے لیے کمپلائنس کیلنڈر رکھتے ہیں اور سالانہ ریٹرنز، قانونی فارمز اور ٹیکس ریٹرنز مقررہ تاریخ سے پہلے جمع کراتے ہیں۔"],
+  ["Is our information kept confidential?", "کیا ہماری معلومات راز میں رہیں گی؟", "Yes. Everything you share is protected by advocate–client privilege, and we sign an NDA on request.", "جی ہاں۔ آپ کی ہر بات وکیل اور موکل کے درمیان رازداری کے اصول کے تحت محفوظ رہتی ہے، اور درخواست پر ہم این ڈی اے پر دستخط کرتے ہیں۔"],
+];
+
+/** Signage / large-format house (printing-04). */
+const signageFaq = (city: string): Faq[] => {
+  const cu = cityInfo(city).ur;
+  return [
+    ["How long does a signboard take?", "سائن بورڈ میں کتنا وقت لگتا ہے؟", "Flex and vinyl jobs are ready in 1–2 days. ACP boards with 3D or LED letters take 5–7 days, including installation.", "فلیکس اور وینائل کا کام 1 سے 2 دن میں تیار ہو جاتا ہے۔ تھری ڈی یا ایل ای ڈی حروف والے اے سی پی بورڈز میں تنصیب سمیت 5 سے 7 دن لگتے ہیں۔"],
+    ["Do you install the signs?", "کیا آپ سائن لگاتے بھی ہیں؟", `Yes. Our own team measures, fits and wires every board. Site visits in ${city} are free.`, `جی ہاں۔ ہماری اپنی ٹیم ہر بورڈ کی پیمائش، فٹنگ اور وائرنگ کرتی ہے۔ ${cu} میں سائٹ وزٹ مفت ہے۔`],
+    ["How big can you print?", "آپ کتنا بڑا پرنٹ کر سکتے ہیں؟", "Up to 16 ft wide in one piece. Larger walls and billboards are printed in panels and joined on site.", "ایک ٹکڑے میں 16 فٹ تک چوڑا۔ اس سے بڑی دیواریں اور بل بورڈز پینلز میں پرنٹ ہو کر سائٹ پر جوڑے جاتے ہیں۔"],
+    ["Will the print fade outdoors?", "کیا باہر لگا پرنٹ پھیکا پڑ جائے گا؟", "We use UV-resistant inks and laminates rated for 3–5 years outdoors in Pakistani summers.", "ہم یو وی سے محفوظ انکس اور لیمینیشن استعمال کرتے ہیں جو پاکستانی گرمیوں میں 3 سے 5 سال باہر چلتی ہیں۔"],
+    ["Will I see the design before it is made?", "کیا بننے سے پہلے ڈیزائن دیکھ سکوں گا؟", "Yes. We send a scaled proof on WhatsApp, with the board drawn on a photo of your shop front, and start only after you approve it.", "جی ہاں۔ ہم واٹس ایپ پر اسکیل شدہ پروف بھیجتے ہیں جس میں بورڈ آپ کی دکان کی تصویر پر دکھایا جاتا ہے، اور منظوری کے بعد ہی کام شروع کرتے ہیں۔"],
+  ];
+};
+
+/** IT recruiter (recruiting-09): free for candidates, technical screening, remote roles. */
+const IT_RECRUIT_FAQ: Faq[] = [
+  ["How do I apply?", "درخواست کیسے دوں؟", "Open any vacancy and send your CV with a GitHub or portfolio link. Shortlisted candidates hear from us within 3 working days.", "کسی بھی آسامی کو کھولیں اور اپنا سی وی گِٹ ہب یا پورٹ فولیو لنک کے ساتھ بھیجیں۔ شارٹ لسٹ امیدواروں سے ہم 3 ورکنگ دن کے اندر رابطہ کرتے ہیں۔"],
+  ["Do you charge candidates?", "کیا آپ امیدواروں سے فیس لیتے ہیں؟", "No. Employers pay our fee, so applying, the technical screen and interview prep are free for candidates.", "نہیں۔ ہماری فیس آجر ادا کرتے ہیں، اس لیے درخواست، تکنیکی جانچ اور انٹرویو کی تیاری امیدواروں کے لیے مفت ہے۔"],
+  ["What is the technical screen?", "تکنیکی جانچ کیا ہوتی ہے؟", "A 45-minute practical interview with one of our engineers: a small coding task and a talk through your past projects.", "ہمارے کسی انجینئر کے ساتھ 45 منٹ کا عملی انٹرویو: ایک چھوٹا کوڈنگ ٹاسک اور آپ کے پچھلے پروجیکٹس پر بات چیت۔"],
+  ["Do you place remote roles?", "کیا آپ ریموٹ نوکریاں بھی دلواتے ہیں؟", "Yes. Many of our roles are with UK, EU and Gulf teams who hire developers working from Pakistan, paid monthly.", "جی ہاں۔ ہماری بہت سی نوکریاں برطانیہ، یورپ اور خلیج کی ان ٹیموں کے ساتھ ہیں جو پاکستان سے کام کرنے والے ڈیولپرز رکھتی ہیں، ماہانہ تنخواہ کے ساتھ۔"],
+  ["How long does hiring take?", "بھرتی میں کتنا وقت لگتا ہے؟", "Usually 2–4 weeks from the technical screen to an offer.", "تکنیکی جانچ سے آفر تک عموماً 2 سے 4 ہفتے۔"],
+];
+
+/** White-collar placement (recruiting-03) or executive search (recruiting-06): no protector, GAMCA or OEP licence. */
+const officeRecruitFaq = (executive: boolean): Faq[] => [
+  executive
+    ? ["How do I share my CV in confidence?", "اپنا سی وی رازداری سے کیسے بھیجوں؟", "Send it through any vacancy or on WhatsApp. It is never shared with an employer without your permission.", "کسی بھی آسامی کے ذریعے یا واٹس ایپ پر بھیجیں۔ آپ کی اجازت کے بغیر یہ کسی آجر کو نہیں دکھایا جاتا۔"]
+    : ["How do I apply for a job?", "نوکری کے لیے درخواست کیسے دوں؟", "Open any vacancy and submit your CV with the form. Shortlisted candidates get a call within 3 working days.", "کسی بھی آسامی کو کھولیں اور فارم کے ساتھ اپنا سی وی جمع کریں۔ شارٹ لسٹ امیدواروں کو 3 ورکنگ دن کے اندر کال آتی ہے۔"],
+  ["Do you charge candidates?", "کیا آپ امیدواروں سے فیس لیتے ہیں؟", "No. Our fee is paid by the employer, so registration and interviews are free for candidates.", "نہیں۔ ہماری فیس آجر ادا کرتے ہیں، اس لیے رجسٹریشن اور انٹرویو امیدواروں کے لیے مفت ہیں۔"],
+  executive
+    ? ["How long does a search take?", "تلاش میں کتنا وقت لگتا ہے؟", "A shortlist of three to five interviewed, reference-checked candidates in two to three weeks; most searches close within eight weeks.", "تین سے پانچ انٹرویو شدہ اور تصدیق شدہ امیدواروں کی فہرست دو سے تین ہفتوں میں؛ زیادہ تر تلاشیں آٹھ ہفتوں میں مکمل ہو جاتی ہیں۔"]
+    : ["How long does hiring take?", "بھرتی میں کتنا وقت لگتا ہے؟", "Most office roles are filled in 2–4 weeks from the first interview.", "زیادہ تر دفتری عہدے پہلے انٹرویو سے 2 سے 4 ہفتوں میں پُر ہو جاتے ہیں۔"],
+  ["Which employers do you recruit for?", "آپ کن آجروں کے لیے بھرتی کرتے ہیں؟", executive ? "Leading companies in Pakistan and the Gulf: FMCG, pharma, banking, telecom, textiles and hospitality." : "Banks, FMCG, telecom, software houses and retail groups in Pakistan, and a few employers in the Gulf.", executive ? "پاکستان اور خلیج کے بڑے ادارے: ایف ایم سی جی، فارما، بینکنگ، ٹیلی کام، ٹیکسٹائل اور ہاسپیٹیلیٹی۔" : "پاکستان میں بینک، ایف ایم سی جی، ٹیلی کام، سافٹ ویئر ہاؤسز اور ریٹیل گروپس، اور خلیج کے کچھ آجر۔"],
+  ["Do you help employers hire?", "کیا آپ آجروں کے لیے بھرتی کرتے ہیں؟", "Yes. Send us the role; you get a screened shortlist, and a free replacement if a hire leaves in the first 90 days.", "جی ہاں۔ ہمیں عہدے کی تفصیل بھیجیں؛ آپ کو جانچے ہوئے امیدواروں کی فہرست ملے گی، اور اگر نیا ملازم پہلے 90 دن میں چھوڑ دے تو مفت متبادل۔"],
+];
+
 function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
+  if (profile.faq) return profile.faq(city);
   const c = cityInfo(city);
   const cu = c.ur;
+  // a store that delivers in its own city (same day, or a 60-minute express) does not promise COD "across Pakistan"
+  const delivery: [Faq, Faq] =
+    profile.delivery === "express"
+      ? [
+          ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", `Yes, cash on delivery everywhere we deliver in ${city}. You can also pay the rider by JazzCash, EasyPaisa or card.`, `جی ہاں، ${cu} میں جہاں بھی ہم ڈیلیوری کرتے ہیں وہاں کیش آن ڈیلیوری ہے۔ آپ رائیڈر کو جاز کیش، ایزی پیسہ یا کارڈ سے بھی ادائیگی کر سکتے ہیں۔`],
+          ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `Within 60 minutes anywhere in ${city}, every day until closing time.`, `${cu} میں کہیں بھی 60 منٹ کے اندر، ہر روز دکان بند ہونے تک۔`],
+        ]
+      : profile.delivery === "city"
+        ? [
+            ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", `Yes. Our own riders take cash on delivery in ${city}, and courier orders to other cities can be paid by bank transfer, JazzCash or EasyPaisa.`, `جی ہاں۔ ${cu} میں ہمارے اپنے رائیڈر کیش آن ڈیلیوری لیتے ہیں، اور دوسرے شہروں کے کوریئر آرڈرز کی ادائیگی بینک ٹرانسفر، جاز کیش یا ایزی پیسہ سے ہو سکتی ہے۔`],
+            ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `Same day in ${city} for orders placed before 3pm, and 2-4 working days to other cities.`, `${cu} میں دوپہر 3 بجے سے پہلے کے آرڈر اسی دن، اور دوسرے شہروں میں 2 سے 4 ورکنگ دن۔`],
+          ]
+        : [
+            ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", "Yes, cash on delivery is available across Pakistan. You can also pay by bank transfer, JazzCash or EasyPaisa.", "جی ہاں، پورے پاکستان میں کیش آن ڈیلیوری دستیاب ہے۔ آپ بینک ٹرانسفر، جاز کیش یا ایزی پیسہ سے بھی ادائیگی کر سکتے ہیں۔"],
+            ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `1-2 working days within ${city} and 2-4 working days for the rest of Pakistan.`, `${cu} میں 1 سے 2 ورکنگ دن اور باقی پاکستان میں 2 سے 4 ورکنگ دن۔`],
+          ];
   const ecom = (last: Faq): Faq[] => [
-    ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", "Yes, cash on delivery is available across Pakistan. You can also pay by bank transfer, JazzCash or EasyPaisa.", "جی ہاں، پورے پاکستان میں کیش آن ڈیلیوری دستیاب ہے۔ آپ بینک ٹرانسفر، جاز کیش یا ایزی پیسہ سے بھی ادائیگی کر سکتے ہیں۔"],
-    ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `1-2 working days within ${city} and 2-4 working days for the rest of Pakistan.`, `${cu} میں 1 سے 2 ورکنگ دن اور باقی پاکستان میں 2 سے 4 ورکنگ دن۔`],
+    ...delivery,
     key === "medical"
       ? ["Can I return medicines?", "کیا دوائیں واپس ہو سکتی ہیں؟", "Sealed devices can be exchanged within 7 days. For safety, medicines cannot be returned once delivered unless we sent the wrong item.", "سیل بند آلات 7 دن کے اندر تبدیل ہو سکتے ہیں۔ حفاظت کی خاطر ڈیلیور شدہ دوائیں واپس نہیں ہوتیں، سوائے اس کے کہ ہم نے غلط چیز بھیجی ہو۔"]
       : ["Can I exchange or return an item?", "کیا میں کوئی چیز تبدیل یا واپس کر سکتا ہوں؟", "Unused items in their original packaging can be exchanged within 7 days of delivery.", "غیر استعمال شدہ اشیاء اصل پیکنگ میں ڈیلیوری کے 7 دن کے اندر تبدیل کی جا سکتی ہیں۔"],
@@ -1670,16 +2215,22 @@ function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
         ["Do you offer diet plans?", "کیا آپ ڈائٹ پلان دیتے ہیں؟", "Yes, our nutritionist prepares desi-friendly diet plans with monthly follow-ups.", "جی ہاں، ہماری نیوٹریشنسٹ دیسی کھانوں کے مطابق ڈائٹ پلان بناتی ہیں اور ہر مہینے فالو اپ کرتی ہیں۔"],
       ];
     case "law":
+      if (profile.law === "corporate") return CORPORATE_LAW_FAQ;
       return [
         ["How do I book a consultation?", "مشاورت کیسے بک کروں؟", "Use the consultation form or WhatsApp us. We confirm a time within one working day, at the office or by video call.", "مشاورت فارم استعمال کریں یا واٹس ایپ کریں۔ ہم ایک ورکنگ دن کے اندر دفتر یا ویڈیو کال پر وقت طے کر دیتے ہیں۔"],
         ["What are your consultation fees?", "مشاورت کی فیس کتنی ہے؟", "The first 15-minute call is free. Detailed consultations and case fees are quoted in writing before any work starts.", "پہلی 15 منٹ کی کال مفت ہے۔ تفصیلی مشاورت اور مقدمے کی فیس کام شروع ہونے سے پہلے تحریری طور پر بتائی جاتی ہے۔"],
         ["Is my information kept confidential?", "کیا میری معلومات راز میں رہیں گی؟", "Yes. Everything you share is protected by advocate–client privilege.", "جی ہاں۔ آپ کی ہر بات وکیل اور موکل کے درمیان رازداری کے اصول کے تحت محفوظ رہتی ہے۔"],
         ["Do you help overseas Pakistanis?", "کیا آپ بیرون ملک پاکستانیوں کی مدد کرتے ہیں؟", "Yes. Powers of attorney, inheritance and property matters are handled remotely, with updates on WhatsApp and email.", "جی ہاں۔ مختار نامہ، وراثت اور جائیداد کے معاملات دور رہتے ہوئے نمٹائے جاتے ہیں اور واٹس ایپ و ای میل پر اپڈیٹس دی جاتی ہیں۔"],
-        ["Which courts do you appear in?", "آپ کن عدالتوں میں پیش ہوتے ہیں؟", "Family, civil and sessions courts, the High Court, and tax tribunals such as the ATIR.", "فیملی، سول اور سیشن عدالتیں، ہائی کورٹ، اور اے ٹی آئی آر جیسے ٹیکس ٹربیونلز۔"],
+        profile.law === "family"
+          ? ["Which courts do you appear in?", "آپ کن عدالتوں میں پیش ہوتے ہیں؟", "Family and guardian courts, civil courts for inheritance and property, and the High Court for appeals.", "فیملی اور گارڈین عدالتیں، وراثت اور جائیداد کے لیے سول عدالتیں، اور اپیلوں کے لیے ہائی کورٹ۔"]
+          : ["Which courts do you appear in?", "آپ کن عدالتوں میں پیش ہوتے ہیں؟", "Family, civil and sessions courts, the High Court, and tax tribunals such as the ATIR.", "فیملی، سول اور سیشن عدالتیں، ہائی کورٹ، اور اے ٹی آئی آر جیسے ٹیکس ٹربیونلز۔"],
       ];
     case "printing":
+      if (profile.printing === "signage") return signageFaq(city);
       return [
-        ["How long does printing take?", "پرنٹنگ میں کتنا وقت لگتا ہے؟", "Digital jobs such as business cards and flyers are ready in 1–2 working days. Offset, packaging and wedding cards take 5–7 days.", "بزنس کارڈز اور فلائرز جیسے ڈیجیٹل کام 1 سے 2 ورکنگ دن میں تیار ہو جاتے ہیں۔ آفسیٹ، پیکیجنگ اور شادی کارڈز میں 5 سے 7 دن لگتے ہیں۔"],
+        profile.printing === "24h"
+          ? ["How long does printing take?", "پرنٹنگ میں کتنا وقت لگتا ہے؟", "Most digital jobs (business cards, flyers, stickers and banners) are ready within 24 hours, and same-day on request. Offset, packaging and wedding cards take 3–5 days.", "زیادہ تر ڈیجیٹل کام (بزنس کارڈز، فلائرز، اسٹیکرز اور بینرز) 24 گھنٹوں میں تیار ہو جاتے ہیں، اور درخواست پر اسی دن۔ آفسیٹ، پیکیجنگ اور شادی کارڈز میں 3 سے 5 دن لگتے ہیں۔"]
+          : ["How long does printing take?", "پرنٹنگ میں کتنا وقت لگتا ہے؟", "Digital jobs such as business cards and flyers are ready in 1–2 working days. Offset, packaging and wedding cards take 5–7 days.", "بزنس کارڈز اور فلائرز جیسے ڈیجیٹل کام 1 سے 2 ورکنگ دن میں تیار ہو جاتے ہیں۔ آفسیٹ، پیکیجنگ اور شادی کارڈز میں 5 سے 7 دن لگتے ہیں۔"],
         ["Which file formats do you accept?", "آپ کون سے فائل فارمیٹ قبول کرتے ہیں؟", "Print-ready PDF, AI, CDR or high-resolution PNG/JPG (300 dpi, CMYK). No design yet? Our designers can make one.", "پرنٹ کے لیے تیار PDF، AI، CDR یا ہائی ریزولوشن PNG/JPG (300 ڈی پی آئی، CMYK)۔ ڈیزائن نہیں ہے؟ ہمارے ڈیزائنر بنا دیں گے۔"],
         ["Is there a minimum order quantity?", "کیا کم از کم آرڈر کی کوئی حد ہے؟", "Business cards and flyers start at 100 and custom boxes at 500. Banners and T-shirts can be printed from a single piece.", "بزنس کارڈز اور فلائرز کم از کم 100 اور کسٹم ڈبے 500 سے شروع ہوتے ہیں۔ بینرز اور ٹی شرٹس ایک پیس سے بھی پرنٹ ہو سکتی ہیں۔"],
         ["Will I see a proof before printing?", "کیا پرنٹنگ سے پہلے پروف ملے گا؟", "Yes. We send a free digital proof on WhatsApp and print only after you approve it.", "جی ہاں۔ ہم واٹس ایپ پر مفت ڈیجیٹل پروف بھیجتے ہیں اور آپ کی منظوری کے بعد ہی پرنٹ کرتے ہیں۔"],
@@ -1702,6 +2253,8 @@ function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
         ["Do you help with the transfer and taxes?", "کیا آپ ٹرانسفر اور ٹیکس میں مدد کرتے ہیں؟", "Our team guides you through the society transfer, FBR withholding taxes and stamp duty, step by step.", "ہماری ٹیم سوسائٹی ٹرانسفر، ایف بی آر ود ہولڈنگ ٹیکس اور اسٹامپ ڈیوٹی میں قدم بہ قدم رہنمائی کرتی ہے۔"],
       ];
     case "recruiting":
+      if (profile.services === "it") return IT_RECRUIT_FAQ;
+      if (profile.services === "office" || profile.services === "executive") return officeRecruitFaq(profile.services === "executive");
       return [
         ["How do I apply for a job?", "نوکری کے لیے درخواست کیسے دوں؟", "Open any vacancy and submit your CV with the form. Shortlisted candidates get a call within 3 working days.", "کسی بھی آسامی کو کھولیں اور فارم کے ساتھ اپنا سی وی جمع کریں۔ شارٹ لسٹ امیدواروں کو 3 ورکنگ دن کے اندر کال آتی ہے۔"],
         ["Is your agency licensed?", "کیا آپ کی ایجنسی لائسنس یافتہ ہے؟", "Yes, we are a licensed Overseas Employment Promoter registered with the Bureau of Emigration & Overseas Employment.", "جی ہاں، ہم بیورو آف امیگریشن اینڈ اوورسیز ایمپلائمنٹ سے رجسٹرڈ لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہیں۔"],
@@ -1716,49 +2269,131 @@ function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
 /* profiles                                                             */
 /* ------------------------------------------------------------------ */
 
+/* recruiting teams per brief: the default team is an overseas-manpower office (protector, GAMCA) */
+const asif = { name: "Muhammad Asif Chaudhry", nameUr: "محمد آصف چودھری" };
+const sana = { name: "Sana Malik", nameUr: "ثنا ملک" };
+const bilal = { name: "Bilal Ahmed", nameUr: "بلال احمد" };
+const RECRUIT_TEAMS: Record<"office" | "executive" | "it" | "medical" | "hospitality" | "blue", TeamSeed[]> = {
+  office: [
+    { ...asif, role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "18 years in corporate recruitment for banks, FMCG and telecom companies.", bioUr: "بینکوں، ایف ایم سی جی اور ٹیلی کام کمپنیوں کے لیے کارپوریٹ بھرتی میں 18 سال کا تجربہ۔", img: MEN[7] },
+    { ...sana, role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for finance, sales and customer-service roles.", bioUr: "فنانس، سیلز اور کسٹمر سروس کے عہدوں کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
+    { ...bilal, role: "Senior Recruiter – Tech & Sales", roleUr: "سینئر ریکروٹر – ٹیک اور سیلز", bio: "Runs tech and sales hiring and prepares candidates for their interviews.", bioUr: "ٹیک اور سیلز کی بھرتی سنبھالتے ہیں اور امیدواروں کو انٹرویو کے لیے تیار کرتے ہیں۔", img: MEN[1] },
+  ],
+  executive: [
+    { ...asif, role: "Managing Partner", roleUr: "منیجنگ پارٹنر", bio: "20 years of executive search for boards and leadership teams in Pakistan and the Gulf.", bioUr: "پاکستان اور خلیج میں بورڈز اور قیادت کی ٹیموں کے لیے 20 سال کی ایگزیکٹو سرچ۔", img: MEN[7] },
+    { ...sana, role: "Principal Consultant – Finance & HR", roleUr: "پرنسپل کنسلٹنٹ – فنانس اور ایچ آر", bio: "Leads the CFO, finance-head and HR-director searches.", bioUr: "سی ایف او، فنانس سربراہ اور ایچ آر ڈائریکٹر کی تلاش کی قیادت کرتی ہیں۔", img: WOMEN[1] },
+    { ...bilal, role: "Search Consultant – Sales & Operations", roleUr: "سرچ کنسلٹنٹ – سیلز اور آپریشنز", bio: "Maps the market and approaches senior sales and plant leaders in confidence.", bioUr: "مارکیٹ کا جائزہ لیتے ہیں اور سینئر سیلز اور پلانٹ لیڈرز سے رازداری کے ساتھ رابطہ کرتے ہیں۔", img: MEN[1] },
+  ],
+  it: [
+    { ...asif, role: "Founder", roleUr: "بانی", bio: "15 years placing engineers with software houses and remote teams.", bioUr: "سافٹ ویئر ہاؤسز اور ریموٹ ٹیموں میں انجینئرز کی تعیناتی کا 15 سالہ تجربہ۔", img: MEN[7] },
+    { ...sana, role: "Talent Partner – Remote Teams", roleUr: "ٹیلنٹ پارٹنر – ریموٹ ٹیمیں", bio: "Works with UK and EU clients who hire developers in Pakistan.", bioUr: "پاکستان میں ڈیولپرز رکھنے والے برطانوی اور یورپی کلائنٹس کے ساتھ کام کرتی ہیں۔", img: WOMEN[1] },
+    { ...bilal, role: "Technical Recruiter", roleUr: "ٹیکنیکل ریکروٹر", bio: "A former backend developer who runs our coding screens.", bioUr: "سابق بیک اینڈ ڈیولپر جو ہماری کوڈنگ جانچ کرواتے ہیں۔", img: MEN[1] },
+  ],
+  medical: [
+    { ...asif, role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "16 years placing nurses, doctors and allied health staff in the Gulf and the UK.", bioUr: "خلیج اور برطانیہ میں نرسوں، ڈاکٹروں اور الائیڈ ہیلتھ اسٹاف کی تعیناتی کا 16 سالہ تجربہ۔", img: MEN[7] },
+    { ...sana, role: "Healthcare Placement Manager", roleUr: "ہیلتھ کیئر پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for hospitals and clinics.", bioUr: "ہسپتالوں اور کلینکس کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
+    { ...bilal, role: "Licensing & Documentation Officer", roleUr: "لائسنسنگ اور دستاویزات آفیسر", bio: "Handles DataFlow, Prometric and licence paperwork.", bioUr: "ڈیٹا فلو، پرومیٹرک اور لائسنس کی کاغذی کارروائی سنبھالتے ہیں۔", img: MEN[1] },
+  ],
+  hospitality: [
+    { ...asif, role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "18 years placing hotel, cruise and airline staff in the Gulf and abroad.", bioUr: "خلیج اور بیرون ملک ہوٹل، کروز اور ایئرلائن اسٹاف کی تعیناتی کا 18 سالہ تجربہ۔", img: MEN[7] },
+    { ...sana, role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens candidates for hotels, cruise lines and airlines.", bioUr: "ہوٹلوں، کروز لائنز اور ایئرلائنز کے لیے امیدواروں کی جانچ کرتی ہیں۔", img: WOMEN[1] },
+    { ...bilal, role: "Visa & Documentation Officer", roleUr: "ویزا اور دستاویزات آفیسر", bio: "Handles protector, attestation and medical coordination.", bioUr: "پروٹیکٹر، دستاویزات کی تصدیق اور میڈیکل کی ذمہ داری سنبھالتے ہیں۔", img: MEN[1] },
+  ],
+  // blue-collar agency in Gujrat: the same roles, with local portraits instead of Western office stock
+  blue: [
+    { ...asif, role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "20 years in overseas manpower with 12,000+ placements across the Gulf.", bioUr: "بیرون ملک افرادی قوت کے شعبے میں 20 سال، خلیجی ممالک میں 12,000 سے زائد تعیناتیاں۔", img: DESI_MEN[0] },
+    { ...sana, role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Arranges trade tests and shortlists drivers, technicians and site workers.", bioUr: "ٹریڈ ٹیسٹ کرواتی ہیں اور ڈرائیوروں، ٹیکنیشنز اور سائٹ ورکرز کی شارٹ لسٹ بناتی ہیں۔", img: DESI_WOMEN[0] },
+    { ...bilal, role: "Visa & Documentation Officer", roleUr: "ویزا اور دستاویزات آفیسر", bio: "Handles protector, attestation and GAMCA medical coordination.", bioUr: "پروٹیکٹر، دستاویزات کی تصدیق اور گامکا میڈیکل کی ذمہ داری سنبھالتے ہیں۔", img: DESI_MEN[1] },
+  ],
+};
+
+/** Kids' cricket (sports-03): children batting, not adult cricketers. */
+const KIDS_CRICKET = ["1624825602528-2ac658281cd7", "1630739297562-edb7ba5379af", "1631194758628-71ec7c35137e"];
+
 const PROFILES: Record<string, Profile> = {
-  "bakery-02": { pool: ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", "1598373182308-3270495d2f58", "1555507036-ab1f4038808a"] },
-  "bakery-04": { pool: [MITHAI.box, MITHAI.ladoo, MITHAI.jamun, MITHAI.samosa, MITHAI.samosaPlatter, "1558961363-fa8fdf82db35"], hero: "mithai", menu: "mithai" },
+  // bread-first bakery: breads lead the menu and two of them are featured
+  "bakery-02": { pool: ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", "1598373182308-3270495d2f58", "1560427183-4efd29c38997", "1622808516114-02a5749cd965", "1555507036-ab1f4038808a"], menu: "bread", featuredMenu: ["Whole Wheat Bread", "Garlic Bread Loaf", "Chicken Patties"] },
+  // landscape sweets first (the hero is 16:9); no cake or bread photos from the category pool
+  "bakery-04": { pool: ["1782033032439-a2c656ca2f59", "1760263217152-009971f0bccc", MITHAI.ladoo, MITHAI.jamun, MITHAI.samosaPlatter, MITHAI.box, MITHAI.samosa, "1558961363-fa8fdf82db35"], own: true, hero: "mithai", menu: "mithai", topics: [[/custom|bulk|\beid\b|wedding|event/, ["1758910536889-43ce7b3199fd", MITHAI.box]]] },
   "bakery-03": { menu: "cakes", pool: ["1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1602351447937-745cb720612f", "1606890737304-57a1ca8a5b62", "1486427944299-d1955d23e34d"] },
-  "bakery-05": { pool: ["1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1713152752939-07f9975301ea", "1486427944299-d1955d23e34d"] },
-  "clothing-01": { pool: ["1747847471517-952a3eb93a89", "1705920824583-0e783235394d", "1701252072712-e939599623f2", "1597983073493-88cd35cf93b0", "1733731402869-57e0cce24aea", "1583391733956-3750e0ff4e8b"] },
-  "clothing-03": { pool: ["1705920824583-0e783235394d", "1597983073493-88cd35cf93b0", "1583391733956-3750e0ff4e8b", "1701252072712-e939599623f2", "1747847471517-952a3eb93a89", "1733731402869-57e0cce24aea"] },
-  "clothing-02": { pool: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab", "1515886657613-9f3515b0c78f", "1539533018447-63fcce2678e3"] },
+  // morning cafe: savouries and pastries featured next to the cakes
+  "bakery-05": { pool: ["1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1713152752939-07f9975301ea", "1486427944299-d1955d23e34d"], featuredMenu: ["Chicken Patties", "Pizza Bun", "Cheesecake Slice", "Chocolate Pastry"] },
+  // women's brands: women's photos only (no menswear group shot on a Womenswear tile)
+  "clothing-01": { pool: [...T.bridal, ...T.womenswear], own: true, people: "women" },
+  "clothing-03": { pool: T.womenswear, own: true, people: "women" },
+  "clothing-02": { pool: T.streetwear, own: true, topics: [[/\bwomen|\bwomens\b/, ["1508216310976-c518daae0cdc", "1780566759823-6ab515d86760"]], [/\bmen\b|\bmens\b|\bmenswear/, ["1632682582909-2b3a2581eef7", "1615397587950-3cbb55f95b77", "1611817757591-c3f345024273"]]], catalogue: STREETWEAR_CATALOGUE, reviews: STREETWEAR_REVIEWS },
   "blades-02": { pool: T.swords },
-  "blades-03": { pool: [...T.hunting, ...T.forge], catalogue: OUTDOOR_KNIFE_CATALOGUE },
-  "blades-04": { pool: T.chefKnives, catalogue: KITCHEN_KNIFE_CATALOGUE },
-  "electronics-02": { pool: [...T.gaming, "1606144042614-b2417e99c4e3", "1587202372775-e229f172b9d7", "1598550476439-6847785fcea6", "1616588589676-62b3bd4ff6d2"], catalogue: GAMING_CATALOGUE },
-  "electronics-03": { pool: [...T.appliances, "1626806787461-102c1bfaaea1", "1571175443880-49e1d25b2bc5", ...T.solar], catalogue: APPLIANCE_CATALOGUE },
-  "shoes-02": { pool: ["1614253429340-98120bd6d753", "1449505278894-297fdb3edbc1", "1614252235316-8c857d38b5f4", "1533867617858-e7b97e060509", "1520639888713-7851133b1ed0", "1605812860427-4024433a70fd", "1603487742131-4160ec999306", "1531310197839-ccf54634509e"] },
+  "blades-03": { pool: [...T.hunting, ...T.forge], catalogue: OUTDOOR_KNIFE_CATALOGUE, reviews: OUTDOOR_KNIFE_REVIEWS },
+  "blades-04": { pool: T.chefKnives, catalogue: KITCHEN_KNIFE_CATALOGUE, reviews: KITCHEN_KNIFE_REVIEWS },
+  "electronics-02": { pool: [...T.gaming, "1606144042614-b2417e99c4e3", "1587202372775-e229f172b9d7", "1598550476439-6847785fcea6", "1616588589676-62b3bd4ff6d2"], own: true, catalogue: GAMING_CATALOGUE, reviews: GAMING_REVIEWS },
+  "electronics-03": { pool: [...T.appliances, "1626806787461-102c1bfaaea1", "1571175443880-49e1d25b2bc5", ...T.solar], own: true, catalogue: APPLIANCE_CATALOGUE, reviews: APPLIANCE_REVIEWS },
+  "gifts-01": { delivery: "city" },
+  "medical-01": { delivery: "city" },
+  // a bright pharmacist photo for the hero (the dark pharmacy street front read dull under the navy overlay)
+  "medical-03": { pool: ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1615486511484-92e172cc4fe0", "1624362772755-4d5843e67047", "1628771065518-0d82f1938462"], delivery: "express" },
+  // handmade leather and khussa house
+  "shoes-02": { pool: [...T.khussa, "1614253429340-98120bd6d753", "1449505278894-297fdb3edbc1", "1533867617858-e7b97e060509", "1520639888713-7851133b1ed0", "1603487742131-4160ec999306"], own: true, catalogue: HANDMADE_SHOE_CATALOGUE },
+  // sports shoes with more photos than the six-photo category pool
+  "shoes-03": { pool: ["1571008887538-b36bb32f4571", "1597892657493-6847b9640bac", "1709258228137-19a8c193be39", "1562183241-b937e95585b6", "1585944672394-4c58a015c1fb", "1469395446868-fb6a048d5ca3", "1606107557195-0e29a4b5b4aa", "1676041669566-fead69bd7007", "1590646299178-1b26ab821e34"] },
+  // women's heels and bridal brand
+  "shoes-04": { pool: [...T.heels, ...T.khussa], own: true, people: "women", catalogue: WOMENS_SHOE_CATALOGUE, reviews: WOMENS_SHOE_REVIEWS },
+  // cricket-first store
+  "sports-01": { pool: [...T.cricket, ...T.football], hero: "cricket" },
   "sports-02": { pool: [...T.gym, "1576678927484-cc907957088c", "1598289431512-b97b0917affc", "1599058917212-d750089bc07e"], catalogue: FITNESS_CATALOGUE, reviews: FITNESS_REVIEWS },
-  "sports-03": { pool: KIDS_SPORTS_CATALOGUE.pool, catalogue: KIDS_SPORTS_CATALOGUE, reviews: KIDS_SPORTS_REVIEWS },
+  // kids' store: children only, also on the Cricket / Football tiles
+  "sports-03": { pool: KIDS_SPORTS_CATALOGUE.pool, own: true, topics: [[/cricket|willow|\bbat\b/, KIDS_CRICKET], [/./, T.kids]], catalogue: KIDS_SPORTS_CATALOGUE, reviews: KIDS_SPORTS_REVIEWS },
   "sports-04": { pool: [...T.outdoor, ...T.north.slice(0, 3)], catalogue: OUTDOOR_CATALOGUE, reviews: OUTDOOR_REVIEWS },
-  "sports-05": { pool: [...T.rackets, "1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab", "1600185365926-3a2ce3cdb9eb", "1542291026-7eec264c27ff"], catalogue: RACKET_CATALOGUE, reviews: RACKET_REVIEWS },
+  // players on court and team kits, not a red running shoe
+  "sports-05": { pool: [...T.badminton, ...T.teamKits, ...T.rackets], own: true, catalogue: RACKET_CATALOGUE, reviews: RACKET_REVIEWS },
   "gym-03": { pool: T.yoga, gym: "yoga", reviews: YOGA_REVIEWS, people: "women" },
-  "gym-04": { pool: ["1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1534438327276-14e5300c3a48"] },
-  "gym-05": { pool: T.ladiesGym, gym: "women", reviews: WOMEN_GYM_REVIEWS, people: "women" },
-  "law-04": { law: "corporate" },
+  "gym-04": { pool: ["1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1534438327276-14e5300c3a48"], gym: "crossfit" },
+  // women-only gym: no photo with men, also on the CTA band
+  "gym-05": { pool: T.ladiesGym, own: true, gym: "women", reviews: WOMEN_GYM_REVIEWS, people: "women" },
+  "law-03": { law: "family", reviews: FAMILY_LAW_REVIEWS },
+  "law-04": { law: "corporate", reviews: CORPORATE_LAW_REVIEWS },
   "law-06": { law: "solo", people: "men" },
-  "printing-04": { pool: T.banner },
-  "recruiting-03": { services: "office" },
-  "recruiting-04": { pool: T.labour },
-  "recruiting-05": { pool: T.health, jobs: MEDICAL_JOBS, reviews: MEDICAL_RECRUIT_REVIEWS },
-  "recruiting-06": { pool: [T.interview[3], T.interview[4], "1552664730-d307ca884978"] },
-  "recruiting-08": { pool: T.hospitality, jobs: HOSPITALITY_JOBS, reviews: HOSPITALITY_REVIEWS },
-  "recruiting-09": { pool: T.it, jobs: IT_JOBS, reviews: IT_REVIEWS, services: "it" },
+  "printing-03": { printing: "24h", reviews: PRINT_24H_REVIEWS },
+  "printing-04": { pool: [...T.signs, ...T.banner], own: true, printing: "signage", reviews: SIGNAGE_REVIEWS },
+  "realestate-02": { realestate: "rentals" },
+  "realestate-03": { pool: [...T.plots, "1582268611958-ebfd161ef9cf", "1523217582562-09d0def993a6"], realestate: "plots" },
+  "recruiting-03": { services: "office", jobs: OFFICE_JOBS, reviews: OFFICE_RECRUIT_REVIEWS, team: RECRUIT_TEAMS.office },
+  // blue-collar agency: site workers and local portraits, no office stock
+  "recruiting-04": { pool: [...new Set([...T.site, ...T.labour])], own: true, topics: [[/interview|family|people|trust|story|stories|candidate|employer|hiring|about/, [...new Set([...T.site, ...T.labour])]]], jobs: BLUE_COLLAR_JOBS, team: RECRUIT_TEAMS.blue, people: [...DESI_MEN, ...DESI_WOMEN] },
+  "recruiting-05": { pool: T.health, jobs: MEDICAL_JOBS, reviews: MEDICAL_RECRUIT_REVIEWS, team: RECRUIT_TEAMS.medical },
+  "recruiting-06": { pool: [T.interview[3], T.interview[4], "1552664730-d307ca884978"], services: "executive", jobs: EXEC_JOBS, reviews: EXEC_REVIEWS, team: RECRUIT_TEAMS.executive },
+  // the hero photo and its slides are the sector tiles in order: hotels, cruise, restaurants, airlines
+  "recruiting-08": { pool: [T.hospitality[0], T.hospitality[1], T.hospitality[3], T.airline[0], T.hospitality[2], T.hospitality[4], T.hospitality[5], T.airline[2]], jobs: HOSPITALITY_JOBS, reviews: HOSPITALITY_REVIEWS, team: RECRUIT_TEAMS.hospitality },
+  "recruiting-09": { pool: T.it, jobs: IT_JOBS, reviews: IT_REVIEWS, services: "it", team: RECRUIT_TEAMS.it },
   "recruiting-10": { pool: T.interview },
   "travel-01": { hero: "hunza" },
   "travel-02": { hero: "umrah", pool: T.umrah },
   "travel-03": { hero: "hunza", pool: T.north },
   "travel-04": { hero: "flight" },
-  "travel-05": { hero: "maldives", pool: [...T.beach, ...T.turkey, ...T.dubai, ...T.malaysia] },
+  // luxury honeymoons: Maldives first, not a gallery of Burj Khalifa and KL towers
+  "travel-05": { hero: "maldives", pool: [...T.beach, T.turkey[1], T.turkey[2], T.dubai[2]], own: true },
   "travel-06": { hero: "hunza" },
   "travel-07": { hero: "dubai", pool: [...T.dubai, ...T.turkey, ...T.baku] },
   "travel-08": { hero: "visa passport", pool: [...T.visa, ...T.flight] },
-  "travel-09": { hero: "istanbul" },
-  "travel-10": { hero: "flight corporate", pool: [...T.flight, ...T.dubai] },
+  // one destination each (the Istanbul hero topic filled 3 of the 5 hero tiles)
+  "travel-09": { hero: "istanbul", pool: [T.turkey[0], T.north[0], T.dubai[0], T.malaysia[0], T.baku[0], T.beach[0], T.north[2], T.umrah[0], T.turkey[1]] },
+  "travel-10": { hero: "flight corporate", pool: [...T.flight, ...T.dubai], reviews: BUSINESS_TRAVEL_REVIEWS },
 };
 const profileFor = (templateId?: string): Profile => (templateId ? (PROFILES[templateId] ?? {}) : {});
+
+/** Section and gallery photos of a template: its own pool first, then the category's (only its own with `own`). */
+function photoPool(profile: Profile, key: CategoryKey): string[] {
+  return profile.own && profile.pool?.length ? [...new Set(profile.pool)] : [...new Set([...(profile.pool ?? []), ...poolFor(key)])];
+}
+
+/** Topics of a template: its own first, then the category's. */
+function topicsFor(profile: Profile, key: CategoryKey): [RegExp, string[]][] {
+  return [...(profile.topics ?? []), ...(TOPICS[key] ?? [])];
+}
+
+/** Gallery photos of a template: its pool, then topic photos (only its own topics with `own`: no menswear in a women's brand gallery). */
+function galleryPhotos(profile: Profile, key: CategoryKey): string[] {
+  return [...new Set([...photoPool(profile, key), ...(profile.own ? (profile.topics ?? []) : topicsFor(profile, key)).flatMap(([, ids]) => ids)])];
+}
 
 /* ------------------------------------------------------------------ */
 /* shared content for every category                                    */
@@ -1767,7 +2402,7 @@ const profileFor = (templateId?: string): Profile => (templateId ? (PROFILES[tem
 const CITY_ROTATION = ["Lahore", "Karachi", "Islamabad", "Faisalabad", "Rawalpindi", "Multan", "Peshawar", "Sialkot"];
 
 async function seedShared(db: Db, tenantId: string, key: CategoryKey, city: string, profile: Profile, albums: string[]) {
-  const pool = [...new Set([...(profile.pool ?? []), ...poolFor(key)])];
+  const pool = photoPool(profile, key);
   if ((await db.testimonial.count({ where: { tenantId } })) === 0) {
     // local businesses: every reviewer from the demo city; online stores: the demo city first, then other cities
     const cities = LOCAL_CATEGORIES.has(key) ? [city] : [city, city, ...CITY_ROTATION.filter((c) => c !== city)];
@@ -1787,7 +2422,7 @@ async function seedShared(db: Db, tenantId: string, key: CategoryKey, city: stri
     // eight photos in every album the template's sections read (e.g. "general" and "portfolio"); the albums take
     // different photos (pool first, then the category's topic photos) so the gallery's "All" tab has no duplicates.
     // w=600: the grid shows them as thumbnails.
-    const photos = [...new Set([...pool, ...(TOPICS[key] ?? []).flatMap(([, ids]) => ids)])];
+    const photos = galleryPhotos(profile, key);
     // up to 8 per album, fewer when the photos would otherwise repeat (min 4 per album)
     const per = Math.min(8, Math.max(4, Math.floor(photos.length / albums.length)));
     await db.galleryItem.createMany({
@@ -1869,7 +2504,7 @@ export async function seedCategoryData(db: Db, tenantId: string, categoryKey: Ca
       await seedTravel(db, tenantId);
       break;
     case "realestate":
-      await seedRealEstate(db, tenantId, city);
+      await seedRealEstate(db, tenantId, city, profile);
       break;
     case "gym":
       await seedGym(db, tenantId, profile);
@@ -1878,7 +2513,7 @@ export async function seedCategoryData(db: Db, tenantId: string, categoryKey: Ca
       await seedLaw(db, tenantId, profile);
       break;
     case "printing":
-      await seedPrinting(db, tenantId);
+      await seedPrinting(db, tenantId, profile);
       break;
   }
   await seedShared(db, tenantId, categoryKey, city, profile, albums);
@@ -1924,8 +2559,11 @@ type SectionField = { type: string; key: string; fields?: SectionField[]; max?: 
 
 /** Field keys that show a person (team member, testimonial avatar …) rather than the business. */
 const PERSON_KEY = /(avatar|photo|portrait|person|author|founder|owner|chef|trainer|agent|lawyer|doctor|member)/i;
-/** Photos this seed wrote into sections (templates ship no Unsplash URLs of their own). */
+/** Unsplash photos in section data. Seed photos are re-chosen on a refresh; catalog-pinned ones (in the defaults) are not. */
 const isSeedPhoto = (v: unknown) => typeof v === "string" && v.startsWith("https://images.unsplash.com/photo-");
+const PHOTO_ID = /images\.unsplash\.com\/photo-([0-9a-f]+-[0-9a-f]+)/g;
+/** Unsplash photo ids anywhere in a JSON value (a URL, a section's data, a list of URLs). */
+const photoIds = (v: unknown): string[] => [...JSON.stringify(v ?? null).matchAll(PHOTO_ID)].map((m) => m[1]);
 
 /** Short identifying texts of a section / repeater item (not body copy, which mentions everything). */
 const CONTEXT_KEYS = new Set(["name", "title", "label", "href", "cta", "caption", "alt", "tag"]);
@@ -1949,48 +2587,77 @@ function contextOf(data: Record<string, unknown>): string {
  * nested list items …) with photos, so the live demos and the gallery screenshots show a finished website
  * instead of placeholders. Photos are chosen by topic first (an Umrah band gets the Kaaba, a "Dubai" tile
  * the Dubai skyline, a yoga studio's hero a yoga class), then from the template's / category's pool, and
- * a photo is not repeated within the site while unused ones remain. Values somebody already set are never
- * touched, so re-running the seed is safe; with `refresh` the photos a previous seed wrote are chosen again.
+ * a photo is not repeated within the site while unused ones remain: section photos avoid each other and,
+ * while other photos remain, the photos of the products, menu items, packages, services and listings.
+ * Values somebody already set are never touched, so re-running the seed is safe; with `refresh` the photos a
+ * previous seed wrote are chosen again, except the photos a template's catalog entry pins in its section defaults.
+ * Afterwards the seeded gallery photos that repeat a section photo (or each other) are swapped for unused ones.
  * `offset` varies the photos between templates of a category.
  */
 export async function fillDemoSectionImages(
   db: Db,
   tenantId: string,
   categoryKey: CategoryKey,
-  sections: { key: string; fields: SectionField[] }[],
+  sections: { key: string; fields: SectionField[]; defaults?: unknown }[],
   offset = 0,
   opts: { templateId?: string; refresh?: boolean } = {},
 ): Promise<number> {
   const profile = profileFor(opts.templateId);
-  const pool = [...new Set([...(profile.pool ?? []), ...poolFor(categoryKey)])];
-  const people = profile.people === "women" ? WOMEN : profile.people === "men" ? MEN : PEOPLE;
-  const topics = TOPICS[categoryKey] ?? [];
-  const used = new Set<string>();
+  const pool = photoPool(profile, categoryKey);
+  const people = Array.isArray(profile.people) ? profile.people : profile.people === "women" ? WOMEN : profile.people === "men" ? MEN : PEOPLE;
+  const topics = topicsFor(profile, categoryKey);
+  // photos the template's catalog entry sets in its section defaults: kept on a refresh, and not repeated elsewhere
+  const pinned = new Set(sections.flatMap((s) => photoIds(s.defaults)));
+  const seeded = (v: unknown) => isSeedPhoto(v) && !photoIds(v).some((id) => pinned.has(id));
+  const used = new Set<string>(pinned);
+  // photos the visitor already sees on the catalogue / menu / package / service / listing cards
+  const [products, categories, menuItems, packages, services, properties] = await Promise.all([
+    db.product.findMany({ where: { tenantId }, select: { images: true } }),
+    db.productCategory.findMany({ where: { tenantId }, select: { imageUrl: true } }),
+    db.menuItem.findMany({ where: { tenantId }, select: { imageUrl: true } }),
+    db.travelPackage.findMany({ where: { tenantId }, select: { images: true } }),
+    db.service.findMany({ where: { tenantId }, select: { imageUrl: true } }),
+    db.property.findMany({ where: { tenantId }, select: { images: true } }),
+  ]);
+  const avoid = new Set(photoIds([products, categories, menuItems, packages, services, properties]));
   let n = profile.pool ? 0 : offset * 2;
   let p = offset;
   let filled = 0;
+  // only the first hero photo follows the hero topic; the hero's slides / mosaic tiles take pool photos
+  // (travel-09's "istanbul" hero filled 3 of its 5 tiles with Istanbul)
+  let heroTopicUsed = false;
 
-  const unused = (list: string[], start: number) => {
+  /** First photo of `list` (from `start`) not shown in a section yet; `strict`: nor on a card. */
+  const firstFree = (list: string[], from: number, strict: boolean) => {
     for (let k = 0; k < list.length; k++) {
-      const id = list[(start + k) % list.length];
-      if (!used.has(id)) return id;
+      const id = list[(from + k) % list.length];
+      if (!used.has(id) && !(strict && avoid.has(id))) return id;
     }
     return undefined;
   };
-  const pick = (sectionKey: string, fieldKey: string, context: string, wide: boolean) => {
-    if (PERSON_KEY.test(fieldKey)) return u(people[p++ % people.length], wide ? 1600 : 900);
+  // hero and full-bleed bands need wide photos; the rest sits in half-width blocks or small tiles
+  const width = (sectionKey: string, top: boolean, person: boolean) =>
+    person ? (top ? 900 : 500) : !top ? 800 : sectionKey === "hero" || sectionKey === "cta" ? 1600 : 1200;
+  const pick = (sectionKey: string, fieldKey: string, context: string, top: boolean) => {
+    if (PERSON_KEY.test(fieldKey)) return u(people[p++ % people.length], width(sectionKey, top, true));
     // The hero follows the template's own topic (profile) or pool: its copy is pack-wide and names every
     // service ("Umrah, tours and tickets"), so matching it would give every template of a category the same hero.
     const hero = sectionKey === "hero";
-    const ctx = hero ? (profile.hero ?? "") : `${sectionKey} ${fieldKey} ${context}`;
+    const ctx = hero ? (heroTopicUsed ? "" : (profile.hero ?? "")) : `${sectionKey} ${fieldKey} ${context}`;
     const topic = ctx ? topics.find(([re]) => re.test(ctx))?.[1] : undefined;
-    // an unused topic photo, else an unused pool photo, else (everything shown once) repeat
+    if (hero && topic) heroTopicUsed = true;
+    // a fresh topic photo, else a fresh pool photo (not a topic photo shown twice: two "Wedding" / "Anniversary"
+    // tiles), else, everything shown once, repeat
     const start = n++;
-    const id = topic ? (unused(topic, 0) ?? topic[start % topic.length]) : (unused(pool, start) ?? pool[start % pool.length]);
+    const id =
+      (topic && (firstFree(topic, 0, true) ?? firstFree(topic, 0, false))) ??
+      firstFree(pool, start, true) ??
+      firstFree(pool, start, false) ??
+      (topic ? topic[start % topic.length] : pool[start % pool.length]);
     used.add(id);
-    return u(id, wide ? 1600 : 900);
+    return u(id, width(sectionKey, top, false));
   };
-  const empty = (v: unknown) => typeof v !== "string" || !v.trim() || (opts.refresh === true && isSeedPhoto(v));
+  const empty = (v: unknown) => typeof v !== "string" || !v.trim() || (opts.refresh === true && seeded(v));
   const walk = (sectionKey: string, fields: SectionField[], data: Record<string, unknown>, top: boolean) => {
     const context = contextOf(data);
     for (const f of fields) {
@@ -1998,7 +2665,7 @@ export async function fillDemoSectionImages(
       if (f.type === "image" && empty(v)) {
         data[f.key] = pick(sectionKey, f.key, context, top);
         filled++;
-      } else if (f.type === "images" && (!Array.isArray(v) || v.length === 0 || (opts.refresh === true && v.every(isSeedPhoto)))) {
+      } else if (f.type === "images" && (!Array.isArray(v) || v.length === 0 || (opts.refresh === true && v.every(seeded)))) {
         data[f.key] = Array.from({ length: Math.min(f.max ?? 3, 3) }, () => pick(sectionKey, f.key, context, top));
         filled++;
       } else if (f.fields && Array.isArray(v) && !/logo/i.test(f.key)) {
@@ -2011,15 +2678,35 @@ export async function fillDemoSectionImages(
   const rows = await db.siteSection.findMany({ where: { tenantId }, select: { id: true, key: true, data: true } });
   // hero first, so it gets the best topic photo and later sections avoid repeating it
   rows.sort((a, b) => Number(b.key === "hero") - Number(a.key === "hero"));
-  // photos already in the sections stay, and are not repeated (on a refresh they are all re-chosen)
-  if (!opts.refresh) for (const row of rows) for (const m of JSON.stringify(row.data ?? {}).matchAll(/images\.unsplash\.com\/photo-([0-9a-f-]+)/g)) used.add(m[1]);
+  // photos already in the sections stay, and are not repeated (on a refresh only the pinned ones stay)
+  if (!opts.refresh) for (const row of rows) for (const id of photoIds(row.data)) used.add(id);
+  const sectionPhotos = new Set<string>();
   for (const row of rows) {
     const def = sections.find((s) => s.key === row.key);
     if (!def || !row.data || typeof row.data !== "object" || Array.isArray(row.data)) continue;
     const data = structuredClone(row.data) as Record<string, unknown>;
     const before = filled;
     walk(row.key, def.fields, data, true);
+    for (const id of photoIds(data)) sectionPhotos.add(id);
     if (filled > before) await db.siteSection.update({ where: { id: row.id }, data: { data: J(data) } });
+  }
+
+  // Gallery: a seeded photo that is also a section photo (the hero as gallery tile 1, the About photo) or a
+  // second copy of a gallery photo is swapped for a photo shown nowhere else; a photo that is also a product /
+  // menu / package photo only when a fully fresh one is left. Idempotent: a second run finds nothing to swap.
+  const gallery = await db.galleryItem.findMany({ where: { tenantId }, select: { id: true, imageUrl: true }, orderBy: [{ album: "asc" }, { sortOrder: "asc" }] });
+  const candidates = galleryPhotos(profile, categoryKey);
+  const shown = new Set<string>();
+  const fresh = (strict: boolean) => candidates.find((id) => !sectionPhotos.has(id) && !shown.has(id) && !(strict && avoid.has(id)));
+  for (const item of gallery) {
+    const [id] = photoIds(item.imageUrl);
+    if (!id || !isSeedPhoto(item.imageUrl)) continue;
+    const clash = sectionPhotos.has(id) || shown.has(id);
+    const swap = clash ? (fresh(true) ?? fresh(false)) : avoid.has(id) ? fresh(true) : undefined;
+    if (swap) {
+      await db.galleryItem.update({ where: { id: item.id }, data: { imageUrl: u(swap, 600) } });
+      shown.add(swap);
+    } else shown.add(id);
   }
   return filled;
 }

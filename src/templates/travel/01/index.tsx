@@ -42,8 +42,6 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
   ur: ["عمرہ", "ٹور", "ویزا", "ٹکٹ", "دیگر"],
 };
 
-/** Urdu form controls site-wide (package search, contact and booking forms); textareas too, so a form reads as one face. */
-
 /* Literal class map so Tailwind sees every class it has to generate. */
 const LG_SPAN = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
 
@@ -146,8 +144,9 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative py-20 lg:py-28">
         <div className="max-w-2xl t-fade-up">
           {t(h.eyebrow, lang) ? <span className={cn("inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 font-bold text-t-accent-fg", ur ? "text-sm" : "text-xs uppercase tracking-widest")}>{t(h.eyebrow, lang)}</span> : null}
-          <h1 className={cn("font-heading mt-5 font-bold leading-[1.1] tracking-tight", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
+          {/* text-balance: at 390px the Urdu headline left "جگہ" alone on its last line */}
+          <h1 className={cn("font-heading mt-5 font-bold leading-[1.1] tracking-tight text-balance", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-pretty text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
         </div>
         <div className="mt-8 text-t-fg">
           <PackageSearch ctx={ctx} destinations={dests} variant="card" className="rounded-[var(--t-radius)]" />
@@ -187,7 +186,8 @@ function Destinations({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i} className={destinationTile(i, n)}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block h-full min-h-56 overflow-hidden rounded-[var(--t-radius)] bg-t-dark shadow-md">
-                <Img src={it.image} alt={t(it.name, ctx.lang)} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" aria-hidden="true" />} />
+                {/* alt="": the tile's visible name already labels the link (the name was read out twice) */}
+                <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark/85 via-t-dark/20 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-5 text-t-dark-fg">
                   <span className="font-heading text-xl font-bold leading-tight rtl:leading-loose">{t(it.name, ctx.lang)}</span>
@@ -215,9 +215,11 @@ function Umrah({ ctx }: TemplatePageProps) {
           <div className="absolute -bottom-4 -end-2 rounded-[var(--t-radius)] bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg shadow-lg sm:-end-6">{t(UMRAH_HAJJ, lang)}</div>
         </div>
         <div>
-          <span className="t-eyebrow">{t(UMRAH, lang)}</span>
-          <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(u.title, lang)}</h2>
-          <p className="mt-4 text-lg text-t-muted-fg">{t(u.text, lang)}</p>
+          {/* Urdu: same treatment as SectionHeading. The eyebrow gets a full line box and the heading more top margin;
+              otherwise the Nastaliq headline's tall ascenders ran into "عمرہ". */}
+          <span className="t-eyebrow rtl:leading-8">{t(UMRAH, lang)}</span>
+          <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight text-balance rtl:mt-5 rtl:leading-[1.75] sm:text-4xl">{t(u.title, lang)}</h2>
+          <p className="mt-4 text-lg text-pretty text-t-muted-fg rtl:leading-9">{t(u.text, lang)}</p>
           {u.points?.length ? (
             <ul className="mt-6 space-y-3">
               {u.points.map((p, i) => (

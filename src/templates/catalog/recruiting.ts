@@ -34,6 +34,11 @@ export const recruitingBlueprints: Blueprint[] = [
         ],
         cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
       },
+      // the demo seed gave the employers banner the hero's interview photo (same picture twice on the home page);
+      // a crew of workers fits "we supply manpower" and is not used elsewhere on the site
+      employersCta: { image: "https://images.unsplash.com/photo-1694521787193-9293daeddbaa?w=1600&q=80&auto=format&fit=crop" },
+      // the reviews are from placed candidates, not shop "customers"
+      testimonials: { title: { en: "What our candidates say", ur: "ہمارے امیدوار کیا کہتے ہیں" } },
       // the generic footer links pointed to "#about", which does nothing off the home page
       footer: {
         about: { en: "Licensed overseas employment promoter placing Pakistani workers in the Gulf and at home.", ur: "لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، پاکستانی کارکنوں کو خلیج اور ملک میں ملازمت دلاتے ہیں۔" },
@@ -67,7 +72,15 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Formal, gold hairlines, green sections.",
     },
     overrides: {
-      hero: { eyebrow: { en: "Saudi · UAE · Qatar · Oman", ur: "سعودیہ · یو اے ای · قطر · عمان" }, title: { en: "Verified Gulf jobs for Pakistani workers", ur: "پاکستانی کارکنوں کے لیے تصدیق شدہ خلیجی نوکریاں" } },
+      // secondary CTA: the pack's "Submit your CV" went to /jobs like "Browse jobs" beside it (two buttons, one
+      // destination); CVs without a vacancy go to WhatsApp, as the CTA band "WhatsApp us your CV" says
+      hero: {
+        eyebrow: { en: "Saudi · UAE · Qatar · Oman", ur: "سعودیہ · یو اے ای · قطر · عمان" },
+        title: { en: "Verified Gulf jobs for Pakistani workers", ur: "پاکستانی کارکنوں کے لیے تصدیق شدہ خلیجی نوکریاں" },
+        secondaryCta: { label: { en: "WhatsApp your CV", ur: "سی وی واٹس ایپ کریں" }, href: "whatsapp" },
+      },
+      // reviews come from placed candidates, not "customers"
+      testimonials: { eyebrow: { en: "Success stories", ur: "کامیاب کہانیاں" }, title: { en: "What our candidates say", ur: "ہمارے امیدوار کیا کہتے ہیں" } },
       // real Gulf-agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
         body: {
@@ -117,9 +130,23 @@ export const recruitingBlueprints: Blueprint[] = [
     },
     overrides: {
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
-      seo: { title: "", description: "HireHub: tech, finance, sales and support jobs in Karachi, across Pakistan and the Gulf. Free for job seekers. Apply online in minutes." },
+      seo: { title: { en: "" }, description: { en: "HireHub: tech, finance, sales and support jobs in Karachi, across Pakistan and the Gulf. Free for job seekers. Apply online in minutes.", ur: "ہائر ہب: کراچی، پورے پاکستان اور خلیجی ممالک میں ٹیک، فنانس، سیلز اور سپورٹ کی نوکریاں۔ نوکری کے امیدواروں کے لیے مفت۔ چند منٹ میں آن لائن اپلائی کریں۔" } },
       // a WhatsApp CV route instead of a second button to /jobs (primary CTA and header already go there)
-      hero: { secondaryCta: { label: { en: "WhatsApp your CV", ur: "واٹس ایپ پر سی وی بھیجیں" }, href: "whatsapp" } },
+      // eyebrow/subtitle: the pack's "Verified vacancies in Saudi Arabia, UAE, Qatar… transparent processing" reads like
+      // an overseas labour promoter, not a Karachi tech and white-collar recruiter
+      hero: {
+        eyebrow: { en: "Tech & office jobs", ur: "ٹیک اور دفتری نوکریاں" },
+        subtitle: {
+          en: "Roles in tech, finance, sales and customer support with growing companies in Karachi, across Pakistan and the Gulf. Free for job seekers.",
+          ur: "کراچی، پاکستان بھر اور خلیج کی ترقی کرتی کمپنیوں میں ٹیک، فنانس، سیلز اور کسٹمر سپورٹ کی نوکریاں۔ نوکری کے متلاشیوں کے لیے مفت۔",
+        },
+        secondaryCta: { label: { en: "WhatsApp your CV", ur: "واٹس ایپ پر سی وی بھیجیں" }, href: "whatsapp" },
+      },
+      // the pack subtitle ("Recruitment, visa processing, medical… pre-departure training") did not match the
+      // CV writing / interview coaching / hiring services this brand lists
+      services: { subtitle: { en: "CV writing, interview coaching and shortlists for employers, all from one team.", ur: "سی وی رائٹنگ، انٹرویو کوچنگ اور آجروں کے لیے امیدواروں کی فہرست، سب ایک ہی ٹیم سے۔" } },
+      // the pack text promised "medical and document processing, and full visa support" (labour export)
+      employersCta: { text: { en: "Pre-screened shortlists for office, sales, finance and tech roles within a week, with a free replacement in the first 90 days.", ur: "دفتری، سیلز، فنانس اور ٹیک عہدوں کے لیے جانچے گئے امیدواروں کی فہرست ایک ہفتے میں، اور پہلے 90 دن میں مفت متبادل۔" } },
       // white-collar sectors for this brand; every chip links to a search that returns jobs on the demo
       // (the pack's Construction / Hospitality / IT chips opened "No jobs match your search")
       industries: {
@@ -245,14 +272,17 @@ export const recruitingBlueprints: Blueprint[] = [
     tagline: "Healthcare recruitment, clean teal",
     description: "Clinical teal and white for nurses, doctors and medical staff placement (Gulf and UK).",
     style: ["healthcare", "clean", "teal"],
-    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#134e4a", accent: "#38bdf8", accentFg: "#0c4a6e", bg: "#ffffff", fg: "#0f172a", muted: "#f0fdfa", mutedFg: "#5f7a76", heading: "Inter", body: "Inter", radius: "lg", dark: "#134e4a" }),
+    // WCAG AA: mutedFg was 4.44:1 on the tinted muted bands and accentFg 4.42:1 on the sky accent button
+    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#134e4a", accent: "#38bdf8", accentFg: "#082f49", bg: "#ffffff", fg: "#0f172a", muted: "#f0fdfa", mutedFg: "#55706c", heading: "Inter", body: "Inter", radius: "lg", dark: "#134e4a" }),
     brief: {
       header: "White header, teal cross-style logo mark, nav, 'Register as nurse' CTA.",
       hero: "Split hero with medical staff photo, headline, licence badges (DataFlow, Prometric, NMC).",
       signature: "Process section covers licensing steps; industries replaced by specialities chips.",
       layout: "Clean clinical, teal CTAs, rounded-lg.",
     },
-    overrides: { hero: { eyebrow: { en: "Nurses · Doctors · Technicians", ur: "نرسیں · ڈاکٹرز · ٹیکنیشنز" }, title: { en: "Healthcare careers abroad, handled end to end", ur: "بیرونِ ملک ہیلتھ کیئر کیریئر، شروع سے آخر تک ہماری ذمہ داری" }, subtitle: { en: "Verified hospital vacancies in Saudi Arabia, the UAE, Qatar and the UK. We guide you through DataFlow, Prometric and NMC licensing, free of charge.", ur: "سعودی عرب، یو اے ای، قطر اور برطانیہ کے اسپتالوں میں تصدیق شدہ آسامیاں۔ ڈیٹا فلو، پرومیٹرک اور NMC لائسنسنگ میں مفت رہنمائی۔" }, primaryCta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" }, secondaryCta: { label: { en: "Nursing jobs", ur: "نرسنگ کی نوکریاں" }, href: "/jobs?q=nurse" }, badges: [{ text: { en: "DataFlow verified", ur: "ڈیٹا فلو تصدیق" }, icon: "ShieldCheck" }, { text: { en: "Prometric prep", ur: "پرومیٹرک کی تیاری" }, icon: "ClipboardCheck" }, { text: { en: "NMC (UK) support", ur: "این ایم سی (یو کے) سپورٹ" }, icon: "BadgeCheck" }] }, industries: { eyebrow: { en: "Clinical roles", ur: "طبی عملہ" }, title: { en: "Specialities we place", ur: "ہم جن شعبوں میں تعینات کرتے ہیں" }, items: [{ icon: "Stethoscope", title: { en: "Registered nurses", ur: "رجسٹرڈ نرسیں" }, href: "/jobs?q=nurse" }, { icon: "HeartPulse", title: { en: "Doctors & specialists", ur: "ڈاکٹرز اور اسپیشلسٹس" }, href: "/jobs?q=doctor" }, { icon: "Microscope", title: { en: "Lab technicians", ur: "لیب ٹیکنیشنز" }, href: "/jobs?q=lab" }, { icon: "Pill", title: { en: "Pharmacists", ur: "فارماسسٹس" }, href: "/jobs?q=pharmacist" }, { icon: "Activity", title: { en: "Physiotherapists", ur: "فزیوتھراپسٹس" }, href: "/jobs?q=physio" }, { icon: "Syringe", title: { en: "Paramedics", ur: "پیرامیڈیکس" }, href: "/jobs?q=paramedic" }] },
+    overrides: { hero: { eyebrow: { en: "Nurses · Doctors · Technicians", ur: "نرسیں · ڈاکٹرز · ٹیکنیشنز" }, title: { en: "Healthcare careers abroad, handled end to end", ur: "بیرونِ ملک ہیلتھ کیئر کیریئر، شروع سے آخر تک ہماری ذمہ داری" }, subtitle: { en: "Verified hospital vacancies in Saudi Arabia, the UAE, Qatar and the UK. We guide you through DataFlow, Prometric and NMC licensing, free of charge.", ur: "سعودی عرب، یو اے ای، قطر اور برطانیہ کے اسپتالوں میں تصدیق شدہ آسامیاں۔ ڈیٹا فلو، پرومیٹرک اور NMC لائسنسنگ میں مفت رہنمائی۔" }, primaryCta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" }, secondaryCta: { label: { en: "Nursing jobs", ur: "نرسنگ کی نوکریاں" }, href: "/jobs?q=nurse" }, badges: [{ text: { en: "DataFlow verified", ur: "ڈیٹا فلو تصدیق" }, icon: "ShieldCheck" }, { text: { en: "Prometric prep", ur: "پرومیٹرک کی تیاری" }, icon: "ClipboardCheck" }, { text: { en: "NMC (UK) support", ur: "این ایم سی (یو کے) سپورٹ" }, icon: "BadgeCheck" }] }, industries: { eyebrow: { en: "Clinical roles", ur: "طبی عملہ" }, title: { en: "Specialities we place", ur: "ہم جن شعبوں میں تعینات کرتے ہیں" }, items: [{ icon: "Stethoscope", title: { en: "Registered nurses", ur: "رجسٹرڈ نرسیں" }, href: "/jobs?q=nurse" }, { icon: "HeartPulse", title: { en: "Doctors & specialists", ur: "ڈاکٹرز اور اسپیشلسٹس" }, href: "/jobs?q=medical%20officer" }, { icon: "Microscope", title: { en: "Lab technicians", ur: "لیب ٹیکنیشنز" }, href: "/jobs?q=lab" }, { icon: "Pill", title: { en: "Pharmacists", ur: "فارماسسٹس" }, href: "/jobs?q=pharmacist" }, { icon: "Activity", title: { en: "Physiotherapists", ur: "فزیوتھراپسٹس" }, href: "/jobs?q=physio" }, { icon: "BedDouble", title: { en: "ICU & critical care", ur: "آئی سی یو اور کریٹیکل کیئر" }, href: "/jobs?q=ICU" }] },
+      // every chip lands on matching openings: "doctor" and "paramedic" matched no job title/description
+      // (doctors are advertised as "Medical Officer"; no paramedic role), so those chips opened an empty search
       // healthcare stats: "hospital partners" and "healthcare staff placed" instead of generic employer counts
       stats: {
         items: [
@@ -344,6 +374,8 @@ export const recruitingBlueprints: Blueprint[] = [
       },
       // real executive-search copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
+        // the pack title "A licensed agency you can trust" reads like an overseas labour agency
+        title: { en: "Discreet search, trusted by employers", ur: "رازدارانہ تلاش، آجروں کا اعتماد" },
         body: {
           en: "Skyline Careers is a Karachi executive search firm. For fifteen years we have placed senior managers, finance heads, engineers and sales leaders with leading companies in Pakistan and the Gulf, working discreetly with both the employer and the candidate.",
           ur: "اسکائی لائن کیریئرز کراچی کی ایک ایگزیکٹو سرچ فرم ہے۔ پندرہ سال سے ہم سینئر مینیجرز، فنانس سربراہان، انجینئرز اور سیلز لیڈرز کو پاکستان اور خلیج کی نمایاں کمپنیوں میں تعینات کر رہے ہیں، اور آجر اور امیدوار دونوں کے ساتھ مکمل رازداری سے کام کرتے ہیں۔",
@@ -355,6 +387,31 @@ export const recruitingBlueprints: Blueprint[] = [
           { text: { en: "Pakistan & Gulf employers", ur: "پاکستان اور خلیجی آجر" }, icon: "Globe" },
         ],
         cta: { label: { en: "Confidential enquiry", ur: "خفیہ رابطہ" }, href: "/contact" },
+      },
+      // executive-search process instead of the pack's labour-export steps ("Visa & medical" → "Fly")
+      process: {
+        title: { en: "How a search works", ur: "تلاش کیسے ہوتی ہے" },
+        steps: [
+          { title: { en: "Brief", ur: "ضرورت کا جائزہ" }, text: { en: "We agree the role, salary band and the profile you need.", ur: "ہم عہدہ، تنخواہ کی حد اور مطلوبہ پروفائل طے کرتے ہیں۔" }, icon: "ClipboardList" },
+          { title: { en: "Search", ur: "تلاش" }, text: { en: "Our consultants approach proven people, discreetly.", ur: "ہمارے کنسلٹنٹس آزمودہ افراد سے رازداری کے ساتھ رابطہ کرتے ہیں۔" }, icon: "Search" },
+          { title: { en: "Shortlist", ur: "مختصر فہرست" }, text: { en: "You meet three to five interviewed, reference-checked candidates.", ur: "آپ تین سے پانچ انٹرویو شدہ اور تصدیق شدہ امیدواروں سے ملتے ہیں۔" }, icon: "ListChecks" },
+          { title: { en: "Placement", ur: "تعیناتی" }, text: { en: "We handle the offer and stay in touch through the first months.", ur: "ہم پیشکش کا عمل سنبھالتے ہیں اور ابتدائی مہینوں تک رابطے میں رہتے ہیں۔" }, icon: "Handshake" },
+        ],
+      },
+      // the pack's "Pre-screened candidates, medical and document processing …" is volume manpower copy; a
+      // different photo from the About one (the seed gave both the same picture)
+      employersCta: {
+        title: { en: "Hiring a senior leader?", ur: "کسی سینئر عہدے کے لیے بھرتی؟" },
+        text: { en: "Confidential search for managers, directors and specialists, with a reference-checked shortlist in two to three weeks.", ur: "مینیجرز، ڈائریکٹرز اور ماہرین کی رازدارانہ تلاش، اور دو سے تین ہفتوں میں تصدیق شدہ امیدواروں کی مختصر فہرست۔" },
+        image: "https://images.unsplash.com/photo-1686771416282-3888ddaf249b?w=1600&q=80&auto=format&fit=crop",
+      },
+      // reviews come from placed candidates and client companies, not shop "customers"
+      testimonials: { title: { en: "What candidates and clients say", ur: "امیدوار اور کلائنٹس کیا کہتے ہیں" } },
+      // "Ready to work abroad?" only fits labour export
+      cta: {
+        title: { en: "Considering your next senior role?", ur: "اگلے سینئر عہدے کا سوچ رہے ہیں؟" },
+        text: { en: "Share your CV in confidence on WhatsApp. A consultant replies the same day.", ur: "اپنا سی وی رازداری سے واٹس ایپ کریں۔ ہمارا کنسلٹنٹ اسی دن جواب دیتا ہے۔" },
+        cta: { label: { en: "WhatsApp in confidence", ur: "رازداری سے واٹس ایپ کریں" }, href: "whatsapp" },
       },
       // the generic footer links pointed to "#about", which does nothing off the home page
       footer: {
@@ -390,6 +447,9 @@ export const recruitingBlueprints: Blueprint[] = [
     },
     defaultSettings: { languages: { urduEnabled: true, defaultLang: "ur" } },
     overrides: {
+      // the pack's secondary "Submit your CV" opened /jobs, the same page as "Browse jobs" beside it (and the header
+      // CTA): CVs without a vacancy go to WhatsApp, as the CTA band "WhatsApp us your CV" already says
+      hero: { secondaryCta: { label: { en: "WhatsApp your CV", ur: "واٹس ایپ پر سی وی بھیجیں" }, href: "whatsapp" } },
       // community job-centre copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
         body: {
@@ -449,7 +509,7 @@ export const recruitingBlueprints: Blueprint[] = [
     },
     overrides: {
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
-      seo: { title: "", description: "Crew Connect, Lahore: hotel, restaurant, cruise-ship and airline jobs in Pakistan and the Gulf. Free registration for chefs, waiters and cabin crew." },
+      seo: { title: { en: "" }, description: { en: "Crew Connect, Lahore: hotel, restaurant, cruise-ship and airline jobs in Pakistan and the Gulf. Free registration for chefs, waiters and cabin crew.", ur: "کریو کنیکٹ، لاہور: پاکستان اور خلیجی ممالک میں ہوٹل، ریسٹورنٹ، کروز شپ اور ایئر لائن کی نوکریاں۔ شیف، ویٹرز اور کیبن کریو کے لیے مفت رجسٹریشن۔" } },
       // hospitality & cruise staffing copy instead of the generic "Your next job starts here" hero
       hero: {
         eyebrow: { en: "Hotels · Cruise ships · Restaurants · Airlines", ur: "ہوٹل · کروز شپ · ریسٹورنٹ · ایئرلائنز" },
@@ -465,12 +525,12 @@ export const recruitingBlueprints: Blueprint[] = [
       industries: {
         eyebrow: { en: "Sectors", ur: "شعبے" },
         title: { en: "Where our crews work", ur: "ہمارا عملہ کہاں کام کرتا ہے" },
-        // the demo has no airline vacancy, so "Airlines" opens the full board instead of an empty "?q=airline" search
+        // every tile opens a filtered board; the demo seed now has an "Airline Cabin Crew" vacancy for "?q=airline"
         items: [
           { icon: "Hotel", title: { en: "Hotels & resorts", ur: "ہوٹل اور ریزورٹس" }, href: "/jobs?q=hotel" },
           { icon: "Ship", title: { en: "Cruise ships", ur: "کروز شپ" }, href: "/jobs?q=cruise" },
           { icon: "UtensilsCrossed", title: { en: "Restaurants & catering", ur: "ریسٹورنٹ اور کیٹرنگ" }, href: "/jobs?q=chef" },
-          { icon: "Plane", title: { en: "Airlines & airports", ur: "ایئرلائنز اور ایئرپورٹس" }, href: "/jobs" },
+          { icon: "Plane", title: { en: "Airlines & airports", ur: "ایئرلائنز اور ایئرپورٹس" }, href: "/jobs?q=airline" },
         ],
       },
       // reviews come from placed candidates, not "customers"
@@ -522,6 +582,14 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Dark tech, green accents, mono labels.",
     },
     overrides: {
+      // home meta description: the generic "Recruiting Agency in Islamabad… opening hours and more" said nothing about IT
+      // (English only; Urdu pages keep the generated Urdu description)
+      seo: { title: { en: "" }, description: { en: "TechTalent, Islamabad: IT and remote-job recruiting for developers, QA, DevOps and IT support staff. Technically screened candidates, free registration.", ur: "ٹیک ٹیلنٹ، اسلام آباد: ڈیولپرز، QA، DevOps اور آئی ٹی سپورٹ اسٹاف کے لیے آئی ٹی اور ریموٹ نوکریاں۔ تکنیکی طور پر جانچے گئے امیدوار، مفت رجسٹریشن۔" } },
+      // reviews come from candidates and an employer, not "customers"
+      testimonials: {
+        eyebrow: { en: "Reviews", ur: "جائزے" },
+        title: { en: "What candidates and employers say", ur: "امیدوار اور آجر کیا کہتے ہیں" },
+      },
       // IT / remote recruiting copy instead of the generic overseas-placement hero
       hero: {
         eyebrow: { en: "IT & remote recruiting", ur: "آئی ٹی اور ریموٹ بھرتی" },
@@ -535,6 +603,9 @@ export const recruitingBlueprints: Blueprint[] = [
           { text: { en: "Technically screened", ur: "تکنیکی جانچ شدہ" }, icon: "BadgeCheck" },
           { text: { en: "Free for candidates", ur: "امیدواروں کے لیے مفت" }, icon: "ShieldCheck" },
         ],
+        // the pack's "Submit your CV" went to /jobs like "Browse jobs" beside it (two buttons, one destination);
+        // a CV without a vacancy goes to WhatsApp, as the CTA band "WhatsApp us your CV" says
+        secondaryCta: { label: { en: "WhatsApp your CV", ur: "سی وی واٹس ایپ کریں" }, href: "whatsapp" },
       },
       // IT specialisms instead of the generic construction / healthcare / security sectors;
       // each link searches the job board (slug match) for the matching roles
@@ -546,7 +617,7 @@ export const recruitingBlueprints: Blueprint[] = [
           { icon: "Cloud", title: { en: "DevOps & cloud", ur: "ڈیو اوپس اور کلاؤڈ" }, href: "/jobs?q=devops" },
           { icon: "Bug", title: { en: "QA & test automation", ur: "کیو اے اور ٹیسٹ آٹومیشن" }, href: "/jobs?q=qa" },
           { icon: "Palette", title: { en: "UI/UX design", ur: "یو آئی / یو ایکس ڈیزائن" }, href: "/jobs?q=designer" },
-          { icon: "Headset", title: { en: "IT support & networks", ur: "آئی ٹی سپورٹ اور نیٹ ورکس" }, href: "/jobs?q=support" },
+          { icon: "Headset", title: { en: "IT support & networks", ur: "آئی ٹی سپورٹ اور نیٹ ورکس" }, href: "/jobs?q=support" },
           { icon: "Globe", title: { en: "Remote jobs", ur: "ریموٹ نوکریاں" }, href: "/jobs?q=remote" },
         ],
       },
@@ -623,7 +694,7 @@ export const recruitingBlueprints: Blueprint[] = [
     },
     overrides: {
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
-      seo: { title: "", description: "Bridgeway Overseas, Faisalabad: licensed overseas employment promoter placing workers in Saudi Arabia, the UAE, Qatar and Pakistan. Free registration, fees in writing." },
+      seo: { title: { en: "" }, description: { en: "Bridgeway Overseas, Faisalabad: licensed overseas employment promoter placing workers in Saudi Arabia, the UAE, Qatar and Pakistan. Free registration, fees in writing.", ur: "برج وے اوورسیز، فیصل آباد: لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، سعودی عرب، یو اے ای، قطر اور پاکستان میں ملازمتیں۔ مفت رجسٹریشن، فیس تحریری طور پر۔" } },
       // the signature section is "family stories", not generic "What our customers say" reviews. The heading
       // covers workers and employers alike, because the demo stories include an employer ("We hire all our site staff…").
       testimonials: {

@@ -6,6 +6,7 @@ import { getCurrentTenant, type TenantContext } from "@/server/tenant";
 import { buildSiteContext } from "@/server/site-content";
 import type { SiteContext } from "@/templates/types";
 import { isLang, resolveLang, type Lang } from "@/lib/i18n";
+import { businessName } from "@/lib/tenant-settings";
 
 export const LANG_COOKIE = "sf_lang";
 
@@ -28,7 +29,9 @@ export const getSiteContext = cache(async (): Promise<SiteContext> => {
   if (!tc) notFound();
   const ctx = await buildSiteContext(tc, await currentLang());
   if (!ctx) notFound();
-  return ctx;
+  // Urdu pages show the Urdu business name (Settings › Business) in the header, footer and copy when one is set.
+  const name = businessName(ctx.tenant.name, ctx.settings, ctx.lang);
+  return name === ctx.tenant.name ? ctx : { ...ctx, tenant: { ...ctx.tenant, name } };
 });
 
 export const requireTenant = cache(async (): Promise<TenantContext> => {

@@ -45,7 +45,8 @@ const SQUARE_BTN = "[&_.t-btn]:rounded-none!";
  * underline). Urdu drops the tracking and gets a larger size, since Nastaliq at 12px is unreadable.
  */
 const HEADER_CLS = [
-  "[&>div>a>span]:uppercase",
+  // condensed caps logo, also in the phone drawer title
+  "[&>div>a>span]:uppercase [&_#mobile-nav_[role=dialog]>div:first-child>span]:uppercase",
   "[&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-[3px] [&>div>nav_a]:border-transparent [&>div>nav_a]:text-xs [&>div>nav_a]:font-bold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em]",
   "rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
   "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-t-primary",
@@ -75,7 +76,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none bg-t-primary text-t-primary-fg hover:bg-t-primary/90" />}
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border" />
+        {/* footer logo in the same condensed caps as the header logo */}
+        <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border [&>div>div:first-child>a>span]:uppercase" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -141,7 +143,8 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase" />
-        {/* 3 tiles sit in one row from sm (a 2-col tablet grid left the third tile orphaned); larger odd counts let the last tile span */}
+        {/* 3 tiles sit in one row from sm (a 2-col tablet grid left the third tile orphaned); larger odd counts let the last tile span.
+            Phones stack the tiles full width, so they use a 16:9 crop (three 4:3 tiles were ~1000px of scrolling). */}
         <ul
           className={cn(
             "grid gap-4",
@@ -154,7 +157,7 @@ function Collections({ ctx }: TemplatePageProps) {
             return (
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group relative flex h-full flex-col overflow-hidden border border-t-border bg-t-card transition hover:border-t-primary">
-                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-80 transition group-hover:opacity-100" fallback={<Dumbbell className="size-12 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover opacity-80 sm:aspect-[4/3] transition group-hover:opacity-100" fallback={<Dumbbell className="size-12 text-t-primary/40" />} />
                   {sub ? <span className="absolute start-0 top-4 bg-t-primary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-t-primary-fg rtl:text-xs rtl:leading-loose rtl:tracking-normal">{sub}</span> : null}
                   <div className="p-5">
                     <h3 className="font-heading text-xl uppercase leading-none text-t-secondary group-hover:text-t-primary">{t(it.title, lang)}</h3>
@@ -293,7 +296,7 @@ function NumberedFeatures({ ctx }: TemplatePageProps) {
         <ol className="divide-y divide-t-border border-y border-t-border">
           {d.items.map((it, i) => (
             <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-6 sm:flex-nowrap sm:gap-8">
-              <span className="font-heading text-4xl leading-none text-t-primary sm:w-24 sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
+              <span aria-hidden="true" className="font-heading w-14 shrink-0 text-4xl leading-none text-t-primary sm:w-24 sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex size-11 shrink-0 items-center justify-center border border-t-border bg-t-card text-t-accent [&_svg]:size-5">
                 <Icon name={it.icon} />
               </span>

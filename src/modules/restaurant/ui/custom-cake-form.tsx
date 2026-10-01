@@ -45,7 +45,8 @@ const MULTI_TIER = ls("Multi-tier", "کئی منزلہ");
 
 const copy = {
   servingsPh: ls("e.g. 12", "مثلاً 12"),
-  messagePh: ls("Happy Birthday Ayesha!", "سالگرہ مبارک عائشہ!"),
+  // no "!" in Urdu: the input is dir=auto, so the empty field (and its placeholder) resolves to LTR and the mark jumped to the wrong side
+  messagePh: ls("Happy Birthday Ayesha!", "سالگرہ مبارک عائشہ"),
   send: ls("Send request", "درخواست بھیجیں"),
   chooseImage: ls("Choose an image", "تصویر منتخب کریں"),
   detailsPh: ls("Design, colours, theme, allergies, pickup or delivery…", "ڈیزائن، رنگ، تھیم، الرجی، پک اپ یا ڈیلیوری…"),

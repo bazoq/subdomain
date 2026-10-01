@@ -35,6 +35,19 @@ export const serviceBlueprints: Blueprint[] = [
           { name: "Bedian Road", image: "", href: "/properties?city=Lahore&q=Bedian", note: { en: "Farmhouses", ur: "فارم ہاؤسز" } },
         ],
       },
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects), so the
+      // "List your property" and "Get free valuation" CTAs, which both open /contact, find a matching subject there; the
+      // same list in the template is only the fallback for a tenant who empties it
+      contact: {
+        subjects: [
+          { en: "Buy a property", ur: "پراپرٹی خریدنا" },
+          { en: "Rent a property", ur: "پراپرٹی کرائے پر لینا" },
+          { en: "Sell / list my property", ur: "اپنی پراپرٹی بیچنا / لسٹ کروانا" },
+          { en: "Free valuation", ur: "مفت تخمینہ" },
+          { en: "Transfer & documents", ur: "ٹرانسفر اور دستاویزات" },
+          { en: "Other", ur: "دیگر" },
+        ],
+      },
     },
     demo: { name: "Estate Prime", city: "Lahore" },
   },
@@ -53,7 +66,15 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Minimal, rounded-lg cards, green accent.",
     },
     overrides: {
-      hero: { eyebrow: { en: "Apartments · Houses · Offices", ur: "اپارٹمنٹ · گھر · دفاتر" }, title: { en: "Find a place you'll love to live", ur: "ایسا گھر تلاش کریں جہاں رہنا آپ کو پسند ہو" } },
+      // the pack subtitle led with plots and commercial property; this brand is apartments and rentals
+      hero: {
+        eyebrow: { en: "Apartments · Houses · Offices", ur: "اپارٹمنٹ · گھر · دفاتر" },
+        title: { en: "Find a place you'll love to live", ur: "ایسا گھر تلاش کریں جہاں رہنا آپ کو پسند ہو" },
+        subtitle: {
+          en: "Apartments, family homes and offices to rent or buy, with verified listings and viewings on your schedule.",
+          ur: "کرائے یا خریداری کے لیے اپارٹمنٹ، فیملی گھر اور دفاتر، تصدیق شدہ لسٹنگز اور آپ کے وقت کے مطابق وزٹ کے ساتھ۔",
+        },
+      },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
@@ -185,6 +206,14 @@ export const serviceBlueprints: Blueprint[] = [
       hero: "Rounded photo collage, friendly headline, 'Ladies timings' badge.",
       signature: "Classes timetable with colour-coded chips; trainers as circle cards; BMI calculator card.",
       layout: "Rounded, bright, friendly.",
+    },
+    // Copy that agrees with the rest of the page: the gym pack's stats claim "15 trainers" and "40+ weekly classes"
+    // next to a 4-trainer team and a 12-class timetable, and its banner offers a "first week free" while the hero
+    // and FAQ promise a free first session. Reviews come from members, not customers.
+    overrides: {
+      stats: { items: [{ value: "2,000+", label: { en: "Members", ur: "ممبرز" } }, { value: "7", label: { en: "Days open a week", ur: "ہفتے میں کھلے دن" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "12,000", label: { en: "Sq ft facility", ur: "مربع فٹ کی سہولت" } }] },
+      testimonials: { title: { en: "What our members say", ur: "ہمارے ممبرز کیا کہتے ہیں" } },
+      cta: { title: { en: "Your first session is free", ur: "پہلا سیشن مفت ہے" } },
     },
     demo: { name: "FitFam Family Gym", city: "Rawalpindi" },
   },
@@ -323,7 +352,7 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Women-only fitness, plum & blush",
     description: "Plum and blush, elegant yet energetic for women-only gyms and ladies fitness centres.",
     style: ["women", "elegant", "plum"],
-    theme: theme({ primary: "#9d174d", primaryFg: "#fff", secondary: "#4a044e", accent: "#fbcfe8", accentFg: "#4a044e", bg: "#fff8fa", fg: "#3b1f2b", muted: "#fdeef4", mutedFg: "#8a6b78", border: "#f7d6e3", heading: "Poppins", body: "Poppins", radius: "xl", dark: "#4a044e" }),
+    theme: theme({ primary: "#9d174d", primaryFg: "#fff", secondary: "#4a044e", accent: "#fbcfe8", accentFg: "#4a044e", bg: "#fff8fa", fg: "#3b1f2b", muted: "#fdeef4", mutedFg: "#7a5c69", border: "#f7d6e3", heading: "Poppins", body: "Poppins", radius: "xl", dark: "#4a044e" }),
     brief: {
       header: "Blush header, plum logo, rounded nav, 'Join today'.",
       hero: "Photo of ladies class, headline, 'Privacy guaranteed' badge.",
@@ -367,11 +396,14 @@ export const serviceBlueprints: Blueprint[] = [
         title: { en: "Your first session is free", ur: "آپ کا پہلا سیشن مفت ہے" },
         text: { en: "No commitment. Book online or on WhatsApp and a female coach will show you around.", ur: "کوئی پابندی نہیں۔ آن لائن یا واٹس ایپ پر بک کریں، ایک خاتون کوچ آپ کو جم دکھائیں گی۔" },
       },
-      // Women-only labels for the generic stats (values unchanged).
+      // A gym has members, not "customers".
+      testimonials: { title: { en: "What our members say", ur: "ہماری ممبرز کیا کہتی ہیں" } },
+      // Women-only labels for the generic stats.
       stats: {
         items: [
           { value: "2,000+", label: { en: "Women members", ur: "خواتین ممبرز" } },
-          { value: "15", label: { en: "Female trainers", ur: "خواتین ٹرینرز" } },
+          // Not a trainer head-count: "15 female trainers" contradicted the trainers grid right below it.
+          { value: "8+", label: { en: "Years of coaching", ur: "سال کا تجربہ" } },
           { value: "40+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } },
           { value: "12,000", label: { en: "Sq ft facility", ur: "مربع فٹ کی سہولت" } },
         ],
@@ -379,7 +411,8 @@ export const serviceBlueprints: Blueprint[] = [
       // The default footer had only Home / About (`#about`, dead on inner pages) / Contact: no plans,
       // classes or trainers, and one link column left an empty gap before the contact column.
       footer: {
-        about: { en: "A women-only gym in Lahore: strength, cardio, Zumba, yoga and aerobics in a private space.", ur: "لاہور میں صرف خواتین کا جم: اسٹرینتھ، کارڈیو، زومبا، یوگا اور ایروبکس، نجی ماحول میں۔" },
+        // No city here: this is the default for every tenant on the template, wherever the gym is.
+        about: { en: "A women-only gym: strength, cardio, Zumba, yoga and aerobics in a private space.", ur: "صرف خواتین کا جم: اسٹرینتھ، کارڈیو، زومبا، یوگا اور ایروبکس، نجی ماحول میں۔" },
         columns: [
           {
             title: { en: "Train", ur: "ٹریننگ" },
@@ -434,6 +467,27 @@ export const serviceBlueprints: Blueprint[] = [
           { text: { en: "Strict client confidentiality", ur: "کلائنٹ کی مکمل رازداری" }, icon: "Lock" },
         ],
         cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
+      },
+      // hero trust badges: the stock "Confidential" reads in Urdu as "خفیہ" (secret/hidden), not "confidential consultations"
+      hero: {
+        badges: [
+          { text: { en: "High Court advocates", ur: "ہائی کورٹ کے وکلاء" }, icon: "Scale" },
+          { text: { en: "Confidential consultations", ur: "رازدارانہ مشاورت" }, icon: "Lock" },
+        ],
+      },
+      // a law firm has clients, not customers ("ہمارے گاہک" reads as shop buyers)
+      testimonials: {
+        eyebrow: { en: "Client reviews", ur: "مؤکلین کی رائے" },
+        title: { en: "What our clients say", ur: "ہمارے مؤکل کیا کہتے ہیں" },
+      },
+      // same CTA wording as the header and hero ("Book consultation" read as a typo next to them)
+      cta: { cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" } },
+      // the generic "We'd love to hear from you." does not fit a chambers
+      contact: {
+        subtitle: {
+          en: "Speak to an advocate in confidence. We reply within one working day.",
+          ur: "کسی وکیل سے رازداری کے ساتھ بات کریں۔ ہم ایک ورکنگ دن کے اندر جواب دیتے ہیں۔",
+        },
       },
     },
     demo: { name: "Lex Chambers", city: "Lahore" },
@@ -501,6 +555,11 @@ export const serviceBlueprints: Blueprint[] = [
       hero: {
         eyebrow: { en: "Family · Inheritance · Property", ur: "خاندانی · وراثت · جائیداد" },
         title: { en: "Legal help, explained in plain language", ur: "قانونی مدد، آسان زبان میں" },
+        // family-practice subtitle instead of the pack's generic "civil, criminal, family, property and corporate matters…"
+        subtitle: {
+          en: "Khula, divorce, child custody, maintenance and inheritance cases handled with care, from the family courts to the High Court.",
+          ur: "خلع، طلاق، بچوں کی حوالگی، نان نفقہ اور وراثت کے مقدمات، فیملی عدالتوں سے ہائی کورٹ تک، پوری توجہ کے ساتھ۔",
+        },
         // the brief's "Confidential first consultation" badge (law-03 shows the first badge as a pill above the headline)
         badges: [
           { text: { en: "Confidential first consultation", ur: "پہلی مشاورت مکمل رازداری میں" }, icon: "Lock" },
@@ -524,6 +583,13 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // a law firm has clients, not customers
       testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+      // plain-language promise (the signature) instead of the pack's "Civil, criminal, family and corporate matters…"
+      practiceAreas: {
+        subtitle: {
+          en: "What each area covers, in plain words. Not sure which one fits? Ask us at your first consultation.",
+          ur: "ہر شعبے میں کیا شامل ہے، آسان الفاظ میں۔ یقین نہیں کہ آپ کا معاملہ کس میں آتا ہے؟ پہلی مشاورت میں پوچھ لیں۔",
+        },
+      },
     },
     demo: { name: "Family Counsel Associates", city: "Multan" },
   },
@@ -608,6 +674,23 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // a law firm has clients, not customers
       testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+      // advisory CTA band instead of the pack's litigation "Need legal advice today?" + "Book consultation" (same label
+      // as the header CTA)
+      cta: {
+        title: { en: "An SECP or FBR deadline coming up?", ur: "ایس ای سی پی یا ایف بی آر کی آخری تاریخ قریب ہے؟" },
+        text: {
+          en: "Book an advisory call. A partner reviews your filings and replies within one working day.",
+          ur: "مشاورتی کال بک کریں۔ ایک پارٹنر آپ کی فائلنگ کا جائزہ لے کر ایک ورکنگ دن میں جواب دیتا ہے۔",
+        },
+        cta: { label: { en: "Book advisory call", ur: "مشاورتی کال بک کریں" }, href: "/consultation" },
+      },
+      // the generic "We'd love to hear from you." does not fit a corporate advisory firm
+      contact: {
+        subtitle: {
+          en: "Tell us about your company and the matter. We reply within one working day, in confidence.",
+          ur: "اپنی کمپنی اور معاملے کے بارے میں بتائیں۔ ہم ایک ورکنگ دن کے اندر رازداری کے ساتھ جواب دیتے ہیں۔",
+        },
+      },
       // law footer: "clients" not "customers", the firm's real pages, and "/#about" so About also works from inner pages
       footer: {
         about: { en: "Corporate, tax and compliance counsel for businesses across Pakistan.", ur: "پاکستان بھر کے کاروباروں کے لیے کارپوریٹ، ٹیکس اور کمپلائنس مشاورت۔" },
@@ -723,15 +806,18 @@ export const serviceBlueprints: Blueprint[] = [
         eyebrow: { en: "The advocate", ur: "ایڈووکیٹ" },
         title: { en: "Credentials and practice", ur: "اسناد اور وکالت" },
         body: {
-          en: "An independent advocate in Faisalabad with more than two decades at the bar. Every client meets the advocate in person, every hearing is attended personally, and every brief is prepared in full, from bail and civil suits to family, property and writ matters.",
-          ur: "فیصل آباد میں دو دہائیوں سے زیادہ وکالت کا تجربہ رکھنے والے آزاد ایڈووکیٹ۔ ہر کلائنٹ ایڈووکیٹ سے خود ملتا ہے، ہر سماعت پر خود پیشی ہوتی ہے، اور ضمانت اور دیوانی مقدمات سے لے کر خاندانی، جائیداد اور رٹ کے معاملات تک ہر کیس کی مکمل تیاری کی جاتی ہے۔",
+          // years and degrees match the demo advocate's bio (LLB Punjab University, 15 years, Lahore High Court); the
+          // copy said "two decades" / "25 years" and a London bar call, which contradicted the bio on the same page
+          en: "An independent advocate in Faisalabad with more than fifteen years at the bar. Every client meets the advocate in person, every hearing is attended personally, and every brief is prepared in full, from bail and civil suits to family, property and writ matters.",
+          ur: "فیصل آباد میں پندرہ سال سے زیادہ وکالت کا تجربہ رکھنے والے آزاد ایڈووکیٹ۔ ہر کلائنٹ ایڈووکیٹ سے خود ملتا ہے، ہر سماعت پر خود پیشی ہوتی ہے، اور ضمانت اور دیوانی مقدمات سے لے کر خاندانی، جائیداد اور رٹ کے معاملات تک ہر کیس کی مکمل تیاری کی جاتی ہے۔",
         },
+        // the Pakistani path to the High Court: LLB, enrolment with the Bar Council, High Court licence
         highlights: [
           { text: { en: "LLB, University of the Punjab", ur: "ایل ایل بی، جامعہ پنجاب" }, icon: "GraduationCap" },
-          { text: { en: "Barrister-at-Law, Lincoln's Inn", ur: "بیرسٹر ایٹ لاء، لنکنز اِن" }, icon: "Award" },
-          { text: { en: "Enrolled Advocate High Court", ur: "ایڈووکیٹ ہائی کورٹ کے طور پر رجسٹرڈ" }, icon: "Scale" },
+          { text: { en: "Enrolled with the Punjab Bar Council", ur: "پنجاب بار کونسل میں اندراج" }, icon: "Award" },
+          { text: { en: "Advocate, Lahore High Court", ur: "ایڈووکیٹ، لاہور ہائی کورٹ" }, icon: "Scale" },
           { text: { en: "Member, District Bar Faisalabad", ur: "رکن، ڈسٹرکٹ بار فیصل آباد" }, icon: "Landmark" },
-          { text: { en: "25 years of trial and appellate practice", ur: "ٹرائل اور اپیل میں 25 سال کا تجربہ" }, icon: "Gavel" },
+          { text: { en: "15 years of trial and appellate practice", ur: "ٹرائل اور اپیل میں 15 سال کا تجربہ" }, icon: "Gavel" },
         ],
         cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" },
       },
@@ -740,14 +826,25 @@ export const serviceBlueprints: Blueprint[] = [
         items: [
           { value: "1,200+", label: { en: "Cases handled", ur: "مقدمات نمٹائے" } },
           // stat values are plain strings: no English unit ("yrs") that would stay English in Urdu
-          { value: "25+", label: { en: "Years at the bar", ur: "سال وکالت کا تجربہ" } },
+          { value: "15+", label: { en: "Years at the bar", ur: "سال وکالت کا تجربہ" } },
           { value: "94%", label: { en: "Success rate", ur: "کامیابی کی شرح" } },
           { value: "1:1", label: { en: "Advocate on your case", ur: "آپ کے مقدمے پر خود ایڈووکیٹ" } },
         ],
       },
       team: { eyebrow: { en: "Your counsel", ur: "آپ کے وکیل" }, title: { en: "About the advocate", ur: "ایڈووکیٹ کے بارے میں" } },
+      // the firm's "How we work / We listen…" steps, retold for one advocate who handles the case personally
+      process: {
+        title: { en: "From first meeting to final order", ur: "پہلی ملاقات سے آخری فیصلے تک" },
+        steps: [
+          { title: { en: "Consultation", ur: "مشاورت" }, text: { en: "The advocate hears your matter in person and reviews your documents.", ur: "ایڈووکیٹ آپ کا معاملہ خود سنتے اور دستاویزات دیکھتے ہیں۔" }, icon: "MessageSquare" },
+          { title: { en: "Strategy and fees", ur: "حکمتِ عملی اور فیس" }, text: { en: "A clear plan and a written fee agreement before any filing.", ur: "کسی بھی کارروائی سے پہلے واضح منصوبہ اور تحریری فیس معاہدہ۔" }, icon: "ClipboardList" },
+          { title: { en: "Representation", ur: "پیروی" }, text: { en: "Every hearing attended personally, until the final order.", ur: "آخری فیصلے تک ہر سماعت پر خود پیشی۔" }, icon: "Gavel" },
+        ],
+      },
       // a law practice has clients, not customers
       testimonials: { title: { en: "What clients say", ur: "کلائنٹس کیا کہتے ہیں" } },
+      // same wording as the hero and about CTAs ("Book consultation" read as a clipped label next to them)
+      cta: { cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" } },
       // "clients" not "customers", the practice's real pages, and "/#about" so About also works from inner pages
       footer: {
         about: { en: "Independent advocate in Faisalabad: civil, criminal, family, property and corporate matters.", ur: "فیصل آباد میں آزاد ایڈووکیٹ: دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات۔" },
@@ -820,10 +917,17 @@ export const serviceBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Wedding cards", ur: "شادی کارڈز" }, { en: "Invitations", ur: "دعوت نامے" }, { en: "Packaging & boxes", ur: "پیکیجنگ اور ڈبے" }, { en: "Letterheads & stationery", ur: "لیٹر ہیڈ اور اسٹیشنری" }, { en: "Business cards", ur: "بزنس کارڈز" }, { en: "Labels & tags", ur: "لیبل اور ٹیگ" }, { en: "Other", ur: "دیگر" }] },
-      hero: { eyebrow: { en: "Wedding cards · Packaging · Stationery", ur: "شادی کارڈ · پیکیجنگ · اسٹیشنری" }, title: { en: "Printed with craft and care", ur: "مہارت اور خیال سے چھپا ہوا" } },
+      // brief: a stationery flat-lay under the plate. The seed's "press" topic gave the hero and the About block the same
+      // newspaper-press photo; pin a wedding-invitation flat-lay here and the workshop press in About
+      hero: {
+        eyebrow: { en: "Wedding cards · Packaging · Stationery", ur: "شادی کارڈ · پیکیجنگ · اسٹیشنری" },
+        title: { en: "Printed with craft and care", ur: "مہارت اور خیال سے چھپا ہوا" },
+        image: "https://images.unsplash.com/photo-1633037773384-27d7ac0491e7?w=1600&q=80&auto=format&fit=crop",
+      },
       // real press copy instead of the generic "Tell your story…" instruction and stock highlights
       about: {
         title: { en: "A family press, since 2010", ur: "ایک خاندانی پریس، 2010 سے" },
+        image: "https://images.unsplash.com/photo-1758183961426-88d64eb5f787?w=1600&q=80&auto=format&fit=crop",
         body: {
           en: "From wedding cards to product boxes, every job is proofed by hand, printed on premium stock and finished in our own workshop. We help you pick the paper, foil and finish, and we never print until you have approved the proof.",
           ur: "شادی کارڈ سے لے کر پروڈکٹ باکس تک، ہر کام کا پروف ہاتھ سے چیک ہوتا ہے، پریمیم کاغذ پر چھپتا ہے اور ہماری اپنی ورکشاپ میں فنش ہوتا ہے۔ ہم کاغذ، فوائل اور فنشنگ چننے میں مدد کرتے ہیں، اور آپ کی منظوری کے بغیر کبھی پرنٹ نہیں کرتے۔",
@@ -893,6 +997,18 @@ export const serviceBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Business cards", ur: "بزنس کارڈز" }, { en: "Flyers & brochures", ur: "فلائرز اور بروشرز" }, { en: "Banners & standees", ur: "بینرز اور اسٹینڈیز" }, { en: "Stickers & labels", ur: "اسٹیکرز اور لیبلز" }, { en: "Packaging & boxes", ur: "پیکیجنگ اور ڈبے" }, { en: "Wedding cards", ur: "شادی کارڈز" }, { en: "T-shirt printing", ur: "ٹی شرٹ پرنٹنگ" }, { en: "Other", ur: "دیگر" }] },
+      // the brief asks for a headline with a big "24" (the template paints numbers in the hero title orange); the
+      // pack's "Print anything. Beautifully." does not sell a 24-hour shop
+      hero: { title: { en: "Printed right. Ready in 24 hours.", ur: "درست پرنٹ، 24 گھنٹے میں تیار۔" } },
+      // the pack says "Most jobs ready in 24-48 hours", which contradicts the shop's 24-hour promise everywhere else
+      features: {
+        items: [
+          { icon: "Sparkles", title: { en: "Premium finishes", ur: "پریمیم فنشنگ" }, text: { en: "Matte, gloss, spot UV, foil, emboss.", ur: "میٹ، گلوس، اسپاٹ یو وی، فوائل، ایمبوس۔" } },
+          { icon: "Timer", title: { en: "24-hour turnaround", ur: "24 گھنٹے میں تیاری" }, text: { en: "Most jobs ready within 24 hours.", ur: "زیادہ تر کام 24 گھنٹے میں تیار۔" } },
+          { icon: "Wallet", title: { en: "Bulk pricing", ur: "بلک قیمتیں" }, text: { en: "Better rates on higher quantities.", ur: "زیادہ مقدار پر بہتر ریٹ۔" } },
+          { icon: "PenTool", title: { en: "In-house design", ur: "اپنا ڈیزائن اسٹوڈیو" }, text: { en: "Free design check on every order.", ur: "ہر آرڈر پر مفت ڈیزائن چیک۔" } },
+        ],
+      },
       // the pack's about body is the placeholder "Tell your story: …" instruction
       about: {
         title: { en: "Printed fast, printed right", ur: "تیز اور درست پرنٹنگ" },
@@ -964,7 +1080,39 @@ export const serviceBlueprints: Blueprint[] = [
     overrides: {
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
-      contact: { subjects: [{ en: "Flex banner", ur: "فلیکس بینر" }, { en: "Signboard / ACP", ur: "سائن بورڈ / اے سی پی" }, { en: "Vehicle branding", ur: "وہیکل برانڈنگ" }, { en: "Exhibition & standee", ur: "نمائش اور اسٹینڈی" }, { en: "Acrylic & neon", ur: "ایکریلک اور نیون" }, { en: "Window vinyl", ur: "ونڈو وینائل" }, { en: "Other", ur: "دیگر" }] },
+      // (the subtitle replaces the generic "We'd love to hear from you.")
+      contact: {
+        subtitle: {
+          en: "Tell us the size, the site and the deadline. We reply the same day, and site visits in Lahore are free.",
+          ur: "سائز، جگہ اور ڈیڈ لائن بتائیں۔ ہم اسی دن جواب دیتے ہیں، اور لاہور میں سائٹ وزٹ مفت ہے۔",
+        },
+        subjects: [{ en: "Flex banner", ur: "فلیکس بینر" }, { en: "Signboard / ACP", ur: "سائن بورڈ / اے سی پی" }, { en: "Vehicle branding", ur: "وہیکل برانڈنگ" }, { en: "Exhibition & standee", ur: "نمائش اور اسٹینڈی" }, { en: "Acrylic & neon", ur: "ایکریلک اور نیون" }, { en: "Window vinyl", ur: "ونڈو وینائل" }, { en: "Other", ur: "دیگر" }],
+      },
+      // the pack services subtitle promises "premium papers", the process ends in courier delivery and the
+      // "why us" cards list paper finishes (spot UV, foil, emboss): all business-card copy, not large format
+      services: { subtitle: { en: "Priced by the square foot, printed wide-format and fitted by our own team.", ur: "مربع فٹ کے حساب سے قیمت، وائیڈ فارمیٹ پرنٹ اور اپنی ٹیم سے فٹنگ۔" } },
+      process: {
+        steps: [
+          { title: { en: "Send size & artwork", ur: "سائز اور ڈیزائن بھیجیں" }, text: { en: "Width × height and your file (PDF, AI or CDR). No file? We design it.", ur: "چوڑائی × اونچائی اور اپنی فائل (PDF، AI یا CDR)۔ فائل نہیں؟ ہم ڈیزائن کر دیں گے۔" }, icon: "Ruler" },
+          { title: { en: "Approve quote & proof", ur: "کوٹ اور پروف منظور کریں" }, text: { en: "Price and a scaled mock-up the same day.", ur: "اسی دن قیمت اور اسکیل کیا ہوا نمونہ۔" }, icon: "ClipboardCheck" },
+          { title: { en: "We print & install", ur: "ہم پرنٹ اور انسٹال کرتے ہیں" }, text: { en: "Printed, framed and fitted on site by our team.", ur: "پرنٹ، فریم اور ہماری ٹیم سے موقع پر فٹنگ۔" }, icon: "Wrench" },
+        ],
+      },
+      features: {
+        title: { en: "Why brands choose us", ur: "برانڈز ہمیں کیوں چنتے ہیں" },
+        items: [
+          { icon: "Maximize", title: { en: "Up to 16 ft wide", ur: "16 فٹ تک چوڑائی" }, text: { en: "Seamless flex and vinyl in one piece.", ur: "ایک ہی ٹکڑے میں بغیر جوڑ فلیکس اور وینائل۔" } },
+          { icon: "SunMedium", title: { en: "Outdoor-grade inks", ur: "آؤٹ ڈور معیار کی سیاہی" }, text: { en: "UV-resistant colour that lasts in the sun.", ur: "دھوپ میں دیرپا، یو وی سے محفوظ رنگ۔" } },
+          { icon: "Hammer", title: { en: "Own workshop", ur: "اپنی ورکشاپ" }, text: { en: "ACP, acrylic and neon built in-house.", ur: "اے سی پی، ایکریلک اور نیون اپنی ورکشاپ میں تیار۔" } },
+          { icon: "Wrench", title: { en: "Fitted by our team", ur: "اپنی ٹیم سے فٹنگ" }, text: { en: "Site survey, frame and installation.", ur: "سائٹ سروے، فریم اور انسٹالیشن۔" } },
+        ],
+      },
+      // the signature client strip rendered nothing: the pack ships the brands section with no logos. Names only
+      // (the strip shows them as text), all fictional local businesses.
+      brands: {
+        title: { en: "Some of our clients", ur: "ہمارے کچھ کلائنٹس" },
+        logos: ["Al-Noor Textiles", "Green Valley School", "Ravi Foods", "City Care Pharmacy", "Mehran Motors", "Crescent Builders", "Saffron Grill", "Metro Tiles"].map((name) => ({ name, image: "" })),
+      },
       // the pack subtitle and chips describe a business-card shop, not a large-format signage house
       hero: {
         eyebrow: { en: "Flex · Signboards · Vehicle branding", ur: "فلیکس · سائن بورڈ · وہیکل برانڈنگ" },

@@ -40,7 +40,9 @@ const SERIF = "[&_h2]:font-normal [&_h2]:tracking-normal";
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+    // Cormorant Garamond defaults to old-style figures ("Rs 7,ooo", "IO+", a "3" dropping below the baseline):
+    // lining figures keep prices, stats and times level across the whole site.
+    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}
@@ -49,7 +51,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         // The header CTA is hidden below md (the drawer has its own); `!` because .t-btn beats `hidden`.
         className="border-b-0 bg-t-bg/95 max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-[0.15em] rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:text-sm [&_nav_a]:font-normal [&_nav_a]:tracking-wide"
       />
-      <main id="main" className="flex-1">{children}</main>
+      {/* Inner pages render shared blocks (page banner, CTA, team/feature headings) with bold serif headings; the
+          studio's type is the light Cormorant used on home, so every h1/h2 is set at the regular weight. */}
+      <main id="main" className="flex-1 [&_h1]:font-normal [&_h2]:font-normal">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -209,13 +213,14 @@ async function Home({ ctx }: TemplatePageProps) {
         plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} className={`${bg("plans")} ${SERIF} [&_.t-card]:shadow-none [&_h3]:font-normal`} />,
         classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className={`${bg("classes")} ${SERIF}`} />,
         // Phones stack the photo above the text: the shared 4:5 portrait was ~450px tall per teacher (four
-        // teachers = several screens of faces). 4:3 with the focal point near the top keeps the face.
+        // teachers = several screens of faces). 4:3 with the focal point near the top keeps the face. The card's
+        // flex gap plus the text padding left 40px above the name on phones; the padding alone is enough.
         team: () => (
           <TeamBlock
             ctx={ctx}
             variant="wide"
             columns={2}
-            className={`${bg("team")} ${SERIF} max-sm:[&_article>a:first-child_img]:aspect-[4/3] max-sm:[&_article>a:first-child_img]:object-[center_15%]`}
+            className={`${bg("team")} ${SERIF} max-sm:[&_article]:gap-0 max-sm:[&_article>a:first-child_img]:aspect-[4/3] max-sm:[&_article>a:first-child_img]:object-[center_15%]`}
           />
         ),
         transformations: () =>

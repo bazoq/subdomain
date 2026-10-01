@@ -5,6 +5,7 @@ import type { Lang, LocalizedString } from "@/lib/i18n";
 import type { TenantSettings } from "@/lib/tenant-settings";
 import type { BusinessCategory } from "@/lib/categories";
 import type { SitePage, TenantStatus } from "@/generated/prisma/client";
+import type { ProductCardProps } from "@/modules/ecommerce/ui/product-card";
 
 /** Serialisable tenant subset (safe to pass to client components). */
 export interface SiteTenant {
@@ -137,6 +138,13 @@ export interface TemplatePageProps {
 export interface TemplateComponents {
   Layout: (props: TemplateLayoutProps) => ReactNode | Promise<ReactNode>;
   Home: (props: TemplatePageProps) => ReactNode | Promise<ReactNode>;
+  /**
+   * Optional product card for ecommerce templates. Every `ProductGrid` on the site (/shop, /shop/c/*, the product
+   * page's "You may also like", `FeaturedProducts`) renders it instead of the shared card, so the inner pages match the
+   * home page. It gets the shared card's props (`layout`, `showQuickAdd`, `hideFeaturedBadge`, …) and can wrap the
+   * shared `ProductCard` with a className.
+   */
+  ProductCard?: (props: ProductCardProps) => ReactNode | Promise<ReactNode>;
 }
 
 export interface TemplateModule {

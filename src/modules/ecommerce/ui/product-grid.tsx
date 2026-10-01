@@ -1,18 +1,69 @@
+import type { ReactNode } from "react";
 import { PackageSearch } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { LangCtx, ProductDTO } from "../types";
-import { ProductCard, type ProductCardLayout } from "./product-card";
+import { ProductCard, type ProductCardLayout, type ProductCardProps } from "./product-card";
 import { sui } from "./strings";
 
+/** A product card component (the shared `ProductCard`, or a template's own one, see `TemplateComponents.ProductCard`). */
+export type ProductCardComponent = (props: ProductCardProps) => ReactNode | Promise<ReactNode>;
+
+/**
+ * The template's own card when the grid is rendered on a tenant site whose template exports one, so /shop, category
+ * pages, related products and `FeaturedProducts` match the template's home grid. Loaded lazily (the template module is
+ * already loaded for the page, and a static import would be circular: templates import this grid).
+ */
+async function templateCard(ctx: LangCtx): Promise<ProductCardComponent | undefined> {
+  const id = (ctx as { template?: { id?: unknown } }).template?.id;
+  if (typeof id !== "string") return undefined;
+  try {
+    const { loadTemplateComponents } = await import("@/templates/registry");
+    return (await loadTemplateComponents(id)).ProductCard;
+  } catch {
+    return undefined;
+  }
+}
+
+/** last card of an odd count centred in a 2-column grid (phones: gap-3; sm and up: gap-5) */
+const CENTER_LAST_PHONE = "max-sm:[&>:last-child:nth-child(odd)]:col-span-2 max-sm:[&>:last-child:nth-child(odd)]:w-[calc((100%-0.75rem)/2)] max-sm:[&>:last-child:nth-child(odd)]:justify-self-center";
+const CENTER_LAST_SM = "sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)] sm:[&>:last-child:nth-child(odd)]:justify-self-center";
+const CENTER_LAST_TABLET =
+  "sm:max-lg:[&>:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)] sm:max-lg:[&>:last-child:nth-child(odd)]:justify-self-center";
+
+const SM_COLS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" } as const;
+const LG_COLS = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" } as const;
+const DEFAULT_COLS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-2 lg:grid-cols-3", 4: "sm:grid-cols-3 lg:grid-cols-4", 5: "sm:grid-cols-3 lg:grid-cols-5" } as const;
+
+/**
+ * Column classes that avoid a lone card in the last row (e.g. 9 products in 4 columns → 3 × 3, 8 products at tablet
+ * width → 2 × 4 instead of 3 + 3 + 2). An odd count in a 2-column grid centres its last card. Callers that set their
+ * own `grid-cols-*`, gap or last-child rules in `className` keep the plain column classes.
+ */
+function gridColumns(columns: 2 | 3 | 4 | 5, n: number, callerClassName?: string): string {
+  if (/grid-cols|gap-|last-child/.test(callerClassName ?? "")) return DEFAULT_COLS[columns];
+  const odd = n % 2 === 1 && n > 1;
+  if (columns === 2) return cn(SM_COLS[2], odd && CENTER_LAST_PHONE, odd && CENTER_LAST_SM);
+
+  // tablet (sm–lg): 2 columns for 2/3-column grids; 3 for wider ones unless that leaves a short last row and 2 does not
+  const sm: 2 | 3 = columns === 3 || (n % 3 !== 0 && n % 2 === 0) ? 2 : 3;
+  // desktop: fewer products than columns fill one row; otherwise drop a column when that makes every row full
+  let lg: 2 | 3 | 4 | 5 = columns;
+  if (n >= 3 && n < columns) lg = n as 3 | 4;
+  else if (columns >= 4 && n > columns && n % columns !== 0 && n % (columns - 1) === 0) lg = (columns - 1) as 3 | 4;
+  return cn(SM_COLS[sm], LG_COLS[lg], odd && CENTER_LAST_PHONE, odd && sm === 2 && CENTER_LAST_TABLET);
+}
+
 /** Responsive product grid (or stacked list) with an empty state. */
-export function ProductGrid({
+export async function ProductGrid({
   products,
   ctx,
   layout = "grid",
   showQuickAdd = false,
   columns = 4,
   emptyText,
+  hideFeaturedBadge,
+  card,
   className,
 }: {
   products: ProductDTO[];
@@ -22,6 +73,10 @@ export function ProductGrid({
   /** desktop column count for grid/minimal layouts */
   columns?: 2 | 3 | 4 | 5;
   emptyText?: string;
+  /** hide the "Featured" badge; by default it is hidden when every product in the grid is featured (it would mark nothing) */
+  hideFeaturedBadge?: boolean;
+  /** card component; defaults to the site template's `ProductCard` when it has one, else the shared card. `null` forces the shared card. */
+  card?: ProductCardComponent | null;
   className?: string;
 }) {
   if (!products.length) {
@@ -32,11 +87,12 @@ export function ProductGrid({
       </div>
     );
   }
-  const cols = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-2 lg:grid-cols-3", 4: "sm:grid-cols-3 lg:grid-cols-4", 5: "sm:grid-cols-3 lg:grid-cols-5" }[columns];
+  const Card: ProductCardComponent = (card === undefined ? await templateCard(ctx) : card) ?? ProductCard;
+  const hideFeatured = hideFeaturedBadge ?? (products.length > 1 && products.every((p) => p.isFeatured));
   return (
-    <div className={cn(layout === "list" ? "flex flex-col gap-3" : cn("grid grid-cols-2 gap-3 sm:gap-5", cols), className)}>
+    <div className={cn(layout === "list" ? "flex flex-col gap-3" : cn("grid grid-cols-2 gap-3 sm:gap-5", gridColumns(columns, products.length, className)), className)}>
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} ctx={ctx} layout={layout} showQuickAdd={showQuickAdd} />
+        <Card key={p.id} product={p} ctx={ctx} layout={layout} showQuickAdd={showQuickAdd} hideFeaturedBadge={hideFeatured} />
       ))}
     </div>
   );

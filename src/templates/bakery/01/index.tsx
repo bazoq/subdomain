@@ -4,13 +4,13 @@
  * custom-cake pastel card with occasion icons, round-image menu cards, scalloped section edges.
  */
 import * as React from "react";
-import { ArrowRight, Baby, Briefcase, Cake, Gift, Heart, MapPin, Moon, PartyPopper, Plus, Sparkles, Timer } from "lucide-react";
+import { ArrowRight, Baby, Briefcase, Cake, Heart, MapPin, Moon, PartyPopper, Plus, Sparkles, Timer } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -89,8 +89,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         {/* muted domes rising from the footer into the page background */}
         <Scallop token="muted" flip />
-        <SiteFooter ctx={ctx} variant="light" className="border-t-0 [&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal [&_h3.font-heading]:normal-case [&_h3.font-heading]:tracking-normal [&_h3.font-heading]:text-t-primary" />
-        <CartBar ctx={rc} className="pb-20 sm:pb-6" />
+        {/* no footer hours: the home page has its own Hours card and /contact lists them too; the footer copy
+            duplicated the table and made the contact column twice as tall as the others */}
+        <SiteFooter ctx={ctx} variant="light" showHours={false} className="border-t-0 [&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal [&_h3.font-heading]:normal-case [&_h3.font-heading]:tracking-normal [&_h3.font-heading]:text-t-primary" />
+        {/* default bottom offset: the WhatsApp float lifts itself above the bar (data-fab-lift), so a pb-20 here only
+            left the bar hovering 80px up with page content showing beneath it */}
+        <CartBar ctx={rc} />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -195,12 +199,19 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
     <section id="menu" className="bg-t-bg py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className={SCRIPT_HEADINGS} />
-        {/* centred flex rows: 1, 2, 4 or 5 featured items never leave an orphan card hugging one side */}
+        {/* centred flex rows, so a partial row never hugs one side. Four items sit 2 + 2 on tablets and in one row
+            from xl (3 + 1 left a lone card under a full row) */}
         <ul className="flex flex-wrap justify-center gap-6">
           {items.map((item) => {
             const name = t(item.name, lang);
             return (
-              <li key={item.id} className="group flex w-full flex-col items-center sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] rounded-[2rem] border border-t-border bg-t-card p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+              <li
+                key={item.id}
+                className={cn(
+                  "group flex w-full flex-col items-center rounded-[2rem] border border-t-border bg-t-card p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:w-[calc((100%-1.5rem)/2)]",
+                  items.length === 4 ? "xl:w-[calc((100%-4.5rem)/4)] xl:px-4" : "lg:w-[calc((100%-3rem)/3)]",
+                )}
+              >
                 {/* badges sit as a sticker on the frame's lower edge, so cards with and without badges line up */}
                 <div className="relative">
                   <a href={`/menu#item-${item.slug}`} className="block size-40 overflow-hidden rounded-full bg-t-muted ring-4 ring-t-accent" tabIndex={-1} aria-hidden="true">
@@ -211,14 +222,14 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                 <h3 className="mt-5 text-lg font-bold">{name}</h3>
                 {t(item.description, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(item.description, lang)}</p> : null}
                 {/* price row pinned to the card bottom: one- and two-line descriptions still align across a row */}
-                <div className="mt-auto flex items-center gap-3 pt-4">
+                <div className="mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-4">
                   {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
-                  <span className="font-semibold text-t-primary">
+                  <span className="whitespace-nowrap font-semibold text-t-primary">
                     {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                     <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
                     {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                   </span>
-                  <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 rounded-full px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
+                  <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 whitespace-nowrap rounded-full px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
                     <Plus className="size-4" /> {t(rs.add, lang)}
                   </a>
                 </div>
@@ -315,16 +326,8 @@ function Home({ ctx }: TemplatePageProps) {
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={SCRIPT_HEADINGS} />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className={`[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem] ${SCRIPT_HEADINGS}`} />,
       })}
-      <section className="py-8">
-        <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
-          <span className="inline-flex items-center gap-2">
-            <Gift className="size-4 text-t-primary" /> {t(rs.customCake, ctx.lang)}
-          </span>
-          <SmartLink href="/custom-cake" ctx={ctx} className="font-semibold text-t-primary hover:underline">
-            {t(ORDER_CAKE, ctx.lang)} <ArrowRight className="inline size-4 rtl:rotate-180" />
-          </SmartLink>
-        </Container>
-      </section>
+      {/* (a closing "Custom cake request · Order cake" strip used to sit here: it repeated the CTA card right above
+          it, the header "Order cake" button and the footer link, and read as a stray line before the footer) */}
     </>
   );
 }

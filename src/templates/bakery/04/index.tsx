@@ -36,6 +36,12 @@ const CLOSING_LINK: LocalizedString = { en: "Request bulk order", ur: "بلک آ
 const EYEBROW = "text-xs font-semibold uppercase tracking-[0.35em] rtl:text-sm rtl:tracking-normal";
 
 /*
+ * Outlined buttons in Urdu: Nastaliq ascenders (the kaf of "کسٹم", "مکمل") rose into the 1px top border. More
+ * top than bottom padding lowers the text so the tall strokes clear the outline (filled buttons have no edge).
+ */
+const OUTLINE_RTL = "rtl:pt-3 rtl:pb-1.5";
+
+/*
  * Header on the dark maroon bar:
  * - the active nav link uses text-t-primary, which is maroon on maroon (invisible); it is gold here.
  * - `.t-btn` is unlayered (display:inline-flex) and beats the CTA's `hidden md:inline-flex`, so the desktop
@@ -54,9 +60,13 @@ const HEADER_CLS =
 const TESTIMONIALS_CLS =
   "bg-t-dark text-t-dark-fg [&_h2]:font-normal [&_.t-eyebrow]:text-t-accent! [&_.t-card]:border-t-accent/30! [&_.t-card]:bg-white/5! [&_button.t-card:hover]:bg-white/10! [&_[aria-selected=true]]:before:bg-t-accent";
 
-/** Desktop column count for the delivery cards: 4 zones fill a 4-up row instead of leaving a 3+1 orphan. */
+/**
+ * Column counts for the delivery cards. Phones and tablets use 2 compact columns when the count is even and 1 when
+ * it is odd, so there is no lone half-width card. On desktop, 4 zones fill a 4-up row instead of a 3+1 orphan.
+ */
 function zoneCols(n: number) {
-  return n % 4 === 0 && n % 3 !== 0 ? "lg:grid-cols-4" : "lg:grid-cols-3";
+  const small = n % 2 === 0 ? "grid-cols-2" : "grid-cols-1";
+  return cn(small, n % 4 === 0 && n % 3 !== 0 ? "lg:grid-cols-4" : "lg:grid-cols-3");
 }
 
 /* ---------- signature: ornamental gold divider ---------- */
@@ -137,7 +147,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <Ornament className="mt-7" />
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-accent bg-transparent px-6 text-t-fg hover:bg-t-accent hover:text-t-accent-fg" />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn border border-t-accent bg-transparent px-6 text-t-fg hover:bg-t-accent hover:text-t-accent-fg", OUTLINE_RTL)} />
           </div>
           {h.badges?.length ? (
             <ul className="mt-8 flex flex-wrap justify-center gap-2">
@@ -222,7 +232,7 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
             className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! max-sm:[&_.t-card>div:last-child>div:last-child]:flex-col max-sm:[&_.t-card>div:last-child>div:last-child]:items-start"
           />
           <div className="mt-8 text-center">
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary bg-transparent px-6 text-t-primary hover:bg-t-primary hover:text-t-primary-fg" />
+            <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn border border-t-primary bg-transparent px-6 text-t-primary hover:bg-t-primary hover:text-t-primary-fg", OUTLINE_RTL)} />
           </div>
         </div>
       </Container>
@@ -239,14 +249,18 @@ async function Gallery({ ctx }: TemplatePageProps) {
   return <GalleryBlock ctx={ctx} variant="grid" columns={columns} className="bg-t-muted [&_button]:border [&_button]:border-t-accent [&_button]:p-1 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5]" />;
 }
 
-/* ---------- Delivery areas: gold-bordered cards ---------- */
+/*
+ * ---------- Delivery areas: gold-bordered cards ----------
+ * On the page background, not muted: the gallery above is muted, and two muted bands ran together with no edge.
+ * Phones get 2 compact columns for an even count: 4 full-width cards took ~760px of scrolling for four area names.
+ */
 async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const d = section(ctx, deliveryAreasSection);
   if (!d) return null;
   const zones = await getDeliveryZones(ctx.tenant.id);
   const lang = ctx.lang;
   return (
-    <section id="delivery" className="bg-t-muted py-16 sm:py-20">
+    <section id="delivery" className="bg-t-bg py-16 sm:py-20">
       <Container>
         <div className="mx-auto max-w-2xl text-center">
           {/* "Delivering to" above "We deliver to" repeated itself */}
@@ -256,15 +270,16 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           <Ornament className="mt-7" />
         </div>
         {zones.length ? (
-          <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", zoneCols(zones.length))}>
+          <ul className={cn("mt-10 grid gap-3 sm:gap-4", zoneCols(zones.length))}>
             {zones.map((z) => (
-              <li key={z.id} className="border border-t-accent/50 bg-t-card p-5 text-center">
-                <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-t-primary text-t-primary-fg">
-                  <MapPin className="size-5" aria-hidden="true" />
+              <li key={z.id} className="border border-t-accent/50 bg-t-card px-3 py-4 text-center sm:p-5">
+                <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-t-primary text-t-primary-fg sm:size-10">
+                  <MapPin className="size-4 sm:size-5" aria-hidden="true" />
                 </span>
-                <h3 className="font-heading mt-3 text-lg">{t(z.name, ctx.lang)}</h3>
+                <h3 className="font-heading mt-3 text-base sm:text-lg">{t(z.name, ctx.lang)}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg">
-                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
+                  {/* the amount never splits ("Rs" / "100") in the narrow 2-column cards on 320px phones */}
+                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold whitespace-nowrap text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
                 </p>
                 {z.etaMins ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-sm text-t-muted-fg">
@@ -282,12 +297,12 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Hours in a gold frame ---------- */
+/* ---------- Hours in a gold frame, on a muted band after the delivery section ---------- */
 function Hours({ ctx }: TemplatePageProps) {
   const d = section(ctx, hoursSection);
   if (!d || !ctx.settings.hours.length) return null;
   return (
-    <section id="hours" className="bg-t-bg py-16 sm:py-20">
+    <section id="hours" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <GoldFrame className="mx-auto max-w-xl">
           <div className="bg-t-card p-6 sm:p-9">

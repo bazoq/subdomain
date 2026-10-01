@@ -45,7 +45,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         cta={{ label: { en: "Free trial", ur: "مفت ٹرائل" }, href: "/join" }}
         className="border-b-0 bg-t-bg/95 shadow-sm max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
       />
-      <main id="main" className="flex-1">{children}</main>
+      {/* Inner pages render shared blocks with the theme's card radius; give every card the template's soft 2rem
+          radius so /plans, /team, /join etc. match the home page. Urdu: review quotes use leading-relaxed (1.63),
+          too tight for Nastaliq (wrapped lines touched), so they get 1.9 on every page. */}
+      <main id="main" className="flex-1 [&_.t-card]:rounded-[2rem] rtl:[&_blockquote]:leading-[1.9]">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -71,7 +74,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkles className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-balance text-4xl font-extrabold leading-[1.1] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 py-3" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -90,10 +93,12 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <Img src={shots[0]} loading="eager" fetchPriority="high" alt="" className="col-span-2 aspect-[16/10] w-full rounded-[2rem] object-cover shadow-sm" fallback={<Users className="size-12 text-t-primary/40" />} />
+        {/* Phones and lg+: a wide photo over two smaller ones. On tablets (sm–lg) the collage gets the full container
+            width and that stack grew ~850px tall, so there the three shots sit in a single row. */}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-center lg:grid-cols-2 lg:items-start">
+          <Img src={shots[0]} loading="eager" fetchPriority="high" alt="" className="col-span-2 aspect-[16/10] w-full rounded-[2rem] object-cover shadow-sm sm:col-span-1 lg:col-span-2" fallback={<Users className="size-12 text-t-primary/40" />} />
           <Img src={shots[1]} alt="" className="aspect-square w-full rounded-full object-cover shadow-sm" fallback={<HeartPulse className="size-9 text-t-primary/40" />} />
-          <Img src={shots[2]} alt="" className="mt-6 aspect-square w-full rounded-[2rem] object-cover shadow-sm" fallback={<Users className="size-9 text-t-primary/40" />} />
+          <Img src={shots[2]} alt="" className="mt-6 aspect-square w-full rounded-[2rem] object-cover shadow-sm sm:mt-0 lg:mt-6" fallback={<Users className="size-9 text-t-primary/40" />} />
         </div>
       </Container>
     </section>

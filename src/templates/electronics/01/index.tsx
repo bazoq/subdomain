@@ -14,9 +14,10 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
-import { cn, formatPKR, formatPkPhone, normalizePkPhone } from "@/lib/utils";
+import { cn, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { Money } from "@/modules/ecommerce/ui/price-tag";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 import { HideOnRoute } from "./route-gate";
 
@@ -192,7 +193,7 @@ async function Hero({ ctx }: TemplatePageProps) {
               <Cpu className="size-16 text-t-primary/30" aria-hidden="true" />
             </div>
           )}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-t-secondary/90 via-t-secondary/60 to-transparent max-sm:via-t-secondary/75 rtl:bg-gradient-to-l" aria-hidden="true" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-t-secondary/90 via-t-secondary/60 to-transparent max-sm:via-t-secondary/75 max-sm:to-t-secondary/50 rtl:bg-gradient-to-l" aria-hidden="true" />
           <div className="flex max-w-xl flex-col justify-center p-6 text-t-secondary-fg sm:p-10">
             {t(h.eyebrow, lang) ? <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
             <h1 className="font-heading mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{t(h.title, lang)}</h1>
@@ -213,7 +214,8 @@ async function Hero({ ctx }: TemplatePageProps) {
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               {from ? (
                 <span className="rounded-[var(--t-radius)] bg-t-secondary-fg/15 px-3 py-2 text-sm font-semibold backdrop-blur">
-                  {t(sui.from, lang)} <span className="font-heading">{formatPKR(from)}</span>
+                  {/* Same rupee format as the product cards: "Rs 3,299" / "3,299 روپے". */}
+                  {t(sui.from, lang)} <Money value={from} lang={lang} className="font-heading" />
                 </span>
               ) : (
                 <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline border-t-secondary-fg/40 text-t-secondary-fg hover:bg-t-secondary-fg/10" />
@@ -289,7 +291,7 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card with key specs ---------- */
-function SpecCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
+function SpecCard({ product, ctx, className }: { product: ProductDTO; ctx: SiteContext; className?: string }) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -298,7 +300,7 @@ function SpecCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
   const lowest = minPrice(product);
   const specs = keySpecs(product);
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:shadow-lg">
+    <article className={cn("group flex flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:shadow-lg", className)}>
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Cpu className="size-12 text-t-primary/30" />} />
         {!inStock ? (
@@ -330,8 +332,9 @@ function SpecCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         ) : null}
         {/* Price and button stack the same way on every card, whether or not a compare price is shown. */}
         <div className="mt-auto flex flex-col items-start gap-3 pt-4">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
-          {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="hidden sm:inline-flex" /> : null}
+          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} lang={lang} />
+          {/* Quick add on every size; on phones it is a full-width tap target under the price. */}
+          {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="max-sm:w-full max-sm:justify-center" /> : null}
         </div>
       </div>
     </article>
@@ -351,8 +354,10 @@ async function Products({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {products.map((p) => (
-            <SpecCard key={p.id} product={p} ctx={ctx} />
+          {products.map((p, i) => (
+            // The tablet grid has 3 columns: cards past the last full row are hidden there (8 → 6) instead of
+            // leaving a row with empty slots. Phones (2 columns) and desktop (4 columns) show them all.
+            <SpecCard key={p.id} product={p} ctx={ctx} className={cn(products.length > 3 && i >= products.length - (products.length % 3) && "sm:max-lg:hidden")} />
           ))}
         </div>
       </Container>

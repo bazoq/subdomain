@@ -12,7 +12,7 @@ import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePage
 import { section } from "@/templates/types";
 import { heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
-import { renderOrdered } from "@/templates/shared/render";
+import { enabled, renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -55,6 +55,14 @@ const QUOTE_STRIP_TEXT: LocalizedString = {
 
 /** Wide letter-spacing and uppercase are Latin-only: letter-spaced Urdu breaks its joined script. */
 const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
+
+/**
+ * Shared blocks (about, CTA, contact form, quote page, 404 …) render sentence-case buttons, which read as a second
+ * button style next to the letter-spaced uppercase hero / header / strip buttons. Set every button in <main> in the
+ * same pressed-type style; Urdu keeps normal case and spacing.
+ */
+const MAIN_BTNS =
+  "[&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.15em] rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal";
 
 /** Letterpress plate: hairline border with an offset outer rule (pure CSS emboss). */
 const EMBOSS = "border border-t-border bg-t-bg outline outline-1 outline-offset-4 outline-t-border";
@@ -104,7 +112,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="border-b border-t-border" aria-hidden="true">
         <div className="mx-auto h-px max-w-[calc(100%-2rem)] bg-t-border" />
       </div>
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className={cn("flex-1", MAIN_BTNS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -148,7 +156,8 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        {h.image ? <Img src={h.image} alt="" priority className="mx-auto mt-12 aspect-[21/9] w-full max-w-5xl border border-t-border object-cover" /> : null}
+        {/* a 21:9 band is only ~150px tall on a phone: use a taller crop there */}
+        {h.image ? <Img src={h.image} alt="" priority className="mx-auto mt-12 aspect-[3/2] w-full max-w-5xl border border-t-border object-cover sm:aspect-[21/9]" /> : null}
       </Container>
     </section>
   );
@@ -208,8 +217,9 @@ async function FramedPortfolio({ ctx }: TemplatePageProps) {
   if (!count) return null;
   // 3 columns on desktop: whole rows only
   const take = count > 3 ? count - (count % 3) : count;
+  // follows the kraft process timeline by default: a rule keeps the two kraft bands from running into one
   return (
-    <section id="portfolio" className="bg-t-muted py-16 sm:py-24">
+    <section id="portfolio" className="border-t border-t-border bg-t-muted py-16 sm:py-24">
       <Container>
         <div className={cn("p-6 sm:p-10", EMBOSS)}>
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
@@ -221,12 +231,13 @@ async function FramedPortfolio({ ctx }: TemplatePageProps) {
 }
 
 function QuoteStrip({ ctx }: TemplatePageProps) {
+  const q = quoteLink(ctx);
   return (
     <section className="border-t border-t-border bg-t-bg py-8">
       <Container className="flex flex-col items-center justify-center gap-4 text-center sm:flex-row sm:gap-6">
         <p className="font-heading text-lg text-t-fg">{t(QUOTE_STRIP_TEXT, ctx.lang)}</p>
-        <Link href="/quote" className={cn("t-btn t-btn-primary shrink-0 whitespace-nowrap uppercase tracking-[0.15em]", RTL_PLAIN)}>
-          {t(ui.getQuote, ctx.lang)}
+        <Link href={q.href} className={cn("t-btn t-btn-primary shrink-0 whitespace-nowrap uppercase tracking-[0.15em]", RTL_PLAIN)}>
+          {t(q.label, ctx.lang)}
         </Link>
       </Container>
     </section>
@@ -262,7 +273,9 @@ function Home({ ctx }: TemplatePageProps) {
               subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))}
               className="border-t border-t-border max-lg:[&_.space-y-10>.grid]:grid-cols-1"
             />
-            <QuoteStrip ctx={ctx} />
+            {/* the CTA band just above already asks for the file and a quote (in near-identical words): the strip
+                is only the fallback when that band is switched off */}
+            {enabled(ctx, "cta") ? null : <QuoteStrip ctx={ctx} />}
           </>
         ),
       })}

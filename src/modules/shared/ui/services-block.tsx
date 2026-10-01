@@ -93,6 +93,11 @@ export function ServiceCard({
   const href = `/services/${service.slug}`;
   const name = t(service.name as LocalizedString, ctx.lang);
   const summary = t(service.summary as LocalizedString, ctx.lang);
+  // Urdu text inherits the page's RTL direction even when it opens with a Latin token ("A5/A4 فلائرز…"); only
+  // the English fallback of a service without an Urdu summary gets dir="auto" so it still reads left-to-right.
+  const rawSummary = service.summary as LocalizedString | string | null;
+  const summaryDir =
+    ctx.lang === "ur" && !(rawSummary && typeof rawSummary === "object" && rawSummary.ur?.trim()) ? "auto" : undefined;
   const price = showPrice && hasServicePrice(service) ? <ServicePrice service={service} lang={ctx.lang} /> : null;
   const features = showFeatures ? asLocalizedList(service.features).slice(0, 4) : [];
 
@@ -105,7 +110,7 @@ export function ServiceCard({
         <span className="min-w-0 flex-1">
           <span className={cn("font-heading block font-bold group-hover:text-t-primary", compact ? "text-base leading-snug" : "text-lg", light && "text-t-dark-fg")}>{name}</span>
           {summary && !compact ? (
-            <span dir="auto" className={cn("mt-1 line-clamp-2 block text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+            <span dir={summaryDir} className={cn("mt-1 line-clamp-2 block text-sm rtl:py-[0.2em] rtl:leading-7", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
               {summary}
             </span>
           ) : null}
@@ -124,7 +129,7 @@ export function ServiceCard({
       <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
         <Link href={href} className="relative block overflow-hidden">
           <Img src={service.imageUrl} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
-          {service.isFeatured ? <span className="absolute start-3 top-3 rounded-full bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{t(ui.featured, ctx.lang)}</span> : null}
+          {service.isFeatured ? <span className="absolute start-3 top-3 rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{t(ui.featured, ctx.lang)}</span> : null}
         </Link>
         <div className="flex flex-1 flex-col p-5">
           <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
@@ -133,23 +138,23 @@ export function ServiceCard({
             </Link>
           </h3>
           {summary ? (
-            <p dir="auto" className={cn("mt-1.5 line-clamp-2 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+            <p dir={summaryDir} className={cn("mt-1.5 line-clamp-2 text-sm rtl:py-[0.2em] rtl:leading-7", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
               {summary}
             </p>
           ) : null}
           {features.length ? (
-            <ul className="mt-3 space-y-1 text-sm">
+            <ul className="mt-3 space-y-1 text-sm rtl:leading-7">
               {features.map((f, i) => (
                 <li key={i} className="flex items-start gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-t-primary" /> {t(f, ctx.lang)}
+                  <Check className="mt-0.5 size-4 shrink-0 text-t-primary rtl:mt-1.5" /> {t(f, ctx.lang)}
                 </li>
               ))}
             </ul>
           ) : null}
-          {/* items-end: a price note that wraps to 2 lines keeps "View details" on the bottom line, level with the other cards */}
-          <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-4">
+          {/* The price always sits above "View details", so every card's footer has the same shape whatever the price length */}
+          <div className="mt-auto flex flex-col gap-2 pt-4">
             {price ? <span className="min-w-0 text-sm font-bold text-t-primary rtl:leading-7">{price}</span> : null}
-            <Link href={href} className="ms-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline">
+            <Link href={href} className="inline-flex shrink-0 self-end items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline">
               {t(ui.viewDetails, ctx.lang)} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
             </Link>
           </div>
@@ -164,15 +169,15 @@ export function ServiceCard({
       </span>
       <h3 className={cn("font-heading mt-4 text-lg font-bold group-hover:text-t-primary", light ? "text-t-dark-fg" : "text-t-fg")}>{name}</h3>
       {summary ? (
-        <p dir="auto" className={cn("mt-2 line-clamp-3 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+        <p dir={summaryDir} className={cn("mt-2 line-clamp-3 text-sm rtl:py-[0.2em] rtl:leading-7", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
           {summary}
         </p>
       ) : null}
       {features.length ? (
-        <ul className="mt-3 space-y-1 text-sm">
+        <ul className="mt-3 space-y-1 text-sm rtl:leading-7">
           {features.map((f, i) => (
             <li key={i} className="flex items-start gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-t-primary" /> {t(f, ctx.lang)}
+              <Check className="mt-0.5 size-4 shrink-0 text-t-primary rtl:mt-1.5" /> {t(f, ctx.lang)}
             </li>
           ))}
         </ul>
@@ -187,19 +192,21 @@ export function ServiceCard({
 
 /**
  * Grid classes that avoid a lone orphan card: 4 items → 2×2, other counts that don't fill whole rows of 3
- * are centred with flex-wrap. Pair with `serviceGridItemClass` on each child.
+ * are centred with flex-wrap. Pair with `serviceGridItemClass` on each child. Odd counts never get a 2-column
+ * step (it always leaves one card alone): one centred column below md, then 3 per row.
  */
 export function serviceGridClass(count: number): string {
   if (count === 1) return "mx-auto grid max-w-md gap-6";
   if (count === 2 || count === 4) return "mx-auto grid max-w-4xl gap-6 sm:grid-cols-2";
-  // 6, 12 …: whole rows at 2 and at 3 columns. 3, 9 … would leave a lone card in the 2-column tablet grid, so they
-  // take the centred flex-wrap path below.
+  // 6, 12 …: whole rows at 2 and at 3 columns. Other counts take the centred flex-wrap path below.
   if (count % 6 === 0) return "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
   return "flex flex-wrap justify-center gap-6";
 }
 export function serviceGridItemClass(count: number): string | undefined {
   if (count === 1 || count === 2 || count === 4 || count % 6 === 0) return undefined;
-  return "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
+  // h-auto: the cards are h-full, which blocks the flex row's stretch, so a row's cards would differ in height.
+  if (count % 2) return "h-auto w-full max-w-md md:max-w-none md:w-[calc((100%-3rem)/3)]";
+  return "h-auto w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 }
 
 /**

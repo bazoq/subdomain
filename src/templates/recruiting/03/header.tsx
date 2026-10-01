@@ -16,11 +16,39 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
+  const openBtn = React.useRef<HTMLButtonElement>(null);
+  const panel = React.useRef<HTMLDivElement>(null);
+  const closeBtn = React.useRef<HTMLButtonElement>(null);
+  // Modal drawer: focus moves into it, Tab cycles inside it, the page behind does not scroll, and focus returns
+  // to the menu button on close (before, focus stayed behind the aria-modal dialog and Tab walked the page).
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
+    const trigger = openBtn.current;
+    const box = panel.current;
+    closeBtn.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setOpenAt(null);
+      if (e.key !== "Tab" || !box) return;
+      const items = box.querySelectorAll<HTMLElement>("a[href], button");
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      // focus inside the (now inert) drawer or lost to body goes back to the menu button, also after a link navigated
+      if (!document.activeElement || document.activeElement === document.body || box?.contains(document.activeElement)) trigger?.focus();
+    };
   }, [open]);
   const other = ctx.lang === "ur" ? "en" : "ur";
   const ur = ctx.lang === "ur";
@@ -62,7 +90,7 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
           <Link href={cta.href} className="hidden rounded-full bg-gradient-to-r from-t-primary to-t-secondary px-5 py-2 text-sm font-semibold text-t-primary-fg shadow-md transition hover:brightness-110 md:inline-flex">
             {cta.label}
           </Link>
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-t-primary/10 lg:hidden" aria-label={L.open} aria-expanded={open} aria-controls="mobile-nav">
+          <button ref={openBtn} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-t-primary/10 lg:hidden" aria-label={L.open} aria-expanded={open} aria-controls="mobile-nav">
             <Menu className="size-6" aria-hidden="true" />
           </button>
         </div>
@@ -70,16 +98,16 @@ export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: stri
 
       <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-t-dark/50 backdrop-blur-sm transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-x-3 top-3 rounded-3xl bg-t-bg p-4 text-t-fg shadow-2xl transition-all", open ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0")} role="dialog" aria-modal="true" aria-label={L.menu}>
+        <div ref={panel} className={cn("absolute inset-x-3 top-3 rounded-3xl bg-t-bg p-4 text-t-fg shadow-2xl transition-all", open ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0")} role="dialog" aria-modal="true" aria-label={L.menu}>
           <div className="flex items-center justify-between px-2">
             {brand}
-            <button type="button" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-t-muted" aria-label={L.close}>
+            <button ref={closeBtn} type="button" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-t-muted" aria-label={L.close}>
               <X className="size-6" aria-hidden="true" />
             </button>
           </div>
           <nav className="mt-3 flex flex-col" aria-label={L.menu}>
             {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} className={cn("rounded-full px-4 py-3 text-base font-medium hover:bg-t-muted", isActive(n.href) && "text-t-primary")}>
+              <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("rounded-full px-4 py-3 text-base font-medium hover:bg-t-muted", isActive(n.href) && "bg-t-primary/10 text-t-primary")}>
                 {t(n.label, ctx.lang)}
               </Link>
             ))}

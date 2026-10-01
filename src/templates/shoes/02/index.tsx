@@ -50,6 +50,16 @@ async function galleryAlbum(ctx: SiteContext): Promise<string> {
   return (await getGallery(ctx.tenant.id, album, 1)).length ? album : "all";
 }
 
+/** how many photos the lookbook shows: whole rows of 6 (2x3 / 3x2), or everything when there are fewer than 6 */
+function lookbookTake(n: number): number {
+  return n >= 6 ? n - (n % 6) : n;
+}
+
+/** stitched dashed border on every product card (home grid, /shop, categories, "You may also like"). Important: the
+ *  unlayered .t-card border otherwise wins. The discount badge (the accent pill) is LTR so Urdu reads "-13%". */
+const STITCHED_CARDS =
+  "[&_article.t-card]:border-2! [&_article.t-card]:border-dashed! [&_article.t-card]:border-t-primary/40! [&_article.t-card_span.bg-t-accent]:[direction:ltr]";
+
 /** leather-brown band: remap the "dark" surface onto the primary brown */
 const BROWN = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const STITCH = "border-2 border-dashed border-t-primary/40";
@@ -82,7 +92,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           className="border-b-2 border-dashed border-t-border bg-t-bg [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-muted" />}
         />
-        <main id="main" className="flex-1">{children}</main>
+        <main id="main" className={cn("flex-1", STITCHED_CARDS)}>{children}</main>
         <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent [&_span.text-2xl]:[unicode-bidi:plaintext]" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
@@ -172,15 +182,8 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="bg-t-muted py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid
-          products={products}
-          ctx={ctx}
-          columns={4}
-          showQuickAdd
-          // important: the unlayered .t-card border otherwise beats the stitched dashed border. The discount
-          // badge (the accent pill) is LTR so Urdu reads "-13%" and not "13%-".
-          className="[&_article]:border-2! [&_article]:border-dashed! [&_article]:border-t-primary/40! [&_article_span.bg-t-accent]:[direction:ltr]"
-        />
+        {/* the stitched card border comes from the layout (STITCHED_CARDS), so /shop and the PDP match the home grid */}
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-6" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -219,8 +222,11 @@ async function Craft({ ctx }: TemplatePageProps) {
   const d = sectionData<AboutData>(ctx, aboutSection);
   if (!d) return null;
   // the three process shots: always one even row of three (the shared strip scrolled sideways and, pointed at the
-  // empty "lookbook" album, rendered nothing at all)
-  const process = (await getGallery(ctx.tenant.id, await galleryAlbum(ctx), 3)).filter((g) => g.imageUrl);
+  // empty "lookbook" album, rendered nothing at all). When the lookbook is on the page it shows the album's first
+  // rows, so the process row takes the photos after them (or the album's last three), not the same three photos twice.
+  const photos = (await getGallery(ctx.tenant.id, await galleryAlbum(ctx), 12)).filter((g) => g.imageUrl);
+  const shown = ctx.sections.gallery?.enabled ? lookbookTake(photos.length) : 0;
+  const process = photos.length - shown >= 3 ? photos.slice(shown, shown + 3) : photos.slice(-3);
   return (
     <section id="about" className="border-y-2 border-dashed border-t-border bg-t-muted py-14 sm:py-20">
       <Container>
@@ -268,7 +274,7 @@ async function Gallery({ ctx }: TemplatePageProps) {
   const n = (await getGallery(ctx.tenant.id, album, 12)).length;
   // square tiles in whole rows (2 columns on mobile, 3 from md): masonry with mixed photo ratios left one column
   // ending a tile earlier than the others, a large empty hole above the stats band
-  const take = n >= 6 ? n - (n % 6) : n;
+  const take = lookbookTake(n);
   return <GalleryBlock ctx={ctx} album={album} variant="grid" columns={3} take={take || 12} className="py-14 sm:py-20 [&_img]:rounded-[var(--t-radius)]" />;
 }
 

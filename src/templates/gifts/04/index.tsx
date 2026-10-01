@@ -136,23 +136,25 @@ function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  const twoUpOnPhones = d.items.length >= 4;
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:font-medium" />
         {/* three tiles sit in one row from tablets up (a 2-col tablet grid left the third tile alone next to an empty
-            slot); 4+ tiles: 2 → 4 columns */}
-        <ul className={cn("grid gap-5", d.items.length === 3 ? "sm:grid-cols-3" : d.items.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4")}>
+            slot); 4+ tiles: 2 columns already on phones (four stacked tiles were ~1,150px of scrolling), 4 from lg */}
+        <ul className={cn("grid gap-3 sm:gap-5", twoUpOnPhones ? "grid-cols-2 lg:grid-cols-4" : d.items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
               <li key={i}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group relative block overflow-hidden rounded-[var(--t-radius)] bg-t-card">
-                  {/* phones: landscape tiles (stacked 3:4 portraits were ~480px each); sm+: tall portrait tiles */}
-                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-105 sm:aspect-[3/4]" fallback={<Flower2 className="size-12 text-t-primary/40" />} />
+                  {/* single-column phones: landscape tiles (stacked 3:4 portraits were ~480px each); 2-up: portrait, square on
+                      tablets (2×2 portraits were ~950px tall at 768), portrait again in the 4-column row */}
+                  <Img src={it.image} alt="" className={cn("w-full object-cover transition duration-700 group-hover:scale-105", twoUpOnPhones ? "aspect-[3/4] sm:aspect-square lg:aspect-[3/4]" :"aspect-[4/3] sm:aspect-[3/4]")} fallback={<Flower2 className="size-12 text-t-primary/40" />} />
                   {/* taller, denser scrim: the white title stays readable on pale photos (white gift box, light backdrops) */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark via-t-dark/75 to-transparent p-5 pt-16 sm:pt-24">
-                    <h3 className="font-heading text-2xl text-t-fg rtl:pt-2 rtl:leading-[1.7]">{t(it.title, lang)}</h3>
+                  <div className={cn("absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark via-t-dark/75 to-transparent", twoUpOnPhones ? "p-3.5" : "p-5", "pt-16 sm:p-5 sm:pt-24")}>
+                    <h3 className={cn("font-heading text-t-fg sm:text-2xl rtl:pt-2 rtl:leading-[1.7]", twoUpOnPhones ? "text-xl" : "text-2xl")}>{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
                     <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.2em] text-t-primary rtl:tracking-normal">
                       {t(ui.shop, lang)} <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
@@ -178,10 +180,12 @@ function BloomCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const lowest = minPrice(product);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card">
-      <Link href={href} aria-label={name} className="block overflow-hidden">
-        <Img src={product.images[0]} alt={name} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
+      {/* mouse shortcut only: the title link below is the single keyboard / screen-reader stop for the card */}
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="block overflow-hidden">
+        <Img src={product.images[0]} alt={name} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105 sm:aspect-square lg:aspect-[4/5]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
       </Link>
-      {/* phones: details sit below the photo (an overlay covered the whole small card); sm+: the brief's overlay */}
+      {/* tablets (2 columns, sm–lg): square photos, 4:5 cards made the 8-product grid ~1,800px tall at 768.
+          phones: details sit below the photo (an overlay covered the whole small card); sm+: the brief's overlay */}
       <div className="pointer-events-none flex flex-1 flex-col p-3 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/75 sm:to-transparent sm:p-5 sm:pt-24">
         {product.category ? <span className="block text-[11px] uppercase leading-5 tracking-[0.2em] text-t-primary rtl:leading-7 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 text-lg leading-snug text-t-fg sm:text-xl rtl:mt-1.5 rtl:pt-2 rtl:leading-[1.8]">
@@ -276,7 +280,8 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="[&_h2]:font-medium" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:font-medium" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:font-medium" />,
+        // gold button like the hero/banner CTAs (the default accent button is the theme's peach, off-brief)
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:font-medium" buttonClassName="t-btn t-btn-primary" />,
       })}
     </>
   );

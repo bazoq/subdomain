@@ -35,6 +35,7 @@ import {
   servicePriceLabel,
 } from "@/modules/shared/ui";
 import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
+import { clientsSection } from "./meta";
 
 /**
  * Header overrides (the shared light header is kept, grey with the blue logo):
@@ -68,6 +69,14 @@ const HERO_STATS_CLS =
 const REVIEW_ROWS =
   "sm:[&_div.grid]:flex sm:[&_div.grid]:flex-wrap sm:[&_div.grid]:justify-center sm:[&_div.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_div.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
+/**
+ * Sharp corners (brief) for the shared pill chips inside <main>: package kind/featured/duration badges, the /packages
+ * kind tabs, departure-date chips, timeline markers, about icons and the "Open now"/"Today" chips were rounded-full
+ * next to square cards and buttons. Empty spans (status dots), avatars and icon-only links/buttons keep their circles.
+ */
+const MAIN_CLS =
+  "flex-1 [&_span.rounded-full:not(:empty)]:rounded-none [&_li.rounded-full]:rounded-none [&_a.rounded-full:not(:has(svg))]:rounded-none";
+
 /** "+923041234567" → "0304 1234567" for display (the tel: link keeps the raw number). */
 function displayPhone(raw: string): string {
   const m = /^\+92(\d{3})(\d{7})$/.exec(raw.replace(/[\s-]/g, ""));
@@ -85,7 +94,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         cta={{ label: { en: "Request corporate account", ur: "کارپوریٹ اکاؤنٹ کی درخواست" }, href: "/contact" }}
         className={HEADER_CLS}
       />
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className={MAIN_CLS}>{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className={FOOTER_CLS} />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -141,6 +150,43 @@ function Hero({ ctx }: TemplatePageProps) {
           </Container>
         </div>
       ) : null}
+    </section>
+  );
+}
+
+const CLIENTS_LABEL: LocalizedString = { en: "Our clients", ur: "ہمارے کلائنٹس" };
+
+/* ---------- Client logos: a formal grid of logo cells under the hero ---------- */
+type ClientsData = { title?: LocalizedString; logos?: { name: string; image: string }[] };
+
+function Clients({ ctx, data }: TemplatePageProps & { data?: ClientsData }) {
+  const d: ClientsData | null = data ?? section(ctx, clientsSection);
+  const logos = (d?.logos ?? []).filter((l) => l.name || l.image);
+  if (!d || !logos.length) return null;
+  const title = t(d.title, ctx.lang);
+  return (
+    <section aria-labelledby={title ? "clients-title" : undefined} aria-label={title ? undefined : t(CLIENTS_LABEL, ctx.lang)} className="border-b border-t-border bg-t-bg py-10">
+      <Container className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-10">
+        {title ? (
+          <h2 id="clients-title" className="shrink-0 text-xs font-bold uppercase tracking-[0.2em] text-t-muted-fg rtl:text-sm rtl:leading-loose rtl:tracking-normal lg:max-w-48">
+            {title}
+          </h2>
+        ) : null}
+        <ul className="grid flex-1 grid-cols-2 gap-px border border-t-border bg-t-border sm:grid-cols-3 lg:grid-cols-6">
+          {logos.map((l, i) => (
+            <li key={i} className="flex h-16 items-center justify-center bg-t-card px-3 text-center">
+              {l.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={l.image} alt={l.name} loading="lazy" className="max-h-8 max-w-full object-contain opacity-70 grayscale" />
+              ) : (
+                <span dir="auto" className="font-heading text-sm font-semibold uppercase leading-tight tracking-wide text-t-muted-fg">
+                  {l.name}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Container>
     </section>
   );
 }
@@ -239,6 +285,8 @@ function Destinations({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Umrah ---------- */
+const UMRAH_EYEBROW: LocalizedString = { en: "Umrah", ur: "عمرہ" };
+
 function Umrah({ ctx }: TemplatePageProps) {
   const u = section(ctx, umrahSection);
   if (!u) return null;
@@ -251,10 +299,10 @@ function Umrah({ ctx }: TemplatePageProps) {
       <Container>
         <div className="grid items-center gap-10 border border-t-border bg-t-card p-6 sm:p-10 lg:grid-cols-2">
           <div>
-            {/* eyebrow + heading styled like every other section heading (it was semibold with no eyebrow) */}
-            <span className="t-eyebrow rtl:text-sm rtl:tracking-normal">{lang === "ur" ? "عمرہ" : "Umrah"}</span>
-            <h2 id="umrah-band-title" className="font-heading mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t(u.title, lang)}</h2>
-            <p className="mt-4 text-t-muted-fg">{t(u.text, lang)}</p>
+            {/* the shared SectionHeading, so eyebrow and heading match every other section; in Urdu the hand-rolled copy
+                let the Nastaliq ascenders run into a tiny eyebrow */}
+            <SectionHeading id="umrah-band-title" eyebrow={UMRAH_EYEBROW} title={u.title} align="left" lang={lang} className="mb-0 rtl:[&_h2]:mt-6" />
+            <p className="mt-4 text-t-muted-fg rtl:leading-loose">{t(u.text, lang)}</p>
             {u.points?.length ? (
               <ul className="mt-6 divide-y divide-t-border border-y border-t-border text-sm">
                 {u.points.map((p, i) => (
@@ -284,7 +332,11 @@ function Home({ ctx }: TemplatePageProps) {
   return (
     <>
       <Hero ctx={ctx} />
+      {/* tenants provisioned before the client strip existed have no "brands" row: show the defaults right under the
+          hero until the row is created (then the admin's order and on/off toggle apply) */}
+      {ctx.sections[clientsSection.key] ? null : <Clients ctx={ctx} data={clientsSection.defaults} />}
       {renderOrdered(ctx, {
+        brands: () => <Clients ctx={ctx} />,
         // Bands alternate grey / white (packages + destinations and process + about ran together before).
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted" /> : null),
         destinations: () => <Destinations ctx={ctx} />,

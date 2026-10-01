@@ -277,9 +277,10 @@ describe("buildTenantManifest", () => {
 describe("describeTenant / defaultTitle / tenantMetadata", () => {
   it("prefers the tenant's own SEO text, else builds one from category + city (EN and UR)", () => {
     const withCity = ctx({ settings: { contact: { city: "Karachi" } } });
-    expect(seo.describeTenant(withCity, "en")).toBe("Karachi Pizza Co. — Pizza Shop in Karachi, Pakistan. Contact details, opening hours and more.");
+    // Ends with the category's action sentence (pizza → restaurant module, delivery + pickup on by default).
+    expect(seo.describeTenant(withCity, "en")).toBe("Karachi Pizza Co. — Pizza Shop in Karachi, Pakistan. Order online for delivery or pickup.");
     expect(seo.describeTenant(withCity, "ur")).toContain("پیزا شاپ");
-    expect(seo.describeTenant(ctx(), "en")).toBe("Karachi Pizza Co. — Pizza Shop in Pakistan.");
+    expect(seo.describeTenant(ctx(), "en")).toBe("Karachi Pizza Co. — Pizza Shop in Pakistan. Order online for delivery or pickup.");
     expect(seo.defaultTitle(withCity, "en")).toBe("Karachi Pizza Co. — Pizza Shop, Karachi");
     expect(seo.defaultTitle(ctx(), "en")).toBe("Karachi Pizza Co. — Pizza Shop");
 
@@ -288,6 +289,18 @@ describe("describeTenant / defaultTitle / tenantMetadata", () => {
     const desc = seo.describeTenant(custom, "en");
     expect(desc.endsWith("...")).toBe(true);
     expect(desc.length).toBe(302); // truncate(s, 300) keeps 299 chars + ellipsis
+  });
+
+  it("builds on page copy (lead): adds the name unless the copy has it, and skips an action the copy already says", () => {
+    expect(seo.describeTenant(ctx(), "en", "Wood-fired pizza made fresh every day")).toBe(
+      "Karachi Pizza Co. — Wood-fired pizza made fresh every day. Order online for delivery or pickup.",
+    );
+    // The copy names the business (with or without the abbreviation period): the name is not added again.
+    expect(seo.describeTenant(ctx(), "en", "Karachi Pizza Co bakes wood-fired pizza")).toBe("Karachi Pizza Co bakes wood-fired pizza. Order online for delivery or pickup.");
+    // The copy already says how to order: the action is not repeated.
+    expect(seo.describeTenant(ctx(), "en", "Fresh pizza. Order online for delivery in 30 minutes.")).toBe("Karachi Pizza Co. — Fresh pizza. Order online for delivery in 30 minutes.");
+    // English copy is not used on Urdu pages.
+    expect(seo.describeTenant(ctx(), "ur", "Wood-fired pizza")).toContain("پیزا شاپ");
   });
 
   it("Urdu titles use the Urdu city (cityUr, else the known-city name) and the template's niche label", () => {
@@ -369,7 +382,7 @@ describe("tenantPageMetadata", () => {
   it("falls back to the tenant defaults when a page gives no title/description", () => {
     const md = seo.tenantPageMetadata(ctx(), "en", { path: "/contact" });
     expect(md.title).toBeUndefined();
-    expect(md.description).toBe("Karachi Pizza Co. — Pizza Shop in Pakistan.");
+    expect(md.description).toBe("Karachi Pizza Co. — Pizza Shop in Pakistan. Order online for delivery or pickup.");
     expect(md.openGraph).toMatchObject({ title: "Karachi Pizza Co. — Pizza Shop" });
   });
 });

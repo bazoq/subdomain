@@ -147,9 +147,11 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+        {/* 5:4 on phones and 4:3 on tablets (the stacked photo used to add a full 4:5 screen of scrolling), square from lg
+            so the CTAs and trust badges stay above the fold on a 1440x900 laptop. */}
+        <div className="relative mx-auto w-full max-w-md sm:max-w-xl lg:max-w-none">
           <div className="absolute -inset-3 rounded-[1.5rem] bg-t-primary/10" aria-hidden="true" />
-          <Img src={h.image} alt="" priority className="relative aspect-[4/5] w-full rounded-[1.25rem] bg-t-card object-cover" fallback={<Stethoscope className="size-20 text-t-primary/30" />} />
+          <Img src={h.image} alt="" priority className="relative aspect-[5/4] w-full rounded-[1.25rem] bg-t-card object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Stethoscope className="size-20 text-t-primary/30" />} />
         </div>
       </Container>
     </section>
@@ -161,17 +163,21 @@ function IconChips({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  const n = d.items.length;
+  const smThree = n % 3 === 0;
+  const lgThree = n % 3 === 0 || n === 5;
   return (
     <section id="collections" className="py-14 sm:py-16">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        {/* centred wrapping rows: 3, 5 or 6 chips never leave an empty slot hugging one side */}
+        {/* Centred wrapping rows whose column count follows the chip count: 4 chips are 2x2 on tablets instead of 3 + 1
+            orphan, 3/6 chips use three columns, 5 chips read 3 + 2 on desktop. */}
         <ul className="flex flex-wrap justify-center gap-3 sm:gap-4">
           {d.items.map((it, i) => {
             const I = chipIcon(t(it.title, "en"), i);
             const sub = t(it.subtitle, lang);
             return (
-              <li key={i} className="w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]">
+              <li key={i} className={cn("w-[calc((100%-0.75rem)/2)]", smThree ? "sm:w-[calc((100%-2rem)/3)]" : "sm:w-[calc((100%-1rem)/2)]", lgThree ? "lg:w-[calc((100%-2rem)/3)]" : "lg:w-[calc((100%-3rem)/4)]")}>
                 <SmartLink
                   href={it.href || "/shop"}
                   ctx={ctx}
@@ -245,7 +251,8 @@ function PrescriptionSteps({ ctx }: TemplatePageProps) {
                 {points.map((p, i) => (
                   <li key={i} className="flex items-start gap-4 rounded-[var(--t-radius)] bg-t-primary-fg/10 p-4">
                     <span className="font-heading flex size-9 shrink-0 items-center justify-center rounded-full bg-t-accent text-sm font-bold text-t-accent-fg">{i + 1}</span>
-                    <span className="pt-1.5 text-sm font-medium leading-snug">{t(p.text, lang)}</span>
+                    {/* Nastaliq needs a taller line box: at leading-snug the second line's ascenders hit the first line's descenders */}
+                    <span className="pt-1.5 text-sm font-medium leading-snug rtl:pt-0.5 rtl:text-base rtl:leading-loose">{t(p.text, lang)}</span>
                   </li>
                 ))}
               </ol>

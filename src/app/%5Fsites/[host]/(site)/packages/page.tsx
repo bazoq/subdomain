@@ -15,7 +15,8 @@ const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?
 function intro(lang: Lang, name: string): string {
   return lang === "ur"
     ? `${name} کے عمرہ، حج، شمالی علاقہ جات کے ٹورز اور بین الاقوامی ہالیڈے پیکجز۔ آن لائن یا واٹس ایپ پر بک کریں۔`
-    : `Umrah, Hajj, northern-areas tours and international holiday packages from ${name}. Book online or on WhatsApp.`;
+    : // a name ending in "." ("Travel Co.") supplies the sentence period itself, never "Co.."
+      `Umrah, Hajj, northern-areas tours and international holiday packages from ${name.replace(/\.+$/, "")}. Book online or on WhatsApp.`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,8 +47,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Sea
       </header>
       <PackageSearch ctx={ctx} destinations={destinations} className="mb-6 max-w-none" />
       <PackageTabs ctx={ctx} current={filters.kind} counts={result.kinds} params={{ destination: filters.destination, q: filters.q }} className="mb-8" />
-      {/* 3 columns on desktop: a lone card on the last row (10, 7, 4 … packages) moves to the middle column. */}
-      <PackageGrid result={result} ctx={ctx} params={filters} className="lg:[&>.grid>article:last-child:nth-child(3n+1)]:col-start-2" />
+      <PackageGrid result={result} ctx={ctx} params={filters} />
     </Container>
   );
 }

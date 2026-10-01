@@ -76,7 +76,9 @@ function Hero({ ctx }: TemplatePageProps) {
       <div className="grid lg:grid-cols-2">
         <div className="order-2 flex flex-col justify-center px-4 py-14 sm:px-8 lg:order-1 lg:px-16 lg:py-24">
           {t(h.eyebrow, lang) ? <span className="inline-block bg-t-accent px-3 py-1 font-heading text-sm font-bold uppercase tracking-widest text-t-accent-fg rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 text-5xl font-bold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          {/* 7xl only from xl: at 1024 the half-width column broke the headline into 4 lines (Urdu) and
+              stretched the hero far past the fold */}
+          <h1 className="font-heading mt-5 text-5xl font-bold uppercase leading-[0.95] tracking-tight sm:text-6xl xl:text-7xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-xl leading-8 text-t-muted-fg rtl:leading-[2.2]">{t(h.subtitle, lang)}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-3">
             {QUICK.map((b) => (
@@ -121,8 +123,9 @@ function Hero({ ctx }: TemplatePageProps) {
 function Industries({ ctx }: TemplatePageProps) {
   const d = section(ctx, industriesSection);
   if (!d || !d.items.length) return null;
+  // White band: the featured jobs above sit on the muted band, so two cream bands no longer merge into one tall block.
   return (
-    <section id="industries" className="bg-t-muted py-14 sm:py-20">
+    <section id="industries" className="bg-t-bg py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:uppercase" />
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-4">
@@ -168,7 +171,7 @@ function BigNumberProcess({ ctx }: TemplatePageProps) {
               <h3 className="font-heading mt-4 text-2xl font-bold uppercase">
                 {i + 1}. {t(s.title, ctx.lang)}
               </h3>
-              <p className="mt-2 text-base text-t-muted-fg">{t(s.text, ctx.lang)}</p>
+              <p className="mt-2 text-base text-t-muted-fg rtl:leading-[2]">{t(s.text, ctx.lang)}</p>
             </li>
           ))}
         </ol>
@@ -229,6 +232,11 @@ const STATS_CLS =
 const JOBS_CLS =
   "bg-t-muted [&_h2]:uppercase [&_.t-btn]:px-8! [&_.t-btn]:py-4! [&_.t-btn]:font-heading [&_.t-btn]:text-xl! [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal";
 
+/* About: its CTA was the shared small Roboto Title Case button, the only CTA on the page not in the template's
+   big condensed uppercase style. */
+const ABOUT_CLS =
+  "[&_h2]:uppercase [&_.t-btn]:px-8! [&_.t-btn]:py-4! [&_.t-btn]:font-heading [&_.t-btn]:text-xl! [&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal";
+
 /* Testimonials: centred wrapping rows, so 5 reviews give 3 + 2 centred instead of an orphan gap. */
 const TESTIMONIALS_CLS =
   "[&_h2]:uppercase [&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc(50%-0.625rem)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)]";
@@ -243,10 +251,10 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="cards" className={STATS_CLS} />,
         featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className={JOBS_CLS} /> : null),
         industries: () => <Industries ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="list" className="[&_h2]:uppercase" />,
+        services: () => <ServicesBlock ctx={ctx} variant="list" className="bg-t-muted [&_h2]:uppercase" />,
         process: () => <BigNumberProcess ctx={ctx} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={ABOUT_CLS} />,
         team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className="bg-t-muted [&_h2]:uppercase" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:uppercase" />,

@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, PartyPopper, Phone, Pizza, Tag, Timer, Users } from "lucide-react";
+import { ArrowRight, MapPin, MessageCircle, PartyPopper, Phone, Pizza, Tag, Timer, Users } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
@@ -31,7 +31,13 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   dealsFrom: ls("Deals from", "ڈیلز شروع"),
   bulkOrders: ls("Party & bulk orders", "پارٹی اور بلک آرڈرز"),
+  // prefilled WhatsApp messages: deals are not menu items, so "Order now" on a deal opens a chat that names it
+  dealMsg: ls("Hi! I would like to order the {deal} deal ({price}).", "السلام علیکم! مجھے {deal} ڈیل ({price}) آرڈر کرنی ہے۔"),
+  partyMsg: ls("Hi! I would like to plan a party / bulk order.", "السلام علیکم! مجھے پارٹی / بلک آرڈر کے بارے میں بات کرنی ہے۔"),
 };
+
+/* A serving badge ("Serves 4-6" / "4 سے 6 افراد") gets the people icon from the brief; any other badge a tag. */
+const isServes = (label: string) => /serves|افراد/i.test(label);
 
 /* Header fixes:
  * - brief: rounded *yellow* order button. The unlayered `.t-btn-primary` background beat the plain utilities, so
@@ -160,7 +166,7 @@ function Hero({ ctx }: TemplatePageProps) {
           {lowest > 0 ? (
             <span className="absolute -bottom-6 -start-3 flex size-28 flex-col items-center justify-center rounded-full bg-t-accent text-center text-t-accent-fg shadow-xl sm:-start-6 sm:size-32">
               <span className={cn("text-[10px] font-extrabold uppercase tracking-widest rtl:text-xs", RTL_TRACK)}>{t(L.dealsFrom, lang)}</span>
-              <bdi className="font-heading text-xl leading-tight sm:text-2xl">{formatPKR(lowest)}</bdi>
+              <bdi className="font-heading whitespace-nowrap text-xl font-bold leading-tight sm:text-2xl rtl:text-lg rtl:sm:text-xl">{formatPKR(lowest, { lang })}</bdi>
             </span>
           ) : null}
         </div>
@@ -174,32 +180,52 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="deals" className="scroll-mt-20 py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
         {/* narrower list: at 1440 a wide empty gap opened between the combo text and its price */}
         <ul className="mx-auto max-w-5xl space-y-5">
-          {d.items.map((it, i) => (
-            <li key={i} className="grid gap-5 overflow-hidden rounded-[var(--t-radius)] border-2 border-t-muted bg-t-bg p-4 shadow-sm transition hover:border-t-primary/30 sm:grid-cols-[14rem_1fr_auto] sm:items-center sm:p-5">
-              <Img src={it.image} alt={t(it.title, lang)} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
-              <div>
-                <h3 className="font-heading text-2xl font-bold text-t-primary sm:text-3xl">{t(it.title, lang)}</h3>
-                <p className="mt-2 text-t-muted-fg">{t(it.description, lang)}</p>
-                {badgeLabel(it.badge, lang) ? (
-                  <span className={cn("mt-3 inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg", RTL_TRACK)}>
-                    <Tag className="size-3.5" aria-hidden="true" /> <bdi>{badgeLabel(it.badge, lang)}</bdi>
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                <bdi className="font-heading text-3xl font-bold text-t-fg sm:text-4xl">{formatPKR(it.price)}</bdi>
-                <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6">
-                  {t(ui.orderNow, lang)}
-                </Link>
-              </div>
-            </li>
-          ))}
+          {d.items.map((it, i) => {
+            const badge = badgeLabel(it.badge, lang);
+            const BadgeIcon = isServes(badge) ? Users : Tag;
+            const price = formatPKR(it.price, { lang });
+            return (
+              <li key={i} className="grid gap-5 overflow-hidden rounded-[var(--t-radius)] border-2 border-t-muted bg-t-bg p-4 shadow-sm transition hover:border-t-primary/30 sm:grid-cols-[10rem_1fr] sm:items-center sm:p-5 lg:grid-cols-[14rem_1fr_auto]">
+                <Img src={it.image} alt={t(it.title, lang)} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
+                <div>
+                  <h3 className="font-heading text-2xl font-bold text-t-primary sm:text-3xl">{t(it.title, lang)}</h3>
+                  <p className="mt-2 text-t-muted-fg">{t(it.description, lang)}</p>
+                  {badge ? (
+                    <span className={cn("mt-3 inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg", RTL_TRACK)}>
+                      <BadgeIcon className="size-3.5" aria-hidden="true" /> <bdi>{badge}</bdi>
+                    </span>
+                  ) : null}
+                </div>
+                {/* wraps on narrow phones (the Urdu "2,999 روپے" plus the button overflowed at 390); below lg it is a full-width
+                    footer row, as a third column it squeezed the combo text to 2-3 words a line at 640 */}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:col-span-2 sm:border-t-2 sm:border-t-muted sm:pt-4 lg:col-span-1 lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0">
+                  <bdi className="font-heading whitespace-nowrap text-3xl font-bold text-t-fg sm:text-4xl">{price}</bdi>
+                  {/* deals are not menu items: /menu was a dead end for them, so the deal is ordered over WhatsApp */}
+                  {wa ? (
+                    <a
+                      href={whatsappLink(wa, t(L.dealMsg, lang).replace("{deal}", t(it.title, lang)).replace("{price}", price))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6"
+                    >
+                      <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
+                    </a>
+                  ) : (
+                    <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6">
+                      {t(ui.orderNow, lang)}
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>
@@ -261,12 +287,12 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 </span>
                 <h3 className="font-heading mt-3 text-xl font-bold">{t(z.name, ctx.lang)}</h3>
                 <p className={cn("font-heading mt-2 text-2xl", z.fee === 0 ? "text-t-primary" : "text-t-fg")}>
-                  {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
+                  {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee, { lang })}</bdi>}
                 </p>
                 <p className="mt-1 text-xs font-semibold text-t-muted-fg">
                   {z.minOrder > 0 ? (
                     <>
-                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder, { lang })}</bdi>
                     </>
                   ) : null}
                   {z.minOrder > 0 && z.etaMins ? " · " : null}
@@ -278,7 +304,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         ) : (
           <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-3">
             <span className="rounded-full bg-t-muted px-4 py-2 text-sm font-bold">
-              {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi>
+              {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee, { lang })}</bdi>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg">
               <Timer className="size-4" aria-hidden="true" /> {r.prepTimeMins} {t(rs.mins, lang)}
@@ -323,9 +349,9 @@ function Hours({ ctx }: TemplatePageProps) {
               {/* was plain bold text that read like a link; it now opens a WhatsApp chat for party orders */}
               {wa ? (
                 <a
-                  href={whatsappLink(wa)}
+                  href={whatsappLink(wa, t(L.partyMsg, lang))}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="mt-auto inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-t-accent px-4 py-2 font-bold text-t-accent-fg hover:brightness-95"
                 >
                   <PartyPopper className="size-4" aria-hidden="true" /> {t(L.bulkOrders, lang)}
@@ -358,7 +384,8 @@ function Home({ ctx }: TemplatePageProps) {
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} />,
+        // masonry: 5 reviews in a 3-column grid left 2 cards hugging one side; it centres a short last row
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_.t-btn]:rounded-full" />,
       })}

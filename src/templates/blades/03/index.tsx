@@ -63,7 +63,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-dark-fg/10" />}
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" />
+        {/* footer wordmark in the same condensed caps as the header logo */}
+        <SiteFooter ctx={ctx} variant="dark" className="[&>div>div:first-child>a>span]:uppercase [&>div>div:first-child>a>span]:tracking-tight" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -130,7 +131,8 @@ function Collections({ ctx }: TemplatePageProps) {
               <li key={i} className={cn(wide && "sm:max-lg:col-span-2")}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block border border-t-border bg-t-card transition hover:border-t-primary">
                   <div className="relative overflow-hidden">
-                    <Img src={it.image} alt="" className={cn("aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105", wide && "sm:max-lg:aspect-[8/3]")} fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
+                    {/* 16:9 on phones keeps the stacked tiles short; 4:3 from sm */}
+                    <Img src={it.image} alt="" className={cn("aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/3]", wide && "sm:max-lg:aspect-[8/3]")} fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
                     <span className="absolute inset-x-0 bottom-0 h-1 bg-t-primary" aria-hidden="true" />
                   </div>
                   <div className="flex items-center justify-between gap-3 p-4">
@@ -175,7 +177,7 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         ) : null}
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        {product.category ? <span className="text-[11px] font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-t-primary">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] rtl:tracking-normal text-t-primary">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading line-clamp-2 text-lg font-bold uppercase leading-tight tracking-wide">
           <Link href={href} className="hover:text-t-primary">
             {name}
@@ -330,7 +332,17 @@ function Home({ ctx }: TemplatePageProps) {
         // 4 reviews in a 4/2-column grid: always full rows (5 reviews in 3 columns left an orphan row)
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className={cn("bg-t-muted", CAPS)} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={CAPS} />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase [&_h2]:tracking-tight [&_h2]:font-extrabold [&_h2]:text-4xl sm:[&_h2]:text-5xl" />,
+        // olive band (with or without a photo; the shared dark+primary wash turned muddy brown here) and the template's
+        // orange all-caps CTA button, which also stays visible because the band is never the primary colour
+        cta: () => (
+          <CtaBlock
+            ctx={ctx}
+            variant="banner"
+            overlayClassName="bg-t-dark/90"
+            buttonClassName="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal"
+            className="bg-t-dark text-t-dark-fg [&_h2]:text-4xl [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:tracking-tight sm:[&_h2]:text-5xl rtl:[&_h2]:leading-[1.6] rtl:[&_h2]:tracking-normal"
+          />
+        ),
       })}
     </>
   );

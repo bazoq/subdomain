@@ -63,6 +63,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   // the script strip under the logo carries the shop's short description; the hero eyebrow is only a fallback
   // (using it always printed the same "New season" twice, a few pixels apart, on the home page)
   const footer = section(ctx, footerSection);
+  // Nastaliq has no italic: a synthesized oblique distorts the Urdu script accents, so they stay upright in Urdu
+  const ur = ctx.lang === "ur";
   const tagline = t(footer?.about, ctx.lang) || t((ctx.sections.hero?.data as { eyebrow?: LocalizedString | string } | undefined)?.eyebrow, ctx.lang);
   return (
     <EcommerceProviders ctx={ctx}>
@@ -77,11 +79,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         {tagline ? (
           <div className="hidden border-b border-t-border bg-t-muted py-2 text-center sm:block">
-            <p className="font-heading text-sm italic tracking-wide text-t-primary">{tagline}</p>
+            <p className={cn("font-heading text-sm text-t-primary", !ur && "italic tracking-wide")}>{tagline}</p>
           </div>
         ) : null}
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="light" className="border-t-2 border-t-accent" />
+        {/* phones: the link columns sit side by side (brand and contact keep the full width) instead of one long stack */}
+        <SiteFooter ctx={ctx} variant="light" className="border-t-2 border-t-accent max-sm:[&>div:first-child]:grid-cols-2 max-sm:[&>div:first-child>div]:col-span-2" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -104,7 +107,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-14 py-14 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="font-heading flex items-center gap-2 text-lg italic text-t-primary">
+            <span className={cn("font-heading flex items-center gap-2 text-lg text-t-primary", lang !== "ur" && "italic")}>
               <Sparkles className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -200,7 +203,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch overflow-hidden rounded-[2rem] bg-t-accent/40 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="flex flex-col justify-center p-8 sm:p-12">
-            {t(d.eyebrow, ctx.lang) ? <span className="font-heading text-base italic text-t-primary">{t(d.eyebrow, ctx.lang)}</span> : null}
+            {t(d.eyebrow, ctx.lang) ? <span className={cn("font-heading text-base text-t-primary", ctx.lang !== "ur" && "italic")}>{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-2 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-md text-base text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-7">
@@ -230,8 +233,7 @@ async function Reviews({ ctx }: TemplatePageProps) {
       <Quote className="pointer-events-none absolute -end-3 bottom-2 size-20 text-t-accent/50 rtl:-scale-x-100 sm:-end-4 sm:size-40" aria-hidden="true" />
       <Container className="relative">
         <SectionHeading eyebrow={h.eyebrow} title={h.title} subtitle={h.subtitle} lang={ctx.lang} />
-        {/* stars default to the accent colour, pale blush on white here: use the rose primary instead */}
-        <TestimonialsBlock ctx={ctx} variant="carousel" bare className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60 [&_.t-card_[role=img]]:text-t-primary" />
+        <TestimonialsBlock ctx={ctx} variant="carousel" bare className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60" />
       </Container>
     </section>
   );
@@ -263,7 +265,9 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(evenFeatures && "min-[360px]:max-sm:[&_ul]:grid-cols-2 min-[360px]:max-sm:[&_ul]:gap-3 min-[360px]:max-sm:[&_li]:p-4 min-[360px]:max-sm:[&_h3]:text-base", "[&_li]:rounded-[1.5rem] [&_li]:border-t-accent/60 [&_span]:rounded-full")} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted [&_img]:rounded-[2rem]" />,
         gallery: () => <Lookbook ctx={ctx} />,
-        stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg [&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60" />,
+        // stats keep the muted band: on the page tint they doubled the gap after the lookbook and broke the
+        // alternating pastel bands (about / lookbook / stats / reviews / faq)
+        stats: () => <StatsBlock ctx={ctx} variant="cards" className="[&_.t-card]:rounded-[1.5rem] [&_.t-card]:border-t-accent/60" />,
         testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2rem]" />,

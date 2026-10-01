@@ -107,7 +107,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1
             className={cn(
-              "font-heading mt-6 font-semibold text-t-fg",
+              // balanced lines: no lone last word ("ضرورت" alone on line 2 in Urdu at every width)
+              "font-heading mt-6 font-semibold text-balance text-t-fg",
               // Nastaliq has tall ascenders/descenders: the tight Latin leading made the Urdu lines collide
               ur ? "text-4xl leading-[1.7] sm:text-5xl lg:text-6xl" : "text-[2.75rem] leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl",
             )}
@@ -158,10 +159,19 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-24">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        {/* sm+: one row sharing the width (was 2 + a lone centred card on tablets); lg: the overlapping polaroids */}
-        <ul className="flex flex-col items-center gap-8 sm:flex-row sm:items-start sm:justify-center sm:gap-4 lg:gap-0">
+        {/* Phones: a swipeable row (each card ~3/4 of the width, so the next one peeks in) instead of three full-width
+            squares stacked over ~1100px. sm+: one row sharing the width (was 2 + a lone centred card on tablets);
+            lg: the overlapping polaroids. */}
+        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-6 [scrollbar-width:none] sm:mx-0 sm:items-start sm:justify-center sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0">
           {d.items.map((c, i) => (
-            <li key={i} className={cn("w-full max-w-xs transition sm:min-w-0 sm:flex-1 duration-300 hover:z-10 hover:-translate-y-2 hover:rotate-0", TILT[i % TILT.length], i > 0 && "lg:-ms-10")}>
+            <li
+              key={i}
+              className={cn(
+                "w-[74%] shrink-0 snap-start transition duration-300 sm:w-full sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink hover:z-10 sm:hover:-translate-y-2 hover:rotate-0",
+                TILT[i % TILT.length],
+                i > 0 && "lg:-ms-10",
+              )}
+            >
               <Link href={c.href || "/shop"} className="block bg-t-card p-3 pb-5 shadow-lg ring-1 ring-t-border">
                 <Img src={c.image} alt="" className="aspect-square w-full object-cover" fallback={<Utensils className="size-10 text-t-primary/30" />} />
                 <div className="mt-4 text-center">
@@ -219,7 +229,8 @@ function Banner({ ctx }: TemplatePageProps) {
               <Rule className="w-10" /> {t(d.eyebrow, lang)}
             </span>
           ) : null}
-          <h2 className={cn("font-heading mt-5 text-3xl font-semibold sm:text-5xl", ur ? "leading-[1.7]" : "leading-tight tracking-tight")}>{title}</h2>
+          {/* text-balance: "Complete jahez kitchen / sets" left a lone word on desktop */}
+          <h2 className={cn("font-heading mt-5 text-balance text-3xl font-semibold sm:text-5xl", ur ? "leading-[1.7]" : "leading-tight tracking-tight")}>{title}</h2>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(d.text, lang)}</p>
           <div className="mt-8">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />

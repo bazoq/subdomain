@@ -118,7 +118,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <main id="main" className="flex-1">{children}</main>
         {/* footer wordmark: the header's uppercase letter-spaced wordmark, with the same RTL bidi fix (".Crust & Co" in Urdu) */}
-        <SiteFooter ctx={ctx} variant="dark" showHours className="[&_a>span.font-heading]:whitespace-nowrap [&_a>span.font-heading]:text-xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.15em] max-[380px]:[&_a>span.font-heading]:text-lg max-[380px]:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:[unicode-bidi:plaintext]" />
+        {/* no footer hours: home has its own hours band, /contact its hours card and /menu today's hours in the status
+            chip, so the footer table only repeated a seven-row table a screen below the first one */}
+        <SiteFooter ctx={ctx} variant="dark" showHours={false} className="[&_a>span.font-heading]:whitespace-nowrap [&_a>span.font-heading]:text-xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.15em] max-[380px]:[&_a>span.font-heading]:text-lg max-[380px]:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:[unicode-bidi:plaintext]" />
         {/* square bar and count chip, like every other control of this template; one line always (at 320px "View order"
             and the total wrapped): below 380px the middle "View order" label is dropped, the whole bar still opens the order */}
         <CartBar ctx={rc} className="pe-20 sm:pe-4 [&>button]:rounded-none [&>button]:whitespace-nowrap [&>button>span>span]:rounded-none max-[380px]:[&>button>span:nth-child(2)]:hidden" />
@@ -140,12 +142,16 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="border-b border-t-border">
       <Container className="py-16 lg:py-24">
         {t(h.eyebrow, lang) ? <span className={cn("block text-[11px] font-semibold tracking-[0.35em] text-t-muted-fg rtl:text-sm", CAPS)}>{t(h.eyebrow, lang)}</span> : null}
-        <AccentHeadline value={h.title} lang={lang} className="font-heading t-fade-up mt-6 max-w-5xl text-5xl font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.5rem] rtl:leading-[1.35] rtl:tracking-normal rtl:sm:text-6xl rtl:lg:text-7xl" />
+        {/* Urdu: Nastaliq glyphs overhang their box on the start side and the tall letters (ک/گ) reach into the line
+            above; at 48px on phones the first letter was cut by the viewport edge and "کو" collided with "پ". Phones get
+            a smaller size, a taller leading and a little start padding. */}
+        <AccentHeadline value={h.title} lang={lang} className="font-heading t-fade-up mt-6 max-w-5xl text-balance text-5xl font-extrabold leading-[0.95] tracking-tight ltr:max-[380px]:text-[2.6rem] sm:text-7xl lg:text-[5.5rem] rtl:ps-2 rtl:text-4xl rtl:leading-[1.7] rtl:tracking-normal rtl:sm:text-6xl rtl:sm:leading-[1.45] rtl:lg:text-7xl" />
         {/* top-aligned: the centred text column left a tall empty band between the headline and the subtitle */}
         <div className="mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
           <div>
             <p className="max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            {/* below 380px the two buttons no longer fit side by side: stack them full width instead of two ragged widths */}
+            <div className="mt-8 flex flex-wrap gap-3 max-[380px]:[&>a]:w-full max-[380px]:[&>a]:justify-center">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-8" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border border-t-fg px-8 text-t-fg hover:bg-t-muted" />
             </div>
@@ -271,11 +277,12 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             <tbody>
               {zones.map((z) => (
                 <tr key={z.id} className="border-b border-t-border">
-                  <td className="py-3 font-semibold">
+                  {/* Urdu: Nastaliq needs a taller line box, or the zone name ran into the min-order line under it on phones */}
+                  <td className="py-3 font-semibold rtl:leading-8">
                     {t(z.name, ctx.lang)}
                     {/* the min-order column is hidden on phones: show it under the zone name instead */}
                     {z.minOrder > 0 ? (
-                      <span className="block text-xs font-normal text-t-muted-fg sm:hidden">
+                      <span className="block text-xs font-normal text-t-muted-fg rtl:leading-7 sm:hidden">
                         {t(rs.minOrder, lang)}: <bdi>{formatPKR(z.minOrder)}</bdi>
                       </span>
                     ) : null}
@@ -307,8 +314,11 @@ function Hours({ ctx }: TemplatePageProps) {
     <section id="hours" className="scroll-mt-20 border-b border-t-border py-16 sm:py-20">
       <Container className="grid gap-10 lg:grid-cols-2">
         <div>
-          <h2 className="font-heading text-3xl font-extrabold uppercase tracking-tight rtl:normal-case rtl:tracking-normal sm:text-4xl">{t(hs.title, lang)}</h2>
-          <OpenBadge ctx={ctx} className="mt-5" />
+          {/* same scale/case as every other section title (SectionHeading at 3xl): the uppercase extrabold Syne title was twice
+              as wide as its neighbours and broke onto two lines on phones ("OPENING / HOURS") */}
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-balance rtl:tracking-normal">{t(hs.title, lang)}</h2>
+          {/* square status chip, like every other chip of this template (the shared one is a rounded pill) */}
+          <OpenBadge ctx={ctx} className="mt-5 [&>span]:rounded-none" />
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -322,7 +332,7 @@ function Hours({ ctx }: TemplatePageProps) {
             </a>
           ) : null}
         </div>
-        <HoursTable ctx={ctx} showStatus={false} className="[&_td]:py-3 [&_td:first-child]:text-[11px] [&_td:first-child]:font-semibold [&_td:first-child]:uppercase [&_td:first-child]:tracking-[0.2em] rtl:[&_td:first-child]:text-sm rtl:[&_td:first-child]:normal-case rtl:[&_td:first-child]:tracking-normal [&_td:last-child]:tabular-nums" />
+        <HoursTable ctx={ctx} showStatus={false} className="[&_td_span.rounded-full]:rounded-none [&_td]:py-3 [&_td:first-child]:text-[11px] [&_td:first-child]:font-semibold [&_td:first-child]:uppercase [&_td:first-child]:tracking-[0.2em] rtl:[&_td:first-child]:text-sm rtl:[&_td:first-child]:normal-case rtl:[&_td:first-child]:tracking-normal [&_td:last-child]:tabular-nums" />
       </Container>
     </section>
   );

@@ -50,6 +50,15 @@ const COUNTRY_INFO: Record<CountryKey, { en: string; ur: string; aliases: string
 };
 const HERO_COUNTRIES: CountryKey[] = ["sa", "ae", "qa", "om"];
 const COUNTRIES_LABEL = { en: "Countries", ur: "ممالک" };
+/* Home contact-form subjects: the same recruiting list /contact offers, so both forms show one subject select
+   (without it the home block fell back to a free-text "Subject" box). Subjects saved on the contact section win. */
+const CONTACT_SUBJECTS = [
+  { en: "General enquiry", ur: "عمومی معلومات" },
+  { en: "Job application", ur: "نوکری کی درخواست" },
+  { en: "Hire staff (employers)", ur: "عملہ درکار ہے (آجر)" },
+  { en: "Complaint", ur: "شکایت" },
+  { en: "Other", ur: "دیگر" },
+];
 const VIEW_ALL = { en: "View all", ur: "سب دیکھیں" };
 const countryKey = (country: string): CountryKey | undefined => {
   const c = country.trim().toLowerCase();
@@ -128,13 +137,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <AnnouncementBar ctx={ctx} variant="accent" />
       {/* Header styling:
           - gold logotype only on the header brand, not on the white mobile drawer's title;
+          - below 390px the Cinzel brand drops to 18px (at 20px it was truncated to "GulfGate Recruitme…" at 320-375px);
           - the active nav link is gold (the shared dark variant only tints it);
           - the desktop CTA is a gold button: the default green t-btn-primary nearly vanished on the green bar.
             `>div>div>.t-btn` matches only the bar's CTA, not the drawer's full-width one (inside #mobile-nav). */}
       <SiteHeader
         ctx={ctx}
         variant="dark"
-        className="[&>div>a_.font-heading]:text-t-accent [&_nav_a[aria-current=page]]:text-t-accent [&>div>div>.t-btn]:bg-t-accent [&>div>div>.t-btn]:text-t-accent-fg"
+        className="[&>div>a_.font-heading]:text-t-accent max-[389px]:[&>div>a_.font-heading]:text-lg [&_nav_a[aria-current=page]]:text-t-accent [&>div>div>.t-btn]:bg-t-accent [&>div>div>.t-btn]:text-t-accent-fg"
         cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }}
         rightSlot={
           wa ? (
@@ -232,9 +242,12 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
     <section id="jobs" className="bg-t-bg py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <div className="space-y-12">
+        {/* Groups are packed: a group spans as many columns as it has jobs (capped by the breakpoint's columns),
+            so single-job countries sit side by side instead of each leaving 2/3 of a row empty.
+            `grid-flow-dense` back-fills a gap left by a 2-job group with a following 1-job group. */}
+        <div className="grid gap-x-4 gap-y-12 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-3">
           {ordered.map(([k, { value, code, list }]) => (
-            <div key={k}>
+            <div key={k} className={cn("flex min-w-0 flex-col", list.length >= 3 ? "md:col-span-2 xl:col-span-3" : list.length === 2 && "md:col-span-2")}>
               <div className="mb-5 flex items-center gap-3 sm:gap-4">
                 <h3 className="font-heading flex min-w-0 items-center gap-2 text-xl font-bold text-t-secondary">
                   {code ? <Flag code={code} className="h-4 w-6" /> : <Globe className="size-5 shrink-0 text-t-accent" aria-hidden="true" />}
@@ -247,7 +260,7 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
                   {t(VIEW_ALL, ctx.lang)} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className={cn("grid flex-1 gap-4", list.length >= 3 ? "md:grid-cols-2 xl:grid-cols-3" : list.length === 2 && "md:grid-cols-2")}>
                 {list.map((job) => (
                   <JobCard key={job.id} job={job} ctx={ctx} className="border-t-accent/30 hover:border-t-accent" />
                 ))}
@@ -356,7 +369,7 @@ async function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" />,
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={CONTACT_SUBJECTS.map((s) => t(s, ctx.lang))} />,
       })}
     </>
   );

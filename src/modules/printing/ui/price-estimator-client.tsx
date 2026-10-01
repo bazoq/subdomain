@@ -83,13 +83,13 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
       {svc?.tiers.length ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {svc.tiers.map((t) => (
-            <button key={t.qty} type="button" onClick={() => setQty(t.qty)} className={cn("rounded-full border px-2.5 py-1 text-xs font-medium transition", qty === t.qty ? "border-t-primary bg-t-primary text-t-primary-fg" : light ? "border-white/20 hover:bg-white/10" : "border-t-border hover:bg-t-muted")}>
+            <button key={t.qty} type="button" onClick={() => setQty(t.qty)} className={cn("rounded-[var(--t-radius)] border px-2.5 py-1 text-xs font-medium transition", qty === t.qty ? "border-t-primary bg-t-primary text-t-primary-fg" : light ? "border-white/20 hover:bg-white/10" : "border-t-border hover:bg-t-muted")}>
               {t.qty.toLocaleString("en-PK")}
             </button>
           ))}
         </div>
       ) : null}
-      <div className="mt-6 rounded-[var(--t-radius)] bg-t-primary/10 p-5" aria-live="polite">
+      <div className={cn("mt-6 rounded-[var(--t-radius)] p-5", light ? "bg-t-primary/10" : "bg-t-muted")} aria-live="polite">
         {est ? (
           <>
             <p className="text-sm opacity-70">{est.exact ? (ur ? "قیمت" : "Price") : ur ? "تخمینی قیمت" : "Estimated price"}</p>
@@ -107,7 +107,7 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
         ) : (
           <p className="text-sm">{ur ? "اس پروڈکٹ کی قیمت کے لیے ہم سے رابطہ کریں۔" : "Contact us for pricing on this product."}</p>
         )}
-        <p className="mt-3 text-xs opacity-70">{ur ? "حتمی قیمت کاغذ، فنشنگ اور ڈیزائن پر منحصر ہے۔" : "Final price depends on paper, finishing and artwork. GST may apply."}</p>
+        <p className="mt-3 text-xs opacity-70">{ur ? "حتمی قیمت کاغذ، فنشنگ اور ڈیزائن پر منحصر ہے۔ GST لاگو ہو سکتا ہے۔" : "Final price depends on paper, finishing and artwork. GST may apply."}</p>
       </div>
       <Link href={`${quoteHref}?service=${encodeURIComponent(sid)}&qty=${qty}`} className="t-btn t-btn-primary mt-5 w-full sm:w-auto">
         {ur ? "درست قیمت حاصل کریں" : "Get an exact quote"}

@@ -33,6 +33,7 @@ import {
 } from "@/modules/shared/ui";
 import { kindLabel, packageDestination, parseDepartures, travelStrings } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
+import { getGallery } from "@/modules/shared/queries";
 
 /**
  * Header overrides (the shared transparent header is kept; it now handles the active-link colour on the dark
@@ -87,7 +88,7 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative pb-20 pt-40 lg:pb-28">
         <div className="max-w-4xl t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.25em] text-t-accent rtl:tracking-normal">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-t-accent sm:text-sm sm:tracking-[0.25em] rtl:text-sm rtl:tracking-normal">
               <MapPin className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -100,7 +101,8 @@ async function Hero({ ctx }: TemplatePageProps) {
             )}
           >{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          {/* phones: the two CTAs do not fit one row at 390, so they stack at equal full width instead of a ragged pair */}
+          <div className="mt-8 flex flex-wrap items-center gap-3 max-sm:[&>a]:w-full max-sm:[&>a]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-dark-fg" />
           </div>
@@ -127,6 +129,8 @@ async function Hero({ ctx }: TemplatePageProps) {
 function TallCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: TemplatePageProps["ctx"]; className?: string }) {
   const lang = ctx.lang;
   const title = t(pkg.title as LocalizedString, lang);
+  // keep the dash with the word before it, so a wrapped title never starts a line with "– 10 Days (5★)"
+  const shownTitle = title.replace(/ ([–—-]) /g, " $1 ");
   return (
     <article className={cn("group relative aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-md", className)}>
       <Img src={pkg.images[0]} alt={title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Mountain className="size-12 opacity-30" />} />
@@ -138,11 +142,14 @@ function TallCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: TemplatePa
         <p className="text-xs font-semibold uppercase tracking-widest text-t-accent rtl:text-sm rtl:tracking-normal">{kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi></p>
         <h3 className="font-heading mt-1 text-balance text-2xl font-bold leading-tight">
           <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0">
-            {title}
+            {shownTitle}
           </Link>
         </h3>
+        {/* Urdu reads "38,000 روپے سے شروع" (amount first, in rupees, like the destination notes); English "From Rs 38,000" */}
         <p className="mt-2 text-sm text-t-dark-fg/80">
-          {t(travelStrings.from, lang)} <span className="font-bold text-t-dark-fg">{formatPKR(pkg.price)}</span>
+          {lang === "ur" ? null : <>{t(travelStrings.from, lang)} </>}
+          <bdi className="font-bold text-t-dark-fg">{formatPKR(pkg.price, { lang })}</bdi>
+          {lang === "ur" ? <> {t(travelStrings.from, lang)}</> : null}
         </p>
       </div>
     </article>
@@ -236,6 +243,19 @@ function Umrah({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Gallery: masonry with a column count that fits the photo count ---------- */
+async function Gallery({ ctx }: TemplatePageProps) {
+  // The shared masonry stretches the last tile of every short column to the tallest column. With the 8 demo photos
+  // in 3 columns (3 + 3 + 2) the lone short column ended in a ~900px sliver of sky; pick a count that divides the
+  // photos evenly when one does (same cached query and fallback as GalleryBlock, so no extra round trip).
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
+  let rows = await getGallery(ctx.tenant.id, album, 12);
+  if (!rows.length && album !== "all") rows = await getGallery(ctx.tenant.id, "all", 12);
+  const n = rows.length;
+  const columns = n % 3 === 0 ? 3 : n % 4 === 0 ? 4 : 3;
+  return <GalleryBlock ctx={ctx} variant="masonry" columns={columns} className="bg-t-muted" />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -260,9 +280,7 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" />,
-        // 3 columns: CSS columns balance by height, and with the 9 demo photos (mixed ratios) 4 columns left the last
-        // column with a single photo and a ~400px hole under it
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-muted" />,
+        gallery: () => <Gallery ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,

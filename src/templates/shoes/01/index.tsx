@@ -80,15 +80,20 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: Si
   const hasVariants = product.variants.length > 0;
   return (
     <article className={cn("group relative overflow-hidden border-2 border-t-secondary bg-t-card", className)}>
-      <Link href={href} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
-        <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-12 text-t-primary/40" />} />
+      {/* the photo repeats the title link: keep it out of the tab order so each card is one tab stop */}
+      <Link href={href} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
+        <Img src={product.images[0]} alt="" className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-12 text-t-primary/40" />} />
         {pct ? <span dir="ltr" className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[11px] font-bold uppercase text-t-primary-fg">-{pct}%</span> : null}
         {!isInStock(product) ? (
           <span className="absolute inset-x-0 bottom-0 bg-t-secondary/90 py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-t-secondary-fg rtl:text-xs rtl:tracking-normal">{t(ui.outOfStock, ctx.lang)}</span>
         ) : sizes.length ? (
-          <span className="absolute inset-x-0 bottom-0 flex translate-y-full flex-wrap gap-1 bg-t-secondary/95 p-2 transition duration-300 group-hover:translate-y-0">
+          // one even row of chips (up to 7 sizes) instead of a wrapped row with a lone "45" underneath
+          <span
+            className="absolute inset-x-0 bottom-0 grid translate-y-full gap-1 bg-t-secondary/95 p-2 transition duration-300 group-focus-within:translate-y-0 group-hover:translate-y-0"
+            style={{ gridTemplateColumns: `repeat(${Math.max(sizes.length, 5)}, minmax(0, 1fr))` }}
+          >
             {sizes.map((s) => (
-              <span key={s} className="min-w-8 border border-t-secondary-fg/40 px-1.5 py-0.5 text-center text-[11px] font-bold text-t-secondary-fg">
+              <span key={s} className="truncate border border-t-secondary-fg/40 py-0.5 text-center text-[11px] font-bold text-t-secondary-fg">
                 {s}
               </span>
             ))}
@@ -127,7 +132,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span.absolute]:bg-t-secondary [&>span.absolute]:text-t-secondary-fg" />}
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
+        {/* opening hours live on /contact; the 7-row table made the footer's last column twice as tall as the rest */}
+        <SiteFooter ctx={ctx} variant="dark" showHours={false} className="[&_h3]:text-t-primary" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -148,7 +154,7 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-block bg-t-secondary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:leading-7 rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-5 break-words text-5xl font-medium uppercase leading-[0.92] tracking-tight text-t-secondary sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
+          <p className="mt-5 max-w-md text-base leading-7 text-t-muted-fg sm:text-lg rtl:leading-[2.1]">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 font-semibold uppercase tracking-wide text-t-secondary-fg hover:opacity-90 rtl:tracking-normal" />
@@ -198,8 +204,8 @@ function Collections({ ctx }: TemplatePageProps) {
                 </span>
                 <span className="flex items-center justify-between gap-3 bg-t-secondary px-4 py-3">
                   <span>
-                    <span className="font-heading block text-lg font-medium uppercase tracking-wide text-t-secondary-fg rtl:tracking-normal">{t(c.title, ctx.lang)}</span>
-                    {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] uppercase tracking-widest text-t-primary rtl:text-xs rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
+                    <span className="font-heading block text-lg font-medium uppercase tracking-wide text-t-secondary-fg rtl:leading-8 rtl:tracking-normal">{t(c.title, ctx.lang)}</span>
+                    {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] uppercase tracking-widest text-t-primary rtl:mt-1 rtl:text-xs rtl:leading-6 rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
                   </span>
                   <ArrowRight className="size-5 shrink-0 text-t-primary transition group-hover:translate-x-1 rtl:rotate-180" aria-hidden="true" />
                 </span>
@@ -248,7 +254,7 @@ function Banner({ ctx }: TemplatePageProps) {
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
             {t(d.eyebrow, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:leading-7 rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-medium uppercase leading-tight tracking-wide sm:text-4xl rtl:tracking-normal">{title}</h2>
-            <p className="mt-4 max-w-md text-sm leading-7 text-t-secondary-fg/75 sm:text-base">{t(d.text, ctx.lang)}</p>
+            <p className="mt-4 max-w-md text-sm leading-7 text-t-secondary-fg/75 sm:text-base rtl:leading-[2.1]">{t(d.text, ctx.lang)}</p>
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7 font-semibold uppercase tracking-wide rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
@@ -266,9 +272,10 @@ function Banner({ ctx }: TemplatePageProps) {
 
 /* ---------- Gallery strip ---------- */
 // GalleryBlock itself falls back to every album when the configured one (older demos: "lookbook") is empty.
-// Tiles are square-cornered like the rest of the sneaker grid.
+// A 3-column grid of 6 square tiles (2 rows on desktop, 3 on phones): the old strip cut the 4th photo at the
+// container edge and hid the rest behind a scrollbar mouse users never saw. Square-cornered like the sneaker grid.
 function Lookbook({ ctx }: TemplatePageProps) {
-  return <GalleryBlock ctx={ctx} variant="strip" columns={4} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_[role=group]>button]:rounded-none" />;
+  return <GalleryBlock ctx={ctx} variant="grid" columns={3} take={6} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_[aria-haspopup=dialog]]:rounded-none" />;
 }
 
 /* ---------- Home ---------- */
@@ -285,7 +292,7 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-secondary [&_img]:shadow-none [&_.t-btn]:uppercase [&_.t-btn]:font-semibold ltr:[&_.t-btn]:tracking-wide rtl:[&_p]:leading-[2.2]" />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 [&_dd]:text-t-primary [&_dd]:[direction:ltr] [&_dl>div]:border-0 lg:[&_dl>div:not(:first-child)]:border-s lg:[&_dl>div:not(:first-child)]:border-white/15" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_figure]:rounded-none! [&_figure]:border-2! [&_figure]:border-t-secondary! [&_figure]:shadow-none!" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="bg-t-muted [&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_figure]:rounded-none! [&_figure]:border-2! [&_figure]:border-t-secondary! [&_figure]:shadow-none! rtl:[&_blockquote]:leading-[2.1]" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide rtl:[&_[role=region]]:leading-[2.2]" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide [&_.t-btn]:uppercase [&_.t-btn]:font-semibold ltr:[&_.t-btn]:tracking-wide rtl:[&_p]:leading-[2.2]" />,
       })}

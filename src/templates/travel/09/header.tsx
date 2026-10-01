@@ -47,7 +47,8 @@ export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
   // no Latin glyphs, so "WANDERLY" fell back to a generic serif).
   const latinName = !/[؀-ۿ]/.test(ctx.tenant.name);
   // Urdu labels drop the uppercase letter-spacing (it pulls Nastaliq glyphs apart) and get a readable size
-  const rtlText = "rtl:text-sm rtl:font-normal rtl:tracking-normal";
+  // (16px: 14px Nastaliq nav links read as tiny marks next to the Latin wordmark)
+  const rtlText = "rtl:text-base rtl:font-normal rtl:tracking-normal";
 
   return (
     <header className="sticky top-0 z-50 border-b border-t-border bg-t-bg/95 text-t-fg backdrop-blur">

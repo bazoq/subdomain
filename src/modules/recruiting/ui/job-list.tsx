@@ -41,7 +41,7 @@ export function JobList({
   return (
     <div className={className}>
       <p className="mb-4 text-sm text-t-muted-fg" aria-live="polite">
-        <span className="font-semibold text-t-fg">{result.total}</span> {t(rs.resultsFound, lang)}
+        <bdi className="font-semibold text-t-fg">{result.total}</bdi> {t(result.total === 1 ? rs.resultFound : rs.resultsFound, lang)}
       </p>
       <div className={cn("grid gap-4", columns === 2 && "md:grid-cols-2", columns === 3 && "md:grid-cols-2 xl:grid-cols-3")}>
         {result.items.map((job) => (

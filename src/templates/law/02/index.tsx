@@ -104,8 +104,9 @@ function Hero({ ctx }: TemplatePageProps) {
           </h1>
         </div>
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-          <p className="max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="flex flex-wrap gap-3">
+          <p className="max-w-xl text-pretty text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* phones: the two CTAs stack at one full width instead of two ragged widths */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
@@ -113,7 +114,7 @@ function Hero({ ctx }: TemplatePageProps) {
         {badges.length ? (
           <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6">
             {badges.map((b, i) => (
-              <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-t-fg rtl:tracking-normal">
+              <li key={i} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-t-fg rtl:text-sm rtl:tracking-normal">
                 <span className="text-t-accent [&_svg]:size-4" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
@@ -122,7 +123,7 @@ function Hero({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : null}
-        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mt-12 aspect-[21/9] w-full rounded-[var(--t-radius)] object-cover grayscale" /> : null}
+        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mt-12 aspect-video w-full sm:aspect-[21/9] rounded-[var(--t-radius)] object-cover grayscale" /> : null}
       </Container>
     </section>
   );
@@ -149,7 +150,8 @@ async function NumberedPracticeAreas({ ctx }: TemplatePageProps) {
                   <span className="font-heading text-sm font-bold text-t-accent">{String(i + 1).padStart(2, "0")}</span>
                   <span>
                     <span className="font-heading block text-2xl font-bold text-t-fg transition group-hover:text-t-accent sm:text-3xl">{name}</span>
-                    {summary ? <span className="mt-2 block max-w-xl text-sm leading-6 text-t-muted-fg">{summary}</span> : null}
+                    {/* Urdu Nastaliq at 14px on 24px lines was cramped: one step larger with 2x line height */}
+                    {summary ? <span className="mt-2 block max-w-xl text-sm leading-6 text-t-muted-fg rtl:text-base rtl:leading-8">{summary}</span> : null}
                   </span>
                   <ArrowUpRight className="hidden size-6 text-t-muted-fg transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-t-accent sm:block rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
                 </Link>
@@ -172,9 +174,9 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted" />,
         // 5xl figures only from lg: on phones "1,200+" ran into the next column of the 2-col grid
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:whitespace-nowrap [&_dd]:font-extrabold [&_dd]:text-t-fg lg:[&_dd]:text-5xl" />,
-        // wide cards: the photo sets the card height; centre the short text block (and drop the empty contact row,
-        // whose mt-auto would pin it to the top) instead of leaving the lower half of every card empty
-        team: () => <TeamBlock ctx={ctx} variant="wide" showSpecialties className="sm:[&_article>div]:justify-center sm:[&_article>div>div:last-child:empty]:hidden" />,
+        // wide cards stack on phones, where a full-width 4:5 portrait made each card ~640px tall (six cards, ~3,900px
+        // of scrolling): below sm the photo is a 4:3 head-and-shoulders crop instead
+        team: () => <TeamBlock ctx={ctx} variant="wide" showSpecialties className="max-sm:[&_article_img]:aspect-[4/3] max-sm:[&_article_img]:object-[center_20%]" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
         // the one-column list used a third of the width at desktop (big empty right side): two columns from md
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="md:[&_ul]:grid md:[&_ul]:max-w-4xl md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-12 md:[&_ul]:gap-y-8 md:[&_ul>li]:mb-0" />,

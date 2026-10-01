@@ -104,6 +104,43 @@ function latinOnly(name: string | null): string | null {
   return ARABIC_SCRIPT_SANS.has(key) ? LATIN_SANS_ALIAS : null;
 }
 
+/** sRGB channels (0–255) of a validated hex colour; the alpha digits, if any, are ignored. */
+function hexRgb(hex: string): [number, number, number] {
+  let h = hex.slice(1);
+  if (h.length <= 4) h = h.split("").map((ch) => ch + ch).join("");
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+function luminance([r, g, b]: [number, number, number]): number {
+  const lin = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(a: [number, number, number], b: [number, number, number]): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/**
+ * The primary colour as small text on the page background: the primary itself when it already reaches
+ * WCAG AA (4.5:1), else the primary mixed with black (light pages) or white (dark pages) in 5% steps until
+ * it does. Bright primaries (orange, yellow, lime) get a deeper shade of the same hue; others are unchanged.
+ */
+export function primaryInk(primary: string, bg: string): string {
+  const p = hexRgb(primary);
+  const b = hexRgb(bg);
+  if (contrast(p, b) >= 4.5) return primary;
+  const target = luminance(b) > 0.18 ? 0 : 255;
+  for (let pct = 5; pct <= 100; pct += 5) {
+    const mixed = p.map((v) => Math.round(v + (target - v) * (pct / 100))) as [number, number, number];
+    if (contrast(mixed, b) >= 4.5 || pct === 100) return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return primary;
+}
+
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const URDU_FALLBACK = `"${DEFAULT_URDU_FONT}", "Noto Naskh Arabic", "Jameel Noori Nastaleeq", serif`;
 
@@ -151,6 +188,8 @@ export function themeVars(
   return {
     "--t-primary": c.primary,
     "--t-primary-fg": c.primaryFg,
+    // small primary text (eyebrows, outline buttons, prose links): AA on the page background
+    "--t-primary-ink": primaryInk(c.primary, c.bg),
     "--t-secondary": c.secondary,
     "--t-secondary-fg": c.secondaryFg,
     "--t-accent": c.accent,

@@ -77,6 +77,17 @@ const MAIN_CLASS = [
   "flex-1",
   "lg:[&_#why-us_ul:has(>li:nth-child(4):last-child)]:grid-cols-4",
   "[&_#why-us_h2]:text-t-primary",
+  // One button voice: the hero and CTA banner buttons are uppercase and letter-spaced, but the About CTA, form submits
+  // ("Send", "Request consultation"), the service sidebar and the 404 buttons were plain sentence case. Urdu keeps
+  // normal tracking (Nastaliq must not be spaced out).
+  "[&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.12em] rtl:[&_.t-btn]:tracking-normal",
+  // below 390px the tracked uppercase labels ("BOOK A CONSULTATION", "REQUEST CONSULTATION") wrapped onto 2 lines
+  "max-[389px]:[&_.t-btn]:px-5 max-[389px]:ltr:[&_.t-btn]:text-sm max-[389px]:ltr:[&_.t-btn]:tracking-[0.05em]",
+  // Outline buttons (service sidebar "WhatsApp", 404 "Contact us") drew a 2px white box; a gold hairline instead,
+  // like the header phone pill.
+  "[&_.t-btn-outline]:border [&_.t-btn-outline]:border-t-primary/60 [&_.t-btn-outline]:text-t-primary",
+  // 1px less vertical padding so the bordered button is as tall as the solid one beside it (404: 44px both)
+  "[&_.t-btn-outline]:py-[calc(0.75rem-1px)] rtl:[&_.t-btn-outline]:py-[calc(0.5rem-1px)]",
 ].join(" ");
 
 /** CTA banner button: the theme accent is a pale stone (a grey placeholder look); use the gold primary, like the hero CTA. */
@@ -190,11 +201,11 @@ async function GoldNumeralAreas({ ctx }: TemplatePageProps) {
             const summary = t(s.summary as LocalizedString, lang);
             return (
               <li key={s.id}>
-                <Link href={`/services/${s.slug}`} className="group flex items-start gap-6 py-6 transition hover:bg-t-muted sm:px-4">
+                <Link href={`/services/${s.slug}`} className="group flex items-start gap-6 py-6 transition hover:bg-t-muted focus-visible:bg-t-muted sm:px-4">
                   <span className="font-heading w-10 shrink-0 text-2xl font-bold text-t-primary sm:w-12" aria-hidden="true">{ROMAN[i] ?? i + 1}</span>
                   <span className="min-w-0 flex-1">
                     {/* dir="auto": seed names/summaries without Urdu kept their full stop on the wrong side in RTL */}
-                    <span dir="auto" className="font-heading block text-start text-lg font-bold uppercase tracking-wide text-t-fg rtl:tracking-normal group-hover:text-t-primary sm:text-xl">{name}</span>
+                    <span dir="auto" className="font-heading block text-start text-lg font-bold uppercase tracking-wide text-t-fg rtl:tracking-normal group-hover:text-t-primary group-focus-visible:text-t-primary sm:text-xl">{name}</span>
                     {summary ? <span dir="auto" className="mt-1 block text-start text-sm leading-6 text-t-muted-fg">{summary}</span> : null}
                   </span>
                   <ArrowRight aria-hidden="true" className="mt-1 size-5 shrink-0 text-t-primary/60 transition group-hover:translate-x-1 group-hover:text-t-primary rtl:rotate-180 rtl:group-hover:-translate-x-1" />

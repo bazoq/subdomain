@@ -77,16 +77,20 @@ async function Hero({ ctx }: TemplatePageProps) {
   const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="overflow-hidden bg-t-bg">
-      <Container className="grid items-center gap-12 py-14 lg:grid-cols-[0.95fr_1.05fr] lg:py-24">
+      {/* lg: a 6:7 portrait and less vertical padding keep the quote card (the hero's signature) above the fold at
+          1440x900; with a 4:5 portrait and py-24 only its first line showed. */}
+      <Container className="grid items-center gap-12 py-14 lg:grid-cols-[0.95fr_1.05fr] lg:py-12">
         {/* Below lg the portrait is capped: at 768 the full-width 4:5 photo was ~930px tall, a whole screen. */}
         <div className="relative order-2 mx-auto w-full max-w-xl lg:order-1 lg:max-w-none">
           <div className="absolute -start-6 -top-6 size-40 rounded-full bg-t-accent/60 blur-2xl" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover shadow-2xl" fallback={<Users className="size-20 opacity-30" aria-hidden="true" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[2.5rem] object-cover shadow-2xl lg:aspect-[6/7]" fallback={<Users className="size-20 opacity-30" aria-hidden="true" />} />
           {story ? (
             <figure className="relative -mt-16 ms-4 me-4 rounded-3xl bg-t-card p-6 shadow-xl sm:-mt-20 sm:ms-8 sm:me-0 sm:max-w-md">
-              <Quote className="size-7 text-t-primary" aria-hidden="true" />
-              <blockquote className="font-heading mt-2 text-lg leading-7 italic">{t(story.text as LocalizedString, lang)}</blockquote>
-              <figcaption className="mt-4 flex items-center gap-3 text-sm">
+              {/* RTL: the quote mark is mirrored, and the quote stays upright (Nastaliq has no italic, the browser only slants it). */}
+              <Quote className="size-7 text-t-primary rtl:-scale-x-100" aria-hidden="true" />
+              <blockquote className="font-heading mt-2 text-lg leading-7 italic rtl:not-italic rtl:leading-9">{t(story.text as LocalizedString, lang)}</blockquote>
+              {/* Urdu: Nastaliq name and role lines touched at the default leading. */}
+              <figcaption className="mt-4 flex items-center gap-3 text-sm rtl:leading-7">
                 <Img src={story.imageUrl ?? ""} alt="" className="size-10 rounded-full object-cover" fallback={<Heart className="size-4 opacity-40" aria-hidden="true" />} />
                 <span>
                   <bdi className="block font-semibold">{localizedText(story.name, ctx.lang)}</bdi>
@@ -102,7 +106,8 @@ async function Hero({ ctx }: TemplatePageProps) {
               <Heart className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* Urdu: the tall Nastaliq first line touched the eyebrow chip at mt-6. */}
+          <h1 className="font-heading mt-6 rtl:mt-10 text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -126,6 +131,22 @@ async function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature: testimonials as story cards ---------- */
+/* Testimonial photos are stored as 160px avatar crops (Unsplash `w=160&h=160`). Stretched to ~390px on the 4:3
+   story cards they were visibly blurry. Unsplash sources are asked for a card-sized 4:3 crop instead; any other
+   URL (an upload) is used as is. */
+function storyPhoto(url: string | null | undefined): string {
+  if (!url) return "";
+  try {
+    const u = new URL(url);
+    if (u.hostname !== "images.unsplash.com") return url;
+    u.searchParams.set("w", "800");
+    u.searchParams.set("h", "600");
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 async function StoryCards({ ctx }: TemplatePageProps) {
   const d = section(ctx, testimonialsSection);
   if (!d) return null;
@@ -139,7 +160,7 @@ async function StoryCards({ ctx }: TemplatePageProps) {
         <ul className="flex flex-wrap justify-center gap-6">
           {rows.map((r) => (
             <li key={r.id} className="flex w-full flex-col overflow-hidden rounded-3xl bg-t-card shadow-sm md:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)]">
-              <Img src={r.imageUrl ?? ""} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Users className="size-12 opacity-30" aria-hidden="true" />} />
+              <Img src={storyPhoto(r.imageUrl)} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Users className="size-12 opacity-30" aria-hidden="true" />} />
               <div className="flex flex-1 flex-col p-6">
                 <Stars n={r.rating} lang={ctx.lang} className="text-t-primary" />
                 <blockquote className="font-heading mt-3 flex-1 text-lg leading-7">“{t(r.text as LocalizedString, ctx.lang)}”</blockquote>
@@ -220,6 +241,11 @@ function EmployersCta({ ctx }: TemplatePageProps) {
 const STATS_CLS =
   "border-y border-t-border bg-t-bg [&_dd]:font-semibold [&_dl>*]:border-0! [&_dl>*]:border-t-border max-lg:[&_dl>*:nth-child(even)]:border-s! lg:[&_dl>*:not(:first-child)]:border-s! [&_dd]:whitespace-nowrap rtl:[&_dd]:[direction:ltr] rtl:[&_dd]:[font-family:var(--t-font-heading)]!";
 
+/* Team: the card rounds and clips itself, so the portrait is not rounded (with `soft`'s rounded img its bottom
+   corners floated inside the muted card). On phones the 4:5 portraits were ~450px tall each, so they are square there. */
+const TEAM_CLS =
+  "[&_.t-card]:rounded-3xl [&_.t-card]:shadow-sm [&_.t-card]:border-0 [&_.t-card]:bg-t-muted max-sm:[&_.t-card_img]:aspect-square";
+
 /* Contact split: the map box stretched to the full column height, leaving a tall empty panel under the form. */
 const CONTACT_CLS = "lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!";
 
@@ -237,7 +263,7 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn("bg-t-muted", soft, "[&_img]:rounded-[2.5rem]")} />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className={cn(soft, TABLET_ORPHAN_CLS, "[&_.t-card]:border-0 [&_.t-card]:bg-t-muted")} />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={3} className={cn(TEAM_CLS, TABLET_ORPHAN_CLS)} />,
         testimonials: () => <StoryCards ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2.5rem] [&_.t-btn]:rounded-full" />,

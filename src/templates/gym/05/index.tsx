@@ -62,6 +62,15 @@ const MAIN_CLS = cn(
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
 );
 
+/* Phones: the footer stacked every link column into one long single-column list (brand, two short link lists,
+ * then contact + hours). The link columns now sit side by side; brand and contact keep the full row, and an odd
+ * last link column spans the row so it never leaves an empty half. */
+const FOOTER_CLS = cn(
+  "max-sm:[&>div:first-child]:grid-cols-2 max-sm:[&>div:first-child]:gap-x-6",
+  "max-sm:[&>div:first-child>div]:col-span-2",
+  "max-sm:[&>div:first-child>nav:last-of-type:nth-of-type(odd)]:col-span-2",
+);
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
@@ -71,7 +80,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <main id="main" className={MAIN_CLS}>
         {children}
       </main>
-      <SiteFooter ctx={ctx} variant="dark" />
+      <SiteFooter ctx={ctx} variant="dark" className={FOOTER_CLS} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );

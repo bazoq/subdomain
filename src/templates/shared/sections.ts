@@ -257,6 +257,8 @@ export const footerSection = defineSection({
 export const seoSection = defineSection({
   key: "seo",
   label: "Home page SEO",
-  fields: [f.text("title", "Meta title", { maxLength: 70 }), f.text("description", "Meta description", { maxLength: 170 })],
-  defaults: { title: "", description: "" },
+  // localized so Urdu home pages get an Urdu title/description (rows saved as plain strings coerce to { en });
+  // (site)/page.tsx resolves them with t() and skips non-Urdu text on Urdu pages
+  fields: [f.localized("title", "Meta title", { maxLength: 70 }), f.localized("description", "Meta description", { maxLength: 170, multiline: true })],
+  defaults: { title: ls(""), description: ls("") },
 });

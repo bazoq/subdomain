@@ -43,6 +43,7 @@ export const SETTINGS_MESSAGES = {
   wholeNumber: m("Enter a whole number, 0 or more", "0 یا اس سے بڑا مکمل عدد درج کریں"),
   addressLength: m("Keep the address under 300 characters", "پتہ 300 حروف سے کم رکھیں"),
   cityLength: m("Keep the city under 80 characters", "شہر کا نام 80 حروف سے کم رکھیں"),
+  nameLength: m("Keep the name under 120 characters", "نام 120 حروف سے کم رکھیں"),
 } as const;
 
 /* ---------- READ schema (lenient, defaults everywhere) ---------- */
@@ -56,6 +57,12 @@ export const openingHoursSchema = z.array(
   }),
 );
 export type OpeningHours = z.infer<typeof openingHoursSchema>;
+
+/** Business identity beyond the `Tenant.name` column (which stays the English / Latin name). */
+const businessSchema = z.object({
+  /** Urdu-script business name for Urdu pages (header, footer, titles, meta); `Tenant.name` is the fallback. */
+  nameUr: z.string().optional(),
+});
 
 const brandingSchema = z.object({
   logoUrl: z.string().optional(),
@@ -145,6 +152,7 @@ const announcementSchema = z.object({
 // zod 4: `.default(v)` returns `v` as-is (inner defaults are NOT applied), so every section default
 // below is the complete object. TypeScript enforces this: the default must match the output type.
 export const tenantSettingsSchema = z.object({
+  business: businessSchema.default({}),
   branding: brandingSchema.default({}),
   contact: contactSchema.default({ phone: "", whatsapp: "", email: "", address: "", city: "" }),
   social: socialSchema.default({}),
@@ -181,6 +189,7 @@ export type SettingsSection = keyof TenantSettings;
 
 /** Object sections (everything except `hours`), used for per-field salvage on read. */
 const SECTION_OBJECTS: Partial<Record<SettingsSection, z.ZodObject>> = {
+  business: businessSchema,
   branding: brandingSchema,
   contact: contactSchema,
   social: socialSchema,
@@ -320,6 +329,9 @@ function optionalText(max: number, message: string) {
 const wholeNumber = z.number(SETTINGS_MESSAGES.wholeNumber).int(SETTINGS_MESSAGES.wholeNumber).min(0, SETTINGS_MESSAGES.wholeNumber);
 
 export const tenantSettingsWriteSchema = z.object({
+  business: businessSchema.extend({
+    nameUr: optionalText(120, SETTINGS_MESSAGES.nameLength),
+  }),
   branding: brandingSchema.extend({
     logoUrl: optional(validImageUrl, SETTINGS_MESSAGES.image),
     faviconUrl: optional(validImageUrl, SETTINGS_MESSAGES.image),
@@ -412,6 +424,18 @@ export function settingsFieldErrors(section: SettingsSection, error: z.ZodError,
 /* ---------- localized contact place ---------- */
 
 const URDU_SCRIPT = /[؀-ۿ]/;
+
+/**
+ * Business name to show in `lang`: on Urdu pages `settings.business.nameUr` when the tenant entered one in Urdu
+ * script, else the `Tenant.name` column (the English / Latin name, which English pages always use).
+ */
+export function businessName(name: string, settings: { business?: { nameUr?: string } } | null | undefined, lang: Lang): string {
+  if (lang === "ur") {
+    const ur = settings?.business?.nameUr?.trim();
+    if (ur && URDU_SCRIPT.test(ur)) return ur;
+  }
+  return name;
+}
 
 /**
  * "address, city" without repeating the city when the address already names it ("Main Boulevard, Lahore" +

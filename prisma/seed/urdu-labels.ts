@@ -32,6 +32,8 @@ export const SEED_URDU: Record<string, string> = {
   "per session": "فی سیشن",
   "per shirt": "فی شرٹ",
   "per sq ft": "فی مربع فٹ",
+  "per sign (2 × 1 ft)": "فی سائن (2 × 1 فٹ)",
+  "per roll-up (2.5 × 6 ft)": "فی رول اپ (2.5 × 6 فٹ)",
   "service fee, excl. embassy fee": "سروس فیس، سفارت خانے کی فیس الگ",
 
   /* ---------- job experience ---------- */
@@ -74,6 +76,19 @@ export const SEED_URDU: Record<string, string> = {
   "MBBS + DHA licence eligible": "ایم بی بی ایس + ڈی ایچ اے لائسنس کے اہل",
   "Pharm-D, PCP registered": "فارم ڈی، پی سی پی رجسٹرڈ",
   "Trade test required": "ٹریڈ ٹیسٹ لازمی",
+  "DAE Electrical, 3 years": "ڈی اے ای الیکٹریکل، 3 سال",
+  "ACCA + 3 years": "ACCA + 3 سال",
+  "BBA/MBA HR, 2 years": "بی بی اے / ایم بی اے (ایچ آر)، 2 سال",
+  "CA/ACCA + 7 years": "CA / ACCA + 7 سال",
+  "CA/ACCA + 12 years": "CA / ACCA + 12 سال",
+  "2+ years React": "React میں 2 سال سے زائد",
+  "8+ years HR": "ایچ آر میں 8 سال سے زائد",
+  "Ex-forces officer, 10 years": "سابق فوجی افسر، 10 سال",
+  "B.E Mechanical + 10 years": "بی ای مکینیکل + 10 سال",
+  "BSN/MSN + 12 years": "بی ایس این / ایم ایس این + 12 سال",
+  "B.Sc Civil + 15 years": "بی ایس سی سول + 15 سال",
+  "15 years, 5 as GM": "15 سال، جن میں 5 سال جنرل منیجر",
+  "MBA + 10 years": "ایم بی اے + 10 سال",
 
   /* ---------- team specialties ---------- */
   Apartments: "اپارٹمنٹس",
@@ -99,6 +114,9 @@ export const SEED_URDU: Record<string, string> = {
   Inheritance: "وراثت",
   Khula: "خلع",
   Mobility: "موبلٹی",
+  Meditation: "مراقبہ",
+  Breathwork: "سانس کی مشق",
+  "Olympic lifting": "اولمپک لفٹنگ",
   Nutrition: "غذائیت",
   Offices: "دفاتر",
   Overseas: "اوورسیز",
@@ -250,6 +268,7 @@ export const SEED_URDU: Record<string, string> = {
   "Stainless steel": "اسٹین لیس اسٹیل",
   "Damascus steel 256 layers": "دمشقی اسٹیل، 256 تہیں",
   "1095 carbon steel": "1095 کاربن اسٹیل",
+  "440C stainless steel": "440C اسٹین لیس اسٹیل",
   Sialkot: "سیالکوٹ",
   Wazirabad: "وزیرآباد",
   "103 cm": "103 سینٹی میٹر",
@@ -257,10 +276,37 @@ export const SEED_URDU: Record<string, string> = {
 
 const missing = new Set<string>();
 
-/** `{ en, ur }` for a seeded label; warns once when the English text has no Urdu in SEED_URDU. */
+/** Units in technical values, in Urdu ("8 GB" → "8 جی بی", "6.6\"" → "6.6 انچ"). Latin model names stay as they are. */
+const UNIT_UR: [RegExp, string][] = [
+  [/\bGB\b/g, "جی بی"],
+  [/\bTB\b/g, "ٹی بی"],
+  [/\bmAh\b/g, "ایم اے ایچ"],
+  [/(\d)\s?"/g, "$1 انچ"],
+  [/\bHz\b/g, "ہرٹز"],
+  [/(\d)\s?kW\b/g, "$1 کلو واٹ"],
+  [/(\d)\s?W\b/g, "$1 واٹ"],
+  [/(\d)\s?cm\b/g, "$1 سینٹی میٹر"],
+  [/(\d)\s?mm\b/g, "$1 ملی میٹر"],
+  [/(\d)\s?kg\b/g, "$1 کلو"],
+  [/(\d)\s?g\b/g, "$1 گرام"],
+  [/(\d)\s?L\b/g, "$1 لیٹر"],
+  [/\bcu ft\b/g, "کیوبک فٹ"],
+  [/\bhours?\b/g, "گھنٹے"],
+  [/\bdays?\b/g, "دن"],
+  [/\byears?\b/g, "سال"],
+];
+
+/** Urdu for a technical value made of numbers, units and model names; undefined when nothing in it translates. */
+export function techUr(en: string): string | undefined {
+  let ur = en;
+  for (const [re, to] of UNIT_UR) ur = ur.replace(re, to);
+  return ur !== en ? ur : undefined;
+}
+
+/** `{ en, ur }` for a seeded label; warns once when the English text has no Urdu in SEED_URDU (or in its units). */
 export function seedLabel(en: string): LocalizedString {
   if (!en.trim()) return { en };
-  const ur = SEED_URDU[en];
+  const ur = SEED_URDU[en] ?? techUr(en);
   if (!ur && !missing.has(en)) {
     missing.add(en);
     console.warn(`  ! seed: no Urdu for label "${en}" (add it to prisma/seed/urdu-labels.ts)`);
@@ -269,10 +315,12 @@ export function seedLabel(en: string): LocalizedString {
 }
 
 /**
- * Product attribute values that read the same in both languages: brand names and technical values
- * ("Samsung", "8 GB", "Core i5-1235U"). Everything else gets `{ en, ur }` through seedLabel.
+ * Product attribute values that read the same in both languages apart from their units: brand names and
+ * technical values ("Samsung", "8 GB", "Core i5-1235U"). Their units get Urdu ("8 جی بی") so every spec chip of a
+ * product reads the same way on Urdu pages; a value without units stays a plain string. Everything else gets
+ * `{ en, ur }` through seedLabel.
  */
-const LANGUAGE_NEUTRAL_KEYS = new Set(["brand", "ram", "storage", "ssd", "cpu", "battery", "display", "size"]);
+const LANGUAGE_NEUTRAL_KEYS = new Set(["brand", "ram", "storage", "ssd", "cpu", "gpu", "chip", "battery", "display", "size", "panel", "refresh", "resolution", "capacity", "output", "ports", "bluetooth", "water", "connection", "driver", "switches", "layout"]);
 
 /** Product attributes JSON with Urdu values: `{ warranty: "1 year" }` → `{ warranty: { en: "1 year", ur: "1 سال" } }`. */
 export function seedAttributes(attrs: Record<string, unknown>): Record<string, unknown> {
@@ -280,7 +328,10 @@ export function seedAttributes(attrs: Record<string, unknown>): Record<string, u
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "specs" && v && typeof v === "object" && !Array.isArray(v)) out[k] = seedAttributes(v as Record<string, unknown>);
     else if (typeof v === "string" && !LANGUAGE_NEUTRAL_KEYS.has(k)) out[k] = seedLabel(v);
-    else out[k] = v;
+    else if (typeof v === "string" && k !== "brand") {
+      const ur = techUr(v);
+      out[k] = ur ? ls(v, ur) : v;
+    } else out[k] = v;
   }
   return out;
 }

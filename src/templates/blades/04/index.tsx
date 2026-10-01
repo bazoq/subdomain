@@ -82,7 +82,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </span>
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem] rtl:mt-12 rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg rtl:leading-[2.2]">{t(h.subtitle, lang)}</p>
           {/* phones: equal full-width buttons instead of two ragged widths */}
           <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -162,7 +162,8 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const lowest = minPrice(product);
   const size = lengthOf(product, lang);
   return (
-    <article className="group relative flex flex-col">
+    // subgrid rows (image / name / price): prices line up across a row even when one name or one sale badge wraps
+    <article className="group relative row-span-3 grid grid-rows-subgrid gap-0">
       {/* image link duplicates the title link: kept out of the tab order so keyboard users get one stop per product */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-[1.04]" fallback={<Utensils className="size-10 text-t-accent" />} />
@@ -179,7 +180,7 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         ) : null}
       </Link>
       {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-lg:p-2! max-lg:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
-      <div className="flex flex-1 flex-col pt-3">
+      <div className="pt-3">
         {product.category ? <span className="text-xs text-t-muted-fg rtl:text-sm rtl:leading-loose">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug rtl:text-base rtl:leading-loose">
           <Link href={href} className="hover:text-t-primary">
@@ -188,10 +189,9 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
             {!inStock ? <span className="sr-only"> ({t(ui.outOfStock, lang)})</span> : null}
           </Link>
         </h3>
-        {/* mt-auto: prices line up across a row even when one name wraps to two lines */}
-        <div className="mt-auto pt-2">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} size="sm" />
-        </div>
+      </div>
+      <div className="pt-2">
+        <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} size="sm" />
       </div>
     </article>
   );
@@ -210,7 +210,7 @@ async function Products({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
         {/* 2 then 4 columns: product counts are multiples of 4, so a 3-column tablet grid left an orphan row */}
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
           {products.map((p) => (
             <SteelCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -240,7 +240,7 @@ function CraftCards({ ctx }: TemplatePageProps) {
               <li key={i} className="flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card">
                 <Img src={images[i] ?? images[0]} alt="" className="aspect-[16/10] w-full bg-t-muted object-cover sm:aspect-[4/3]" fallback={<Utensils className="size-10 text-t-accent" />} />
                 <div className="flex flex-1 flex-col p-6">
-                  <span className="font-heading text-sm font-bold tracking-[0.2em] text-t-accent">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="font-heading text-sm font-bold tracking-[0.2em] text-t-muted-fg">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="font-heading mt-2 text-lg font-bold">{t(s.title, lang)}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-t-muted-fg">{t(s.text, lang)}</p>
                 </div>
@@ -301,7 +301,7 @@ function Banner({ ctx }: TemplatePageProps) {
         </div>
         <div className={cn("relative", d.align === "left" && "lg:order-1")}>
           <div className="absolute -inset-2 rounded-[var(--t-radius)] border border-t-accent/60" aria-hidden="true" />
-          <Img src={d.image} alt="" className="relative aspect-[4/3] w-full rounded-[var(--t-radius)] bg-t-muted object-cover" fallback={<ChefHat className="size-14 text-t-accent" />} />
+          <Img src={d.image} alt="" className="relative aspect-[16/10] w-full rounded-[var(--t-radius)] bg-t-muted object-cover lg:aspect-[4/3]" fallback={<ChefHat className="size-14 text-t-accent" />} />
         </div>
       </Container>
     </section>
@@ -328,7 +328,10 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <ComparisonFeatures ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} />,
+        testimonials: () => (
+          // 3 cards: the shared 2-column tablet step left a lone third card, so 1 column until md, then 3
+          <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="sm:[&>div>div.grid]:grid-cols-1 md:[&>div>div.grid]:grid-cols-3" />
+        ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-t border-t-border bg-t-muted" />,
         cta: () => <SteelCta ctx={ctx} />,
       })}

@@ -62,14 +62,26 @@ function siteFooter(): HTMLElement | null {
   return all[all.length - 1] ?? null;
 }
 
+/**
+ * The footer's own padding, recorded before the first spacer touches it. Shared by every spacer on the page so an
+ * overlapping second one (a fallback bar, a re-run during navigation) never records the already padded value as the
+ * "original" and puts it back after the order is cleared (the footer kept the extra space after checkout).
+ */
+const footerOriginal = new WeakMap<HTMLElement, { inline: string; base: number; users: number }>();
+
 /** While `el` is shown, pads the site footer's bottom by its height so the fixed bar never hides the last lines. */
-function useFooterSpacer(el: React.RefObject<HTMLDivElement | null>, active: boolean) {
+function useFooterSpacer(el: React.RefObject<HTMLDivElement | null>, active: boolean, pathname: string | null) {
   React.useLayoutEffect(() => {
     const bar = el.current;
     const footer = active ? siteFooter() : null;
     if (!bar || !footer) return;
-    const inline = footer.style.paddingBottom;
-    const base = parseFloat(getComputedStyle(footer).paddingBottom) || 0;
+    let rec = footerOriginal.get(footer);
+    if (!rec) {
+      rec = { inline: footer.style.paddingBottom, base: parseFloat(getComputedStyle(footer).paddingBottom) || 0, users: 0 };
+      footerOriginal.set(footer, rec);
+    }
+    rec.users += 1;
+    const { base } = rec;
     const apply = () => {
       footer.style.paddingBottom = `${base + bar.offsetHeight}px`;
     };
@@ -78,9 +90,16 @@ function useFooterSpacer(el: React.RefObject<HTMLDivElement | null>, active: boo
     ro.observe(bar);
     return () => {
       ro.disconnect();
-      footer.style.paddingBottom = inline;
+      const cur = footerOriginal.get(footer);
+      if (!cur) return;
+      cur.users -= 1;
+      if (cur.users <= 0) {
+        footer.style.paddingBottom = cur.inline;
+        footerOriginal.delete(footer);
+      }
     };
-  }, [el, active]);
+    // pathname: a page-level footer is replaced on navigation, so the spacer re-targets the new one
+  }, [el, active, pathname]);
 }
 
 const isCheckout = (path: string | null) => !!path && /\/menu\/checkout\/?$/.test(path);
@@ -100,7 +119,7 @@ export function CartBar({
   const superseded = useCartChromeSlot("bar", fallback);
   const ref = React.useRef<HTMLDivElement>(null);
   const visible = hydrated && count > 0 && !drawerOpen && !superseded && !isCheckout(pathname);
-  useFooterSpacer(ref, visible);
+  useFooterSpacer(ref, visible, pathname);
   if (!visible) return null;
   const lang = ctx.lang;
   return (

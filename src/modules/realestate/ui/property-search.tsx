@@ -57,6 +57,7 @@ export function PropertySearch({
   const [purpose, setPurpose] = React.useState<Purpose | "">(initial);
   const steps = purpose === "RENT" ? RENT_PRICE_STEPS : purpose === "SALE" ? SALE_PRICE_STEPS : ANY_PRICE_STEPS;
   const tabs: (Purpose | "")[] = defaultPurpose === "" ? ["", "SALE", "RENT"] : ["SALE", "RENT"];
+  const tabLabel = (p: Purpose | "") => (p === "SALE" ? t(rs.buy, lang) : p === "RENT" ? t(rs.rent, lang) : t(ui.all, lang));
   const cityList = cities.map((c) => (typeof c === "string" ? { value: c, count: undefined } : c));
   const cityKnown = current.city && !cityList.some((c) => c.value === current.city) ? [{ value: current.city, count: undefined }, ...cityList] : cityList;
   // Chrome clips Nastaliq's tall strokes inside form controls (کوئی reads as لوئی whatever the height),
@@ -77,13 +78,22 @@ export function PropertySearch({
       {current.sort ? <input type="hidden" name="sort" value={current.sort} /> : null}
       <div className="mb-3 inline-flex rounded-[var(--t-radius)] bg-t-muted p-1" role="radiogroup" aria-label={t(rs.purpose, lang)}>
         {tabs.map((p) => (
-          <label key={p || "ANY"} className={cn("cursor-pointer rounded-[calc(var(--t-radius)-2px)] px-4 py-1.5 text-sm font-semibold transition", purpose === p ? "bg-t-primary text-t-primary-fg shadow" : "text-t-muted-fg hover:text-t-fg")}>
-            <input type="radio" name={p ? "purpose" : undefined} value={p} checked={purpose === p} onChange={() => setPurpose(p)} className="sr-only" />
-            {p === "SALE" ? t(rs.buy, lang) : p === "RENT" ? t(rs.rent, lang) : t(ui.all, lang)}
+          // The radio is visually hidden, so its label shows the keyboard focus ring and aria-label names it directly.
+          // All tabs share name="purpose" so they form one arrow-key group; "All" submits a blank purpose, which
+          // the JS submit drops and the listing page reads as "any".
+          <label
+            key={p || "ANY"}
+            className={cn(
+              "cursor-pointer rounded-[calc(var(--t-radius)-2px)] px-4 py-1.5 text-sm font-semibold transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-t-primary",
+              purpose === p ? "bg-t-primary text-t-primary-fg shadow" : "text-t-muted-fg hover:text-t-fg",
+            )}
+          >
+            <input type="radio" name="purpose" value={p} checked={purpose === p} onChange={() => setPurpose(p)} aria-label={tabLabel(p)} className="sr-only" />
+            {tabLabel(p)}
           </label>
         ))}
       </div>
-      <div className={cn("grid gap-2 sm:grid-cols-2", showKeyword ? "lg:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_0.95fr_auto]" : "lg:grid-cols-[1fr_1fr_1fr_1fr_0.95fr_auto]")}>
+      <div className={cn("grid gap-2 sm:grid-cols-2", showKeyword ? "lg:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_minmax(8rem,0.95fr)_auto]" : "lg:grid-cols-[1fr_1fr_1fr_1fr_minmax(8rem,0.95fr)_auto]")}>
         {showKeyword ? (
           <label className="sm:col-span-2 lg:col-span-1">
             <span className="sr-only">{t(rs.keyword, lang)}</span>

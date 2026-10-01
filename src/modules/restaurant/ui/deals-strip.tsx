@@ -39,7 +39,7 @@ export async function DealsStrip({ ctx, take = 8, title, className }: { ctx: Sit
               </div>
               <div className="flex items-center justify-between gap-2 p-3">
                 <span className="truncate font-medium">{t(item.name, lang)}</span>
-                <span className="shrink-0 text-sm font-bold text-t-primary">{formatPKR(itemStartingPrice(item))}</span>
+                <span className="shrink-0 text-sm font-bold text-t-primary">{formatPKR(itemStartingPrice(item), { lang })}</span>
               </div>
             </a>
           ))}

@@ -72,6 +72,21 @@ const MAIN_CLS = cn(
   "ltr:[&_h3.font-heading]:tracking-[0.04em] [&_#classes_.t-card_h3]:text-lg",
   // Trainer names hovered to safety yellow on white (~1.5:1): keep the ink and underline instead.
   "[&_.t-card_h3_a:hover]:text-t-fg [&_.t-card_h3_a:hover]:underline",
+  /* Round 3: the stencil titles were only set on the home blocks, so the page-hero h1 and the section h2 on
+   * /plans, /classes, /join, /contact and trainer pages read as cramped Bebas. They are now template-wide. */
+  STENCIL,
+  // Urdu: the shared headings carry tracking-tight (-0.025em), which squeezes joined Nastaliq.
+  "ltr:[&_h1]:tracking-[0.03em] rtl:[&_h1]:tracking-normal rtl:[&_h2]:tracking-normal",
+  // Timetable day tabs: stencil caps on every page (/classes had title case). The 11px Nastaliq class count
+  // under the Urdu day name was barely legible and touched the name above it.
+  "[&_[role=tab]]:uppercase ltr:[&_[role=tab]]:tracking-wider rtl:[&_[role=tab]]:gap-1 rtl:[&_[role=tab]>span:last-child]:text-xs",
+  // /join: the form card stretched to the height of the BMI + contact column, leaving a tall empty box.
+  "lg:[&_.t-card:has(>form)]:self-start",
+  // The map kept the 1px grey card edge next to the 2px black stencil frames.
+  "[&_div:has(>div>iframe)]:border-2! [&_div:has(>div>iframe)]:border-t-secondary!",
+  // The CTA banner's default wash mixes in the primary: with safety yellow it turned into a muddy olive band
+  // on every page. A near-black wash keeps the industrial black/yellow look (white text stays above 7:1).
+  "[&_#cta>div.absolute]:bg-t-dark/85!",
 );
 
 /* ---------- signature: hazard tape + concrete grid ---------- */
@@ -146,7 +161,8 @@ function Hero({ ctx }: TemplatePageProps) {
             {sitePlace(ctx).city || ctx.tenant.name}
           </div>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* Phones: equal full-width buttons (they stacked at two different widths). */}
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>a]:w-full max-sm:[&>a]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3.5 text-base font-bold uppercase tracking-widest rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn border-2 border-t-secondary px-7 py-3.5 text-base font-bold uppercase tracking-widest text-t-fg hover:bg-t-secondary hover:text-t-secondary-fg rtl:tracking-normal" />
           </div>
@@ -220,7 +236,7 @@ function ContactAndBmi({ ctx, bg, hoursShown }: TemplatePageProps & { bg: string
         layout="split"
         showHours={!hoursShown}
         subjectOptions={contactSubjects.map((s) => t(s, ctx.lang))}
-        className={cn(bg, STENCIL)}
+        className={bg}
       />
     </div>
   );
@@ -301,12 +317,12 @@ async function Home({ ctx }: TemplatePageProps) {
           />
         ),
         // Card frames and caps buttons come from MAIN_CLS (template-wide since round 2).
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(bg("features"), STENCIL)} />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={bg("features")} />,
         plans: () => (
           <PlansGrid
             ctx={ctx}
             heading={plans ?? undefined}
-            className={cn(bg("plans"), STENCIL, "[&_h3]:uppercase")}
+            className={cn(bg("plans"), "[&_h3]:uppercase")}
           />
         ),
         classes: () => (
@@ -315,10 +331,10 @@ async function Home({ ctx }: TemplatePageProps) {
             heading={classes ?? undefined}
             light
             // The dark-band card surface (white/5) is forced in MAIN_CLS: the unlayered .t-card rendered them white.
-            className={`bg-t-dark ${STENCIL} [&_button]:uppercase ltr:[&_button]:tracking-wider`}
+            className="bg-t-dark"
           />
         ),
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={cn(bg("team"), STENCIL)} />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={bg("team")} />,
         transformations: () =>
           trans ? (
             <GalleryBlock
@@ -328,10 +344,10 @@ async function Home({ ctx }: TemplatePageProps) {
               columns={4}
               id="transformations"
               heading={{ eyebrow: t(trans.eyebrow, ctx.lang), title: trans.title }}
-              className={cn(bg("transformations"), STENCIL, "[&_button]:border-2 [&_button]:border-t-secondary")}
+              className={cn(bg("transformations"), "[&_button]:border-2 [&_button]:border-t-secondary")}
             />
           ) : null,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn(bg("about"), STENCIL, "[&_img]:border-4 [&_img]:border-t-secondary")} />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn(bg("about"), "[&_img]:border-4 [&_img]:border-t-secondary")} />,
         hours: () => <Hours ctx={ctx} bg={bg("hours")} />,
         testimonials: () => (
           <TestimonialsBlock
@@ -339,19 +355,13 @@ async function Home({ ctx }: TemplatePageProps) {
             variant="grid"
             columns={reviewColumns}
             take={reviewTake}
-            className={cn(bg("testimonials"), STENCIL)}
+            className={bg("testimonials")}
           />
         ),
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn(bg("faq"), STENCIL)} />,
-        // With a background photo the banner is dark and the shared black accent button disappeared into it:
-        // use the safety-yellow button in stencil caps instead.
-        cta: () => (
-          <CtaBlock
-            ctx={ctx}
-            variant="banner"
-            className={cn(STENCIL, "[&_.t-btn]:bg-t-primary! [&_.t-btn]:text-t-primary-fg!")}
-          />
-        ),
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={bg("faq")} />,
+        // Over the dark photo wash the black accent button would vanish: always the safety-yellow button
+        // (stencil caps come from MAIN_CLS, the near-black wash too).
+        cta: () => <CtaBlock ctx={ctx} variant="banner" buttonClassName="t-btn t-btn-primary" />,
         contact: () => <ContactAndBmi ctx={ctx} bg={bg("contact")} hoursShown={hoursShown} />,
       })}
     </>

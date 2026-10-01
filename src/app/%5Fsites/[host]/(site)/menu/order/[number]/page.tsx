@@ -6,7 +6,7 @@ import { tenantPageMetadata } from "@/server/site-seo";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { db } from "@/server/db";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { formatDate, formatPKR, whatsappLink } from "@/lib/utils";
+import { formatDate, formatPKR, formatPkPhone, whatsappLink } from "@/lib/utils";
 import { firstParam, verifyOrderToken } from "@/modules/ecommerce/order-token";
 import { rs } from "@/modules/restaurant/strings";
 import { toFoodOrderDto } from "@/modules/restaurant/serialize";
@@ -69,6 +69,17 @@ export default async function OrderStatusPage({ params, searchParams }: { params
     }),
   );
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
+  // The order stores the English area name (kitchen board, admin, WhatsApp); the live zone supplies the shown name + its delivery time.
+  const zone = order.area
+    ? (await db.deliveryZone.findMany({ where: { tenantId: ctx.tenant.id }, select: { name: true, etaMins: true } })).find(
+        (z) => t(z.name as LocalizedString, "en") === order.area,
+      )
+    : undefined;
+  const area = order.area ? (zone ? t(zone.name as LocalizedString, lang) || order.area : order.area) : null;
+  // estimatedMins = prep time + zone delivery time (restaurant/actions.ts); show the split only when it still adds up.
+  const zoneEta = zone?.etaMins ?? 0;
+  const etaParts = order.type === "DELIVERY" && order.estimatedMins && zoneEta > 0 && order.estimatedMins > zoneEta ? { prep: order.estimatedMins - zoneEta, delivery: zoneEta } : null;
+  const money = (n: number) => formatPKR(n, { lang });
 
   return (
     <div className="t-container py-8 sm:py-12">
@@ -80,11 +91,16 @@ export default async function OrderStatusPage({ params, searchParams }: { params
               {t(rs.orderReceived, lang)}
             </p>
             <h1 className="font-heading mt-1 text-3xl font-bold tracking-tight">
-              {t(ui.orderNumber, lang)} #{order.number}
+              {t(ui.orderNumber, lang)} <bdi dir="ltr">#{order.number}</bdi>
             </h1>
             <p className="mt-1 text-sm text-t-muted-fg">
               {orderTypeLabel(order.type, lang)}
-              {order.area ? ` · ${order.area}` : ""}
+              {area ? (
+                <>
+                  {" · "}
+                  <bdi>{area}</bdi>
+                </>
+              ) : null}
               {order.tableNumber ? ` · ${t(rs.tableNumber, lang)} ${order.tableNumber}` : ""}
               {" · "}
               <bdi>{formatDate(order.createdAt, true, lang)}</bdi>
@@ -117,6 +133,7 @@ export default async function OrderStatusPage({ params, searchParams }: { params
           initialTimeline={order.timeline}
           estimatedMins={order.estimatedMins}
           createdAt={order.createdAt}
+          etaParts={etaParts}
         />
 
         <div className="t-card p-5">
@@ -146,7 +163,7 @@ export default async function OrderStatusPage({ params, searchParams }: { params
                     ) : null}
                     {i.note ? <span className="block text-xs italic text-t-muted-fg">“{i.note}”</span> : null}
                   </span>
-                  <span className="shrink-0 tabular-nums">{formatPKR(i.total)}</span>
+                  <span className="shrink-0 tabular-nums">{money(i.total)}</span>
                 </li>
               );
             })}
@@ -154,28 +171,33 @@ export default async function OrderStatusPage({ params, searchParams }: { params
           <dl className="mt-3 space-y-1 border-t border-t-border pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">{t(ui.subtotal, lang)}</dt>
-              <dd className="tabular-nums">{formatPKR(order.subtotal)}</dd>
+              <dd className="tabular-nums">{money(order.subtotal)}</dd>
             </div>
             {order.deliveryFee ? (
               <div className="flex justify-between">
                 <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
-                <dd className="tabular-nums">{formatPKR(order.deliveryFee)}</dd>
+                <dd className="tabular-nums">{money(order.deliveryFee)}</dd>
               </div>
             ) : null}
             {order.discount ? (
               <div className="flex justify-between">
                 <dt className="text-t-muted-fg">{t(ui.discount, lang)}</dt>
-                <dd className="tabular-nums">−{formatPKR(order.discount)}</dd>
+                <dd className="tabular-nums">−{money(order.discount)}</dd>
               </div>
             ) : null}
             <div className="flex justify-between text-base font-bold">
               <dt>{t(ui.total, lang)}</dt>
-              <dd className="tabular-nums">{formatPKR(order.total)}</dd>
+              <dd className="tabular-nums">{money(order.total)}</dd>
             </div>
           </dl>
           <p className="mt-3 text-xs text-t-muted-fg">
-            {t(ui.cashOnDelivery, lang)} · {order.customerName} · {order.customerPhone}
-            {order.address ? ` · ${order.address}` : ""}
+            {t(ui.cashOnDelivery, lang)} · <bdi>{order.customerName}</bdi> · <bdi dir="ltr">{formatPkPhone(order.customerPhone)}</bdi>
+            {order.address ? (
+              <>
+                {" · "}
+                <bdi>{order.address}</bdi>
+              </>
+            ) : null}
           </p>
         </div>
 

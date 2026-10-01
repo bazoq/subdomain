@@ -105,7 +105,7 @@ export function CheckoutForm({
     setError(null);
     setFieldErrors({});
     if (belowMin) {
-      setError(`${t(rs.minOrder, lang)}: ${formatPKR(minOrder)}`);
+      setError(`${t(rs.minOrder, lang)}: ${formatPKR(minOrder, { lang })}`);
       return;
     }
     setPending(true);
@@ -143,7 +143,7 @@ export function CheckoutForm({
     return (
       <div className={cn("t-card px-6 py-14 text-center", className)}>
         <p className="text-lg font-semibold">{t(rs.emptyOrder, lang)}</p>
-        <a href="/menu" className="t-btn t-btn-primary mt-4 inline-flex">
+        <a href="/menu" className="t-btn t-btn-primary mt-4 inline-flex rtl:mt-6">
           {t(rs.browseMenu, lang)}
         </a>
       </div>
@@ -207,15 +207,16 @@ export function CheckoutForm({
                 </option>
                 {zones.map((z) => (
                   <option key={z.id} value={z.id}>
-                    {t(z.name, lang)} — {z.fee ? formatPKR(z.fee) : lang === "ur" ? "مفت" : "Free"}
-                    {z.etaMins ? ` · ${z.etaMins} ${t(rs.mins, lang)}` : ""}
+                    {/* <option> cannot hold <bdi>: FSI…PDI isolates keep the fee and the ETA as separate runs (Urdu bidi) */}
+                    {`${t(z.name, lang)} — ⁨${z.fee ? formatPKR(z.fee, { lang }) : lang === "ur" ? "مفت" : "Free"}⁩`}
+                    {z.etaMins ? ` · ⁨${z.etaMins} ${t(rs.mins, lang)}⁩` : ""}
                   </option>
                 ))}
               </select>
               {err("zoneId")}
               {zone ? (
                 <p className="mt-1 text-xs text-t-muted-fg">
-                  {t(rs.minOrder, lang)}: {formatPKR(minOrder)}
+                  {t(rs.minOrder, lang)}: {formatPKR(minOrder, { lang })}
                   {zone.etaMins ? ` · ${t(rs.eta, lang)}: ~${eta} ${t(rs.mins, lang)}` : ""}
                 </p>
               ) : null}
@@ -320,33 +321,33 @@ export function CheckoutForm({
                   ) : null}
                   {l.modifiers.length ? <span className="block text-xs text-t-muted-fg">{l.modifiers.map((m) => m.name).join(", ")}</span> : null}
                 </span>
-                <span className="shrink-0 tabular-nums">{formatPKR(l.unitPrice * l.qty)}</span>
+                <span className="shrink-0 tabular-nums">{formatPKR(l.unitPrice * l.qty, { lang })}</span>
               </li>
             ))}
           </ul>
           <dl className="mt-3 space-y-1 border-t border-t-border pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">{t(ui.subtotal, lang)}</dt>
-              <dd className="tabular-nums">{formatPKR(order.subtotal)}</dd>
+              <dd className="tabular-nums">{formatPKR(order.subtotal, { lang })}</dd>
             </div>
             {type === "DELIVERY" ? (
               <div className="flex justify-between">
                 <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
-                <dd className="tabular-nums">{zone ? formatPKR(deliveryFee) : "—"}</dd>
+                <dd className="tabular-nums">{zone ? formatPKR(deliveryFee, { lang }) : "—"}</dd>
               </div>
             ) : null}
             <div className="flex justify-between text-base font-bold">
               <dt>{t(ui.total, lang)}</dt>
-              <dd className="tabular-nums">{formatPKR(total)}</dd>
+              <dd className="tabular-nums">{formatPKR(total, { lang })}</dd>
             </div>
           </dl>
           {belowMin ? (
             <p className="mt-2 text-xs text-red-600">
-              {t(rs.minOrder, lang)}: {formatPKR(minOrder)}
+              {t(rs.minOrder, lang)}: {formatPKR(minOrder, { lang })}
             </p>
           ) : null}
           <p className="mt-3 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs text-t-muted-fg">
-            <strong>{t(ui.cashOnDelivery, lang)}.</strong> {t(rs.codNotice, lang)}
+            <strong>{t(ui.cashOnDelivery, lang)}{lang === "ur" ? "۔" : "."}</strong> {t(rs.codNotice, lang)}
           </p>
           {!schedule ? (
             <p className="mt-2 text-xs text-t-muted-fg">
@@ -355,7 +356,7 @@ export function CheckoutForm({
           ) : null}
           {error ? <div className="mt-3 rounded-[var(--t-radius)] bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
           <button type="submit" disabled={pending || blocked || belowMin} className="t-btn t-btn-primary mt-4 h-12 w-full text-base disabled:opacity-60">
-            {pending ? t(rs.placing, lang) : `${t(rs.placeOrder, lang)} · ${formatPKR(total)}`}
+            {pending ? t(rs.placing, lang) : `${t(rs.placeOrder, lang)} · ${formatPKR(total, { lang })}`}
           </button>
           <a href="/menu" className="mt-2 block text-center text-xs underline-offset-2 hover:underline">
             {t(rs.addMore, lang)}

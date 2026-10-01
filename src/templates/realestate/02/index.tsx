@@ -38,6 +38,7 @@ import { PropertySearch, propertyPrice, purposeLabel, realestateStrings as rs, t
 import { foundLabel } from "@/modules/realestate/strings";
 import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modules/realestate/queries";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
+import { PurposeToggle } from "./purpose-toggle";
 
 /** Contact form subjects, localized so Urdu visitors do not get an English-only dropdown. */
 const SUBJECTS = {
@@ -54,14 +55,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lang = ctx.lang;
   const toggle = (
     <div className="flex items-center gap-2">
-      <div className="hidden overflow-hidden rounded-full border border-t-border text-xs font-semibold sm:flex" role="group" aria-label={t(rs.purpose, lang)}>
-        <Link href="/properties?purpose=SALE" className="px-3 py-1.5 transition hover:bg-t-muted hover:text-t-primary">
-          {t(rs.buy, lang)}
-        </Link>
-        <Link href="/properties?purpose=RENT" className="border-s border-t-border px-3 py-1.5 transition hover:bg-t-muted hover:text-t-primary">
-          {t(rs.rent, lang)}
-        </Link>
-      </div>
+      <PurposeToggle label={t(rs.purpose, lang)} buy={t(rs.buy, lang)} rent={t(rs.rent, lang)} />
       {/* Below 360px the search icon squeezed the wordmark to "Urban Nest R…"; Properties stays in the drawer */}
       <Link href="/properties" aria-label={t(rs.search, lang)} className="flex size-10 items-center justify-center rounded-full transition hover:bg-t-muted max-[359px]:hidden">
         <Search className="size-5" />
@@ -112,8 +106,9 @@ async function Hero({ ctx }: TemplatePageProps) {
         {stats?.items?.length ? (
           <dl className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-6 text-center sm:grid-cols-4">
             {stats.items.slice(0, 4).map((s, i) => (
-              // dt must precede dd inside a dl group; flex-col-reverse keeps the number on top
-              <div key={i} className="flex flex-col-reverse">
+              // dt must precede dd inside a dl group; flex-col-reverse keeps the number on top. justify-end packs
+              // from the top in a reversed column, so the numbers stay level when one label wraps to two lines
+              <div key={i} className="flex flex-col-reverse justify-end">
                 <dt className="mt-1 text-xs font-medium uppercase tracking-wider text-t-muted-fg rtl:tracking-normal">{t(s.label, lang)}</dt>
                 <dd className="font-heading text-2xl font-extrabold tracking-tight text-t-fg sm:text-3xl">
                   {/* "1,500+" would flip to "+1,500" in RTL */}
@@ -125,7 +120,8 @@ async function Hero({ ctx }: TemplatePageProps) {
         ) : null}
         {h.image ? (
           <div className="mt-12 overflow-hidden rounded-[var(--t-radius)]">
-            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[21/9] w-full object-cover" />
+            {/* 21:9 is a thin strip on phones (358 x 153 at 390 px); a taller crop below sm keeps the photo readable */}
+            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[3/2] w-full object-cover sm:aspect-[21/9]" />
           </div>
         ) : null}
       </Container>

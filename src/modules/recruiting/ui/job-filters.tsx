@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { jobCountryLabel, jobTypeLabel } from "../helpers";
 import type { JobFacets } from "../queries";
 import { rs } from "../strings";
+import { placeLabel } from "./job-card";
 
 export interface JobFilterValues {
   q?: string;
@@ -37,7 +38,7 @@ export function JobFilters({ ctx, facets, current, className }: { ctx: SiteConte
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg rtl:left-auto rtl:right-3" aria-hidden="true" />
           <input name="q" defaultValue={current.q ?? ""} placeholder={t(rs.keyword, lang)} className="t-input pl-9 rtl:pl-3 rtl:pr-9" />
         </label>
-        <FacetSelect name="location" label={t(rs.location, lang)} any={t(rs.anyLocation, lang)} value={current.location} options={facets.locations} onChange={submit} />
+        <FacetSelect name="location" label={t(rs.location, lang)} any={t(rs.anyLocation, lang)} value={current.location} options={facets.locations} labelOf={(v) => placeLabel(v, lang)} onChange={submit} />
         <FacetSelect name="type" label={t(rs.jobType, lang)} any={t(rs.anyType, lang)} value={current.type} options={facets.types} labelOf={(v) => jobTypeLabel(v, lang)} onChange={submit} />
         <FacetSelect name="country" label={t(rs.country, lang)} any={t(rs.anyCountry, lang)} value={current.country} options={facets.countries} labelOf={(v) => jobCountryLabel(v, lang)} onChange={submit} />
         <button type="submit" className="t-btn t-btn-primary whitespace-nowrap">

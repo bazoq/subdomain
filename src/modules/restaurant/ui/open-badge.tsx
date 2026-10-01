@@ -34,7 +34,7 @@ export function OpenBadge({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {open !== null ? (
-        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", open ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700")}>
+        <span className={cn("inline-flex items-center gap-1.5 rounded-[calc(var(--t-radius,9999px)*1000)] px-3 py-1 text-xs font-semibold", open ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700")}>
           <span className={cn("size-2 shrink-0 rounded-full", open ? "bg-emerald-500" : "bg-red-500")} />
           {open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}
           {showHours && today && !today.closed ? (
@@ -46,7 +46,7 @@ export function OpenBadge({
         </span>
       ) : null}
       {paused ? (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+        <span className="inline-flex items-center gap-1.5 rounded-[calc(var(--t-radius,9999px)*1000)] bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
           <PauseCircle className="size-3.5" />
           {t(rs.ordersPaused, lang)}
         </span>

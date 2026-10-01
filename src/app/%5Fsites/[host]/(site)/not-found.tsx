@@ -1,10 +1,19 @@
 import Link from "next/link";
-import type { Route } from "next";
+import type { Metadata, Route } from "next";
 import { getCurrentTenant } from "@/server/tenant";
 import { currentLang } from "@/server/site";
 import { getTemplateMeta } from "@/templates/registry";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { safeLinkHref } from "@/lib/utils";
+import { tenantNotFoundMetadata } from "@/server/site-seo";
+
+/**
+ * 404 head (`<title>Page not found | <name></title>`, noindex). Next takes a 404's metadata from the layouts and
+ * this file, not from the page that called `notFound()`, so it must be declared here.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  return tenantNotFoundMetadata();
+}
 
 /**
  * Branded 404 for public pages: renders inside the template layout (header/footer present), so it is a

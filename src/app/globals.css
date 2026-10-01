@@ -7,6 +7,8 @@
 @theme inline {
   --color-t-primary: var(--t-primary);
   --color-t-primary-fg: var(--t-primary-fg);
+  /* primary as small text on the page: AA-safe shade (see `primaryInk()`), the raw primary on dark bands */
+  --color-t-primary-ink: var(--t-ink, var(--t-primary-ink, var(--t-primary)));
   --color-t-secondary: var(--t-secondary);
   --color-t-secondary-fg: var(--t-secondary-fg);
   --color-t-accent: var(--t-accent);
@@ -57,6 +59,7 @@
 :root {
   --t-primary: #4f46e5;
   --t-primary-fg: #ffffff;
+  --t-primary-ink: #4f46e5;
   --t-secondary: #0f172a;
   --t-secondary-fg: #ffffff;
   --t-accent: #f59e0b;
@@ -144,6 +147,12 @@ body {
     --tw-leading: 2;
     line-height: 2;
   }
+  /* `--tw-leading` is not inherited, so a `text-sm`/`text-xs`/`text-base` utility on Urdu body text (About
+     body, FAQ answers, testimonial quotes) brought back its Latin 1.33–1.56 leading. Body sizes only: big
+     stat/price numbers in a <p> keep their tight leading. A `leading-*` utility still wins. */
+  [dir="rtl"] :where(p, li, dd, blockquote):where(.text-xs, .text-sm, .text-base, .text-lg) {
+    --tw-leading: 2;
+  }
 }
 
 /*
@@ -192,9 +201,14 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    font-weight: 600;
     border-radius: var(--t-radius);
     padding: 0.75rem 1.5rem;
+    /* Template label style for every button, including the shared-module ones (shop, contact, 404): a
+       template sets e.g. `[--t-btn-case:uppercase] [--t-btn-tracking:0.12em] [--t-btn-weight:500]` on its
+       layout wrapper. Unset, case and tracking inherit as before; utilities on a button still win. */
+    font-weight: var(--t-btn-weight, 600);
+    text-transform: var(--t-btn-case);
+    letter-spacing: var(--t-btn-tracking);
     transition:
       background-color 0.2s,
       color 0.2s,
@@ -222,7 +236,11 @@ body {
   .t-btn-accent:hover {
     filter: brightness(0.94);
   }
+  /* Brand-coloured by default (AA-safe primary ink). On dark/primary/secondary/accent bands and inside
+     light-text containers it keeps the surrounding text colour (`--t-outline`, set further down); any
+     `text-*` utility on the button still sets the colour. */
   .t-btn-outline {
+    color: var(--t-outline, var(--t-primary-ink, var(--t-primary)));
     border: 2px solid currentColor;
     background: transparent;
   }
@@ -265,7 +283,7 @@ body {
     letter-spacing: 0.18em;
     font-size: 0.75rem;
     font-weight: 700;
-    color: var(--t-primary);
+    color: var(--t-ink, var(--t-primary-ink, var(--t-primary)));
   }
 }
 
@@ -290,7 +308,7 @@ body {
   font-size: 1.25rem;
 }
 .t-prose :where(a) {
-  color: var(--t-primary);
+  color: var(--t-ink, var(--t-primary-ink, var(--t-primary)));
   text-decoration: underline;
 }
 
@@ -357,44 +375,68 @@ body {
  * nearest surface wins; a focusable element that is itself such a surface (a `bg-t-primary` button) keeps
  * its parent's colours, because its ring is drawn on the parent's background.
  */
-:where(.bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95) {
-  --t-focus: var(--t-dark-fg);
-  --t-focus-strong: var(--t-dark-fg);
-}
-:where(.bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95) {
-  --t-focus: var(--t-primary-fg);
-  --t-focus-strong: var(--t-primary-fg);
-}
-:where(.bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95) {
-  --t-focus: var(--t-secondary-fg);
-  --t-focus-strong: var(--t-secondary-fg);
-}
-:where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white) {
-  --t-focus: initial;
-  --t-focus-strong: initial;
-}
-:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):where(
-    .bg-t-dark,
-    .bg-t-dark\/80,
-    .bg-t-dark\/90,
-    .bg-t-dark\/95,
-    .bg-t-primary,
-    .bg-t-primary\/80,
-    .bg-t-primary\/85,
-    .bg-t-primary\/90,
-    .bg-t-primary\/95,
-    .bg-t-secondary,
-    .bg-t-secondary\/80,
-    .bg-t-secondary\/90,
-    .bg-t-secondary\/95,
-    .bg-t-bg,
-    .bg-t-card,
-    .bg-t-muted,
-    .t-card,
-    .bg-white
-  ) {
-  --t-focus: inherit;
-  --t-focus-strong: inherit;
+/* Layered (base) so a template's `[--t-focus:…]` utility on one of these surfaces wins without `!`. */
+@layer base {
+  :where(.bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95) {
+    --t-focus: var(--t-dark-fg);
+    --t-focus-strong: var(--t-dark-fg);
+  }
+  :where(.bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95) {
+    --t-focus: var(--t-primary-fg);
+    --t-focus-strong: var(--t-primary-fg);
+  }
+  :where(.bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95) {
+    --t-focus: var(--t-secondary-fg);
+    --t-focus-strong: var(--t-secondary-fg);
+  }
+  :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white) {
+    --t-focus: initial;
+    --t-focus-strong: initial;
+  }
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):where(
+      .bg-t-dark,
+      .bg-t-dark\/80,
+      .bg-t-dark\/90,
+      .bg-t-dark\/95,
+      .bg-t-primary,
+      .bg-t-primary\/80,
+      .bg-t-primary\/85,
+      .bg-t-primary\/90,
+      .bg-t-primary\/95,
+      .bg-t-secondary,
+      .bg-t-secondary\/80,
+      .bg-t-secondary\/90,
+      .bg-t-secondary\/95,
+      .bg-t-bg,
+      .bg-t-card,
+      .bg-t-muted,
+      .t-card,
+      .bg-white
+    ) {
+    --t-focus: inherit;
+    --t-focus-strong: inherit;
+  }
+
+  /*
+   * Small primary text and outline buttons: `--t-primary-ink` (theme.ts) is the primary shade that reaches AA
+   * on the page background. Solid dark/brand bands and light-text containers switch back to what they showed
+   * before (raw primary text, outline buttons in the surrounding text colour); light surfaces inside them
+   * switch back to the page values.
+   */
+  :where(
+      .bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95,
+      .bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95,
+      .bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95,
+      .bg-t-accent, .bg-t-fg, .bg-black,
+      .text-white, .text-t-dark-fg, .text-t-primary-fg, .text-t-secondary-fg, .text-t-accent-fg
+    ) {
+    --t-ink: var(--t-primary);
+    --t-outline: currentColor;
+  }
+  :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white) {
+    --t-ink: initial;
+    --t-outline: initial;
+  }
 }
 :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
   outline: 2px solid var(--t-focus, var(--t-primary));
@@ -425,7 +467,11 @@ body {
 .t-skip:focus-visible {
   transform: translateY(0);
   opacity: 1;
-  outline-color: var(--t-primary-fg);
+  /* page-text ring with a page-coloured gap: visible on white pages and over dark headers alike (the old
+     primary-fg ring was white on white) */
+  outline-color: var(--t-fg);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--t-bg);
 }
 
 /* Floating action button (WhatsApp): safe-area aware; cart bars raise it with --t-fab-offset. */
@@ -463,6 +509,11 @@ body {
 [dir="rtl"] :where(h1, h2, h3, h4):not([class*="rtl:leading-"]) {
   line-height: var(--t-urdu-leading);
 }
+/* Letter-spacing breaks Nastaliq joins: shared and template headings carry `tracking-tight` (or wide stencil
+   tracking) meant for Latin. Unlayered so it beats those utilities; `ltr:tracking-*` variants are untouched. */
+[dir="rtl"] :where(h1, h2, h3) {
+  letter-spacing: normal;
+}
 @layer components {
   /* Letter-spacing breaks Nastaliq joining, and 12px Nastaliq is hard to read. */
   [dir="rtl"] .t-eyebrow {
@@ -471,11 +522,15 @@ body {
     font-size: 0.875rem;
   }
   /* Nastaliq ascenders stick out of 1.25-leading pill buttons: more leading, less block padding (46px vs 44px
-     in English). `py-*`/`h-*`/`leading-*` utilities still win. */
+     in English). The label reads high (tall keheh/alef strokes, shallow body), so the 16px of block padding is
+     split 9/7. No `--t-btn-tracking` in Urdu: letter-spacing breaks the joins. `py-*`/`h-*`/`leading-*`/
+     `tracking-*` utilities still win. */
   [dir="rtl"] .t-btn {
     line-height: 1.9;
     --tw-leading: 1.9;
-    padding-block: 0.5rem;
+    padding-top: 0.5625rem;
+    padding-bottom: 0.4375rem;
+    letter-spacing: normal;
   }
   /* Native <select> and fixed-height inputs clip Nastaliq and break its joins ("موضوع منتخب کریں"), so Urdu
      form controls use the Latin body face, then a Naskh face. Naskh needs no Nastaliq leading: 1.5 (also under

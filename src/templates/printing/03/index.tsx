@@ -69,6 +69,19 @@ const BTN_CAPS = "[&_.t-btn]:uppercase [&_.t-btn]:tracking-wide rtl:[&_.t-btn]:n
 const HEAD = "[&_h2]:uppercase rtl:[&_h2]:mt-4";
 
 /**
+ * Orange as text. The bright #f97316 primary is only 2.8:1 on white and 2.6:1 on the cream bands, so every
+ * small orange label on a light surface (eyebrows, "Step 1", prices, "View details", today in the hours table,
+ * map link, the .t-eyebrow labels of the shared inner pages, the active item in the white phone drawer) failed
+ * WCAG AA. Fills, buttons and orange on the black bands keep the bright brand orange; text on light surfaces
+ * uses a deeper shade of the same hue (about 5:1 on white, 4.9:1 on cream). Dark bands inside <main> are
+ * marked with DARK so they keep the bright orange.
+ */
+const DARK = "qp-dark";
+// literal class strings (Tailwind only sees complete class names in the source)
+const INK_CLS = "[&_:is(main,[role=dialog])_:is(.text-t-primary,.t-eyebrow):not(.qp-dark_*)]:text-[color-mix(in_srgb,var(--t-primary)_70%,black)]";
+const INK_HOVER = "group-hover:text-[color-mix(in_srgb,var(--t-primary)_70%,black)]";
+
+/**
  * Header: condensed caps nav on the desktop bar only (`header > div > nav`). Targeting every `nav a` also
  * shrank the phone drawer links to letter-spaced 14px caps. The "Get a quote" nav item is dropped on the
  * desktop bar, where the orange header button (md+) already says the same; the drawer keeps it.
@@ -88,6 +101,12 @@ const HEADER_CLS = [
  */
 const STATS_FIX =
   "[&_dd]:!text-t-primary [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dl>div]:border-0 [&_dl>div]:border-white/10 [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div]:border-e lg:[&_dl>div:last-child]:border-e-0";
+
+/** The brief puts a big orange "24" in the headline: numbers in the hero title ("ready in 24 hours") go orange. */
+function accentDigits(title: string): React.ReactNode {
+  const parts = title.split(/(\d+(?:[,.]\d+)*)/);
+  return parts.length === 1 ? title : parts.map((p, i) => (i % 2 ? <span key={i} className="text-t-primary">{p}</span> : p));
+}
 
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
@@ -115,7 +134,7 @@ function TurnaroundBadge({ ctx }: TemplatePageProps) {
 /* ---------- Layout: black header, orange condensed wordmark ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={cn("flex min-h-screen flex-col", INK_CLS)}>
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}
@@ -142,13 +161,13 @@ function Hero({ ctx }: TemplatePageProps) {
       {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" /> : null}
       <span className="absolute -top-24 end-[-6rem] -z-10 h-[28rem] w-[28rem] rotate-12 bg-t-primary/20" aria-hidden="true" />
       <Container className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
-        <div className="t-fade-up">
+        <div className={cn("t-fade-up", DARK)}>
           {t(h.eyebrow, lang) ? (
             <span className={cn("inline-flex items-center gap-2 bg-t-primary px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg", RTL_PLAIN, "rtl:text-sm")}>
               <Zap className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 break-words text-5xl font-bold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 break-words text-5xl font-bold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{accentDigits(t(h.title, lang))}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/75">{t(h.subtitle, lang)}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary text-base font-bold uppercase tracking-wide", RTL_PLAIN)} icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -203,7 +222,7 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={cn("font-heading block text-xl font-bold uppercase tracking-tight text-t-fg group-hover:text-t-primary", RTL_PLAIN)}>{name}</span>
+                    <span className={cn("font-heading block text-xl font-bold uppercase tracking-tight text-t-fg", INK_HOVER, RTL_PLAIN)}>{name}</span>
                     {/* Nastaliq needs a taller line: at text-sm leading the two clamped Urdu lines collided */}
                     {summary ? <span dir="auto" className="mt-1 line-clamp-2 block text-sm text-t-muted-fg rtl:leading-7">{summary}</span> : null}
                     <span className="mt-3 flex flex-wrap items-center gap-2">
@@ -216,7 +235,7 @@ async function SpeedServices({ ctx }: TemplatePageProps) {
                       ) : null}
                     </span>
                   </span>
-                  <ArrowRight className="mt-1 size-5 shrink-0 text-t-muted-fg transition group-hover:translate-x-1 group-hover:text-t-primary rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
+                  <ArrowRight className={cn("mt-1 size-5 shrink-0 text-t-muted-fg transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1", INK_HOVER)} aria-hidden="true" />
                 </Link>
               </li>
             );
@@ -263,14 +282,14 @@ function Home({ ctx }: TemplatePageProps) {
         process: () => <HowItWorks ctx={ctx} variant="steps" className={cn("bg-t-muted py-12 sm:py-14", HEAD)} />,
         portfolio: () => <PortfolioStrip ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn("bg-t-muted py-14 sm:py-16", HEAD)} />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("[&_dd]:uppercase", STATS_FIX)} />,
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className={cn("[&_dd]:uppercase", STATS_FIX, DARK)} />,
         // the centered variant stacks a 4:3 photo (about 580px tall) over the copy: a wide crop keeps the band compact
         about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("bg-t-muted sm:[&_img]:aspect-[16/9]", HEAD, BTN_CAPS)} />,
         brands: () => <BrandsMarquee ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={HEAD} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn("bg-t-muted", HEAD)} />,
         // the banner button uses the theme accent (#111): a black button on the darkened photo. Use orange.
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn(HEAD, "[&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg", BTN_CAPS)} />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn(HEAD, DARK, "[&_.t-btn-accent]:!bg-t-primary [&_.t-btn-accent]:!text-t-primary-fg", BTN_CAPS)} />,
         contact: () => (
           <>
             {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section

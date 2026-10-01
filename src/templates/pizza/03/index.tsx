@@ -6,15 +6,15 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Bike, MapPin, Phone, Pizza, Search, ShoppingBag, Timer, Utensils } from "lucide-react";
+import { ArrowRight, Bike, MapPin, MessageCircle, Phone, Pizza, Search, ShoppingBag, Timer, Utensils } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
@@ -22,6 +22,7 @@ import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
+import { OrderBar } from "./order-bar";
 import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -90,25 +91,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             </div>
           }
         />
-        <main id="main" className="flex-1 pb-16 md:pb-0">
+        <main id="main" className="flex-1">
           {children}
         </main>
-        <SiteFooter ctx={ctx} variant="dark" showHours />
-        {/* always-visible order bar (mobile); the cart bar stacks above it once items are added */}
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-px border-t border-t-border bg-t-card md:hidden">
-          {/* `!`: the unlayered `.t-btn` radius beats rounded-none, which left a floating pill instead of a flush bar */}
-          <Link href="/menu" className="t-btn t-btn-primary flex-1 rounded-none! py-3.5 text-sm">
-            <ShoppingBag className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
-          </Link>
-          {c.phone ? (
-            <a href={`tel:${c.phone}`} className="flex w-16 items-center justify-center bg-t-muted text-t-primary" aria-label={t(ui.callNow, lang)}>
-              <Phone className="size-5" aria-hidden="true" />
-            </a>
-          ) : null}
-        </div>
-        {/* above the mobile order bar; pe-20 clears the WhatsApp float (76px) without wrapping "View order" and the
-            total onto two lines each (pe-24 did) */}
-        <CartBar ctx={rc} className="pb-20 pe-20 sm:pe-4 md:pb-6 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap" />
+        {/* room for the mobile order bar goes on the dark footer: as `main` padding it showed as a white strip between
+            the last section (the CTA banner) and the footer */}
+        <SiteFooter ctx={ctx} variant="dark" showHours className="pb-16 md:pb-0" />
+        {/* always-visible order bar (mobile, not on checkout); the cart bar stacks above it once items are added */}
+        <OrderBar orderLabel={t(ui.orderNow, lang)} callLabel={t(ui.callNow, lang)} phone={c.phone || undefined} />
+        {/* above the mobile order bar; pe-20 clears the WhatsApp float (76px). Below 420px the shared bar hides the
+            "View order" words, which left its bag icon floating alone mid-bar: it now sits beside the total. */}
+        <CartBar ctx={rc} className="pb-20 pe-20 sm:pe-4 md:pb-6 max-[419px]:[&>button>span:nth-child(2)]:ms-auto" />
         <CartDrawer ctx={rc} />
         {/* lift the float above the mobile order bar: the unlayered `.t-fab` bottom beats `bottom-*` utilities,
             so use its --t-fab-offset hook (the float sat on top of the bar and hid the call button) */}
@@ -180,15 +173,16 @@ function Hero({ ctx }: TemplatePageProps) {
             <ul className="mt-5 space-y-2">
               {deals.items.slice(0, 3).map((it, i) => (
                 <li key={i}>
-                  <Link href="#deals" className="flex items-center justify-between gap-3 rounded-[var(--t-radius)] bg-t-muted px-4 py-3 text-sm font-semibold transition hover:bg-t-accent/15">
+                  {/* plain <a>: a hash-only next/link did nothing here (no scroll, URL unchanged) */}
+                  <a href="#deals" className="flex items-center justify-between gap-3 rounded-[var(--t-radius)] bg-t-muted px-4 py-3 text-sm font-semibold transition hover:bg-t-accent/15">
                     {/* no `truncate`: its overflow:hidden clipped the tall Nastaliq glyphs of Urdu titles, leaving a stray
                         mark that read as a comma ("اسٹوڈنٹ ڈیل ،"); deal titles are short, so they may wrap instead */}
                     <span className="flex min-w-0 flex-1 items-center gap-2">
                       <Pizza className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
                       <span className="min-w-0 flex-1 break-words">{t(it.title, lang)}</span>
                     </span>
-                    <span className="shrink-0 whitespace-nowrap text-t-primary">{formatPKR(it.price)}</span>
-                  </Link>
+                    <span className="shrink-0 whitespace-nowrap text-t-primary">{formatPKR(it.price, { lang })}</span>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -230,7 +224,7 @@ function Deals({ ctx }: TemplatePageProps) {
                   <Iso>{t(it.description, lang)}</Iso>
                 </p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                  <span className="whitespace-nowrap text-2xl font-extrabold text-t-primary">{formatPKR(it.price)}</span>
+                  <span className="whitespace-nowrap text-2xl font-extrabold text-t-primary">{formatPKR(it.price, { lang })}</span>
                   <Link href="/menu" className="t-btn t-btn-primary h-10 shrink-0 whitespace-nowrap rounded-full px-5 text-sm">
                     {t(ui.orderNow, lang)}
                   </Link>
@@ -296,11 +290,11 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-bold">{t(z.name, ctx.lang)}</span>
                   <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", z.fee === 0 ? "bg-t-accent text-t-accent-fg" : "bg-t-muted text-t-muted-fg")}>
-                    {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}
+                    {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee, { lang })}
                   </span>
                   {z.minOrder > 0 ? (
                     <span className="whitespace-nowrap text-xs text-t-muted-fg">
-                      {t(rs.minOrder, lang)} {formatPKR(z.minOrder)}
+                      {t(rs.minOrder, lang)} {formatPKR(z.minOrder, { lang })}
                     </span>
                   ) : null}
                   {z.etaMins ? (
@@ -315,11 +309,11 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         ) : (
           <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-3">
             <span className="rounded-full bg-t-muted px-3 py-1.5 text-sm font-semibold">
-              {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)}
+              {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })}
             </span>
             {r.minDeliveryOrder > 0 ? (
               <span className="rounded-full bg-t-muted px-3 py-1.5 text-sm font-semibold">
-                {t(rs.minOrder, lang)} {formatPKR(r.minDeliveryOrder)}
+                {t(rs.minOrder, lang)} {formatPKR(r.minDeliveryOrder, { lang })}
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1.5 text-sm font-semibold text-t-accent-fg">
@@ -338,6 +332,8 @@ function Hours({ ctx }: TemplatePageProps) {
   if (!hs) return null;
   const lang = ctx.lang;
   const c = ctx.settings.contact;
+  const r = ctx.settings.restaurant;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="hours" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container className="grid gap-6 lg:grid-cols-3">
@@ -360,9 +356,21 @@ function Hours({ ctx }: TemplatePageProps) {
               <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
-          <Link href="/menu" className="t-btn mt-auto whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary">
-            {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-          </Link>
+          {/* delivery promise + a WhatsApp action: the card is stretched to the table height and was a large empty
+              orange block above its single button on desktop */}
+          <p className="flex items-center gap-2 border-t border-t-primary-fg/25 pt-4 text-sm font-semibold">
+            <Timer className="size-4 shrink-0" aria-hidden="true" /> {t(L.avgTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}
+          </p>
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Link href="/menu" className="t-btn flex-1 whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary hover:opacity-90">
+              {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+            </Link>
+            {wa ? (
+              <a href={whatsappLink(wa)} target="_blank" rel="noopener noreferrer" className="t-btn flex-1 whitespace-nowrap rounded-full border border-t-primary-fg/60 bg-transparent px-5 text-t-primary-fg hover:bg-t-primary-fg/10">
+                <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.whatsapp, lang)}
+              </a>
+            ) : null}
+          </div>
         </div>
       </Container>
     </section>

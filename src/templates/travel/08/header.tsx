@@ -49,8 +49,9 @@ export function VisaHeader({ ctx }: { ctx: SiteContext }) {
           {ctx.settings.branding.logoUrl ? (
             <Img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} className="h-9 w-auto max-w-40 object-contain" />
           ) : (
-            // one line at every width (it wrapped to "Visa Desk / Consultants" on phones next to the leaked CTA)
-            <span className="font-heading truncate whitespace-nowrap text-lg font-bold tracking-tight text-t-primary sm:text-xl xl:text-2xl">
+            // one line at every width (it wrapped to "Visa Desk / Consultants" on phones next to the leaked CTA);
+            // a step smaller below 360px, where text-lg cut the demo name to "Visa Desk Consultan…"
+            <span className="font-heading truncate whitespace-nowrap text-base font-bold tracking-tight text-t-primary min-[360px]:text-lg sm:text-xl xl:text-2xl">
               {ctx.tenant.name}
             </span>
           )}

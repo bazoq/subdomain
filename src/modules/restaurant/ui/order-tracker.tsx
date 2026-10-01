@@ -3,7 +3,7 @@
 /** Status stepper that polls getFoodOrderStatus every 15s while the order is active. */
 import * as React from "react";
 import { Check, XCircle } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
 import { getFoodOrderStatus } from "../actions";
 import { rs } from "../strings";
@@ -20,6 +20,10 @@ export function OrderSizeLabel({ name, lang }: { name: string; lang: RestaurantC
   return <>{sizeLabel(name, lang)}</>;
 }
 
+const ETA_PREP = ls("prep", "تیاری");
+const ETA_DELIVERY = ls("delivery", "ڈیلیوری");
+const STEP = ls("Step", "مرحلہ");
+
 export function OrderTracker({
   ctx,
   number,
@@ -29,6 +33,7 @@ export function OrderTracker({
   initialTimeline,
   estimatedMins,
   createdAt,
+  etaParts,
   className,
 }: {
   ctx: RestaurantCtx;
@@ -40,6 +45,8 @@ export function OrderTracker({
   initialTimeline: TimelineEntry[];
   estimatedMins: number | null;
   createdAt: string;
+  /** Delivery orders: estimatedMins = kitchen prep + the zone's delivery time; shown so "~65 min" next to a "35 min" zone makes sense. */
+  etaParts?: { prep: number; delivery: number } | null;
   className?: string;
 }) {
   const lang = ctx.lang;
@@ -78,7 +85,7 @@ export function OrderTracker({
         </div>
       ) : (
         <>
-          <ol className="grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          <ol className="grid gap-1 sm:gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
             {steps.map((s, i) => {
               const done = i < idx || status === "COMPLETED";
               const current = i === idx && status !== "COMPLETED";
@@ -95,18 +102,31 @@ export function OrderTracker({
                       {done ? <Check className="size-4" /> : i + 1}
                     </span>
                   </div>
-                  <span className={cn("mt-2 text-[11px] leading-tight sm:text-xs", current || done ? "font-semibold" : "text-t-muted-fg")}>{statusLabel(s, lang)}</span>
+                  {/* below sm five or six labels cannot sit side by side (390px): circles only, the current step is spelled out underneath */}
+                  <span className={cn("sr-only mt-2 text-xs leading-tight sm:not-sr-only", current || done ? "font-semibold" : "text-t-muted-fg")}>{statusLabel(s, lang)}</span>
                 </li>
               );
             })}
           </ol>
+          <p className="mt-3 text-center text-sm font-semibold sm:hidden" aria-hidden="true">
+            {t(STEP, lang)} <bdi dir="ltr">{Math.max(0, idx) + 1}/{steps.length}</bdi> · {statusLabel(steps[Math.max(0, idx)], lang)}
+          </p>
           {active ? (
             <p className="mt-4 text-center text-sm text-t-muted-fg">
               {t(rs.trackingIntro, lang)}
               {etaAt ? (
                 <>
                   {" "}
-                  {t(rs.estimated, lang)}: ~{estimatedMins} {t(rs.mins, lang)} (<bdi>{pkTime(etaAt, lang)}</bdi>)
+                  {t(rs.estimated, lang)}: {lang === "ur" ? "تقریباً " : "~"}
+                  <bdi dir="ltr">{estimatedMins}</bdi> {t(rs.mins, lang)}
+                  {etaParts ? (
+                    <>
+                      {" "}
+                      ({t(ETA_PREP, lang)} <bdi dir="ltr">{etaParts.prep}</bdi> + {t(ETA_DELIVERY, lang)} <bdi dir="ltr">{etaParts.delivery}</bdi>)
+                    </>
+                  ) : null}
+                  {" · "}
+                  <bdi>{pkTime(etaAt, lang)}</bdi>
                 </>
               ) : null}
             </p>

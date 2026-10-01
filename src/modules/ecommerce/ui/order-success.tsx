@@ -17,8 +17,9 @@ export function OrderSuccess({ order, ctx, className }: { order: OrderDTO; ctx: 
       {/* translucent emerald over the theme card + theme text, so the banner reads on light and dark themes alike */}
       <div className="t-card border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg">
         <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
-        <h2 className="font-heading mt-3 text-2xl font-bold">{t(sui.orderReceived, lang)}</h2>
-        <p className="mt-1 text-sm text-t-muted-fg">{t(sui.orderReceivedSub, lang)}</p>
+        {/* balance: no lone "ہے۔" on the last Urdu line; taller Nastaliq leading + gap so it never touches the subtitle */}
+        <h2 className="font-heading mt-3 text-balance text-2xl font-bold rtl:leading-[1.7]">{t(sui.orderReceived, lang)}</h2>
+        <p className="mt-2 text-sm text-t-muted-fg rtl:mt-3 rtl:leading-loose">{t(sui.orderReceivedSub, lang)}</p>
         <p className="mt-4 text-sm">{t(sui.yourOrderNumber, lang)}</p>
         <p className="font-heading whitespace-nowrap text-3xl font-bold tracking-wide rtl:tracking-normal">
           <bdi dir="ltr">{label}</bdi>

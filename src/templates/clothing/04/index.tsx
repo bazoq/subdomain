@@ -50,7 +50,10 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
 const INDIGO = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 /** every section eyebrow becomes a small mustard chip */
 /** (the unlayered .t-eyebrow colour beat the chip text colour, hence the `!`) */
-const CHIP = "[&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-accent [&_.t-eyebrow]:px-2.5 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:text-t-accent-fg!";
+const CHIP = "rtl:[&_.t-eyebrow]:mb-3.5 [&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-accent [&_.t-eyebrow]:px-2.5 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:text-t-accent-fg!";
+/** the template's own chips (hero, collections, products, banner): like the shared .t-eyebrow, Urdu drops the
+    letter-spacing (it breaks Nastaliq joining) and the uppercase, and gets a readable size */
+const LOCAL_CHIP = "inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg rtl:text-sm rtl:normal-case rtl:tracking-normal";
 /** block-print inspired geometry, tokens only */
 const PATTERN: React.CSSProperties = {
   backgroundImage: [
@@ -97,7 +100,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         <div className="contents" style={INDIGO}>
           {/* lightened mustard: the plain accent on indigo was ~3.5:1 for small heading text */}
-          <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-[color-mix(in_srgb,var(--t-accent)_70%,white)]" />
+          <SiteFooter ctx={ctx} variant="dark" className="border-t-4 border-t-accent [&_h3]:text-[color-mix(in_srgb,var(--t-accent)_70%,white)]" />
         </div>
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
@@ -120,8 +123,8 @@ function Hero({ ctx }: TemplatePageProps) {
         {/* images sit absolutely inside their tiles, so their natural height cannot stretch the bento rows */}
         <div className="grid gap-3 lg:min-h-[36rem] lg:grid-cols-3 lg:grid-rows-2">
           <div className="t-fade-up flex flex-col justify-center bg-t-muted p-8 sm:p-12 lg:col-span-2 lg:row-span-2">
-            {t(h.eyebrow, lang) ? <span className="inline-block self-start bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(h.eyebrow, lang)}</span> : null}
-            <h1 className="font-heading mt-6 text-balance text-4xl leading-[1.08] tracking-tight text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+            {t(h.eyebrow, lang) ? <span className={cn(LOCAL_CHIP, "self-start")}>{t(h.eyebrow, lang)}</span> : null}
+            <h1 className="font-heading mt-6 text-balance text-4xl leading-[1.08] tracking-tight rtl:tracking-normal text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
             <p className="mt-5 max-w-xl text-base leading-8 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -171,8 +174,8 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <div className="mb-8">
-          {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-3 text-3xl tracking-tight text-t-primary sm:text-4xl">{t(d.title, ctx.lang)}</h2>
+          {t(d.eyebrow, ctx.lang) ? <span className={LOCAL_CHIP}>{t(d.eyebrow, ctx.lang)}</span> : null}
+          <h2 className="font-heading mt-3 text-3xl tracking-tight text-t-primary sm:text-4xl rtl:mt-5 rtl:tracking-normal">{t(d.title, ctx.lang)}</h2>
         </div>
         <ul className="grid auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[12rem] sm:grid-cols-4">
           {items.map((c, i) => (
@@ -181,8 +184,8 @@ function Collections({ ctx }: TemplatePageProps) {
                 <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-90" fallback={<span />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-t-secondary/85 via-t-secondary/20 to-transparent" aria-hidden="true" />
                 <span className="relative text-t-secondary-fg">
-                  {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-t-accent">{t(c.subtitle, ctx.lang)}</span> : null}
-                  <span className="font-heading mt-1 block text-lg leading-tight sm:text-2xl rtl:leading-[1.6]">{t(c.title, ctx.lang)}</span>
+                  {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-t-accent rtl:text-xs rtl:normal-case rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
+                  <span className="font-heading mt-1 block text-lg leading-tight sm:text-2xl rtl:mt-3 rtl:leading-[1.6]">{t(c.title, ctx.lang)}</span>
                 </span>
               </Link>
             </li>
@@ -204,8 +207,8 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container className="relative">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
-            <h2 className="font-heading mt-3 text-3xl tracking-tight text-t-primary sm:text-4xl">{t(d.title, ctx.lang)}</h2>
+            {t(d.eyebrow, ctx.lang) ? <span className={LOCAL_CHIP}>{t(d.eyebrow, ctx.lang)}</span> : null}
+            <h2 className="font-heading mt-3 text-3xl tracking-tight text-t-primary sm:text-4xl rtl:mt-5 rtl:tracking-normal">{t(d.title, ctx.lang)}</h2>
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline px-5 py-2 text-sm text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -227,7 +230,7 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-stretch lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="relative flex flex-col items-start justify-center bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:min-h-[26rem]">
             <div className="absolute inset-y-0 end-0 w-6 opacity-40" style={PATTERN} aria-hidden="true" />
-            {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg">{t(d.eyebrow, ctx.lang)}</span> : null}
+            {t(d.eyebrow, ctx.lang) ? <span className={LOCAL_CHIP}>{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-5 text-3xl leading-tight sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-md text-base text-t-primary-fg/80">{t(d.text, ctx.lang)}</p>
             <div className="mt-7">

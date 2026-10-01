@@ -8,7 +8,7 @@ export const rs = {
   add: ls("Add", "شامل کریں"),
   customize: ls("Customize", "اپنی پسند کے مطابق"),
   from: ls("From", "شروع"),
-  /** "From" label that goes BEFORE the amount in English and AFTER it in Urdu ("Rs 850 سے شروع"). */
+  /** "From" label that goes BEFORE the amount in English and AFTER it in Urdu ("850 روپے سے شروع"). */
   fromSuffix: ls("From", "سے شروع"),
   size: ls("Size", "سائز"),
   specialNote: ls("Special instructions (optional)", "خصوصی ہدایات (اختیاری)"),

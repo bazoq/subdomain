@@ -103,7 +103,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
               </a>
             ) : null}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} onClick={keepQuery} className="inline-flex items-center gap-1 font-semibold hover:text-t-accent" title={t(A11Y.lang, lang)}>
+              <a href={langHref} onClick={keepQuery} className="inline-flex items-center gap-1 font-semibold hover:text-t-accent" title={t(A11Y.lang, lang)} lang={other} hrefLang={other}>
                 <Languages className="size-3.5" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}
@@ -185,7 +185,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
               </div>
             ) : null}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} onClick={keepQuery} className="mt-3 flex items-center gap-2 border-t border-t-border px-3 py-3 text-base font-bold hover:bg-t-muted">
+              <a href={langHref} onClick={keepQuery} lang={other} hrefLang={other} className="mt-3 flex items-center gap-2 border-t border-t-border px-3 py-3 text-base font-bold hover:bg-t-muted">
                 <Languages className="size-5" /> {other === "ur" ? "اردو" : "English"}
               </a>
             ) : null}

@@ -915,7 +915,9 @@ model Property {
   bedrooms    Int?
   bathrooms   Int?
   city        String
-  location    String // "DHA Phase 6, Lahore"
+  location    String // "DHA Phase 6, Lahore" — English; also the keyword-search key
+  /// LocalizedString display label for `location` ({} = show `location`; see propertyLocation()).
+  locationLabel Json   @default("{}")
   description Json     @default("{}")
   features    String[] @default([])
   images      String[] @default([])

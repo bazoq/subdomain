@@ -24,6 +24,12 @@ const WAVY = "underline decoration-wavy decoration-t-accent decoration-[3px] und
 // rtl: Nastaliq ascenders reached into the eyebrow line above, so Urdu headings get extra top margin and line height
 const WAVY_H2 = "[&_h2]:underline [&_h2]:decoration-wavy [&_h2]:decoration-t-accent [&_h2]:decoration-[3px] [&_h2]:underline-offset-8 rtl:[&_h2]:mt-6 rtl:[&_h2]:leading-[1.7]";
 
+// every home CTA in this template is a pill; the shared About / CTA blocks render the theme-radius .t-btn
+const PILL_BTN = "[&_.t-btn]:rounded-full";
+// centered About: the 3 highlights sat in equal grid cells, so a long one wrapped ("Hand-packed with your / message")
+// beside a wide gap. Size them to their content in one centred row; on phones keep a left-aligned list, centred as a block.
+const ABOUT_HIGHLIGHTS = "[&_ul]:mx-auto [&_ul]:w-fit [&_li]:text-start sm:[&_ul]:flex sm:[&_ul]:w-auto sm:[&_ul]:flex-wrap sm:[&_ul]:justify-center sm:[&_ul]:gap-x-6 sm:[&_ul]:gap-y-3";
+
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
@@ -252,12 +258,12 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <StepStrip ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("[&_img]:aspect-[16/9] lg:[&_img]:aspect-[2/1]", WAVY_H2)} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("[&_img]:aspect-[16/9] lg:[&_img]:aspect-[2/1]", ABOUT_HIGHLIGHTS, PILL_BTN, WAVY_H2)} />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className={cn("bg-t-muted", WAVY_H2)} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} take={3} className={cn("bg-t-muted", WAVY_H2)} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={WAVY_H2} />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className={PILL_BTN} />,
       })}
     </>
   );

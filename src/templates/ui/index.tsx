@@ -9,7 +9,7 @@ import { cn, karachiNow, normalizePkPhone, safeImageSrc, safeLinkHref, whatsappL
 import { brand } from "@/config/brand";
 import { rootUrl } from "@/config/site";
 import { ImgPlaceholder, ImgWithFallback } from "./img";
-import { FabAvoid } from "./fab-avoid";
+import { FabAvoid, LangSwitchLink } from "./fab-avoid";
 
 /** Hero trust-badge / deal-badge text in the page language: `{badgeLabel(b.text, lang)}`. */
 export { badgeLabel } from "./badge";
@@ -224,6 +224,7 @@ export function SectionHeading({
   light,
   level = 2,
   id,
+  ornament,
 }: {
   /** localized `{ en, ur }` (section `eyebrow` field) or an already-resolved string */
   eyebrow?: LocalizedString | string;
@@ -236,6 +237,8 @@ export function SectionHeading({
   /** heading level (default h2; use 1 on standalone pages) */
   level?: 1 | 2 | 3;
   id?: string;
+  /** optional decoration rendered right under the title (e.g. a template's rule–diamond–rule); decorative, hidden from AT */
+  ornament?: React.ReactNode;
 }) {
   const ttl = t(title, lang);
   const sub = t(subtitle, lang);
@@ -248,9 +251,15 @@ export function SectionHeading({
           heading more top margin (templates' own `rtl:[&_h2]:mt-*` still win: parent-scoped, higher specificity) */}
       {eyebrowText ? <span className={cn("t-eyebrow rtl:text-sm rtl:leading-8 rtl:tracking-normal", light && "text-t-accent")}>{eyebrowText}</span> : null}
       {ttl ? (
-        <H id={id} className={cn("font-heading mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl", eyebrowText && "rtl:mt-4", light && "text-t-dark-fg")}>
+        // `t-section-title`: a stable hook so templates restyle shared-block headings without descendant selectors
+        <H id={id} className={cn("t-section-title font-heading mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl", eyebrowText && "rtl:mt-4", light && "text-t-dark-fg")}>
           {ttl}
         </H>
+      ) : null}
+      {ttl && ornament ? (
+        <div className="t-section-ornament mt-3" aria-hidden="true">
+          {ornament}
+        </div>
       ) : null}
       {sub ? <p className={cn("mt-3 text-base text-pretty sm:text-lg", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{sub}</p> : null}
     </div>
@@ -362,11 +371,11 @@ export function WhatsAppFloat({ ctx, message, className }: { ctx: SiteContext; m
         aria-label={label}
         title={label}
         className={cn(
-          "t-fab fixed end-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/30 ring-2 ring-t-bg transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40 motion-reduce:transition-none print:hidden data-[fab-hidden]:pointer-events-none data-[fab-hidden]:invisible data-[fab-hidden]:opacity-0",
+          "t-fab fixed end-4 z-40 flex size-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/30 ring-2 ring-t-bg transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40 sm:end-5 sm:size-14 motion-reduce:transition-none print:hidden data-[fab-hidden]:pointer-events-none data-[fab-hidden]:invisible data-[fab-hidden]:opacity-0",
           className,
         )}
       >
-        <svg viewBox="0 0 32 32" className="size-7" fill="currentColor" aria-hidden="true" focusable="false">
+        <svg viewBox="0 0 32 32" className="size-6 sm:size-7" fill="currentColor" aria-hidden="true" focusable="false">
           <path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.5L4 29l7.7-2c1.8 1 3.9 1.5 6 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 22c-1.9 0-3.7-.5-5.2-1.5l-.4-.2-4.6 1.2 1.2-4.4-.3-.4C5.6 18.2 5 16.6 5 15 5 9 10 4 16 4s11 5 11 11-5 10-11 10zm5.6-7.4c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2s-.8 1-1 1.2c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5-.1-.2-.7-1.7-1-2.3-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4z" />
         </svg>
       </a>
@@ -389,7 +398,8 @@ export function LangSwitch({ ctx, className, currentPath = "/" }: { ctx: SiteCon
   const label = other === "ur" ? "اردو" : "English";
   const title = other === "ur" ? "Switch to Urdu" : "انگریزی میں دیکھیں";
   return (
-    <a
+    <LangSwitchLink
+      to={other}
       href={langSwitchHref(other, currentPath)}
       hrefLang={other}
       lang={other}
@@ -399,7 +409,7 @@ export function LangSwitch({ ctx, className, currentPath = "/" }: { ctx: SiteCon
     >
       <Icons.Languages className="size-4" aria-hidden="true" focusable="false" />
       {label}
-    </a>
+    </LangSwitchLink>
   );
 }
 

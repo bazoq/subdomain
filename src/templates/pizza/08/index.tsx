@@ -31,6 +31,7 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   spiceLevel: ls("Spice level", "مصالحے کا لیول"),
   desiTaste: ls("Desi taste", "دیسی ذائقہ"),
+  spice: [ls("Mild", "ہلکا"), ls("Medium", "درمیانہ"), ls("Full chilli", "پوری مرچ")],
 };
 
 /* Header fixes:
@@ -64,10 +65,10 @@ const ROW = "flex flex-wrap justify-center";
 const THIRD = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 
 /* Testimonials: masonry columns split 5 reviews 2/2/1, leaving one short column (the RTL end side looked empty).
- * The shared grid variant is shown as the same centred rows (3 + 2 centred, gap-5). The card's `h-full` cannot
- * resolve in a flex row and blocks stretching, hence h-auto. */
+ * The shared grid variant is shown as the same centred rows (3 + 2 centred, gap-5); the shared card self-stretches,
+ * so the cards in a row stay equal height. */
 const TESTIMONIAL_ROWS =
-  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:h-auto [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+  "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
 /* ---------- signature: truck-art pattern border ---------- */
 function TruckArt({ className, thick }: { className?: string; thick?: boolean }) {
@@ -132,7 +133,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           {children}
         </main>
         <TruckArt thick />
-        <SiteFooter ctx={ctx} variant="dark" showHours />
+        {/* no hours table in the footer: home (hours panel) and /contact already show the full week, so it appeared
+         * twice on both pages; /menu keeps today's hours in its open badge */}
+        <SiteFooter ctx={ctx} variant="dark" showHours={false} />
         <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -164,31 +167,43 @@ function Hero({ ctx }: TemplatePageProps) {
             {t(h.title, lang)}
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          {badges.length ? (
-            <div className="mt-7">
-              <span className={cn("text-xs font-bold uppercase tracking-[0.2em] text-t-secondary rtl:text-sm", RTL_TRACK)}>{t(L.spiceLevel, lang)}</span>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {badges.map((b, i) => (
-                  <li key={i} className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border-2 border-t-accent bg-t-bg px-3 py-1.5 text-sm font-bold">
-                    <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
-                      <Icon name={b.icon} />
-                    </span>
-                    {/* isolated: an English "30-min delivery" otherwise renders as "min delivery-30" in RTL */}
-                    <bdi>{b.label}</bdi>
-                    <span className="flex gap-0.5 text-t-primary" aria-hidden="true">
-                      {Array.from({ length: Math.min(i + 1, 3) }).map((_, k) => (
-                        <Flame key={k} className="size-3" />
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          {/* brief: "Spice level" chips, as a real mild → full-chilli scale (the about copy promises "from mild to full
+           * chilli"). Before, the label sat over the delivery/COD trust badges, so "Cash on delivery" read as 2 chillies. */}
+          <div className="mt-7">
+            <span id="spice-level" className={cn("text-xs font-bold uppercase tracking-[0.2em] text-t-secondary rtl:text-sm", RTL_TRACK)}>
+              {t(L.spiceLevel, lang)}
+            </span>
+            <ul aria-labelledby="spice-level" className="mt-3 flex flex-wrap gap-2">
+              {L.spice.map((level, i) => (
+                <li key={i} className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border-2 border-t-accent bg-t-bg px-3 py-1.5 text-sm font-bold">
+                  {t(level, lang)}
+                  <span className="flex gap-0.5 text-t-primary" aria-hidden="true">
+                    {Array.from({ length: i + 1 }).map((_, k) => (
+                      <Flame key={k} className="size-3.5" />
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" />
           </div>
+          {/* hero badges (30-min delivery, cash on delivery) as a quiet trust row under the CTAs */}
+          {badges.length ? (
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-t-muted-fg">
+              {badges.map((b, i) => (
+                <li key={i} className="inline-flex items-center gap-1.5">
+                  <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
+                    <Icon name={b.icon} />
+                  </span>
+                  {/* isolated: an English "30-min delivery" otherwise renders as "min delivery-30" in RTL */}
+                  <bdi>{b.label}</bdi>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
         <div className="relative mx-auto w-full max-w-lg">
           <TruckArt thick className="rounded-t-[var(--t-radius)]" />
@@ -229,7 +244,8 @@ function Deals({ ctx }: TemplatePageProps) {
                 <p className="mt-2 text-sm text-t-muted-fg rtl:leading-loose">{t(it.description, lang)}</p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
                   <bdi className="font-heading whitespace-nowrap text-3xl">{formatPKR(it.price)}</bdi>
-                  <Link href="/menu" className="t-btn whitespace-nowrap bg-t-secondary px-5 text-sm text-t-secondary-fg hover:brightness-110">
+                  {/* 3 identical "Order now" links: the accessible name says which deal */}
+                  <Link href="/menu" aria-label={`${t(ui.orderNow, lang)}: ${t(it.title, lang)}`} className="t-btn whitespace-nowrap bg-t-secondary px-5 text-sm text-t-secondary-fg hover:brightness-110">
                     {t(ui.orderNow, lang)}
                   </Link>
                 </div>
@@ -295,23 +311,32 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-4">
             {zones.map((z) => (
               // full width on phones: otherwise chips of random widths (a short "DHA", a wrapped "Johar Town") zig-zag down the page
-              <li key={z.id} className="w-full overflow-hidden rounded-[var(--t-radius)] border-2 border-t-secondary bg-t-bg sm:w-auto">
+              // Equal-width cards, 2 per row from sm (a lone last card stays centred), each with a fixed 2-line
+              // structure: name + fee, then min order + ETA. Before, content-sized chips stacked 2/1/1 at 1440 and
+              // wrapped at random points on phones ("Rs 500" alone on a second line under some zones only).
+              <li key={z.id} className="w-full overflow-hidden rounded-[var(--t-radius)] border-2 border-t-secondary bg-t-bg sm:w-[calc((100%-1rem)/2)]">
                 <TruckArt />
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm">
-                  <MapPin className="size-4 text-t-primary" aria-hidden="true" />
-                  <span className="font-bold uppercase">{t(z.name, ctx.lang)}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-secondary text-t-secondary-fg" : "bg-t-accent text-t-accent-fg")}>
-                    {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
-                  </span>
-                  {z.minOrder > 0 ? (
-                    <span className="text-xs text-t-muted-fg">
-                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                <div className="px-4 py-3 text-sm">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 font-bold uppercase">{t(z.name, ctx.lang)}</span>
+                    <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-secondary text-t-secondary-fg" : "bg-t-accent text-t-accent-fg")}>
+                      {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
                     </span>
-                  ) : null}
-                  {z.etaMins ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-t-muted-fg">
-                      <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
-                    </span>
+                  </div>
+                  {z.minOrder > 0 || z.etaMins ? (
+                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 ps-6 text-xs text-t-muted-fg">
+                      {z.minOrder > 0 ? (
+                        <span>
+                          {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                        </span>
+                      ) : null}
+                      {z.etaMins ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </li>

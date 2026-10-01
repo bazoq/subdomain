@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Signal, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, urduDayPart } from "@/lib/utils";
 import { classLevelLabel } from "@/modules/gym/constants";
 
 export type TimetableClass = {
@@ -20,10 +20,22 @@ export type TimetableClass = {
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAYS_UR = ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"];
 
-function to12h(hhmm: string) {
+/**
+ * "18:00" → "6:00 PM", in Urdu "شام 6:00" (the day-part words HoursTable uses, so the timetable and opening hours
+ * read the same). The Urdu result is an RTL isolate with the digits pinned LTR.
+ */
+function Time12h({ hhmm, lang }: { hhmm: string; lang: "en" | "ur" }) {
   const [h, m] = hhmm.split(":").map(Number);
-  if (Number.isNaN(h)) return hhmm;
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(m ?? 0).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+  if (Number.isNaN(h)) return <>{hhmm}</>;
+  const clock = `${h % 12 === 0 ? 12 : h % 12}:${String(m || 0).padStart(2, "0")}`;
+  if (lang !== "ur") return <>{`${clock} ${h % 24 >= 12 ? "PM" : "AM"}`}</>;
+  return (
+    <bdi dir="rtl" className="whitespace-nowrap">
+      {urduDayPart(h % 24)}
+      {" "}
+      <span dir="ltr">{clock}</span>
+    </bdi>
+  );
 }
 
 export function ClassTimetableClient({ classes, lang, today, light, className }: { classes: TimetableClass[]; lang: "en" | "ur"; today: number; light?: boolean; className?: string }) {
@@ -112,12 +124,14 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
               aria-controls={`${base}-panel`}
               onClick={() => setDay(d)}
               className={cn(
-                "flex shrink-0 flex-col items-center rounded-[var(--t-radius)] border px-4 py-2 text-sm font-semibold transition",
+                // px-3.5 (was px-4): at 768 the week fits the container instead of clipping Sunday by a few px
+                "flex shrink-0 flex-col items-center rounded-[var(--t-radius)] border px-3.5 py-2 text-sm font-semibold transition",
                 active ? "border-t-primary bg-t-primary text-t-primary-fg" : light ? "border-white/15 text-t-dark-fg/80 hover:bg-white/10" : "border-t-border hover:bg-t-muted",
               )}
             >
               <span>{days[d]}</span>
-              <span className={cn("text-[11px] font-normal", active ? "opacity-80" : light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>
+              {/* the 11px count was too small for Nastaliq and touched the day name: 12px with a gap in Urdu */}
+              <span className={cn("text-[11px] font-normal rtl:mt-0.5 rtl:text-xs", active ? "opacity-80" : light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>
                 {d === today ? (lang === "ur" ? "آج" : "Today") : count ? `${count} ${lang === "ur" ? (count === 1 ? "کلاس" : "کلاسز") : count === 1 ? "class" : "classes"}` : "—"}
               </span>
             </button>
@@ -131,10 +145,15 @@ export function ClassTimetableClient({ classes, lang, today, light, className }:
           <ul className="grid gap-3 md:grid-cols-2">
             {list.map((c) => (
               <li key={c.id} className={cn("t-card flex items-center gap-4 p-4", light && "border-white/10 bg-white/5 text-t-dark-fg")}>
-                <div className={cn("flex w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-[var(--t-radius)] py-2 text-center", light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")} dir="ltr">
-                  <span className="text-sm font-bold leading-tight">{to12h(c.start)}</span>
-                  <span className="text-[10px] font-semibold uppercase">{lang === "ur" ? "تا" : "to"}</span>
-                  <span className="text-xs font-semibold leading-tight">{to12h(c.end)}</span>
+                <div className={cn("flex w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-[var(--t-radius)] py-2 text-center rtl:w-20 rtl:gap-0.5", light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")}>
+                  <span className="text-sm font-bold leading-tight rtl:leading-normal">
+                    <Time12h hhmm={c.start} lang={lang} />
+                  </span>
+                  {/* "to" in the body colour (primary-on-primary-tint was low contrast); Urdu "تا" needs 12px */}
+                  <span className={cn("text-[11px] font-semibold uppercase rtl:text-xs", light ? "text-t-dark-fg/80" : "text-t-fg/75")}>{lang === "ur" ? "تا" : "to"}</span>
+                  <span className="text-xs font-semibold leading-tight rtl:leading-normal">
+                    <Time12h hhmm={c.end} lang={lang} />
+                  </span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="font-heading truncate text-base font-bold">{c.name}</h3>

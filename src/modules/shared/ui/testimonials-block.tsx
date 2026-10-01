@@ -6,7 +6,25 @@ import { getTestimonials } from "@/modules/shared/queries";
 import { localizedText } from "@/modules/shared/content-types";
 import { TestimonialCard, TestimonialsCarousel, type TestimonialItem } from "@/modules/shared/ui/testimonials-carousel";
 
-type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
+/** Same avatar shape as TestimonialCard (kept here: a value imported from a "use client" module is a client reference on the server). */
+const AVATAR_RADIUS = "rounded-[calc(var(--t-radius,9999px)*999)]";
+
+/**
+ * Centres an odd last card at column width where the grid is 2 columns wide (from sm for `columns={2}`, sm–lg
+ * for 3/4), like `orphanFreeGrid` in services-block but with this grid's gap-5 (1.25rem) in the width calc.
+ * A caller className that restyles the grid or its last card is left alone.
+ */
+const TABLET_ORPHAN =
+  "sm:max-lg:[&>:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&>:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)]";
+const TWO_COL_ORPHAN =
+  "sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:mx-auto sm:[&>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)]";
+
+function orphanFreeGrid(columns: 2 | 3 | 4, callerClassName?: string): string | undefined {
+  if (/grid|last-child/.test(callerClassName ?? "")) return undefined;
+  return columns === 2 ? TWO_COL_ORPHAN : TABLET_ORPHAN;
+}
+
+type HeadingData ={ eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
 
 /**
  * Testimonials section. Fetches active reviews; heading comes from the `testimonials`
@@ -59,7 +77,7 @@ export async function TestimonialsBlock({
         <figcaption className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {it.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={it.imageUrl} alt="" className="size-12 rounded-full object-cover" loading="lazy" />
+            <img src={it.imageUrl} alt="" className={cn("size-12 object-cover", AVATAR_RADIUS)} loading="lazy" />
           ) : null}
           <span className="text-center sm:text-start">
             <span className="block font-semibold">{it.name}</span>
@@ -97,7 +115,7 @@ export async function TestimonialsBlock({
     );
   } else {
     body = (
-      <div className={cn("grid gap-5", cols)}>
+      <div className={cn("grid gap-5", cols, orphanFreeGrid(columns, className))}>
         {items.map((it) => (
           <TestimonialCard key={it.id} item={it} light={light} lang={ctx.lang} />
         ))}

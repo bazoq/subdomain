@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ArrowUpRight, Lock } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { ctaSection, heroSection } from "@/templates/shared/sections";
+import { aboutSection, ctaSection, heroSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
@@ -70,6 +70,11 @@ const PAGE_HERO_CLS =
    Eyebrow; Urdu keeps normal tracking (shared RTL rule). */
 const EYEBROW_CLS = "ltr:[&_.t-eyebrow]:tracking-[0.35em] [&_.t-eyebrow]:font-semibold";
 
+/* Outline buttons on the shared pages ("Talk to us on WhatsApp", "Share on WhatsApp", the 404 "Contact us")
+   were white-bordered; the hero's outline CTA is gold. The border is currentColor, so gold text is enough.
+   (The hero's own outline CTA is excluded: this selector would beat its hover:text-t-primary-fg.) */
+const OUTLINE_CLS = "[&_main_.t-btn-outline:not(.text-t-primary)]:text-t-primary";
+
 /* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
    RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
    per item instead. Values ("15 yrs", "250+") are Latin data: kept LTR in the Latin heading font in Urdu. */
@@ -78,9 +83,10 @@ const STATS_CLS =
 
 /* Team (consultants): 3 members in the 2-column wide layout left an orphan card with an empty half row.
    Cards now wrap in centred rows. On phones the full-width 4:5 portraits were ~450px tall each; they are
-   square there, anchored to the face. */
+   square there, anchored to the face. Portraits are black-and-white like every other photo on the page
+   (a bright orange backdrop broke the monochrome look); colour returns on hover. */
 const TEAM_CLS =
-  "border-y border-t-border bg-t-muted py-20 lg:py-28 lg:[&>div>.grid]:flex lg:[&>div>.grid]:flex-wrap lg:[&>div>.grid]:justify-center lg:[&>div>.grid>*]:w-[calc(50%-0.75rem)] max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-top";
+  "border-y border-t-border bg-t-muted py-20 lg:py-28 lg:[&>div>.grid]:flex lg:[&>div>.grid]:flex-wrap lg:[&>div>.grid]:justify-center lg:[&>div>.grid>*]:w-[calc(50%-0.75rem)] max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-top [&_article_img]:grayscale [&_article_img]:transition [&_article:hover_img]:grayscale-0";
 
 /* Contact split: the map box stretched to the full column height, leaving a tall empty panel under the form. */
 const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!";
@@ -89,7 +95,7 @@ const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:ha
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS}`}>
+    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS} ${OUTLINE_CLS}`}>
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
@@ -154,7 +160,7 @@ async function JobRows({ ctx }: TemplatePageProps) {
         <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
           <div>
             {t(d.eyebrow, lang) ? <Eyebrow>{t(d.eyebrow, lang)}</Eyebrow> : null}
-            <h2 className="font-heading mt-4 text-4xl font-medium tracking-tight rtl:leading-[1.7] sm:text-5xl">{t(d.title, lang)}</h2>
+            <h2 className="font-heading mt-4 text-4xl font-medium tracking-tight rtl:mt-6 rtl:leading-[1.7] sm:text-5xl">{t(d.title, lang)}</h2>
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="text-sm font-semibold uppercase tracking-[0.2em] text-t-primary hover:underline rtl:tracking-normal" />
         </div>
@@ -195,7 +201,8 @@ function Industries({ ctx }: TemplatePageProps) {
     <section id="industries" className="border-y border-t-border bg-t-muted py-20 lg:py-28">
       <Container>
         {t(d.eyebrow, ctx.lang) ? <Eyebrow>{t(d.eyebrow, ctx.lang)}</Eyebrow> : null}
-        <h2 className="font-heading mt-4 max-w-2xl text-4xl font-medium tracking-tight rtl:leading-[1.7] sm:text-5xl">{t(d.title, ctx.lang)}</h2>
+        {/* Nastaliq runs wider: at max-w-2xl the Urdu title left a lone last word ("ہیں"); its tall letters touched the eyebrow at mt-4 */}
+        <h2 className="font-heading mt-4 max-w-2xl text-4xl font-medium tracking-tight rtl:mt-6 rtl:max-w-4xl rtl:leading-[1.7] sm:text-5xl">{t(d.title, ctx.lang)}</h2>
         <ol className="mt-12 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
           {d.items.map((it, i) => (
             <li key={i} className="border-t border-t-primary/30">
@@ -211,23 +218,42 @@ function Industries({ ctx }: TemplatePageProps) {
   );
 }
 
+/* Unsplash URLs of one photo differ only in their size params (?w=…): compare the photo itself. */
+const samePhoto = (a?: string, b?: string) => Boolean(a && b && a.split("?")[0] === b.split("?")[0]);
+
 function EmployersCta({ ctx }: TemplatePageProps) {
   const d = section(ctx, employersCtaSection);
   if (!d) return null;
+  /* The demo seed gave this box the About photo too (the same picture twice, one section apart). When the About
+     section shows that photo, the box drops it and becomes a full-width typographic band. Without a photo it
+     used to keep an empty grey half-panel. */
+  const about = section(ctx, aboutSection);
+  const image = d.image && !samePhoto(d.image, about?.image) ? d.image : "";
+  const copy = (
+    <>
+      <Eyebrow>{t(FOR_EMPLOYERS, ctx.lang)}</Eyebrow>
+      <h2 className="font-heading mt-6 text-3xl font-medium rtl:leading-[1.7] sm:text-4xl">{t(d.title, ctx.lang)}</h2>
+      <p className="mt-6 max-w-lg rtl:mt-8 rtl:leading-10 leading-8 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
+    </>
+  );
+  const button = <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />;
   return (
     <section id="employers" className="py-20 lg:py-28">
       <Container>
-        <div className="grid border border-t-primary lg:grid-cols-2">
-          <div className="p-7 sm:p-10 lg:p-16">
-            <Eyebrow>{t(FOR_EMPLOYERS, ctx.lang)}</Eyebrow>
-            <h2 className="font-heading mt-6 text-3xl font-medium rtl:leading-[1.7] sm:text-4xl">{t(d.title, ctx.lang)}</h2>
-            <p className="mt-6 max-w-lg rtl:mt-8 rtl:leading-10 leading-8 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
-            <div className="mt-10">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-8!" />
+        {image ? (
+          <div className="grid border border-t-primary lg:grid-cols-2">
+            <div className="p-7 sm:p-10 lg:p-16">
+              {copy}
+              <div className="mt-10">{button}</div>
             </div>
+            <Img src={image} alt="" className="min-h-64 w-full object-cover grayscale lg:h-full" />
           </div>
-          {d.image ? <Img src={d.image} alt="" className="min-h-64 w-full object-cover grayscale lg:h-full" /> : <div className="hidden border-s border-t-primary bg-t-muted lg:block" />}
-        </div>
+        ) : (
+          <div className="flex flex-col gap-10 border border-t-primary p-7 sm:p-10 lg:flex-row lg:items-end lg:justify-between lg:p-16">
+            <div className="max-w-2xl">{copy}</div>
+            <div className="shrink-0">{button}</div>
+          </div>
+        )}
       </Container>
     </section>
   );

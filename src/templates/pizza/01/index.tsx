@@ -123,7 +123,7 @@ function Hero({ ctx }: TemplatePageProps) {
               </span>
             ) : null}
             <h1 className="font-heading mt-4 text-5xl leading-[1.05] text-t-primary sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-[2]">{t(h.subtitle, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full px-7 text-t-fg" />
@@ -149,9 +149,10 @@ function Hero({ ctx }: TemplatePageProps) {
                 <span className="flex size-11 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
                   <BadgePercent className="size-5" aria-hidden="true" />
                 </span>
+                {/* rtl leading: in Nastaliq the badge line otherwise sits on top of the deal title */}
                 <span>
-                  <span className="block text-xs font-bold opacity-90"><bdi>{badgeLabel(topDeal.badge, lang) || t(rs.deals, lang)}</bdi></span>
-                  <span className="font-heading block text-lg leading-tight">
+                  <span className="block text-xs font-bold opacity-90 rtl:leading-[1.9]"><bdi>{badgeLabel(topDeal.badge, lang) || t(rs.deals, lang)}</bdi></span>
+                  <span className="font-heading block text-lg leading-tight rtl:leading-[1.9]">
                     {t(topDeal.title, lang)} · {formatPKR(topDeal.price)}
                   </span>
                 </span>
@@ -302,7 +303,8 @@ function Hours({ ctx }: TemplatePageProps) {
           <h2 className="font-heading text-4xl sm:text-5xl">{t(hs.title, lang)}</h2>
           {/* light: the closed notice stays readable on this dark band */}
           <OpenBadge ctx={ctx} light className="mt-5" />
-          {/* a list, not a <dl>: the icon-only <dt> gave screen readers an empty term */}
+          {/* a list, not a <dl>: the icon-only <dt> gave screen readers an empty term.
+              Urdu labels get text-sm + loose leading: at text-xs the Nastaliq label touched the value below. */}
           <ul className="mt-8 space-y-4 text-sm">
             {c.phone ? (
               <li className="flex items-center gap-3">
@@ -310,7 +312,7 @@ function Hours({ ctx }: TemplatePageProps) {
                   <Phone className="size-4" />
                 </span>
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(L.callUs, lang)}</span>
+                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:text-sm rtl:leading-loose rtl:tracking-normal">{t(L.callUs, lang)}</span>
                   <a href={`tel:${c.phone}`} className="font-heading text-xl hover:text-t-accent" dir="ltr">
                     {formatPhone(c.phone)}
                   </a>
@@ -323,9 +325,9 @@ function Hours({ ctx }: TemplatePageProps) {
                   <MapPin className="size-4" />
                 </span>
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(L.findUs, lang)}</span>
+                  <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:text-sm rtl:leading-loose rtl:tracking-normal">{t(L.findUs, lang)}</span>
                   {/* shared formatter: no "Main Boulevard, Lahore, Lahore" when the address already names the city */}
-                  <bdi className="block">{sitePlace(ctx).full}</bdi>
+                  <bdi className="block rtl:leading-loose">{sitePlace(ctx).full}</bdi>
                 </div>
               </li>
             ) : null}

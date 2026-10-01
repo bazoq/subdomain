@@ -166,11 +166,12 @@ describe("seed Urdu labels", () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
-  it("translates product values but keeps brand names and technical specs as they are", () => {
-    expect(seedAttributes({ brand: "Samsung", warranty: "1 year", specs: { ram: "8 GB" } })).toEqual({
+  it("translates product values, keeps brand names, and gives technical specs Urdu units only", () => {
+    expect(seedAttributes({ brand: "Samsung", warranty: "1 year", specs: { ram: "8 GB", cpu: "Core i5-1235U" } })).toEqual({
       brand: "Samsung",
       warranty: { en: "1 year", ur: "1 سال" },
-      specs: { ram: "8 GB" },
+      // techUr(): units read in Urdu so every spec chip matches; a value without units stays a plain string.
+      specs: { ram: { en: "8 GB", ur: "8 جی بی" }, cpu: "Core i5-1235U" },
     });
   });
 });

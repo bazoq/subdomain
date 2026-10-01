@@ -34,6 +34,7 @@ const L = {
   woodFired: ls("Wood-fired", "لکڑی کے تندور سے"),
   ourStory: ls("Our story", "ہماری کہانی"),
   visitUs: ls("Visit us", "ہم سے ملیں"),
+  deliveryZones: ls("Delivery zones", "ڈیلیوری زونز"),
 };
 
 /*
@@ -128,7 +129,10 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="relative -mt-16 flex min-h-[90svh] items-end overflow-hidden lg:-mt-20">
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-24 opacity-20" />} />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/80 to-t-bg/30" />
+      {/* top was t-bg/30: the taller Urdu (Nastaliq) h1 reached the bright cheese and dropped to ~2.5:1. A deeper top plus a
+          scrim on the text side (mirrored in RTL) keeps the copy readable over any photo */}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/80 to-t-bg/55" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-t-bg/80 via-t-bg/35 to-transparent rtl:bg-gradient-to-l" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-t-bg to-transparent" />
       <Container className="relative py-20 lg:py-28">
         <div className="t-fade-up max-w-3xl">
@@ -173,10 +177,11 @@ function Deals({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={lang} />
         <ul className="divide-y divide-t-border border-y border-t-border">
-          {/* fixed number column: with `auto` each row sized it to its own digits, so the photos did not line up */}
+          {/* fixed number column: with `auto` each row sized it to its own digits, so the photos did not line up.
+              Phones: the number sits beside the text (not on a line of its own) and the price row stays in the text column */}
           {d.items.map((it, i) => (
-            <li key={i} className="group grid gap-5 py-7 sm:grid-cols-[3rem_8rem_1fr_auto] sm:items-center">
-              <span className="font-heading text-2xl text-t-primary/70">{String(i + 1).padStart(2, "0")}</span>
+            <li key={i} className="group grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-4 py-7 sm:grid-cols-[3rem_8rem_1fr_auto] sm:items-center sm:gap-5">
+              <span className="font-heading text-2xl leading-none text-t-primary/70 sm:leading-normal">{String(i + 1).padStart(2, "0")}</span>
               <Img src={it.image} alt="" className="hidden aspect-square w-32 object-cover sm:block" fallback={<Pizza className="size-8 opacity-30" />} />
               <div>
                 {badgeLabel(it.badge, lang) ? (
@@ -190,7 +195,7 @@ function Deals({ ctx }: TemplatePageProps) {
                   <Iso>{t(it.description, lang)}</Iso>
                 </p>
               </div>
-              <div className="flex items-center gap-4 sm:flex-col sm:items-end">
+              <div className="col-start-2 flex items-center gap-4 sm:col-start-auto sm:flex-col sm:items-end">
                 <span className="bg-t-primary px-3 py-1.5 font-heading text-xl text-t-primary-fg">{formatPKR(it.price)}</span>
                 <Link href="/menu" className="inline-flex items-center gap-1 text-sm font-semibold uppercase tracking-wider text-t-primary hover:underline">
                   {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
@@ -271,7 +276,8 @@ function About({ ctx }: TemplatePageProps) {
         </div>
         <div>
           <span className="t-eyebrow">{t(a.eyebrow, lang) || t(L.ourStory, lang)}</span>
-          <h2 className="font-heading mt-2 text-3xl sm:text-4xl">{t(a.title, lang)}</h2>
+          {/* same weight and tracking as the SectionHeading h2s of the other sections */}
+          <h2 className="font-heading mt-2 text-balance text-3xl font-bold tracking-tight sm:text-4xl">{t(a.title, lang)}</h2>
           <RichText value={a.body} lang={lang} className="mt-4 text-t-muted-fg" />
           {a.highlights?.length ? (
             /* the timeline line runs through the centre of each icon; ms-4 keeps the icons inside the container */
@@ -310,7 +316,8 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   return (
     <section id="delivery" className="py-16 sm:py-20">
       <Container>
-        <SectionHeading title={d.title} subtitle={d.text} align="left" lang={lang} />
+        {/* the section has no eyebrow field, but every other home section carries one */}
+        <SectionHeading eyebrow={L.deliveryZones} title={d.title} subtitle={d.text} align="left" lang={lang} />
         {zones.length ? (
           <ul className={cn("grid gap-4", cols)}>
             {zones.map((z) => (
@@ -377,7 +384,7 @@ function Hours({ ctx }: TemplatePageProps) {
             <Clock className="size-4" aria-hidden="true" />
             <span className="t-eyebrow">{t(L.visitUs, lang)}</span>
           </p>
-          <h2 className="font-heading mt-2 text-3xl sm:text-4xl">{t(hs.title, lang)}</h2>
+          <h2 className="font-heading mt-2 text-balance text-3xl font-bold tracking-tight sm:text-4xl">{t(hs.title, lang)}</h2>
           {/* times are in the table next to it (the pill's "10:00–22:00" also flips in Urdu) */}
           <OpenBadge ctx={ctx} showHours={false} className="mt-5" />
           {c.address ? (

@@ -2,35 +2,51 @@ import { Clock } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { dayName, isOpenNow } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
-import { cn, karachiNow } from "@/lib/utils";
+import { cn, karachiNow, urduDayPart } from "@/lib/utils";
 
-/** Urdu day-part word for an hour (0-23): صبح morning, دوپہر midday, شام evening, رات night. */
-function urduDayPart(h: number) {
-  if (h >= 4 && h < 12) return "صبح";
-  if (h >= 12 && h < 16) return "دوپہر";
-  if (h >= 16 && h < 20) return "شام";
-  return "رات";
-}
-
-/** "22:00" -> "10:00 PM" / "10:00 رات" ("18:00" -> "6:00 شام"). Unparseable values are returned unchanged. */
-export function formatTime12h(hhmm: string, lang: "en" | "ur") {
+function splitTime(hhmm: string, lang: "en" | "ur") {
   const [h, m] = hhmm.split(":").map(Number);
-  if (Number.isNaN(h)) return hhmm;
-  const suffix = lang === "ur" ? urduDayPart(h % 24) : h % 24 >= 12 ? "PM" : "AM";
+  if (Number.isNaN(h)) return null;
+  const part = lang === "ur" ? urduDayPart(h % 24) : h % 24 >= 12 ? "PM" : "AM";
   const hh = h % 12 === 0 ? 12 : h % 12;
-  return `${hh}:${String(m || 0).padStart(2, "0")} ${suffix}`;
+  return { clock: `${hh}:${String(m || 0).padStart(2, "0")}`, part };
 }
 
 /**
- * "10:00 AM – 10:00 PM" as one bidi-isolated unit. In Urdu the whole range is a single isolated RTL run
- * ("10:00 صبح – 10:00 رات", read right-to-left) joined with no-break spaces, so it never wraps or
- * reorders inside a narrow table cell.
+ * "22:00" -> "10:00 PM" / "رات 10:00" ("18:00" -> "شام 6:00"). Urdu puts the day-part word first, as it is
+ * read aloud ("صبح 10:00"); render it inside an RTL context (or a `<bdi>`). Unparseable values are returned unchanged.
+ */
+export function formatTime12h(hhmm: string, lang: "en" | "ur") {
+  const t12 = splitTime(hhmm, lang);
+  if (!t12) return hhmm;
+  return lang === "ur" ? `${t12.part} ${t12.clock}` : `${t12.clock} ${t12.part}`;
+}
+
+/** One time as its own isolate; in Urdu "صبح 10:00" with the digits pinned LTR. */
+function TimeBdi({ hhmm, lang }: { hhmm: string; lang: "en" | "ur" }) {
+  const t12 = splitTime(hhmm, lang);
+  if (!t12) return <bdi>{hhmm}</bdi>;
+  if (lang !== "ur") return <bdi dir="ltr">{`${t12.clock}\u00a0${t12.part}`}</bdi>;
+  return (
+    <bdi dir="rtl">
+      {t12.part}
+      {"\u00a0"}
+      <span dir="ltr">{t12.clock}</span>
+    </bdi>
+  );
+}
+
+/**
+ * "10:00 AM – 10:00 PM" as one bidi-isolated unit that never wraps inside a narrow table cell. In Urdu the
+ * range is an RTL run of two isolated times, "صبح 10:00 – رات 10:00" (read right-to-left, opening time first),
+ * each time its own `<bdi>` so the digits never swap sides with the day-part word. Both times inherit one colour.
  */
 export function TimeRange({ open, close, lang, className }: { open: string; close: string; lang: "en" | "ur"; className?: string }) {
-  const text = `${formatTime12h(open, lang)} – ${formatTime12h(close, lang)}`.replace(/ /g, " ");
   return (
     <bdi dir={lang === "ur" ? "rtl" : "ltr"} className={cn("inline-block whitespace-nowrap", className)}>
-      {text}
+      <TimeBdi hhmm={open} lang={lang} />
+      {"\u00a0–\u00a0"}
+      <TimeBdi hhmm={close} lang={lang} />
     </bdi>
   );
 }
@@ -70,6 +86,7 @@ export function HoursTable({
   light,
   compact,
   title,
+  headingLevel = "h3",
 }: {
   ctx: SiteContext;
   className?: string;
@@ -77,6 +94,8 @@ export function HoursTable({
   light?: boolean;
   compact?: boolean;
   title?: string;
+  /** Tag for `title` (default h3). Pass "h2" when the hours block is a page section of its own. */
+  headingLevel?: "h2" | "h3";
 }) {
   const hours = [...ctx.settings.hours].sort((a, b) => a.day - b.day);
   if (!hours.length) return null;
@@ -84,15 +103,16 @@ export function HoursTable({
   const open = isOpenNow(hours);
   const opens = open === false ? nextOpening(hours, ctx.lang) : null;
   const ur = ctx.lang === "ur";
+  const Heading = headingLevel;
   const note = ctx.sections.hours?.enabled ? (ctx.sections.hours.data as { note?: { en: string; ur?: string } }).note : undefined;
   return (
     <div className={cn(className)}>
       {(title || showStatus) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {title ? (
-            <h3 className={cn("font-heading flex items-center gap-2 text-lg font-bold", light && "text-t-dark-fg")}>
-              <Clock className="size-5" /> {title}
-            </h3>
+            <Heading className={cn("font-heading flex items-center gap-2 text-lg font-bold", light && "text-t-dark-fg")}>
+              <Clock className="size-5" aria-hidden="true" /> {title}
+            </Heading>
           ) : (
             <span />
           )}
@@ -100,12 +120,24 @@ export function HoursTable({
             <span
               className={cn(
                 "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-                open ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600",
+                // on dark panels -600 text on a /15 tint was ~2.5:1; use the -300 tints there
+                open
+                  ? light
+                    ? "bg-emerald-400/20 text-emerald-300"
+                    : "bg-emerald-500/15 text-emerald-600"
+                  : light
+                    ? "bg-red-400/20 text-red-300"
+                    : "bg-red-500/15 text-red-600",
               )}
             >
-              <span className={cn("size-1.5 rounded-full", open ? "bg-emerald-500" : "bg-red-500")} />
+              <span className={cn("size-1.5 rounded-full", open ? (light ? "bg-emerald-300" : "bg-emerald-500") : light ? "bg-red-300" : "bg-red-500")} />
               {open ? t(ui.openNow, ctx.lang) : t(ui.closedNow, ctx.lang)}
-              {opens ? <span className="font-normal">{ur ? "، " : " · "}{opens}</span> : null}
+              {opens ? (
+                <span className="font-normal">
+                  {ur ? "، " : " · "}
+                  <bdi>{opens}</bdi>
+                </span>
+              ) : null}
             </span>
           ) : null}
         </div>
@@ -129,10 +161,11 @@ export function HoursTable({
                     {isToday ? (
                       <span
                         className={cn(
-                          "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 leading-normal",
+                          "inline-flex shrink-0 items-center rounded-full px-2 py-0.5",
                           // solid chip: t-primary text on a t-primary/15 tint was only ~4.3:1
                           light ? "bg-white/15" : "bg-t-primary text-t-primary-fg",
-                          ur ? "text-[11px] normal-case tracking-normal" : "text-[10px] uppercase tracking-wide",
+                          // Urdu: a taller line box so the madda of "آج" is not clipped (it read "اج")
+                          ur ? "text-[11px] leading-6 normal-case tracking-normal" : "text-[10px] leading-normal uppercase tracking-wide",
                         )}
                       >
                         {ur ? "آج" : "Today"}
@@ -148,7 +181,7 @@ export function HoursTable({
           })}
         </tbody>
       </table>
-      {note && t(note, ctx.lang) ? <p className={cn("mt-3 text-xs", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{t(note, ctx.lang)}</p> : null}
+      {note && t(note, ctx.lang) ? <p className={cn("mt-3 text-xs", light ? "text-t-dark-fg/85" : "text-t-muted-fg")}>{t(note, ctx.lang)}</p> : null}
     </div>
   );
 }

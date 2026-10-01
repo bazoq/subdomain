@@ -19,7 +19,7 @@ export function TagBadges({ tags, lang, className, compact }: { tags: string[]; 
       {known.map((tag) => {
         const s = TAG_STYLES[tag];
         return (
-          <span key={tag} className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm", s.cls)} title={t(rs[s.label], lang)}>
+          <span key={tag} className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm ring-1 ring-white/80", s.cls)} title={t(rs[s.label], lang)}>
             <s.Icon className="size-3" />
             {compact ? null : t(rs[s.label], lang)}
           </span>

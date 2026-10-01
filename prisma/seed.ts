@@ -29,12 +29,13 @@ import { buildTenantSettings } from "@/server/super/provision";
 import { provisionTenantSections, resetTenantSections } from "./seed/sections";
 import {
   DEMO_DATA_VERSION,
-  DEMO_SOCIAL,
   demoAddress,
   demoAddressUr,
   demoCityUr,
   demoHoursFor,
   demoMapEmbed,
+  demoNameUr,
+  demoSocialFor,
   fillDemoSectionImages,
   galleryAlbumsFor,
   repairDemoMenuSizes,
@@ -166,7 +167,13 @@ async function seedDemoTenants(db: PrismaClient) {
       hours: demoHoursFor(meta.id) ?? DEFAULT_HOURS,
     });
     const hasSocial = Object.values(built.social ?? {}).some(Boolean);
-    const settings = { ...built, social: hasSocial ? built.social : DEMO_SOCIAL };
+    // profile links named after the business (not the bare platform home pages) and the Urdu business name
+    const nameUr = demoNameUr(meta.demo.name);
+    const settings = {
+      ...built,
+      social: hasSocial ? built.social : demoSocialFor(meta.demo.name),
+      business: { ...built.business, ...(nameUr && !built.business?.nameUr ? { nameUr } : {}) },
+    };
     // `demoDataVersion` is stored next to the settings (the app's read schema ignores unknown keys): the version of
     // prisma/seed/demo-data.ts the tenant's content was seeded with. It is bumped only after the content is written.
     const withVersion = (v: unknown) => (v === undefined ? settings : { ...settings, demoDataVersion: v });

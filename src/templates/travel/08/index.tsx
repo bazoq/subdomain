@@ -42,6 +42,8 @@ const COUNTRY: LocalizedString = { en: "Country", ur: "ملک" };
 const SELECT_COUNTRY: LocalizedString = { en: "Select a country", ur: "ملک منتخب کریں" };
 const APPROVED: LocalizedString = { en: "Approved", ur: "منظور شدہ" };
 const DOCS_REQUIRED: LocalizedString = { en: "Documents required", ur: "درکار دستاویزات" };
+/** Label for a non-visa service's own features ("All major airlines", "Pay in PKR" are not documents). */
+const WHATS_INCLUDED: LocalizedString = { en: "What's included", ur: "کیا شامل ہے" };
 const STEP: LocalizedString = { en: "Step", ur: "مرحلہ" };
 /** Services-section button (a bare "Services" under the services heading read like a nav item). */
 const ALL_SERVICES: LocalizedString = { en: "All services", ur: "تمام خدمات" };
@@ -110,10 +112,15 @@ const DEFAULT_DOCS: { match: RegExp; docs: LocalizedString[] }[] = [
   },
 ];
 
-function serviceDocs(s: Service): LocalizedString[] {
+/**
+ * The checklist for a card and its label. A visa service's own features are its document list; any other
+ * service's own features are selling points (airlines, vouchers, PKR payment), so they are labelled
+ * "What's included" instead of "Documents required". The starter lists are always documents.
+ */
+function serviceDocs(s: Service): { items: LocalizedString[]; label: LocalizedString } {
   const own = asLocalizedList(s.features);
-  if (own.length) return own.slice(0, 5);
-  return DEFAULT_DOCS.find((d) => d.match.test(s.slug))?.docs ?? [];
+  if (own.length) return { items: own.slice(0, 5), label: /visa/.test(s.slug) ? DOCS_REQUIRED : WHATS_INCLUDED };
+  return { items: DEFAULT_DOCS.find((d) => d.match.test(s.slug))?.docs ?? [], label: DOCS_REQUIRED };
 }
 
 /**
@@ -133,7 +140,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <AnnouncementBar ctx={ctx} variant="primary" />
       <VisaHeader ctx={ctx} />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" />
+      {/* no hours table in the footer: it made the contact column ~400px taller than the link columns, and the
+          contact section (home and /contact) already shows the hours with the open-now status */}
+      <SiteFooter ctx={ctx} variant="dark" showHours={false} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -212,7 +221,7 @@ async function Hero({ ctx }: TemplatePageProps) {
 /* ---------- Signature: visa services as checklist cards ---------- */
 function ChecklistCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }) {
   const lang = ctx.lang;
-  const docs = serviceDocs(s);
+  const { items: docs, label: docsLabel } = serviceDocs(s);
   const price = servicePriceLabel(s, lang);
   return (
     <Link href={`/services/${s.slug}`} className="t-card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-t-primary hover:shadow-lg">
@@ -223,13 +232,14 @@ function ChecklistCard({ s, ctx }: { s: Service; ctx: TemplatePageProps["ctx"] }
         <Stamp className="size-5 text-t-accent opacity-60" aria-hidden="true" />
       </div>
       <h3 className="font-heading mt-4 text-lg font-bold group-hover:text-t-primary">{t(s.name as LocalizedString, lang)}</h3>
-      <p className="mt-1 line-clamp-3 text-sm text-t-muted-fg">{t(s.summary as LocalizedString, lang)}</p>
+      {/* Urdu: Nastaliq needs taller lines, or the clamped summary and the checklist rows touch */}
+      <p className="mt-1 line-clamp-3 text-sm text-t-muted-fg rtl:mt-2 rtl:leading-7">{t(s.summary as LocalizedString, lang)}</p>
       {docs.length ? (
         <div className="mt-4 rounded-[var(--t-radius)] bg-t-muted p-3">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-t-muted-fg rtl:text-xs rtl:normal-case rtl:tracking-normal">
-            <ClipboardList className="size-3.5" aria-hidden="true" /> {t(DOCS_REQUIRED, lang)}
+            <ClipboardList className="size-3.5" aria-hidden="true" /> {t(docsLabel, lang)}
           </p>
-          <ul className="mt-2 space-y-1.5 text-sm">
+          <ul className="mt-2 space-y-1.5 text-sm rtl:space-y-1 rtl:leading-7">
             {docs.map((d, i) => (
               <li key={i} className="flex items-start gap-2">
                 <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border border-t-primary/40 bg-t-bg text-t-primary" aria-hidden="true">
@@ -400,15 +410,16 @@ async function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" take={reviews.take} columns={reviews.columns} className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
-        // The split map is `lg:h-full`, so it took the whole column height and spilled ~350px over the next
-        // section (destinations tiles sat on top of the map); give it a fixed 16:9 box instead.
+        // From lg the shared split layout lets the map fill only the height left under the form (the old forced
+        // 16:9 box made the right column ~250px taller than the info column). Tablets: the stacked full-width
+        // 4:3 map was a ~540px block at 768, so it is 16:9 there.
         contact: () => (
           <ContactBlock
             ctx={ctx}
             layout="split"
             formKey="contact"
             subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
-            className="bg-t-muted lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
+            className="bg-t-muted sm:max-lg:[&_.aspect-\[4\/3\]]:aspect-video"
           />
         ),
       })}

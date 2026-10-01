@@ -42,11 +42,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
      * Page and section headings are uppercase everywhere (home and the shared inner pages alike), so the
      * condensed all-caps voice does not drop to title case on /plans, /classes, /team or /join.
      * Plans grid: with 3 plans the shared grid is 2 columns between sm and lg, which left the third card
-     * orphaned at full-row start; it is centred at single-column width instead (home and /plans). */
+     * orphaned at full-row start; it is centred at single-column width instead (home and /plans).
+     * The rest of the type keeps the same voice: Anton card titles (h3.font-heading on plans, facilities,
+     * trainers, classes and BMI) and every button are uppercase like the hero. Section eyebrows stay brand red
+     * and no longer switch to the yellow accent on the dark bands. FAQ questions are Inter h3s and keep
+     * their case. */
     <div
       className={cn(
         "flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]",
         "[&_main_h1]:uppercase [&_main_h2]:uppercase [&_main_h2]:tracking-tight rtl:[&_main_h2]:tracking-normal",
+        "[&_main_h3.font-heading]:uppercase [&_main_h3.font-heading]:tracking-wide rtl:[&_main_h3.font-heading]:tracking-normal",
+        "[&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal [&_main_.t-eyebrow]:text-t-primary",
         "sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
       )}
     >
@@ -55,7 +61,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="dark"
         cta={{ label: { en: "Join now", ur: "ابھی شامل ہوں" }, href: "/join" }}
-        className="border-b-2 border-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wider rtl:[&_nav_a]:tracking-normal"
+        className="border-b-2 border-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_[role=dialog]_span.font-heading]:uppercase [&_[role=dialog]_span.font-heading]:tracking-wide [&_nav_a]:text-sm [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wider rtl:[&_nav_a]:tracking-normal"
      />
       <main id="main" className="flex-1">{children}</main>
       {/* Brand wordmark matches the header: uppercase Anton with open tracking. */}

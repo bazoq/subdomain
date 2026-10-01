@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { nameInSentence, tenantPageMetadata } from "@/server/site-seo";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { t, ui } from "@/lib/i18n";
 import { CartPage, EcommerceProviders, PageTitle, sui, toStoreCtx } from "@/modules/ecommerce/ui";
@@ -8,7 +8,13 @@ import { CartPage, EcommerceProviders, PageTitle, sui, toStoreCtx } from "@/modu
 /** Transactional page: never indexed (also listed in TENANT_DISALLOW). */
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.cart, ctx.lang), path: "/cart", noIndex: true });
+  const name = nameInSentence(ctx.tenant.name);
+  const cod = ctx.settings.commerce.codEnabled;
+  const description =
+    ctx.lang === "ur"
+      ? `${name} پر آپ کی شاپنگ کارٹ۔ اشیاء اور تعداد دیکھیں، پھر ${cod ? "کیش آن ڈیلیوری کے ساتھ " : ""}آرڈر مکمل کریں۔`
+      : `Your shopping cart at ${name}. Review items and quantities, then check out${cod ? " with cash on delivery" : ""}.`;
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.cart, ctx.lang), description, path: "/cart", noIndex: true });
 }
 
 export default async function CartRoute() {

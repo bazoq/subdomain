@@ -3,7 +3,9 @@ import { ls } from "@/lib/i18n";
 /** Bilingual UI strings used by the recruiting storefront kit. */
 export const rs = {
   jobs: ls("Jobs", "نوکریاں"),
-  latestJobs: ls("Latest Jobs", "تازہ ترین نوکریاں"),
+  latestJobs: ls("Latest jobs", "تازہ ترین نوکریاں"),
+  /** /jobs eyebrow (the business name only repeated the header brand) */
+  openPositions: ls("Open positions", "دستیاب آسامیاں"),
   featuredJobs: ls("Featured Jobs", "نمایاں نوکریاں"),
   browseAll: ls("Browse all jobs", "تمام نوکریاں دیکھیں"),
   keyword: ls("Job title, company or keyword", "عہدہ، کمپنی یا کلیدی لفظ"),
@@ -16,6 +18,7 @@ export const rs = {
   findJobs: ls("Find Jobs", "نوکریاں تلاش کریں"),
   clearFilters: ls("Clear filters", "فلٹرز ہٹائیں"),
   resultsFound: ls("jobs found", "نوکریاں ملیں"),
+  resultFound: ls("job found", "نوکری ملی"),
   noJobs: ls("No jobs match your search right now.", "فی الحال آپ کی تلاش سے کوئی نوکری نہیں ملی۔"),
   noJobsHint: ls("Try a different keyword or clear the filters.", "کوئی اور لفظ آزمائیں یا فلٹرز ہٹائیں۔"),
   salary: ls("Salary", "تنخواہ"),
@@ -57,7 +60,10 @@ export const rs = {
   employerTitle: ls("Hire staff through us", "ہمارے ذریعے عملہ بھرتی کریں"),
   companyName: ls("Company name", "کمپنی کا نام"),
   contactPerson: ls("Contact person", "رابطہ شخص"),
-  positionsNeeded: ls("Positions needed (e.g. Welders, Accountant)", "درکار آسامیاں (مثلاً ویلڈر، اکاؤنٹنٹ)"),
+  positionsNeeded: ls("Positions needed", "درکار آسامیاں"),
+  /** neutral placeholders (blue- and white-collar, local and overseas); a template overrides them on its employersCta section */
+  positionsExample: ls("e.g. Drivers, Electricians, Accountants", "مثلاً ڈرائیور، الیکٹریشن، اکاؤنٹنٹ"),
+  locationExample: ls("e.g. Lahore, Dubai or remote", "مثلاً لاہور، دبئی یا ریموٹ"),
   headcount: ls("Number of staff", "عملے کی تعداد"),
   workLocation: ls("Work location (city / country)", "کام کا مقام (شہر / ملک)"),
   employerMessage: ls("Tell us about the roles, salary range and timeline", "کردار، تنخواہ اور مدت کے بارے میں بتائیں"),

@@ -5,16 +5,28 @@ import { useActionState } from "react";
 import type { SiteContext } from "@/templates/types";
 import { submitLead } from "@/modules/leads/actions";
 import { idle } from "@/lib/action-result";
-import { ls, t, ui } from "@/lib/i18n";
+import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { rs } from "../strings";
 
-/* Examples that fit every recruiting template (blue-collar Gulf agencies and IT/white-collar ones alike). */
-const POSITIONS_LABEL = ls("Positions needed (e.g. Accountant, Sales Officer)", "درکار آسامیاں (مثلاً اکاؤنٹنٹ، سیلز آفیسر)");
-const LOCATION_PLACEHOLDER = ls("e.g. Lahore, Pakistan", "مثلاً لاہور، پاکستان");
-
-/** Employers asking the agency to source staff → Lead(formKey "employer_request") with company/positions in `data`. */
-export function EmployerRequestForm({ ctx, className }: { ctx: SiteContext; className?: string }) {
+/**
+ * Employers asking the agency to source staff → Lead(formKey "employer_request") with company/positions in `data`.
+ * The examples are placeholders (a "(e.g. …)" in the label wrapped to 2 lines and pushed its input below the one
+ * beside it); the /employers page passes the template's own (an IT, hospital or Gulf-manpower agency) or neutral ones.
+ */
+export function EmployerRequestForm({
+  ctx,
+  className,
+  positionsExample,
+  locationExample,
+}: {
+  ctx: SiteContext;
+  className?: string;
+  /** placeholder of "Positions needed" (default: rs.positionsExample) */
+  positionsExample?: string;
+  /** placeholder of "Work location" (default: rs.locationExample) */
+  locationExample?: string;
+}) {
   const lang = ctx.lang;
   const [state, action, pending] = useActionState(submitLead, idle);
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -78,9 +90,9 @@ export function EmployerRequestForm({ ctx, className }: { ctx: SiteContext; clas
         {field("name", `${t(rs.contactPerson, lang)} *`, <input id={fid("name")} name="name" required autoComplete="name" maxLength={80} className="t-input" {...aria("name")} />, "name")}
         {field("phone", `${t(rs.yourPhone, lang)} *`, <input id={fid("phone")} name="phone" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder="03XX-XXXXXXX" className="t-input" {...aria("phone")} />, "phone")}
         {field("email", t(rs.yourEmail, lang), <input id={fid("email")} name="email" type="email" autoComplete="email" maxLength={120} className="t-input" {...aria("email")} />, "email")}
-        {field("positions", `${t(POSITIONS_LABEL, lang)} *`, <input id={fid("positions")} name="x_positions" required maxLength={200} className="t-input" {...aria("positions")} />, "positions")}
+        {field("positions", `${t(rs.positionsNeeded, lang)} *`, <input id={fid("positions")} name="x_positions" required maxLength={200} placeholder={positionsExample || t(rs.positionsExample, lang)} className="t-input" {...aria("positions")} />, "positions")}
         {field("count", t(rs.headcount, lang), <input id={fid("count")} name="x_count" type="number" min={1} max={10000} defaultValue={1} inputMode="numeric" className="t-input" />)}
-        {field("location", t(rs.workLocation, lang), <input id={fid("location")} name="x_location" maxLength={120} placeholder={t(LOCATION_PLACEHOLDER, lang)} className="t-input" />)}
+        {field("location", t(rs.workLocation, lang), <input id={fid("location")} name="x_location" maxLength={120} placeholder={locationExample || t(rs.locationExample, lang)} className="t-input" />)}
       </div>
       {field("message", t(rs.employerMessage, lang), <textarea id={fid("message")} name="message" rows={4} maxLength={3000} className="t-input" {...aria("message")} />, "message")}
       <button type="submit" disabled={pending} className="t-btn t-btn-primary w-full disabled:opacity-60 sm:w-auto">

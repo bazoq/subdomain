@@ -70,10 +70,11 @@ export function GalleryGrid({
   if (!items.length) return null;
   const r = rounded ? "rounded-[var(--t-radius)]" : "";
   const colCls = columns === 2 ? "grid-cols-2" : columns === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-3";
-  const tile = (img: GalleryImage, i: number, extra?: string) => (
+  const tile = (img: GalleryImage, i: number, extra?: string, style?: React.CSSProperties) => (
     <button
       key={img.id}
       type="button"
+      style={style}
       onClick={(e) => {
         openerRef.current = e.currentTarget;
         setActive(i);
@@ -96,18 +97,35 @@ export function GalleryGrid({
   /**
    * Masonry as `n` flex columns filled round-robin (reading order stays row by row). Tiles alternate tall 4:5 and
    * square in a checkerboard, so each column mixes heights and a tile reserves its box (grey placeholder) before
-   * its photo loads instead of collapsing to 0px. The last tile of every column grows to the tallest column, so
-   * the columns end level. Photos are object-cover in their box.
+   * its photo loads instead of collapsing to 0px. When the count does not divide by `n`, the short columns (one
+   * tile fewer) scale all their tiles taller so they cover the same height as the full columns, instead of the last
+   * tile stretching into a tall sliver. The last tile of every column still grows by the small remainder (one gap,
+   * the square vs 4:5 mix), so the columns end level. Photos are object-cover in their box.
    */
   const masonry = (n: number, display: string) => {
-    const cols = Array.from({ length: Math.min(n, items.length) }, (_, c) => items.map((img, i) => ({ img, i })).filter(({ i }) => i % n === c));
+    const cols = Array.from({ length: Math.min(n, items.length) }, (_, c) =>
+      items.map((img, i) => ({ img, i, h: (Math.floor(i / n) + c) % 2 ? 1 : 1.25 })).filter(({ i }) => i % n === c),
+    );
+    const sum = (col: { h: number }[]) => col.reduce((a, x) => a + x.h, 0);
+    const maxLen = Math.max(...cols.map((col) => col.length));
+    const target = Math.max(...cols.map(sum));
     return (
       <div className={cn(display, "items-stretch gap-3")}>
-        {cols.map((col, c) => (
-          <div key={c} className="flex min-w-0 flex-1 flex-col gap-3">
-            {col.map(({ img, i }, k) => tile(img, i, cn((Math.floor(i / n) + c) % 2 ? "aspect-square" : "aspect-[4/5]", k === col.length - 1 && "flex-1")))}
-          </div>
-        ))}
+        {cols.map((col, c) => {
+          const scale = col.length < maxLen ? target / sum(col) : 1;
+          return (
+            <div key={c} className="flex min-w-0 flex-1 flex-col gap-3">
+              {col.map(({ img, i, h }, k) =>
+                tile(
+                  img,
+                  i,
+                  cn(scale === 1 && (h === 1 ? "aspect-square" : "aspect-[4/5]"), k === col.length - 1 && "flex-1"),
+                  scale === 1 ? undefined : { aspectRatio: `1 / ${+(h * scale).toFixed(3)}` },
+                ),
+              )}
+            </div>
+          );
+        })}
       </div>
     );
   };

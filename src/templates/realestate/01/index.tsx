@@ -185,9 +185,11 @@ async function Reviews({ ctx }: TemplatePageProps) {
   return <TestimonialsBlock ctx={ctx} variant="grid" columns={take === 2 ? 2 : 3} take={take} className={cn("bg-t-muted", rows)} />;
 }
 
+// Fallback only: the catalog seeds the same list into contact.data.subjects, which ContactBlock prefers
+// (so the home form and /contact offer the same choices, including the valuation the CTA banner promises).
 const SUBJECTS = {
-  en: ["Buy", "Sell", "Rent", "Valuation", "Other"],
-  ur: ["خریدنا", "بیچنا", "کرایہ", "قیمت کا تخمینہ", "دیگر"],
+  en: ["Buy a property", "Rent a property", "Sell / list my property", "Free valuation", "Transfer & documents", "Other"],
+  ur: ["پراپرٹی خریدنا", "پراپرٹی کرائے پر لینا", "اپنی پراپرٹی بیچنا / لسٹ کروانا", "مفت تخمینہ", "ٹرانسفر اور دستاویزات", "دیگر"],
 };
 
 /* ---------- Home ---------- */

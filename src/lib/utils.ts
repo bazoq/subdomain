@@ -81,8 +81,20 @@ export function formatDate(d: Date | string | number | null | undefined, withTim
   const out = `${day} ${month} ${get("year")}`;
   if (!withTime) return out;
   const h = Number(get("hour")) % 24;
-  const time = `${String(h % 12 || 12).padStart(2, "0")}:${get("minute")} ${h < 12 ? (lang === "ur" ? "AM" : "am") : lang === "ur" ? "PM" : "pm"}`;
-  return lang === "ur" ? `${out}، ${time}` : `${out}, ${time}`;
+  if (lang === "ur") {
+    // "01 اکتوبر 2026، دوپہر 1:46": the same day-part words as the opening-hours table (no Latin AM/PM). The time is
+    // wrapped in an RTL isolate (U+2067 … U+2069) so it stays one right-to-left run even inside an LTR <bdi>.
+    return `${out}، ⁧${urduDayPart(h)} ${h % 12 || 12}:${get("minute")}⁩`;
+  }
+  return `${out}, ${String(h % 12 || 12).padStart(2, "0")}:${get("minute")} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** Urdu day-part for a 0-23 hour: صبح (4-11), دوپہر (12-15), شام (16-19), رات (20-3). Matches hours-table. */
+export function urduDayPart(h: number): string {
+  if (h >= 4 && h < 12) return "صبح";
+  if (h >= 12 && h < 16) return "دوپہر";
+  if (h >= 16 && h < 20) return "شام";
+  return "رات";
 }
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

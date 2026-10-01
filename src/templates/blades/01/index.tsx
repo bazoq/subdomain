@@ -150,7 +150,7 @@ function Collections({ ctx }: TemplatePageProps) {
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
         <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
@@ -199,7 +199,7 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Swords className="size-12 text-t-primary/40" />} />
         {steel ? (
-          <span dir="auto" title={steel} className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-t-primary sm:tracking-[0.15em]">
+          <span dir="auto" title={steel} className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-t-primary sm:tracking-[0.15em] rtl:text-xs rtl:tracking-normal">
             {steel}
           </span>
         ) : null}
@@ -210,7 +210,7 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         ) : null}
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        {product.category ? <span className="text-[11px] uppercase leading-snug tracking-[0.12em] text-t-muted-fg sm:tracking-[0.2em] rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] uppercase leading-snug tracking-[0.12em] text-t-muted-fg sm:tracking-[0.2em] rtl:text-xs rtl:leading-6 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
         {/* narrow two-up cards get a third line so names like "Damascus Chef Knife 8" – Rosewood Handle" are not cut mid-word */}
         <h3 className="font-heading mt-1 line-clamp-3 text-sm sm:line-clamp-2 font-semibold leading-snug text-t-secondary sm:text-base">
           <Link href={href} className="hover:text-t-primary">
@@ -231,12 +231,12 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
           </dl>
         ) : null}
         {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
-        <div className="mt-auto flex flex-col gap-3 pt-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-2">
+        <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-2">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap lg:ms-auto lg:w-auto" />
+            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap sm:ms-auto sm:w-auto" />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm text-t-primary lg:ms-auto lg:w-auto">
+            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm text-t-primary sm:ms-auto sm:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
           ) : null}
@@ -254,8 +254,9 @@ async function Products({ ctx }: TemplatePageProps) {
   return (
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+        {/* 2 → 4 columns (no 3-column step): 8 products would leave a 3+3+2 orphan row on tablets */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((p) => (
             <ForgeCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -275,13 +276,13 @@ function CraftTimeline({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const images = (d.images ?? []).filter(Boolean).slice(0, 4);
   const steps = d.steps ?? [];
-  const cols = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" }[Math.min(5, steps.length) as 1 | 2 | 3 | 4 | 5];
+  const cols = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5" }[Math.min(5, steps.length) as 1 | 2 | 3 | 4 | 5];
   return (
     <section id="craft" className="py-16 sm:py-20">
       <Container>
         <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div>
-            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="mb-5 [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />
+            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="mb-5 [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
             <RichText value={d.body} lang={lang} className="text-t-muted-fg" />
           </div>
           {images.length ? (
@@ -299,14 +300,17 @@ function CraftTimeline({ ctx }: TemplatePageProps) {
             </div>
           ) : null}
         </div>
+        {/* horizontal timeline from md (one column per step, so no orphan cell); below md a vertical rail */}
         {steps.length ? (
-          <ol className={cn("relative mt-14 grid gap-8 sm:grid-cols-2", cols)}>
-            <span className="absolute inset-x-0 top-5 hidden h-px bg-gradient-to-r from-t-primary/0 via-t-primary to-t-primary/0 lg:block" aria-hidden="true" />
+          <ol className={cn("relative mt-14 grid gap-8", cols)}>
+            <span className="absolute inset-x-0 top-5 hidden h-px bg-gradient-to-r from-t-primary/0 via-t-primary to-t-primary/0 md:block" aria-hidden="true" />
             {steps.map((s, i) => (
-              <li key={i} className="relative">
-                <span className="font-heading relative flex size-10 items-center justify-center border border-t-primary bg-t-bg text-sm font-bold text-t-primary">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="font-heading mt-4 text-lg font-semibold uppercase tracking-wide text-t-secondary">{t(s.title, lang)}</h3>
-                <p className="mt-1 text-sm text-t-muted-fg">{t(s.text, lang)}</p>
+              <li key={i} className="relative max-md:grid max-md:grid-cols-[2.5rem_1fr] max-md:gap-x-4">
+                {/* below md: number beside the text, with a vertical rail linking the stacked steps so they still read as a timeline */}
+                {i < steps.length - 1 ? <span className="absolute -bottom-8 start-5 top-10 w-px bg-gradient-to-b from-t-primary/70 to-t-primary/10 md:hidden" aria-hidden="true" /> : null}
+                <span className="font-heading relative flex size-10 items-center justify-center max-md:row-span-2 border border-t-primary bg-t-bg text-sm font-bold text-t-primary">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="font-heading mt-4 text-lg font-semibold uppercase tracking-wide text-t-secondary max-md:mt-1.5 rtl:tracking-normal">{t(s.title, lang)}</h3>
+                <p className="mt-1 text-sm text-t-muted-fg rtl:mt-2 rtl:leading-7">{t(s.text, lang)}</p>
               </li>
             ))}
           </ol>
@@ -357,13 +361,24 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         craft: () => <CraftTimeline ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4 [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
+        // card titles uppercase like the other Cinzel titles; Urdu "گاہک ہمیں کیوں…" has a tall kaf under the eyebrow
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-6 [&_h3]:uppercase [&_h3]:tracking-wide [&_h3]:text-t-secondary rtl:[&_h3]:tracking-normal" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border [&_dd]:text-t-primary" />,
         // "masonry" centres a short last row (5 reviews → 3 + 2) instead of leaving an empty grid cell
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-4" />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
+        // forge-dark wash with an ember glow + amber button: the default primary-tinted wash turned muddy brown here and the red accent
+        // button clashed with the amber CTAs used everywhere else on the page
+        cta: () => (
+          <CtaBlock
+            ctx={ctx}
+            variant="split"
+            overlayClassName="bg-t-dark/85 bg-[radial-gradient(55%_140%_at_100%_100%,color-mix(in_srgb,var(--t-primary)_32%,transparent),transparent_70%)]"
+            buttonClassName="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider"
+            className="[&>div>div]:border [&>div>div]:border-t-border [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:tracking-normal"
+          />
+        ),
       })}
     </>
   );

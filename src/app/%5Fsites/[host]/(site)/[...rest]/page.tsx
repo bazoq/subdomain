@@ -1,25 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCurrentTenant } from "@/server/tenant";
-import { currentLang } from "@/server/site";
-import { t, ui, type Lang } from "@/lib/i18n";
+import { tenantNotFoundMetadata } from "@/server/site-seo";
 
 /**
  * Head for an unknown URL: a localized "Page not found" title instead of the inherited home title, never indexed.
- * `openGraph` is replaced (child metadata overrides the parent's object), so the home `og:url`/title do not leak onto the 404.
+ * Next uses the not-found file's metadata once `notFound()` throws (see `(site)/not-found.tsx`); this copy only
+ * keeps the head right if the catch-all ever renders without throwing.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const tc = await getCurrentTenant().catch(() => null);
-  const lang: Lang = tc?.settings.languages.urduEnabled ? await currentLang() : "en";
-  const title = t(ui.pageNotFound, lang);
-  const description = t(ui.pageNotFoundText, lang);
-  return {
-    title,
-    description,
-    robots: { index: false, follow: true },
-    openGraph: { title, description, ...(tc ? { siteName: tc.tenant.name } : {}) },
-    twitter: { title, description },
-  };
+  return tenantNotFoundMetadata();
 }
 
 /**

@@ -9,7 +9,8 @@ import { Container } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { truncate } from "@/lib/utils";
 import { getJob } from "@/modules/recruiting/queries";
-import { JobDetail, jobPlace, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { JobDetail, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { jobPlaceLabel, placeLabel } from "@/modules/recruiting/ui/job-card";
 
 type Params = Promise<{ slug: string }>;
 
@@ -19,10 +20,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const job = await getJob(ctx.tenant.id, slug);
   if (!job) return {};
   const title = t(job.title as LocalizedString, ctx.lang);
-  const desc = t(job.description as LocalizedString, ctx.lang).replace(/\s+/g, " ").trim();
+  let desc = t(job.description as LocalizedString, ctx.lang).replace(/\s+/g, " ").trim();
+  // an Urdu description often keeps the stored English place ("… کو Lahore میں …"): use the Urdu city/country name
+  if (ctx.lang === "ur" && desc) {
+    for (const name of [job.location, job.country]) {
+      const ur = name ? placeLabel(name, "ur") : "";
+      if (name && ur !== name) desc = desc.split(name).join(ur);
+    }
+  }
   return tenantPageMetadata(tc, ctx.lang, {
     title,
-    description: desc ? truncate(desc, 160) : `${title}${job.company ? ` at ${job.company}` : ""} — ${jobPlace(job)}. Apply online.`,
+    description: desc
+      ? truncate(desc, 160)
+      : ctx.lang === "ur"
+        ? `${title}${job.company ? `، ${job.company}` : ""} — ${jobPlaceLabel(job, "ur")}۔ آن لائن درخواست دیں۔`
+        : `${title}${job.company ? ` at ${job.company}` : ""} — ${jobPlaceLabel(job, "en")}. Apply online.`,
     path: `/jobs/${job.slug}`,
   });
 }

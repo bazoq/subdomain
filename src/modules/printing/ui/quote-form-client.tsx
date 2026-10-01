@@ -29,7 +29,7 @@ const OPTS = {
     files: "Design files (PDF, AI, PSD, JPG, PNG · max 25 MB each · up to 3)",
     addFile: "Attach design file",
     submit: "Request quote",
-    urgent: "Rush job (24–48 hours)",
+    urgent: "Rush job (priority)",
   },
   ur: {
     service: "پروڈکٹ / سروس",
@@ -48,7 +48,7 @@ const OPTS = {
     files: "ڈیزائن فائلیں (PDF, AI, PSD, JPG, PNG · زیادہ سے زیادہ 3)",
     addFile: "ڈیزائن فائل منسلک کریں",
     submit: "قیمت معلوم کریں",
-    urgent: "فوری کام (24–48 گھنٹے)",
+    urgent: "فوری کام (ترجیحی)",
   },
 };
 

@@ -34,7 +34,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar ctx={ctx} variant="primary" />
-      <ClinicHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "نرس کے طور پر رجسٹر کریں" : "Register as nurse", href: "/jobs" }} />
+      <ClinicHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "نرس کے طور پر رجسٹر کریں" : "Register as nurse", href: "/jobs?q=nurse" }} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
       <WhatsAppFloat ctx={ctx} />
@@ -60,8 +60,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <HeartPulse className="size-4 shrink-0" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          {/* Nastaliq runs much wider and taller: at 1024 the 6xl Urdu headline took 5 lines of a half-width column */}
-          <h1 className={cn("font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl rtl:leading-[1.45]", lang === "ur" ? "xl:text-6xl" : "lg:text-6xl")}>{t(h.title, lang)}</h1>
+          {/* Nastaliq runs much wider and taller: at 1024 the 6xl Urdu headline took 5 lines of a half-width column.
+              Its initial swashes also overhang the line start, so the Urdu h1 gets a little start padding to stay inside the gutter. */}
+          <h1 className={cn("font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl rtl:ps-3 rtl:leading-[1.45]", lang === "ur" ? "xl:text-6xl" : "lg:text-6xl")}>{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-[2.1]">{t(h.subtitle, lang)}</p>
           {/* phones: full-width stacked buttons instead of two ragged widths */}
           <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
@@ -82,8 +83,10 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="relative">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Stethoscope className="size-16 opacity-30" aria-hidden="true" />} />
-          <div className="absolute -bottom-5 -start-5 hidden size-24 items-center justify-center rounded-[var(--t-radius)] bg-t-primary text-t-primary-fg shadow-lg sm:flex" aria-hidden="true">
+          {/* Tablet (stacked hero): a wider 16:9 photo instead of a 540px-tall 4:3 block, and the cross tile overhangs
+              less so it keeps clear of the 24px page gutter. */}
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full sm:max-lg:aspect-video rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Stethoscope className="size-16 opacity-30" aria-hidden="true" />} />
+          <div className="absolute -bottom-5 -start-2 hidden lg:-start-5 size-24 items-center justify-center rounded-[var(--t-radius)] bg-t-primary text-t-primary-fg shadow-lg sm:flex" aria-hidden="true">
             <span className="relative block size-12">
               <span className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm bg-t-primary-fg" />
               <span className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2 rounded-sm bg-t-primary-fg" />
@@ -100,13 +103,13 @@ function Specialities({ ctx }: TemplatePageProps) {
   const d = section(ctx, industriesSection);
   if (!d || !d.items.length) return null;
   return (
-    <section id="specialities" className="bg-t-bg py-16 sm:py-20">
+    <section id="specialities" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-3">
           {d.items.map((it, i) => (
             <li key={i}>
-              <SmartLink href={it.href || "/jobs"} ctx={ctx} className="inline-flex items-center gap-2.5 rounded-full border-2 border-t-primary/20 bg-t-muted px-5 py-3 text-base font-semibold text-t-fg transition hover:border-t-primary hover:bg-t-primary hover:text-t-primary-fg [&_svg]:size-5 [&_svg]:text-t-primary hover:[&_svg]:text-t-primary-fg">
+              <SmartLink href={it.href || "/jobs"} ctx={ctx} className="inline-flex items-center gap-2.5 rounded-full border-2 border-t-primary/20 bg-t-card px-5 py-3 text-base font-semibold text-t-fg transition hover:border-t-primary hover:bg-t-primary hover:text-t-primary-fg [&_svg]:size-5 [&_svg]:text-t-primary hover:[&_svg]:text-t-primary-fg">
                 <span aria-hidden="true">
                   <Icon name={it.icon} />
                 </span>
@@ -172,7 +175,9 @@ function EmployersCta({ ctx }: TemplatePageProps) {
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent shrink-0 whitespace-nowrap" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        {d.image ? <Img src={d.image} alt="" className="mt-6 aspect-[21/9] w-full rounded-[var(--t-radius)] object-cover" /> : null}
+        {/* Staff photos here are usually portraits: crop from near the top so the face stays in the
+            banner (a centred 21:9 crop of a portrait showed only the torso). Taller 16:9 on phones. */}
+        {d.image ? <Img src={d.image} alt="" className="mt-6 aspect-video w-full rounded-[var(--t-radius)] object-cover object-[50%_10%] sm:aspect-[21/9]" /> : null}
       </Container>
     </section>
   );
@@ -199,9 +204,12 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         stats: () => <StatsBlock ctx={ctx} variant="row" className={STATS_CLS} />,
-        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} /> : null),
+        // teal "Browse all jobs" outline like the hero's secondary CTA (the shared one inherits the near-black text colour)
+        featuredJobs: () => (jobs ? <FeaturedJobs ctx={ctx} take={jobs.count || 6} eyebrow={t(jobs.eyebrow, ctx.lang)} title={jobs.title} className="[&_.t-btn-outline]:text-t-primary" /> : null),
         industries: () => <Specialities ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="bg-t-muted" />,
+        // white between the tinted specialities and licensing bands: in the default order services and
+        // licensing were both tinted and read as one long block with a doubled gap
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="bg-t-bg" />,
         process: () => <LicensingSteps ctx={ctx} />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,

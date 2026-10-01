@@ -5,15 +5,21 @@ import type { SiteContext } from "@/templates/types";
 import { Img } from "@/templates/ui";
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { areaText, propertyPrice, purposeLabel, typeLabel } from "../helpers";
+import { asLocalized } from "@/modules/shared/content-types";
+import { areaText, cityLabel, propertyPrice, purposeLabel, typeLabel } from "../helpers";
 
-/** "DHA Phase 6, Lahore" — the city is appended only when the location does not already name it. */
-export function propertyLocation(p: Pick<Property, "location" | "city">): string {
-  const location = p.location.trim();
-  const city = p.city.trim();
+/**
+ * "DHA Phase 6, Lahore" — the city is appended only when the location does not already name it.
+ * `location` is the English text (also the keyword-search key); Urdu pages show the listing's own Urdu label
+ * (`locationLabel.ur`) with the city in Urdu, else the English text as typed.
+ */
+export function propertyLocation(p: Pick<Property, "location" | "city"> & { locationLabel?: unknown }, lang: Lang = "en"): string {
+  const ur = lang === "ur" ? asLocalized(p.locationLabel).ur?.trim() : undefined;
+  const location = ur || p.location.trim();
+  const city = (ur ? cityLabel(p.city, "ur") : p.city).trim();
   if (!city) return location;
   if (!location) return city;
-  return location.toLowerCase().includes(city.toLowerCase()) ? location : `${location}, ${city}`;
+  return location.toLowerCase().includes(city.toLowerCase()) ? location : `${location}${ur ? "، " : ", "}${city}`;
 }
 
 const photos = ls("photos", "تصاویر");
@@ -48,7 +54,7 @@ export function PropertyCard({ property: p, ctx, className }: { property: Proper
         </h3>
         <p className="inline-flex items-center gap-1 text-sm text-t-muted-fg">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{propertyLocation(p)}</span>
+          <span className="truncate">{propertyLocation(p, lang)}</span>
         </p>
         <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-t-border pt-3 text-sm text-t-muted-fg">
           {p.bedrooms != null ? (

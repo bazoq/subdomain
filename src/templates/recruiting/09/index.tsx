@@ -32,12 +32,16 @@ type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
  *   while Latin stays mono; Urdu-only buttons and eyebrows put Nastaliq first (normal word spacing)
  * - shared blocks: eyebrows become "// label" mono comments and buttons use mono, matching the template's own sections
  * - icon inputs (hero + /jobs search): the unlayered .t-input padding beat pl-9, so the icon sat on the placeholder
+ * - typed headline insets are negative on the block axis: inset(0) clipped the Nastaliq ascenders (آپ read "اپ",
+ *   کی read "لی") and Latin descenders that reach outside the leading-tight line box
+ * - clamped service summaries (shared ServicesBlock, line-clamp + text-sm = 20px lines) clipped and collided
+ *   Nastaliq lines in Urdu; give them Nastaliq leading and a little block padding inside the clip box
  */
 const TT_CSS = `
 .tt-type{padding-inline-end:.08em;border-inline-end:.12em solid var(--t-primary);animation:tt-typing 2.4s steps(36,end) both,tt-blink .8s step-end infinite}
 [dir=rtl] .tt-type{animation-name:tt-typing-rtl,tt-blink}
-@keyframes tt-typing{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes tt-typing-rtl{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tt-typing{from{clip-path:inset(-.6em 100% -.6em -.2em)}to{clip-path:inset(-.6em -.4em -.6em -.2em)}}
+@keyframes tt-typing-rtl{from{clip-path:inset(-.6em -.2em -.6em 100%)}to{clip-path:inset(-.6em -.2em -.6em -.4em)}}
 @keyframes tt-blink{50%{border-color:transparent}}
 @media (max-width:767px),(prefers-reduced-motion:reduce){.tt-type{animation:none;border-inline-end:0;padding:0}}
 .tt-root .font-mono,.tt-root .t-btn,.tt-root .t-eyebrow,.tt-root .tt-search .t-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",var(--t-font-urdu),monospace}
@@ -45,6 +49,7 @@ const TT_CSS = `
 .tt-root .t-eyebrow{font-size:.875rem;font-weight:400;letter-spacing:0;text-transform:lowercase}
 .tt-root .t-eyebrow::before{content:"// "}
 .tt-root .t-input:is(.pl-9,.ps-9){padding-inline:2.25rem .75rem}
+[dir=rtl] .tt-root :is(p,span).text-sm:is(.line-clamp-2,.line-clamp-3){line-height:1.75rem;padding-block:.2em}
 `;
 
 /** "Packages Ltd." -> "packages-ltd", "Overseas & Local" -> "overseas-local" (code-style slugs). */
@@ -69,7 +74,7 @@ function MonoHeading({ eyebrow, title, subtitle, lang, className }: { eyebrow?: 
   return (
     <div className={cn("mb-10 max-w-2xl", className)}>
       {eb ? <p className="font-mono text-sm text-t-primary">{`// ${eb.toLowerCase()}`}</p> : null}
-      {ttl ? <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{ttl}</h2> : null}
+      {ttl ? <h2 className="font-heading mt-2 text-3xl rtl:mt-4 font-bold tracking-tight sm:text-4xl">{ttl}</h2> : null}
       {t(subtitle, lang) ? <p className="mt-3 text-t-muted-fg">{t(subtitle, lang)}</p> : null}
     </div>
   );
@@ -291,7 +296,7 @@ function Industries({ ctx }: TemplatePageProps) {
                 <bdi dir="ltr" className="font-mono text-xs text-t-muted-fg group-hover:text-t-primary" aria-hidden="true">
                   ./{codeSlug(t(it.title, "en")) || i + 1}
                 </bdi>
-                <span className="font-heading text-sm font-bold">{t(it.title, ctx.lang)}</span>
+                <span className="font-heading text-sm font-bold rtl:leading-loose">{t(it.title, ctx.lang)}</span>
               </SmartLink>
             </li>
           ))}

@@ -40,14 +40,20 @@ const BOOK: LocalizedString = { en: "Book a consultation", ur: "مشاورت ب�
 const BOOK_NOW: LocalizedString = { en: "Book a consultation", ur: "ابھی مشاورت بک کریں" };
 const CALL_CHAMBERS: LocalizedString = { en: "Call the chambers", ur: "چیمبرز کو کال کریں" };
 const CONFIDENTIAL: LocalizedString = { en: "All consultations are strictly confidential.", ur: "تمام مشاورت مکمل طور پر خفیہ رکھی جاتی ہے۔" };
-/** Contact-form subject choices per language (the chosen label is what the firm receives). */
+/**
+ * Contact-form subject choices per language (the chosen label is what the firm receives). Same list as the /contact
+ * page form for law sites, so both forms send the same subjects; the practice area itself is asked on /consultation.
+ */
 const SUBJECTS: Record<"en" | "ur", string[]> = {
-  en: ["Civil", "Criminal", "Family", "Property", "Corporate", "Other"],
-  ur: ["دیوانی", "فوجداری", "خاندانی", "جائیداد", "کارپوریٹ", "دیگر"],
+  en: ["General enquiry", "Legal consultation", "Case update", "Complaint", "Other"],
+  ur: ["عمومی معلومات", "قانونی مشاورت", "کیس کی تازہ صورتحال", "شکایت", "دیگر"],
 };
 
-/** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezes attorney names onto 3 lines; keep 1 column there. */
-const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
+/**
+ * Phones: the attorney cards are one per row, and a full-width 4:5 portrait made each card ~575px tall (six advocates
+ * took ~3,500px of scrolling). Crop to a square anchored at the top so faces stay in frame.
+ */
+const TEAM_PHONE_PORTRAIT = "max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-top";
 
 /* ---------- Layout: header + footer chrome ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -83,8 +89,9 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-2">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            // letter-spacing breaks the joined Nastaliq letters, so Urdu keeps normal tracking
-            <span className="inline-flex items-center gap-2 border-b-2 border-t-accent pb-1 text-xs font-bold uppercase tracking-[0.25em] text-t-primary rtl:tracking-normal">
+            // letter-spacing breaks the joined Nastaliq letters, so Urdu keeps normal tracking and goes a size up
+            // (12px Nastaliq is hard to read)
+            <span className="inline-flex items-center gap-2 border-b-2 border-t-accent pb-1 text-xs font-bold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:tracking-normal">
               <Scale className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -110,15 +117,21 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="relative">
-          {/* smaller offset on phones so the gold frame does not touch the screen edge */}
-          <div className="absolute -start-3 -top-3 h-full w-full border-2 border-t-accent sm:-start-4 sm:-top-4" aria-hidden="true" />
-          {/* 4:5 portrait on phones, landscape on tablets (a 4:5 photo at full tablet width was ~900px tall),
-              square beside the copy at lg */}
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Scale className="size-16 opacity-30" />} />
+          {/* the gold frame wraps the photo only, so the phone card below it (phones) stays outside the frame */}
+          <div className="relative">
+            {/* smaller offset on phones so the gold frame does not touch the screen edge */}
+            <div className="absolute -start-3 -top-3 h-full w-full border-2 border-t-accent sm:-start-4 sm:-top-4" aria-hidden="true" />
+            {/* 4:5 portrait on phones, landscape on tablets (a 4:5 photo at full tablet width was ~900px tall),
+                square beside the copy at lg */}
+            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Scale className="size-16 opacity-30" />} />
+          </div>
           {phone ? (
-            // -end-3 below xl: with the 32px lg gutter, -end-6 left the card 8px from the screen edge at 1024
-            <div className="absolute -bottom-6 -end-3 hidden xl:-end-6 bg-t-dark px-6 py-4 text-t-dark-fg shadow-xl md:block">
-              <p className="text-xs uppercase tracking-widest text-t-accent rtl:tracking-normal">{t(CALL_CHAMBERS, lang)}</p>
+            // Phones: a full-width bar under the photo (the call is a law firm's main conversion and was hidden
+            // there). md+: the card overlaps the photo corner; -end-3 below xl because with the 32px lg gutter,
+            // -end-6 left the card 8px from the screen edge at 1024. At md (full-width photo) it sits inside the corner,
+            // since overhanging left it 12px from the screen edge.
+            <div className="relative mt-6 bg-t-dark px-6 py-4 text-t-dark-fg shadow-xl md:absolute md:-bottom-6 md:end-3 md:mt-0 lg:-end-3 xl:-end-6">
+              <p className="text-xs uppercase tracking-widest text-t-accent rtl:text-sm rtl:tracking-normal">{t(CALL_CHAMBERS, lang)}</p>
               {/* display form "0304 1234567" (the raw "+92…" read as unformatted); the tel: link keeps the digits */}
               <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mt-1 flex items-center gap-2 font-heading text-xl font-bold hover:text-t-accent">
                 <Phone className="size-4" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
@@ -146,7 +159,7 @@ async function Home({ ctx }: TemplatePageProps) {
           practice ? <ServicesBlock ctx={ctx} variant="icon" columns={3} heading={practice} id="practice-areas" className="border-t border-t-border" /> : null,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="bg-t-dark text-t-dark-fg" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={teamColumns === 4 ? TEAM_4_COL_PHONE_FIX : undefined} />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={TEAM_PHONE_PORTRAIT} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className="bg-t-muted" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,

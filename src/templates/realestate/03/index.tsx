@@ -39,6 +39,9 @@ type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
 type ServicesHeading = HeadingData & { count?: number };
 
+/** Hero chip label: the areas section titled "Browse by area" follows right below, so the chips get their own label. */
+const chipsLabel: LocalizedString = { en: "Popular societies", ur: "مقبول سوسائٹیز" };
+
 /** Map-style grid lines (theme border colour) used behind the hero and stats. */
 const GRID_BG = "bg-[linear-gradient(to_right,var(--t-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--t-border)_1px,transparent_1px)] bg-[size:2.5rem_2.5rem]";
 
@@ -86,16 +89,18 @@ function Hero({ ctx }: TemplatePageProps) {
               <MapPinned className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          {/* Nastaliq runs much taller and wider than Sora: one step smaller in Urdu so the swashes stay inside the gutter */}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:mt-8 rtl:text-3xl rtl:leading-[1.7] rtl:sm:text-4xl rtl:lg:text-5xl">{t(h.title, lang)}</h1>
+          {/* Nastaliq runs much taller and wider than Sora: one step smaller in Urdu so the swashes stay inside the gutter
+              (5xl only from xl: in the half-width column at 1024 it broke into four very tall lines) */}
+          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:mt-8 rtl:text-3xl rtl:leading-[1.7] rtl:sm:text-4xl rtl:xl:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
+            {/* the two CTAs do not fit one row on phones; full width keeps the stacked pair the same size */}
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary max-sm:w-full" icon={<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg max-sm:w-full" />
           </div>
           {areas?.items?.length ? (
             <div className="mt-10">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-t-muted-fg rtl:tracking-normal">{t(areas.title, lang)}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-t-muted-fg rtl:tracking-normal">{t(chipsLabel, lang)}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {areas.items.map((a, i) => (
                   <li key={i}>
@@ -108,14 +113,16 @@ function Hero({ ctx }: TemplatePageProps) {
             </div>
           ) : null}
         </div>
-        <div className="relative">
-          <div className="absolute -inset-3 border border-t-primary/20" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full object-cover" fallback={<MapPinned aria-hidden="true" className="size-16 opacity-30" />} />
+        {/* The survey-frame line sits inside the column (padding) rather than at a negative inset, which pushed it past
+            the container gutter at 320-1024. Below lg the photo is wider (16:10) so it does not fill a whole tablet screen. */}
+        <div className="relative p-2.5 sm:p-3">
+          <div className="absolute inset-0 border border-t-primary/20" aria-hidden="true" />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[16/10] w-full object-cover lg:aspect-[4/3]" fallback={<MapPinned aria-hidden="true" className="size-16 opacity-30" />} />
           {h.badges?.length ? (
-            <ul className="relative -mt-6 ms-4 me-4 grid grid-cols-2 gap-2">
+            <ul className="relative -mt-6 ms-2 me-2 grid grid-cols-2 gap-2 sm:ms-4 sm:me-4">
               {h.badges.map((b, i) => (
                 // an odd last badge spans both columns (three badges would otherwise leave an empty slot)
-                <li key={i} className="flex items-center gap-2 bg-t-dark px-3 py-2.5 text-xs font-semibold text-t-dark-fg shadow-lg last:odd:col-span-2">
+                <li key={i} className="flex items-center gap-2 bg-t-dark px-2.5 py-2.5 text-xs rtl:py-2 rtl:leading-[1.9] sm:px-3 font-semibold text-t-dark-fg shadow-lg last:odd:col-span-2">
                   <span className="text-[color-mix(in_srgb,var(--t-accent)_75%,white)] [&_svg]:size-4">
                     <Icon name={b.icon} />
                   </span>

@@ -63,19 +63,19 @@ export function ContactBlock({
     </div>
   );
   const form = showForm ? (
-    <div className={cn("t-card p-6 sm:p-8", light && "border-white/10 bg-white/5")}>
+    <div className={cn("t-card p-6 sm:p-8", layout === "stacked" && "md:self-start", light && "border-white/10 bg-white/5")}>
       <ContactForm lang={ctx.lang} formKey={formKey} subjectOptions={subjects} />
     </div>
   ) : null;
   const place = sitePlace(ctx);
   // Split layout: the right column is a flex column, so the map takes only the height left under the form
-  // (never the full column height, which overflowed into the next section).
+  // (never the full column height, which overflowed into the next section); phones get a shorter 16:9 box.
   const ur = ctx.lang === "ur";
   const map = showMap ? (
     <MapEmbed
       url={mapUrl}
       title={ur ? `${ctx.tenant.name} کا نقشہ` : `${ctx.tenant.name} map`}
-      aspect={layout === "split" ? "aspect-[4/3] lg:aspect-auto lg:min-h-64 lg:flex-1" : "aspect-[21/9]"}
+      aspect={layout === "split" ? "aspect-video sm:aspect-[4/3] lg:aspect-auto lg:min-h-64 lg:flex-1" : "aspect-[21/9]"}
       fallbackQuery={place.fullEn || place.full || null}
       fallbackText={place.full || null}
       fallbackLabel={ctx.lang === "ur" ? "گوگل میپس پر دیکھیں" : "View on Google Maps"}

@@ -107,10 +107,12 @@ async function Hero({ ctx }: TemplatePageProps) {
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary-fg" />
         </div>
         <div className="mt-10 flex justify-center">
+          {/* Hero chips wrap and stay centred: the shared phone scroll mask faded "Honeymoon" at 390 although
+              nothing overflowed, and with the blurred chips the masked row sometimes painted without "All" in Urdu. */}
           <PackageTabs
             ctx={ctx}
             counts={kinds}
-            className="[&_a>span]:hidden [&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg [&_a[aria-current=page]]:bg-t-secondary [&_a[aria-current=page]]:border-t-secondary"
+            className="mx-0! flex-wrap! justify-center overflow-visible! px-0! [mask-image:none]! [&_a>span]:hidden [&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg [&_a[aria-current=page]]:bg-t-secondary [&_a[aria-current=page]]:border-t-secondary"
           />
         </div>
       </Container>
@@ -125,6 +127,8 @@ function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ct
   const title = t(pkg.title as LocalizedString, lang);
   // postcard stamp: "5D / 4N" stayed English in Urdu
   const stamp = lang === "ur" ? [`${pkg.days} دن`, `${pkg.nights} رات`] : [`${pkg.days}D`, `${pkg.nights}N`];
+  // Urdu amounts read "245,000 روپے" like the package page and the destination tiles (was "Rs 245,000")
+  const price = formatPKR(pkg.price, { lang });
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative overflow-hidden rounded-[calc(var(--t-radius)-4px)]">
@@ -147,10 +151,10 @@ function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ct
         </h3>
         <p className="text-sm text-t-muted-fg">{durationText(pkg, lang)}</p>
         <div className="mt-auto flex items-end justify-between border-t border-dashed border-t-border pt-3">
-          {/* Urdu puts the label after the amount ("Rs 38,000 سے شروع"); "سے شروع Rs 38,000" read backwards */}
+          {/* Urdu puts the label after the amount ("38,000 روپے سے شروع"); the label first read backwards */}
           <p className="text-sm text-t-muted-fg">
             {lang === "ur" ? null : <>{t(travelStrings.from, lang)} </>}
-            <bdi className="font-heading text-xl text-t-primary">{formatPKR(pkg.price)}</bdi>
+            <bdi className="font-heading text-xl text-t-primary">{price}</bdi>
             {lang === "ur" ? <> {t(travelStrings.from, lang)}</> : null}
           </p>
           <Stamp className="size-5 text-t-accent" aria-hidden="true" />
@@ -199,7 +203,7 @@ function Destinations({ ctx }: TemplatePageProps) {
                 <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-secondary via-t-primary/50 to-t-accent/10 opacity-90 transition group-hover:opacity-75" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 p-3 text-t-primary-fg sm:p-5">
-                  <p className="font-heading text-lg leading-snug sm:text-2xl">{t(it.name, ctx.lang)}</p>
+                  <p className="font-heading text-lg leading-snug sm:text-2xl rtl:leading-relaxed">{t(it.name, ctx.lang)}</p>
                   {t(it.note, ctx.lang) ? <p className="mt-1 text-xs text-t-accent sm:text-sm">{t(it.note, ctx.lang)}</p> : null}
                 </div>
               </SmartLink>
@@ -237,7 +241,8 @@ function Umrah({ ctx }: TemplatePageProps) {
           </div>
         </div>
         <div className="order-1 rotate-1 rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 shadow-lg lg:order-2">
-          <Img src={u.image} alt="" className="aspect-[4/3] w-full rounded-[calc(var(--t-radius)-4px)] object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
+          {/* 16:9 while stacked: a full-width 4:3 photo was about 540px tall at 768 */}
+          <Img src={u.image} alt="" className="aspect-video w-full lg:aspect-[4/3] rounded-[calc(var(--t-radius)-4px)] object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
         </div>
       </Container>
     </section>
@@ -257,7 +262,8 @@ async function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => <Packages ctx={ctx} />,
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
+        // Urdu: the 14px Nastaliq summaries kept a 20px line height and their lines touched
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted rtl:[&_p.line-clamp-3]:leading-7" />,
         // the alternating rows ran the full 1,216px container with the text hugging one side and the rest of
         // the card empty; a narrower column keeps the zig-zag readable
         features: () => <FeaturesBlock ctx={ctx} variant="alternating" className="[&_ol]:mx-auto [&_ol]:max-w-3xl" />,

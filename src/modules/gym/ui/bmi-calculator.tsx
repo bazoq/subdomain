@@ -5,8 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const L = {
-  en: { title: "BMI calculator", height: "Height (cm)", weight: "Weight (kg)", calc: "Calculate", result: "Your BMI", under: "Underweight", normal: "Normal", over: "Overweight", obese: "Obese", hint: "BMI is a rough guide only. Talk to our trainers for a proper assessment.", cta: "Book a free trial" },
-  ur: { title: "بی ایم آئی کیلکولیٹر", height: "قد (سینٹی میٹر)", weight: "وزن (کلوگرام)", calc: "حساب لگائیں", result: "آپ کا بی ایم آئی", under: "کم وزن", normal: "نارمل", over: "زیادہ وزن", obese: "موٹاپا", hint: "بی ایم آئی صرف ایک اندازہ ہے۔ درست جائزے کے لیے ہمارے ٹرینرز سے بات کریں۔", cta: "مفت ٹرائل بک کریں" },
+  en: { title: "BMI calculator", height: "Height (cm)", weight: "Weight (kg)", calc: "Calculate", result: "Your BMI", under: "Underweight", normal: "Normal", over: "Overweight", obese: "Obese", hint: "BMI is a rough guide only. Talk to our team for a proper assessment.", cta: "Book a free trial" },
+  ur: { title: "بی ایم آئی کیلکولیٹر", height: "قد (سینٹی میٹر)", weight: "وزن (کلوگرام)", calc: "حساب لگائیں", result: "آپ کا بی ایم آئی", under: "کم وزن", normal: "نارمل", over: "زیادہ وزن", obese: "موٹاپا", hint: "بی ایم آئی صرف ایک اندازہ ہے۔ درست جائزے کے لیے ہماری ٹیم سے بات کریں۔", cta: "مفت ٹرائل بک کریں" },
 };
 
 export function bmiCategory(bmi: number): "under" | "normal" | "over" | "obese" {

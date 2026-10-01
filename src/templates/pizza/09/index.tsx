@@ -194,6 +194,10 @@ async function Hero({ ctx }: TemplatePageProps) {
             return (
               <div key={i} id={`slide-${i + 1}`} className="relative min-w-full snap-center" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`}>
                 <Img src={src} alt="" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} className="absolute inset-0 h-full w-full object-cover opacity-55" fallback={<Pizza className="size-20 opacity-20" aria-hidden="true" />} />
+                {/* scrim behind the copy: over a bright photo (cheese, a pale board) the white subtitle dropped to ~2:1.
+                    Phones get an even tint (the text spans the full width); from sm up the tint fades from the
+                    text side, so the photo stays clear on the opposite side (it flips in RTL). */}
+                <div aria-hidden="true" className="absolute inset-0 bg-t-dark/45 sm:bg-transparent sm:bg-linear-to-r sm:from-t-dark/80 sm:via-t-dark/45 sm:to-transparent rtl:sm:bg-linear-to-l" />
                 <Container className="relative py-20 lg:py-28">
                   <div className="t-fade-up max-w-2xl">
                     {i === 0 ? (
@@ -427,6 +431,8 @@ async function Hours({ ctx }: TemplatePageProps) {
   const minFee = zones.length ? Math.min(...zones.map((z) => z.fee)) : r.defaultDeliveryFee;
   return (
     <section id="hours" className="scroll-mt-24 border-y border-t-border bg-t-muted py-16 sm:py-20">
+      {/* the two cards carry h3 titles; without a section h2 they were outlined under "We deliver to" */}
+      <h2 className="sr-only">{t(hs.title, lang) || t(L.findUs, lang)}</h2>
       <Container className="grid gap-8 lg:grid-cols-2">
         <div className="t-card bg-t-bg p-6 sm:p-8">
           <HoursTable ctx={ctx} title={t(hs.title, lang)} />

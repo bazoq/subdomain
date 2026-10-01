@@ -31,6 +31,8 @@ export const travelBlueprints: Blueprint[] = [
           ur: "ہم پاکستانی خاندانوں اور گروپس کے لیے عمرہ، شمالی علاقوں کے ٹور، ویزا اور ایئر ٹکٹ کا انتظام کرتے ہیں، مناسب قیمتوں، واضح سفری پروگرام اور سفر کے ہر مرحلے پر رابطے کے لیے ایک ذمہ دار نمائندے کے ساتھ۔",
         },
       },
+      // the hero "Get a quote" button read "کوٹ حاصل کریں" while the header CTA (ui.getQuote) says "قیمت معلوم کریں"
+      hero: { secondaryCta: { label: { en: "Get a quote", ur: "قیمت معلوم کریں" }, href: "/contact" } },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
@@ -69,6 +71,11 @@ export const travelBlueprints: Blueprint[] = [
       hero: { eyebrow: { en: "Ministry approved · Umrah · Hajj", ur: "وزارت سے منظور شدہ · عمرہ · حج" }, title: { en: "Umrah packages with comfort and care", ur: "آرام اور خیال کے ساتھ عمرہ پیکجز" }, primaryCta: { label: { en: "View Umrah packages", ur: "عمرہ پیکجز دیکھیں" }, href: "/packages?kind=UMRAH" } },
       // the featured grid mixes Umrah with tours (Hunza, Dubai, Skardu), so "Umrah & Hajj packages" was misleading
       featuredPackages: { title: { en: "Umrah packages & tours", ur: "عمرہ پیکجز اور ٹورز" } },
+      // the template's eyebrow is "Pilgrims"; "What our customers say" read like a shop. The reviews also cover tours,
+      // so the title names both.
+      testimonials: { title: { en: "What our pilgrims & travellers say", ur: "ہمارے زائرین اور مسافر کیا کہتے ہیں" } },
+      // the gallery is mostly Haram photos, so "Moments from our tours" undersold it
+      gallery: { title: { en: "Moments from our journeys", ur: "ہمارے سفر کی جھلکیاں" } },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -112,13 +119,14 @@ export const travelBlueprints: Blueprint[] = [
       hero: { eyebrow: { en: "Hunza · Skardu · Swat · Naran", ur: "ہنزہ · سکردو · سوات · ناران" }, title: { en: "Discover the north with expert guides", ur: "ماہر گائیڈز کے ساتھ شمالی علاقوں کی سیر کریں" } },
       // Every tile links to a filter that has packages (the "Naran & Kaghan" tile opened "No packages match your
       // search") and its "from" price matches the cheapest starter package it leads to (they said 45k/65k/22k
-      // while the packages cost 38k/62k/18.5k).
+      // while the packages cost 38k/62k/18.5k). Swat and Gilgit-Baltistan get their own photos: from the pool the
+      // Swat tile showed the Hunza river (the hero photo) and Gilgit-Baltistan repeated the Skardu package photo.
       destinations: {
         items: [
           { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
           { name: { en: "Skardu & Deosai", ur: "سکردو اور دیوسائی" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
-          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
-          { name: { en: "Gilgit-Baltistan", ur: "گلگت بلتستان" }, image: "", href: "/packages?destination=Gilgit", note: fromPrice("Hunza & Skardu", "ہنزہ اور سکردو", 38_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "https://images.unsplash.com/photo-1649279585660-b29ab13b93a8?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+          { name: { en: "Gilgit-Baltistan", ur: "گلگت بلتستان" }, image: "https://images.unsplash.com/photo-1602147557719-1d65f9e58a24?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Gilgit", note: fromPrice("Hunza & Skardu", "ہنزہ اور سکردو", 38_000) },
         ],
       },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
@@ -238,6 +246,23 @@ export const travelBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Honeymoon", ur: "ہنی مون" }, { en: "Maldives", ur: "مالدیپ" }, { en: "Turkey", ur: "ترکی" }, { en: "Europe", ur: "یورپ" }, { en: "Tailor-made", ur: "حسبِ خواہش ٹور" }, { en: "Other", ur: "دیگر" }] },
+      // luxury hero per the brief (the pack hero was the generic "Umrah, tours and tickets, all in one place" under
+      // "Travel made simple"), with the brief's "Plan my trip" CTA
+      hero: {
+        eyebrow: { en: "Honeymoons · Umrah · Tailor-made", ur: "ہنی مون · عمرہ · حسبِ خواہش سفر" },
+        title: { en: "Journeys crafted with quiet luxury", ur: "پُرسکون آسائش کے ساتھ ترتیب دیے گئے سفر" },
+        subtitle: {
+          en: "Five-star Umrah, Maldives and Malaysia honeymoons, Istanbul and Dubai escapes and private northern tours, planned end to end by one Karachi travel consultant.",
+          ur: "فائیو اسٹار عمرہ، مالدیپ اور ملائیشیا کے ہنی مون، استنبول اور دبئی کے سفر اور شمالی علاقوں کے پرائیویٹ ٹور، کراچی کے ایک ہی ٹریول کنسلٹنٹ کی جانب سے شروع سے آخر تک ترتیب شدہ۔",
+        },
+        primaryCta: { label: { en: "Plan my trip", ur: "میرا سفر پلان کریں" }, href: "/contact" },
+        secondaryCta: { label: { en: "View packages", ur: "پیکجز دیکھیں" }, href: "/packages" },
+        badges: [
+          { text: { en: "IATA accredited", ur: "آئی اے ٹی اے سے منظور شدہ" }, icon: "BadgeCheck" },
+          { text: { en: "Private transfers", ur: "پرائیویٹ ٹرانسفر" }, icon: "Car" },
+          { text: { en: "One dedicated consultant", ur: "ایک مخصوص کنسلٹنٹ" }, icon: "Headset" },
+        ],
+      },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -328,6 +353,18 @@ export const travelBlueprints: Blueprint[] = [
           ur: "ہم راولپنڈی کی فیملی ٹریول ایجنسی ہیں۔ ہم شمالی علاقوں کے ٹور، بزرگوں اور بچوں کے ساتھ عمرہ، اسکول ٹرپس اور گروپ چھٹیاں ترتیب دیتے ہیں، فیملی رومز اور پرائیویٹ ٹرانسپورٹ کے ساتھ، اور ہمارا نمائندہ پہلی کال سے آپ کی گھر واپسی تک واٹس ایپ پر رابطے میں رہتا ہے۔",
         },
       },
+      // family-focused "why us" (the pack's licensed / best price / 24/7 / group departures cards read like any agency)
+      features: {
+        title: { en: "Why families travel with us", ur: "فیملیز ہمارے ساتھ سفر کیوں کرتی ہیں" },
+        items: [
+          { icon: "Baby", title: { en: "Kid-friendly plans", ur: "بچوں کے لیے آسان پلان" }, text: { en: "Short drives, rest stops and early check-ins planned around children.", ur: "بچوں کو مدنظر رکھ کر مختصر سفر، آرام کے وقفے اور جلد چیک اِن۔" } },
+          { icon: "BedDouble", title: { en: "Family rooms", ur: "فیملی کمرے" }, text: { en: "Connecting or family rooms at every stop, no splitting up.", ur: "ہر مقام پر فیملی یا ساتھ والے کمرے، کوئی الگ نہیں ہوتا۔" } },
+          { icon: "ShieldCheck", title: { en: "Safe private transport", ur: "محفوظ پرائیویٹ ٹرانسپورٹ" }, text: { en: "Experienced drivers and well-kept vehicles on mountain roads.", ur: "پہاڑی راستوں پر تجربہ کار ڈرائیور اور اچھی حالت میں گاڑیاں۔" } },
+          { icon: "Headset", title: { en: "One planner on WhatsApp", ur: "واٹس ایپ پر ایک ہی نمائندہ" }, text: { en: "The same person answers you before, during and after the trip.", ur: "سفر سے پہلے، دوران اور بعد میں ایک ہی شخص آپ کو جواب دیتا ہے۔" } },
+        ],
+      },
+      // the reviews come from families (Hunza with kids, Umrah with elderly parents), so the title says so
+      testimonials: { title: { en: "What families say about us", ur: "فیملیز ہمارے بارے میں کیا کہتی ہیں" } },
       // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
       // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k before).
       destinations: {
@@ -339,8 +376,10 @@ export const travelBlueprints: Blueprint[] = [
         ],
       },
       // a Trips column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
-      // also works from inner pages (it was "#about")
+      // also works from inner pages (it was "#about"); a family tagline instead of the pack's "Umrah, tours, visas
+      // and tickets…"
       footer: {
+        about: { en: "Family holidays, school trips and Umrah with elders and kids, planned from Rawalpindi.", ur: "فیملی چھٹیاں، اسکول ٹرپس اور بزرگوں و بچوں کے ساتھ عمرہ، راولپنڈی سے مکمل منصوبہ بندی۔" },
         columns: [
           {
             title: { en: "Trips", ur: "ٹرپس" },
@@ -459,11 +498,24 @@ export const travelBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Visit visa", ur: "وزٹ ویزا" }, { en: "Study visa", ur: "اسٹڈی ویزا" }, { en: "Work visa", ur: "ورک ویزا" }, { en: "Tickets", ur: "ٹکٹ" }, { en: "Package", ur: "پیکج" }, { en: "Other", ur: "دیگر" }] },
-      hero: { eyebrow: { en: "Visit · Study · Work visas", ur: "وزٹ · اسٹڈی · ورک ویزا" }, title: { en: "Visa guidance you can trust", ur: "ویزا رہنمائی جس پر آپ بھروسہ کر سکیں" }, primaryCta: { label: { en: "Explore visa services", ur: "ویزا سروسز دیکھیں" }, href: "/services" } },
+      // Visa-first subtitle (the pack's led with Umrah and northern tours under a visa headline); "Get a quote"
+      // reads "قیمت معلوم کریں" like the other travel templates (the pack's "کوٹ حاصل کریں" is a transliteration).
+      hero: {
+        eyebrow: { en: "Visit · Study · Work visas", ur: "وزٹ · اسٹڈی · ورک ویزا" },
+        title: { en: "Visa guidance you can trust", ur: "ویزا رہنمائی جس پر آپ بھروسہ کر سکیں" },
+        subtitle: {
+          en: "UAE, Saudi, Schengen, UK and more: we check every document against the embassy checklist before you apply, then book the matching tickets and hotels.",
+          ur: "یو اے ای، سعودی عرب، شینگن، یو کے اور مزید: درخواست سے پہلے ہم ہر دستاویز سفارت خانے کی چیک لسٹ سے ملاتے ہیں، پھر اسی کے مطابق ٹکٹ اور ہوٹل بک کرتے ہیں۔",
+        },
+        primaryCta: { label: { en: "Explore visa services", ur: "ویزا سروسز دیکھیں" }, href: "/services" },
+        secondaryCta: { label: { en: "Get a quote", ur: "قیمت معلوم کریں" }, href: "/contact" },
+      },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
-      // real starter copy instead of the generic "Tell your story…" instruction
+      // real starter copy instead of the generic "Tell your story…" instruction; a document-signing photo instead
+      // of the pool's Hunza river, which says nothing about a visa desk (and repeats the Hunza package card)
       about: {
+        image: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "We are an Islamabad visa consultancy. We check your documents against each embassy's checklist before anything is filed, book the matching air tickets and hotels, and put together Umrah and holiday packages, with one consultant answering your calls and WhatsApp from the first question to the visa stamp.",
           ur: "ہم اسلام آباد کی ویزا کنسلٹنسی ہیں۔ درخواست جمع کرانے سے پہلے ہم آپ کی دستاویزات ہر سفارت خانے کی چیک لسٹ سے ملاتے ہیں، ساتھ ہی ایئر ٹکٹ اور ہوٹل بک کرتے ہیں اور عمرہ اور چھٹیوں کے پیکجز ترتیب دیتے ہیں، پہلے سوال سے ویزا اسٹیمپ تک ایک ہی کنسلٹنٹ آپ کی کالز اور واٹس ایپ کا جواب دیتا ہے۔",
@@ -523,10 +575,31 @@ export const travelBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Group trip", ur: "گروپ ٹرپ" }, { en: "Custom trip", ur: "کسٹم ٹرپ" }, { en: "Collab", ur: "کولیب / اشتراک" }, { en: "Other", ur: "دیگر" }] },
+      // A young-traveller hero per the brief (the pack hero was the generic "Umrah, tours and tickets, all in one
+      // place" under "Travel made simple"); "Get a quote" reads "قیمت معلوم کریں" like the other travel templates
+      // (the pack's "کوٹ حاصل کریں" is a transliteration).
+      hero: {
+        eyebrow: { en: "Road trips · Group tours · Umrah", ur: "روڈ ٹرپس · گروپ ٹورز · عمرہ" },
+        title: { en: "Small groups, big views", ur: "چھوٹے گروپس، بڑے نظارے" },
+        subtitle: {
+          en: "Hunza and Skardu road trips, Dubai and Istanbul breaks and group Umrah from Lahore, with honest prices and a trip lead on WhatsApp every day.",
+          ur: "لاہور سے ہنزہ اور اسکردو کے روڈ ٹرپس، دبئی اور استنبول کے سفر اور گروپ عمرہ، مناسب قیمتوں اور ہر دن واٹس ایپ پر موجود ٹرپ لیڈر کے ساتھ۔",
+        },
+        secondaryCta: { label: { en: "Get a quote", ur: "قیمت معلوم کریں" }, href: "/contact" },
+        badges: [
+          { text: { en: "Small groups", ur: "چھوٹے گروپس" }, icon: "Users" },
+          { text: { en: "Daily WhatsApp updates", ur: "روزانہ واٹس ایپ اپڈیٹس" }, icon: "Headset" },
+          { text: { en: "IATA accredited", ur: "آئی اے ٹی اے سے منظور شدہ" }, icon: "BadgeCheck" },
+        ],
+      },
+      testimonials: { title: { en: "What our travellers say", ur: "ہمارے مسافر کیا کہتے ہیں" } },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
+      // Attabad Lake instead of the pool's Hunza river photo, which already shows in the hero mosaic, the Hunza
+      // package card and the gallery
       about: {
+        image: "https://images.unsplash.com/photo-1569173112611-52a7cd38bea9?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "We are a Lahore travel crew for young travellers and friends' groups. We run northern road trips to Hunza, Skardu and Swat, short Dubai breaks and group Umrah, with small groups, honest prices and a trip lead who shares every day on WhatsApp and Instagram.",
           ur: "ہم لاہور کی ٹریول ٹیم ہیں جو نوجوان مسافروں اور دوستوں کے گروپس کے لیے سفر ترتیب دیتی ہے۔ ہم ہنزہ، اسکردو اور سوات کے روڈ ٹرپس، دبئی کے مختصر سفر اور گروپ عمرہ کرواتے ہیں، چھوٹے گروپس اور مناسب قیمتوں کے ساتھ، اور ہمارا ٹرپ لیڈر ہر دن کی اپڈیٹ واٹس ایپ اور انسٹاگرام پر شیئر کرتا ہے۔",
@@ -536,7 +609,8 @@ export const travelBlueprints: Blueprint[] = [
       // search") and its "from" price matches the cheapest starter package it leads to (45k/120k/250k before).
       destinations: {
         items: [
-          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
+          // Karimabad (Hunza) photo: from the pool the tile showed the Skardu lake of the Skardu package card
+          { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "https://images.unsplash.com/photo-1626440847069-d8073e1a0cca?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
           { name: { en: "Skardu & Deosai", ur: "اسکردو اور دیوسائی" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
           { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
           { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
@@ -627,9 +701,34 @@ export const travelBlueprints: Blueprint[] = [
         },
         cta: { label: { en: "Request corporate account", ur: "کارپوریٹ اکاؤنٹ کی درخواست" }, href: "/contact" },
       },
+      // corporate "why us" and "how it works" (the pack copy spoke to families: "Why travellers choose us",
+      // "Family and group packages every week", "Choose a package")
+      features: {
+        title: { en: "Why companies choose us", ur: "کمپنیاں ہمیں کیوں چنتی ہیں" },
+        items: [
+          { icon: "BadgeCheck", title: { en: "IATA-accredited desk", ur: "آئی اے ٹی اے سے منظور شدہ ڈیسک" }, text: { en: "Licensed agency with full documentation for audits.", ur: "آڈٹ کے لیے مکمل دستاویزات کے ساتھ لائسنس یافتہ ایجنسی۔" } },
+          { icon: "Receipt", title: { en: "One monthly invoice", ur: "ایک ماہانہ انوائس" }, text: { en: "Every ticket, hotel and visa on a single statement.", ur: "ہر ٹکٹ، ہوٹل اور ویزا ایک ہی اسٹیٹمنٹ پر۔" } },
+          { icon: "Wallet", title: { en: "Negotiated fares", ur: "رعایتی کرایے" }, text: { en: "Corporate rates with airlines and hotels, no hidden charges.", ur: "ایئر لائنز اور ہوٹلوں کے ساتھ کارپوریٹ ریٹ، کوئی پوشیدہ چارجز نہیں۔" } },
+          { icon: "Headset", title: { en: "24/7 traveller support", ur: "مسافروں کے لیے 24/7 سپورٹ" }, text: { en: "Rebooking and help for your staff on the road, day or night.", ur: "سفر کے دوران آپ کے عملے کے لیے دن رات ری بکنگ اور مدد۔" } },
+        ],
+      },
+      process: {
+        title: { en: "How a corporate account works", ur: "کارپوریٹ اکاؤنٹ کیسے کام کرتا ہے" },
+        steps: [
+          { title: { en: "Share your travel policy", ur: "اپنی سفری پالیسی بتائیں" }, text: { en: "Fare classes, hotel budgets and who approves bookings.", ur: "کرایے کی کلاس، ہوٹل بجٹ اور بکنگ کی منظوری کون دیتا ہے۔" }, icon: "ClipboardList" },
+          { title: { en: "Meet your account manager", ur: "اپنے اکاؤنٹ مینیجر سے ملیں" }, text: { en: "One contact person for every request from your team.", ur: "آپ کی ٹیم کی ہر درخواست کے لیے ایک رابطہ کار۔" }, icon: "UserCheck" },
+          { title: { en: "Book, travel, get one invoice", ur: "بکنگ، سفر اور ایک انوائس" }, text: { en: "Tickets and vouchers on WhatsApp, billed monthly.", ur: "ٹکٹ اور واؤچر واٹس ایپ پر، بل ماہانہ۔" }, icon: "Plane" },
+        ],
+      },
+      gallery: { title: { en: "Trips and events we have handled", ur: "ہمارے انتظام کردہ سفر اور ایونٹس" } },
+      testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
       // a Corporate travel column (the lone Quick links column left a wide gap next to it) and "/#about" so the About
-      // link also works from inner pages (it was "#about")
+      // link also works from inner pages (it was "#about"); a corporate footer blurb (the pack's spoke to travellers)
       footer: {
+        about: {
+          en: "Corporate travel management in Karachi: ticketing, hotels, visas, group travel and MICE for companies across Pakistan.",
+          ur: "کراچی میں کارپوریٹ ٹریول مینجمنٹ: پاکستان بھر کی کمپنیوں کے لیے ٹکٹنگ، ہوٹل، ویزا، گروپ سفر اور کانفرنسیں۔",
+        },
         columns: [
           {
             title: { en: "Corporate travel", ur: "کارپوریٹ سفر" },

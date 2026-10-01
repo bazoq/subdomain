@@ -36,7 +36,7 @@ function PlaqueHeading({ eyebrow, title, lang, align = "center", className }: { 
   return (
     <div className={cn("mb-10 max-w-2xl", align === "center" && "mx-auto text-center", className)}>
       {eb ? (
-        <span className={cn("flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary", align === "center" && "justify-center")}>
+        <span className={cn("flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal text-t-primary", align === "center" && "justify-center")}>
           <span className="h-px w-8 bg-t-border" aria-hidden="true" />
           {eb}
           <span className="h-px w-8 bg-t-border" aria-hidden="true" />
@@ -75,7 +75,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          className="bg-t-bg lg:[&>div]:h-12 lg:[&>div]:justify-center lg:[&>div>a:first-child]:hidden [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] rtl:[&_nav_a]:tracking-normal[&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
+          className="bg-t-bg lg:[&>div]:h-12 lg:[&>div]:justify-center lg:[&>div>a:first-child]:hidden [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] rtl:[&_nav_a]:tracking-normal [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -96,13 +96,13 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="bg-t-bg py-16 sm:py-24">
       <Container className="text-center">
         {t(h.eyebrow, lang) ? (
-          <span className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary sm:gap-3 sm:text-xs sm:ltr:tracking-[0.35em] rtl:tracking-normal">
+          <span className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary sm:gap-3 sm:text-xs sm:ltr:tracking-[0.35em] rtl:text-sm rtl:tracking-normal">
             <span className="h-px w-5 shrink-0 bg-t-border sm:w-10" aria-hidden="true" />
             {t(h.eyebrow, lang)}
             <span className="h-px w-5 shrink-0 bg-t-border sm:w-10" aria-hidden="true" />
           </span>
         ) : null}
-        <h1 className="font-heading mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+        <h1 className={cn("font-heading mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[1.1] sm:text-5xl lg:text-6xl", lang === "ur" && "mt-8 leading-[1.6]")}>{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary min-w-56 justify-center" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -119,7 +119,7 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         {h.badges?.length ? (
           <div className="mx-auto mt-8 inline-block border border-t-border bg-t-muted p-1.5">
-            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border border-t-accent/60 px-6 py-2 text-xs uppercase tracking-[0.25em] rtl:tracking-normal text-t-muted-fg">
+            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border border-t-accent/60 px-6 py-2 text-xs uppercase tracking-[0.25em] rtl:text-sm rtl:tracking-normal text-t-muted-fg">
               {h.badges.map((b, i) => (
                 <li key={i}>{badgeLabel(b.text, lang)}</li>
               ))}
@@ -189,7 +189,7 @@ function ExhibitCard({ product, ctx, index }: { product: ProductDTO; ctx: SiteCo
         </span>
       </Link>
       <div className="flex flex-1 flex-col border-t border-t-border p-3 sm:p-4">
-        {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] rtl:tracking-normal text-t-accent">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] rtl:text-xs rtl:tracking-normal text-t-accent">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mb-3 mt-1 line-clamp-3 text-lg sm:line-clamp-2 font-medium leading-snug">
           <Link href={href} className="hover:text-t-primary">
             {name}
@@ -273,13 +273,18 @@ function CraftEssay({ ctx }: TemplatePageProps) {
             </ol>
           ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-4 self-start">
+        {/* an odd count gets a wide lead photo so pairs fill whole rows; tablets show one row of squares
+            (the full-width stack was ~1000px tall below lg) */}
+        <div className={cn("grid grid-cols-2 gap-4 self-start", images.length >= 4 ? "sm:grid-cols-4" : images.length === 3 && "sm:grid-cols-3", "lg:grid-cols-2")}>
           {images.length ? (
-            images.map((src, i) => (
-              <figure key={i} className={cn("border border-t-border bg-t-card p-2", i === 0 && "col-span-2")}>
-                <Img src={src} alt="" className={cn("w-full object-cover", i === 0 ? "aspect-[4/3]" : "aspect-square")} />
-              </figure>
-            ))
+            images.map((src, i) => {
+              const lead = i === 0 && images.length % 2 === 1;
+              return (
+                <figure key={i} className={cn("border border-t-border bg-t-card p-2", lead && "col-span-2", lead && images.length > 1 && "sm:col-span-1 lg:col-span-2")}>
+                  <Img src={src} alt="" className={cn("w-full object-cover", lead ? (images.length > 1 ? "aspect-[4/3] sm:aspect-square lg:aspect-[4/3]" : "aspect-[4/3]") : "aspect-square")} />
+                </figure>
+              );
+            })
           ) : (
             <figure className="col-span-2 border border-t-border bg-t-card p-2">
               <Img src="" alt="" className="aspect-[4/3] w-full" fallback={<Swords className="size-16 text-t-primary/30" />} />
@@ -304,7 +309,7 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center gap-8 border-y border-t-border py-8 lg:grid-cols-2 lg:gap-12", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="px-2 sm:px-6">
             {/* block eyebrow so the title margin applies (the inline Urdu eyebrow collided with the title) */}
-            {t(d.eyebrow, lang) ? <span className="block text-xs font-semibold uppercase tracking-[0.3em] rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="block text-xs font-semibold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
             <h2 className={cn("font-heading mt-3 text-3xl font-medium sm:text-4xl", lang === "ur" && "mt-6 leading-[1.7]")}>{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
@@ -342,7 +347,7 @@ function Home({ ctx }: TemplatePageProps) {
         craft: () => <CraftEssay ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={featureColumns(ctx)} className={cn("bg-t-muted [&_li]:rounded-none [&_li_span]:rounded-none [&_li_h3]:font-semibold", SERIF)} />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className={cn("[&_img]:rounded-none [&_img]:border [&_img]:border-t-border [&_img]:p-2 [&_img]:shadow-none", SERIF)} />,
+        about: () => <AboutBlock ctx={ctx} variant="split" className={cn("[&_img]:rounded-none [&_img]:border [&_img]:border-t-border [&_img]:p-2 [&_img]:shadow-none [&_li>span:first-child]:rounded-none", SERIF)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className={SERIF} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn("border-t border-t-border bg-t-muted", SERIF)} />,

@@ -3,7 +3,7 @@ import { Mail, Phone } from "lucide-react";
 import type { TeamMember } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
 import { Container, Img, SectionHeading } from "@/templates/ui";
-import { t, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTeam } from "@/modules/shared/queries";
 import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
@@ -12,6 +12,19 @@ import { primaryHoverText } from "@/modules/shared/ui/section-blocks";
 import { orphanFreeGrid } from "@/modules/shared/ui/services-block";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
+
+/**
+ * Title of the /team page (its h1 and breadcrumb, and the team-detail breadcrumb). A one-advocate practice gets the
+ * singular ("The advocate", as law-06's nav says) instead of "Our Attorneys"; a yoga/wellness studio has teachers,
+ * not gym trainers (the wording /classes already uses).
+ */
+export function teamPageTitle(ctx: SiteContext, memberCount: number): string {
+  const k = ctx.category.key;
+  if (k === "law") return memberCount === 1 ? t({ en: "The advocate", ur: "ایڈووکیٹ" }, ctx.lang) : t(ui.attorneys, ctx.lang);
+  if (k === "gym") return ctx.template.style.includes("wellness") ? t({ en: "Teachers", ur: "اساتذہ" }, ctx.lang) : t(ui.trainers, ctx.lang);
+  if (k === "realestate") return ctx.lang === "ur" ? "ہمارے ایجنٹس" : "Our agents";
+  return t(ui.team, ctx.lang);
+}
 
 export function TeamCard({
   ctx,
@@ -70,7 +83,8 @@ export function TeamCard({
     return (
       <article className={cn("t-card flex flex-col gap-5 overflow-hidden sm:flex-row", light && "border-white/10 bg-white/5", className)}>
         <Link href={href} className="block sm:w-56 sm:shrink-0">
-          <Img src={member.imageUrl ?? ""} alt={name} className="aspect-[4/5] h-full w-full object-cover" />
+          {/* phones: a full-width 4:5 portrait made each card ~575px tall; a top-anchored square keeps the face in frame */}
+          <Img src={member.imageUrl ?? ""} alt={name} className="aspect-[4/5] h-full w-full object-cover max-sm:aspect-square max-sm:object-top" />
         </Link>
         {/* sm+: short content sits centred beside the photo instead of hugging its top edge. */}
         <div className="flex flex-1 flex-col p-5 sm:justify-center sm:ps-0">

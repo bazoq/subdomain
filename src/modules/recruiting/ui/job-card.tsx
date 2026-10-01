@@ -46,16 +46,21 @@ const PLACE_UR: Record<string, string> = {
 };
 
 /**
- * "Riyadh, Saudi Arabia" in the page language ("ریاض، سعودی عرب"): known cities and countries are translated,
- * anything else (a tenant's own spelling, an area name) stays as stored.
+ * A stored place ("Riyadh, Saudi Arabia", "Abu Dhabi") in the page language ("ریاض، سعودی عرب"): known cities and
+ * countries are translated, anything else (a tenant's own spelling, an area name) stays as stored. Also labels the
+ * /jobs location filter options (the option value stays the stored text the filter matches).
  */
-export function jobPlaceLabel(job: Pick<Job, "location" | "country">, lang: Lang): string {
-  const place = jobPlace(job);
+export function placeLabel(place: string, lang: Lang): string {
   if (lang !== "ur") return place;
   return place
     .split(/\s*,\s*/)
     .map((part) => PLACE_UR[part.toLowerCase()] ?? jobCountryLabel(part, lang))
     .join("، ");
+}
+
+/** The job's place (city, plus the country when abroad) in the page language. */
+export function jobPlaceLabel(job: Pick<Job, "location" | "country">, lang: Lang): string {
+  return placeLabel(jobPlace(job), lang);
 }
 
 export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteContext; className?: string; compact?: boolean }) {
@@ -81,9 +86,9 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
             {title}
           </Link>
         </h3>
-        <p className="mt-1 text-sm text-t-muted-fg">
+        {/* company and place are flex items: the map pin separates them, so a wrapped line never starts with a "·" */}
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-t-muted-fg">
           {job.company ? <bdi className="font-medium text-t-fg">{job.company}</bdi> : null}
-          {job.company ? " · " : null}
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
             <bdi>{jobPlaceLabel(job, lang)}</bdi>

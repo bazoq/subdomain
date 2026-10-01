@@ -32,6 +32,7 @@ import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductCard } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
+import { PicksRow } from "./picks-row";
 
 /* ---------- section data shapes (ecommerce pack) ---------- */
 type CollectionsData = HeadingData & { items?: { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string }[] };
@@ -40,6 +41,8 @@ type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: 
 
 /** chrome label for the hero category nav (no matching key in the platform ui dictionary) */
 const CATEGORIES = ls("Categories", "زمرے");
+/** Top picks scroller buttons (no matching keys in the platform ui dictionary). */
+const ROW_LABELS = { prev: ls("Previous products", "پچھلی مصنوعات"), next: ls("Next products", "اگلی مصنوعات") };
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
@@ -111,7 +114,8 @@ async function Hero({ ctx }: TemplatePageProps) {
     <section className={cn("relative overflow-hidden bg-t-dark text-t-dark-fg", ACCENT_FOCUS)}>
       {/* mirrored in RTL: the overlay fades the other way, so the photo subject stays on the uncovered side */}
       {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover rtl:-scale-x-100" /> : null}
-      <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/85 to-t-dark/30 rtl:bg-gradient-to-l" aria-hidden="true" />
+      {/* below lg the copy spans the full width, so the far side of the overlay stays dark enough for the white subtitle on light photos */}
+      <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/85 to-t-dark/30 max-lg:to-t-dark/75 rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative py-24 lg:py-36">
         <div className="t-fade-up max-w-2xl">
           {t(h.eyebrow, lang) ? (
@@ -119,8 +123,9 @@ async function Hero({ ctx }: TemplatePageProps) {
               <Trophy className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          {/* letter-spacing breaks Nastaliq joining; the Urdu line-height comes from the global RTL heading rule */}
-          <h1 className="font-heading mt-5 text-balance break-words text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
+          {/* letter-spacing breaks Nastaliq joining; the Urdu line-height comes from the global RTL heading rule. Nastaliq
+              ascenders (کھ) rise well above the line box at this size and hit the eyebrow chip, so RTL gets a larger top gap. */}
+          <h1 className="font-heading mt-5 text-balance rtl:mt-[0.8em] break-words text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent font-bold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -193,17 +198,16 @@ async function TopPicks({ ctx }: TemplatePageProps) {
   return (
     <section id="featured" className="bg-t-muted py-16 sm:py-20">
       <Container>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
-          <div className="hidden sm:block">{more}</div>
-        </div>
-        {/* scroll-px keeps the 16px gutter when snapping to the first card on phones */}
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
+        <PicksRow
+          head={<SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />}
+          more={more}
+          labels={{ prev: t(ROW_LABELS.prev, ctx.lang), next: t(ROW_LABELS.next, ctx.lang), region: t(d.title, ctx.lang) || t(ROW_LABELS.next, ctx.lang) }}
+        >
           {products.map((p) => (
             // Price and Add button always stack, whether or not a compare price widens the price row.
             <ProductCard key={p.id} product={p} ctx={ctx} showQuickAdd className="w-64 shrink-0 snap-start sm:w-72 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
           ))}
-        </div>
+        </PicksRow>
         <div className="mt-6 sm:hidden">{more}</div>
       </Container>
     </section>

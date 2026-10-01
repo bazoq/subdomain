@@ -39,11 +39,21 @@ export const PAGE_HERO_SAFELIST = [
 ] as const;
 
 /**
- * Opt-in dark band for "gradient" heroes: a template whose look is a dark surface with a gold (primary) title sets
- * `data-page-hero="dark"` on an ancestor (e.g. its layout wrapper), since the inner pages choose the variant.
+ * Template-level opt-ins, set on an ancestor (e.g. the template's Layout wrapper), since the shared inner pages pick
+ * the variant and a template cannot pass props to them:
+ *  - `data-page-hero="dark"`: "gradient" heroes become the theme's dark surface with a gold (primary) title and a
+ *    primary hairline (dark-gold templates).
+ *  - `data-page-hero="muted"`: "gradient" heroes become the quiet muted band (as "simple"), for templates whose
+ *    floating header is primary-coloured (the band would merge with it), where a full-bleed primary slab is too
+ *    heavy, or to match pages that have no band (/jobs, /employers).
+ *  - `data-page-hero-gap`: a gap between a floating/rounded header and the band, so the two never read as one block.
+ * "image" heroes (a photo) are not changed by the band hooks.
  */
 const DARK_HOOK =
   "in-data-[page-hero=dark]:bg-none in-data-[page-hero=dark]:bg-t-dark in-data-[page-hero=dark]:text-t-dark-fg in-data-[page-hero=dark]:border-b in-data-[page-hero=dark]:border-t-primary/40 in-data-[page-hero=dark]:[&_h1]:text-t-primary in-data-[page-hero=dark]:[&>.blur-3xl]:hidden";
+const MUTED_HOOK =
+  "in-data-[page-hero=muted]:bg-none in-data-[page-hero=muted]:bg-t-muted in-data-[page-hero=muted]:text-t-fg in-data-[page-hero=muted]:border-b in-data-[page-hero=muted]:border-t-border in-data-[page-hero=muted]:[&>.blur-3xl]:hidden in-data-[page-hero=muted]:[&_nav]:text-t-muted-fg in-data-[page-hero=muted]:[&_[aria-current]]:text-t-fg in-data-[page-hero=muted]:[&_h1+p]:text-t-muted-fg";
+const GAP_HOOK = "in-data-[page-hero-gap]:mt-3 sm:in-data-[page-hero-gap]:mt-4";
 
 /** Hero for inner pages (services, team, blog …). */
 export function PageHero({
@@ -62,20 +72,25 @@ export function PageHero({
   subtitle?: string;
   image?: string;
   breadcrumbs?: Crumb[];
-  /** "dark": the theme's dark surface with a primary-coloured title and a primary hairline (dark-gold templates). */
-  variant?: "simple" | "image" | "gradient" | "dark";
+  /**
+   * "dark": the theme's dark surface with a primary-coloured title and a primary hairline (dark-gold templates).
+   * "muted" is an alias of "simple" (the muted band). Templates switch the shared "gradient" heroes with the data
+   * attributes above.
+   */
+  variant?: "simple" | "muted" | "image" | "gradient" | "dark";
   align?: "left" | "center";
   className?: string;
   children?: React.ReactNode;
 }) {
-  const v = image ? "image" : variant;
+  const v = image ? "image" : variant === "muted" ? "simple" : variant;
   const light = v !== "simple";
   return (
     <section
       className={cn(
         "relative overflow-hidden",
+        GAP_HOOK,
         v === "simple" && "border-b border-t-border bg-t-muted",
-        v === "gradient" && cn(gradientClass(ctx), "text-t-primary-fg", DARK_HOOK),
+        v === "gradient" && cn(gradientClass(ctx), "text-t-primary-fg", DARK_HOOK, MUTED_HOOK),
         v === "dark" && "border-b border-t-primary/40 bg-t-dark text-t-dark-fg",
         v === "image" && "bg-t-dark text-t-dark-fg",
         className,
@@ -90,22 +105,24 @@ export function PageHero({
       ) : null}
       {v === "gradient" ? <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-white/10 blur-3xl" /> : null}
       <Container className={cn("relative py-12 sm:py-16 lg:py-20", align === "center" && "text-center")}>
-        {/* Urdu: the tall Nastaliq h1 rises into the breadcrumb above it at mb-4, so RTL gets more room */}
+        {/* Urdu: the Nastaliq ascenders (ک, ط) of the h1 rise well above its 1.9 line box and reached the breadcrumb
+            at mb-6 once the h1 is text-4xl/5xl, so the RTL gap grows with the h1 size. */}
         {breadcrumbs ? (
           <Breadcrumbs
             items={breadcrumbs}
             lang={ctx.lang}
             tone={v === "gradient" ? "inherit" : light ? "light" : "default"}
-            className={cn("mb-4 rtl:mb-6", align === "center" && "justify-center [&_ol]:justify-center")}
+            className={cn("mb-4 rtl:mb-7 sm:rtl:mb-9 lg:rtl:mb-11", align === "center" && "justify-center [&_ol]:justify-center")}
           />
         ) : null}
         <h1 className={cn("font-heading text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl", v === "dark" ? "text-t-primary" : light ? "text-inherit" : "text-t-fg")}>{title}</h1>
         {/* The gradient subtitle keeps full opacity: 85% dropped white on bright primaries to about 3.2:1.
-            `min-w-0 [overflow-wrap:anywhere]` + `rtl:pe-1`: a long Urdu line cannot push past the container edge. */}
+            `min-w-0 [overflow-wrap:anywhere]` + `rtl:pe-2`: a long Urdu line (its last Nastaliq glyph overhangs the
+            box) stays clear of the container edge; `rtl:leading-loose` keeps two-line Urdu subtitles apart. */}
         {subtitle ? (
           <p
             className={cn(
-              "mt-3 max-w-2xl min-w-0 text-base [overflow-wrap:anywhere] sm:text-lg rtl:pe-1",
+              "mt-3 max-w-2xl min-w-0 text-base [overflow-wrap:anywhere] sm:text-lg rtl:pe-2 rtl:leading-loose",
               align === "center" && "mx-auto",
               v === "gradient" ? "" : light ? "opacity-85" : "text-t-muted-fg",
             )}

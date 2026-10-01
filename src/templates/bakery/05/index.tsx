@@ -141,8 +141,9 @@ function Hero({ ctx }: TemplatePageProps) {
           {/* Nastaliq swashes overhang the start edge: Urdu gets a little start padding and one size down on desktop */}
           <h1 className="font-heading mt-5 text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl rtl:leading-[1.6] rtl:ps-3 rtl:lg:text-[3.25rem]">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-muted-fg rtl:leading-9">{t(h.subtitle, lang)}</p>
+          {/* below 360px the long "Order ahead, skip the queue" label wrapped to two lines: tighter padding and text-sm there */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6 py-3" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6 py-3 max-[359px]:px-4! max-[359px]:text-sm!" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="inline-flex items-center gap-1 text-sm font-semibold text-t-primary underline-offset-4 hover:underline" />
           </div>
           <ul className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-t-muted-fg">
@@ -193,7 +194,8 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
     <section id="menu" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className="[&_h2]:font-normal" />
-        {/* centred wrapping rows (1 / 2 / 3 per row), so 2 or 4 bakes do not leave an empty column on one side */}
+        {/* centred wrapping rows (1 / 2 / 3 per row), so 2 bakes do not leave an empty column on one side; exactly 4
+            would leave a lone card under a row of 3, so they sit 2 + 2 up to xl and in one row of 4 on wide screens */}
         <ul className="flex flex-wrap justify-center gap-6">
           {items.map((item, i) => {
             const name = t(item.name, lang);
@@ -202,7 +204,10 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
             return (
               <li
                 key={item.id}
-                className="flex w-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:shadow-md sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]"
+                className={cn(
+                  "flex w-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:shadow-md sm:w-[calc((100%-1.5rem)/2)]",
+                  items.length === 4 ? "xl:w-[calc((100%-4.5rem)/4)]" : "lg:w-[calc((100%-3rem)/3)]",
+                )}
               >
                 {/* the photo repeats the Add link below, so it is skipped by keyboard and screen readers */}
                 <a href={`/menu#item-${item.slug}`} className="block aspect-[4/3] w-full overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
@@ -345,7 +350,8 @@ function CafeSign({ ctx }: TemplatePageProps) {
               </>
             )}
             <span className="mx-auto mt-4 block h-px w-16 bg-t-primary/40" aria-hidden="true" />
-            <HoursTable ctx={ctx} showStatus={false} className="mt-6 text-start" />
+            {/* the table reads start-aligned; the holiday note under it is centred like the address line of the sign */}
+            <HoursTable ctx={ctx} showStatus={false} className="mt-6 text-start [&>p]:text-center" />
             {sitePlace(ctx).address ? (
               <p className="mt-7 flex items-start justify-center gap-2 text-sm text-t-muted-fg">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {sitePlace(ctx).address}
@@ -367,9 +373,10 @@ function Home({ ctx }: TemplatePageProps) {
         customCake: () => <CustomCake ctx={ctx} />,
         featuredMenu: () => <PairingMenu ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-bg [&_h2]:font-normal" />,
-        // centred layout: every highlight is centred in its cell (the shared block already puts 3 highlights in 3 columns)
+        // centred layout: every highlight is centred in its cell (the shared block already puts 3 highlights in 3 columns);
+        // a label that wraps stays start-aligned next to its icon instead of inheriting the section's text-center
         about: () => (
-          <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li]:justify-center" />
+          <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li]:justify-center sm:[&_ul>li]:text-start" />
         ),
         // 6 photos fill the 3 masonry columns evenly (8 left one column a whole tile short), and tall photos are
         // capped on desktop so the columns end close together; tablets keep 2 columns (3 / 3) instead of a ragged 3

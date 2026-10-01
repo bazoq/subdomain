@@ -34,7 +34,7 @@ export function MapEmbed({
   title?: string;
   aspect?: string;
   fallbackQuery?: string | null;
-  /** address shown on the placeholder (defaults to `fallbackQuery`); e.g. the Urdu address while the search uses the English one */
+  /** address shown on the no-embed card (defaults to `fallbackQuery`); e.g. the Urdu address while the search uses the English one */
   fallbackText?: string | null;
   fallbackLabel?: string;
 }) {
@@ -42,34 +42,33 @@ export function MapEmbed({
   const mapsHref = fallbackQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackQuery)}` : null;
   if (!src) {
     if (!mapsHref) return null;
+    // No embed: a compact address card (pin + address + link), never a tall empty map-sized box (`aspect` ignored).
     return (
       <a
         href={mapsHref}
         target="_blank"
         rel="noreferrer"
-        className={cn(
-          "group flex flex-col items-center justify-center gap-3 rounded-[var(--t-radius)] border border-dashed border-t-border bg-t-muted p-6 text-center text-t-fg",
-          aspect,
-          className,
-        )}
+        className={cn("group flex items-center gap-4 rounded-[var(--t-radius)] border border-t-border bg-t-muted p-4 text-t-fg sm:p-5", className)}
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
-          <MapPin className="size-6" />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
+          <MapPin className="size-5" />
         </span>
-        <bdi className="max-w-xs text-sm text-t-muted-fg">{fallbackText || fallbackQuery}</bdi>
-        <span className="text-sm font-semibold text-t-primary group-hover:underline">{fallbackLabel}</span>
+        <span className="min-w-0 flex-1">
+          <bdi className="block text-sm text-t-muted-fg">{fallbackText || fallbackQuery}</bdi>
+          <span className="mt-1 block text-sm font-semibold text-t-primary group-hover:underline">{fallbackLabel}</span>
+        </span>
       </a>
     );
   }
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted", aspect, className)}>
       <div className="relative min-h-0 flex-1">
-        {/* placeholder under the (transparent until loaded) iframe: a slow embed is never an empty box */}
-        <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+        {/* placeholder under the (transparent until loaded) iframe: a slow embed is never an empty box. Pin only:
+            ContactInfo already shows the address and the link bar below opens Google Maps. */}
+        <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center p-6">
           <span className="flex size-12 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
             <MapPin className="size-6" />
           </span>
-          {fallbackQuery ? <bdi className="max-w-xs text-sm text-t-muted-fg">{fallbackText || fallbackQuery}</bdi> : null}
         </div>
         <iframe
           src={src}

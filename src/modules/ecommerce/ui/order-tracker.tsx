@@ -56,14 +56,14 @@ export function OrderTracker({ ctx, initialNumber = "", title, className }: { ct
     );
   }
 
-  const err = (k: string) => (fieldErrors[k] ? <p className="mt-1 text-xs text-red-600">{fieldErrors[k]}</p> : null);
+  const err = (k: string) => (fieldErrors[k] ? <p className="mt-1 text-xs text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]">{fieldErrors[k]}</p> : null);
 
   return (
     <form onSubmit={onSubmit} className={cn("t-card mx-auto max-w-md p-5 sm:p-6", className)} noValidate>
       <h2 className="font-heading text-xl font-semibold">{title ?? t(sui.trackTitle, lang)}</h2>
       <p className="mt-1 text-sm text-t-muted-fg">{t(sui.trackHelp, lang)}</p>
       {error ? (
-        <p role="alert" className="mt-3 rounded-[var(--t-radius)] bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-3 rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm font-medium text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]">
           {error}
         </p>
       ) : null}

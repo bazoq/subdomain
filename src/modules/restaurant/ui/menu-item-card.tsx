@@ -102,13 +102,13 @@ export function MenuItemCard({
       </a>
     );
 
-  // Urdu puts "سے شروع" after the amount ("Rs 850 سے شروع"); English keeps "From Rs 850". The amount is a <bdi>
-  // so the Latin "Rs 850" run stays intact inside RTL text.
+  // Urdu puts "سے شروع" after the amount ("850 روپے سے شروع"); English keeps "From Rs 850". The amount is a <bdi>
+  // so the amount run stays intact next to the label.
   const fromLabel = hasSizes ? <span className="text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null;
   const price = (
     <span className="inline-flex items-baseline gap-1 whitespace-nowrap font-semibold text-t-primary">
       {lang === "ur" ? null : fromLabel}
-      <bdi>{formatPKR(from)}</bdi>
+      <bdi>{formatPKR(from, { lang })}</bdi>
       {lang === "ur" ? fromLabel : null}
     </span>
   );
@@ -141,7 +141,7 @@ export function MenuItemCard({
               <p className="truncate font-medium">{name}</p>
               <TagBadges tags={item.tags} lang={lang} compact />
             </div>
-            {desc ? <p className="line-clamp-1 text-xs text-t-muted-fg"><bdi>{desc}</bdi></p> : null}
+            {desc ? <p className="line-clamp-1 text-xs text-t-muted-fg rtl:text-[13px] rtl:leading-6"><bdi>{desc}</bdi></p> : null}
           </>,
         )}
         <div className="flex shrink-0 items-center gap-3">
@@ -162,7 +162,7 @@ export function MenuItemCard({
             <>
               <TagBadges tags={item.tags} lang={lang} className="mb-1" />
               <h3 className="font-heading text-lg font-semibold leading-snug">{name}</h3>
-              {desc ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg"><bdi>{desc}</bdi></p> : null}
+              {desc ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg rtl:text-[15px] rtl:leading-7"><bdi>{desc}</bdi></p> : null}
             </>,
           )}
           {/* wraps on narrow phones so the Add / Customize button drops under the price instead of being clipped */}
@@ -189,7 +189,7 @@ export function MenuItemCard({
           "cursor-pointer",
           <>
             <h3 className="font-heading text-lg font-semibold leading-snug">{name}</h3>
-            {desc ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg"><bdi>{desc}</bdi></p> : null}
+            {desc ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg rtl:text-[15px] rtl:leading-7"><bdi>{desc}</bdi></p> : null}
           </>,
         )}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">

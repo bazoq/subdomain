@@ -50,6 +50,8 @@ export const sui = {
   selectCity: ls("Select your city", "اپنا شہر منتخب کریں"),
   otherCity: ls("Other city", "دوسرا شہر"),
   enterCity: ls("Enter your city", "اپنا شہر لکھیں"),
+  enterCityError: ls("Please enter your city", "براہ کرم اپنا شہر لکھیں"),
+  shippingSelectCity: ls("Select city", "شہر منتخب کریں"),
   giftMessage: ls("Gift message (optional)", "تحفے کا پیغام (اختیاری)"),
   giftMessageHelp: ls("We will print this on a card with the gift.", "ہم اسے تحفے کے ساتھ کارڈ پر پرنٹ کریں گے۔"),
   ageConfirm: ls("I confirm that I am 18 years of age or older.", "میں تصدیق کرتا/کرتی ہوں کہ میری عمر 18 سال یا زیادہ ہے۔"),
@@ -107,7 +109,8 @@ export const sui = {
   imageN: ls("Image {n}", "تصویر {n}"),
   categoriesNav: ls("Categories", "زمرے"),
   addressPlaceholder: ls("House / flat, street, area, nearest landmark", "مکان / فلیٹ، گلی، علاقہ، قریبی نشانی"),
-  couponPlaceholder: ls("e.g. EID10", "مثلاً EID10"),
+  // neutral: a made-up example ("EID10") never matched the tenant's real promo code
+  couponPlaceholder: ls("Coupon code", "کوپن کوڈ"),
   orderConfirmation: ls("Order confirmation", "آرڈر کی تصدیق"),
   placedFromWebsite: ls("Order placed from website", "ویب سائٹ سے آرڈر دیا گیا"),
   attachRx: ls("Please attach your prescription.", "براہ کرم اپنا نسخہ منسلک کریں۔"),
@@ -219,6 +222,11 @@ const CITY_UR: Record<string, string> = {
   mansehra: "مانسہرہ",
   "mandi bahauddin": "منڈی بہاؤالدین",
 };
+
+/** Cart / order line variant ("Stitched M", "Red / XL"): each part through `optionLabel`, as the cart line shows it. */
+export function variantLabel(name: string, lang: Lang): string {
+  return lang === "en" ? name : name.split(" / ").map((v) => optionLabel(v, lang)).join(" / ");
+}
 
 export function cityLabel(city: string, lang: Lang): string {
   if (lang === "en") return city;

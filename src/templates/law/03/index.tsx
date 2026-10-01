@@ -163,7 +163,7 @@ async function PlainPracticeAreas({ ctx }: TemplatePageProps) {
                     <Icon name={s.icon ?? undefined} />
                   </span>
                   <span className="min-w-0">
-                    <span className="font-heading block text-xl font-semibold text-t-fg group-hover:text-t-primary">{name}</span>
+                    <h3 className="font-heading text-xl font-semibold text-t-fg group-hover:text-t-primary">{name}</h3>
                     {summary ? <span className="mt-2 block text-base leading-7 text-t-muted-fg">{summary}</span> : null}
                     <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-t-primary">
                       {t(ui.readMore, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
@@ -197,12 +197,15 @@ async function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
         team: () => <TeamBlock ctx={ctx} variant="circle" columns={teamColumns} className={teamColumns === 4 ? `bg-t-muted ${TEAM_4_COL_PHONE_FIX}` : "bg-t-muted"} />,
-        process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
+        // the timeline is a 42rem column; with short steps it sat visibly off-centre (left in EN, right in UR), so shrink it to
+        // its content and centre it from sm (phones keep the gutter inset)
+        process: () => <ProcessBlock ctx={ctx} variant="timeline" className="sm:[&_ol]:mx-auto sm:[&_ol]:w-fit" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} take={reviewTake} />,
         faq: () => faqCount > 0 && (
-          // smaller top padding: the reviews section before it has the same background, so full padding doubled the gap
-          <section id="faq" className="pt-4 pb-16 sm:pt-6 sm:pb-20">
+          // smaller top/bottom padding: the neighbouring sections share the page background and the panel is its own
+          // block, so full padding doubled the gaps (~145px of empty cream before the CTA card)
+          <section id="faq" className="pt-4 pb-8 sm:pt-6 sm:pb-10">
             <Container>
               <div className="rounded-[2rem] bg-t-muted px-6 py-12 sm:px-12">
                 {/* `bare` + `withHeading`: FaqBlock's own heading inside this rounded panel (the brief wants the FAQ prominent) */}

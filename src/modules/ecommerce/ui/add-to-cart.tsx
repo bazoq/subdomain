@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, FileHeart, MessageCircle, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
-import { t, ui } from "@/lib/i18n";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { availableStock, effectivePrice, maxQtyFor } from "../pricing";
 import type { ProductDTO, StoreCtx, VariantDTO } from "../types";
@@ -26,6 +26,17 @@ function valuesFor(variants: VariantDTO[], name: string): string[] {
     if (val && !vals.includes(val)) vals.push(val);
   }
   return vals;
+}
+
+/**
+ * A variant value as shown under its option: the option name is dropped when the value repeats it ("Size 3" under
+ * "Size" → "3", so the legend no longer reads "سائز: Size 3"), then known values are localized ("Black" → "سیاہ").
+ */
+function valueLabel(option: string, value: string, lang: Lang): string {
+  const prefix = `${option.trim().toLowerCase()} `;
+  const v = value.trim();
+  const bare = v.toLowerCase().startsWith(prefix) && v.length > prefix.length ? v.slice(prefix.length).trim() : v;
+  return optionLabel(bare, lang);
 }
 
 /**
@@ -96,14 +107,14 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
   return (
     <div className={cn("space-y-5", className)}>
       <div className="flex flex-wrap items-center gap-3">
-        <PriceTag price={price} comparePrice={variant?.price != null ? null : product.comparePrice} size="lg" lang={lang} />
+        <PriceTag price={price} comparePrice={price === product.price ? product.comparePrice : null} size="lg" lang={lang} />
         <StockBadge product={product} variant={needsVariant ? variant : undefined} ctx={ctx} lowThreshold={ctx.commerce.lowStockThreshold} />
       </div>
 
       {names.map((name) => (
         <fieldset key={name}>
           <legend className="mb-2 text-sm font-medium">
-            {optionLabel(name, lang)}: <span className="text-t-muted-fg">{selected[name] ? <bdi>{optionLabel(selected[name], lang)}</bdi> : fmt(t(sui.selectOption, lang), { name: optionLabel(name, lang) })}</span>
+            {optionLabel(name, lang)}: <span className="text-t-muted-fg">{selected[name] ? <bdi>{valueLabel(name, selected[name], lang)}</bdi> : fmt(t(sui.selectOption, lang), { name: optionLabel(name, lang) })}</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {valuesFor(variants, name).map((value) => {
@@ -121,7 +132,7 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
                     !avail && "opacity-50 line-through",
                   )}
                 >
-                  <bdi>{optionLabel(value, lang)}</bdi>
+                  <bdi>{valueLabel(name, value, lang)}</bdi>
                 </button>
               );
             })}
@@ -137,8 +148,9 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="inline-flex h-12 items-center rounded-[var(--t-radius)] border border-t-border bg-t-card" role="group" aria-label={t(ui.quantity, lang)}>
+      {/* wraps instead of overflowing: in a narrow PDP column (Urdu at 1024–1100px) "Buy now" moves to its own line */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex h-12 shrink-0 items-center rounded-[var(--t-radius)] border border-t-border bg-t-card" role="group" aria-label={t(ui.quantity, lang)}>
           <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={safeQty <= 1} className="flex h-full w-11 items-center justify-center disabled:opacity-40" aria-label={t(sui.decreaseQty, lang)}>
             <Minus className="size-4" />
           </button>
@@ -156,11 +168,12 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
             <Plus className="size-4" />
           </button>
         </div>
-        <button type="button" onClick={add} disabled={!canBuy} className={cn("t-btn h-12 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50", added ? "bg-emerald-600 text-white" : "t-btn-primary")}>
+        <button type="button" onClick={add} disabled={!canBuy} className="t-btn t-btn-primary h-12 min-w-40 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50">
           {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" />}
           {added ? t(sui.added, lang) : canBuy ? t(ui.addToCart, lang) : t(ui.outOfStock, lang)}
         </button>
-        <button type="button" onClick={buyNow} disabled={!canBuy} className="t-btn t-btn-accent h-12 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50">
+        {/* outline in the text colour: the theme accent is often a pale or off-brand tone next to the primary button */}
+        <button type="button" onClick={buyNow} disabled={!canBuy} className="t-btn t-btn-outline h-12 min-w-40 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50">
           <Zap className="size-5" />
           {t(ui.buyNow, lang)}
         </button>

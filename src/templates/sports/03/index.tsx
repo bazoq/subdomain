@@ -50,6 +50,18 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return items.length >= 4 ? items.slice(0, items.length - (items.length % 4)) : items;
 }
 
+/**
+ * Tablet (md, 768–1023px) columns for the featured grid. Two columns made 8 cards a 4-row, ~2,100px scroll, and
+ * three columns would leave an orphan row; so tablets get three columns and only the full rows of three
+ * (the "View all" CTA sits right below). Lists are already trimmed to multiples of 4 by `loadProducts`.
+ */
+function tabletGrid(count: number): string | undefined {
+  if (count === 8) return "md:grid-cols-3 md:max-lg:[&>*:nth-child(n+7)]:hidden";
+  if (count === 12) return "md:grid-cols-3";
+  if (count === 16) return "md:grid-cols-3 md:max-lg:[&>*:nth-child(n+16)]:hidden";
+  return undefined; // 4 or fewer: keep 2x2
+}
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
@@ -163,7 +175,7 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.75rem] [&_article]:border-2 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className={cn("sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.75rem] [&_article]:border-2 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start", tabletGrid(products.length))} />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
@@ -179,8 +191,9 @@ function Banner({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const title = t(d.title, lang);
   if (!title) return null;
+  // The card carries its own padding, so the section padding is lighter than the bands (avoids a ~170px white gap next to Features).
   return (
-    <section id="banner" className="py-16 sm:py-20">
+    <section id="banner" className="py-12 sm:py-14">
       <Container>
         <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2.5rem] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
@@ -191,7 +204,8 @@ function Banner({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
-          <div className="relative">
+          {/* capped below lg, where the card is one column and a full-width 4:3 image would dominate the band */}
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className={cn("absolute -inset-3 bg-t-primary-fg/20", BLOB)} aria-hidden="true" />
             <Img src={d.image} alt="" className={cn("relative aspect-[4/3] w-full object-cover", BLOB)} fallback={<Medal className="size-16 opacity-40" aria-hidden="true" />} />
           </div>

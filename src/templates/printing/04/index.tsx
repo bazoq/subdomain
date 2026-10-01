@@ -72,11 +72,12 @@ const HEADER_CLS = cn(
 
 /**
  * Services: wide 2:1 banner-strip photos (the shared 4:3 cards stacked two full screens of photos on desktop,
- * and 16:9 still made eight services about 2,000px tall on desktop and 2,600px on phones), and
- * seed summaries without Urdu take their own direction so ".Matte, glossy…" does not lead with the period.
+ * and 16:9 still made eight services about 2,000px tall on desktop and 2,600px on phones).
  * Urdu summaries get Nastaliq line-height: at the shared leading, wrapped lines collided on phones.
+ * Summary direction is left to the shared card (it sets dir="auto" for untranslated fallbacks); the local
+ * unicode-bidi:plaintext rule was redundant with it.
  */
-const SERVICES_CLS = "[&_article_img]:aspect-[2/1] [&_article_p]:[unicode-bidi:plaintext] rtl:[&_article_p]:leading-8";
+const SERVICES_CLS = "[&_article_img]:aspect-[2/1] rtl:[&_article_p]:leading-8";
 
 /** Testimonials: centred wrapping rows (1 / 2 / 3 per row), so 5 reviews do not leave an empty third column. */
 const REVIEWS_CLS =
@@ -87,14 +88,20 @@ const REVIEWS_CLS =
  * header and hero (the about "Contact Us", CTA, form and inner-page buttons were title case). Urdu drops the
  * caps and letter-spacing, and gets more room between the small eyebrow and the tall Nastaliq heading, whose
  * ascenders touched the eyebrow ("ہم کیوں" over "ہم سے پرنٹ کیوں کروائیں").
+ * The shared service-card "Featured" pill is the sky-blue accent, the only blue on a yellow-on-navy site (home and
+ * /services): it takes the primary.
  */
 const MAIN_CLS = cn(
   "[&_h1]:uppercase [&_h2]:uppercase [&_.t-btn]:uppercase [&_.t-btn]:tracking-wide",
   "rtl:[&_h1]:normal-case rtl:[&_h2]:normal-case rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal rtl:[&_.t-eyebrow+h2]:mt-4",
+  "[&_article_.bg-t-accent]:bg-t-primary [&_article_.bg-t-accent]:text-t-primary-fg",
 );
 
-/** Stat values stay left-to-right so "5,000+" does not become "+5,000" in Urdu. */
-const STATS_CLS = "[&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate]";
+/**
+ * Stat values stay left-to-right so "5,000+" does not become "+5,000" in Urdu. They are yellow like every other
+ * highlight: the shared dark band paints them in the sky-blue accent, the one blue element on the page.
+ */
+const STATS_CLS = "[&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dd]:text-t-primary!";
 
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
@@ -147,7 +154,8 @@ function Hero({ ctx }: TemplatePageProps) {
       {badges.length ? (
         <div className="relative border-t border-t-border bg-t-muted/80">
           <Container>
-            <ul className="no-scrollbar flex gap-2 overflow-x-auto py-4">
+            {/* chips wrap: as a hidden-scrollbar row, phones cut the third chip mid-word ("VEHIC") with no hint of more */}
+            <ul className="flex flex-wrap gap-2 py-4">
               {badges.map((b, i) => (
                 <li key={i} className={cn("inline-flex shrink-0 items-center gap-2 rounded-[var(--t-radius)] bg-t-primary/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-t-primary", RTL_PLAIN, "rtl:text-sm")}>
                   <span className="[&_svg]:size-3.5" aria-hidden="true">

@@ -2,19 +2,10 @@ import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { tenantPageMetadata } from "@/server/site-seo";
 import { Container } from "@/templates/ui";
-import { t, ui } from "@/lib/i18n";
 import { getTeam } from "@/modules/shared/queries";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { TeamCard } from "@/modules/shared/ui/team-block";
+import { TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
 import { CtaBlock } from "@/modules/shared/ui/section-blocks";
-
-function pageTitle(ctx: Awaited<ReturnType<typeof getSiteContext>>) {
-  const k = ctx.category.key;
-  if (k === "law") return t(ui.attorneys, ctx.lang);
-  if (k === "gym") return t(ui.trainers, ctx.lang);
-  if (k === "realestate") return ctx.lang === "ur" ? "ہمارے ایجنٹس" : "Our agents";
-  return t(ui.team, ctx.lang);
-}
 
 /** Columns follow the member count so the last row is never left with empty slots (3 agents in 4 columns did). */
 function gridClass(variant: "wide" | "card", n: number) {
@@ -28,13 +19,14 @@ function gridClass(variant: "wide" | "card", n: number) {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: pageTitle(ctx), description: ctx.lang === "ur" ? `${ctx.tenant.name} کی ٹیم سے ملیں۔` : `Meet the people behind ${ctx.tenant.name}.`, path: "/team" });
+  const rows = await getTeam(ctx.tenant.id, 100);
+  return tenantPageMetadata(tc, ctx.lang, { title: teamPageTitle(ctx, rows.length), description: ctx.lang === "ur" ? `${ctx.tenant.name} کی ٹیم سے ملیں۔` : `Meet the people behind ${ctx.tenant.name}.`, path: "/team" });
 }
 
 export default async function TeamPage() {
   const ctx = await getSiteContext();
   const rows = await getTeam(ctx.tenant.id, 100);
-  const title = pageTitle(ctx);
+  const title = teamPageTitle(ctx, rows.length);
   const variant = ctx.category.key === "law" ? "wide" : "card";
   return (
     <>

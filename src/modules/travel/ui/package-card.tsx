@@ -55,24 +55,27 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
             <bdi>{formatDeparture(next, lang)}</bdi>
           </p>
         ) : null}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-          <div className="min-w-0">
-            {/* Urdu "سے شروع" reads after the amount; English "From" sits above it */}
-            {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
-            <p className="font-heading text-xl font-bold text-t-primary">
-              <bdi>{formatPKR(pkg.price, { lang })}</bdi>
-              {lang === "ur" ? <span className="ms-1.5 font-sans text-xs font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
-            </p>
-            {priceNote ? (
-              <p className="text-[11px] text-t-muted-fg">
-                <bdi>{priceNote}</bdi>
+        <div className="mt-auto pt-2">
+          <div className="flex items-end justify-between gap-2">
+            <div className="min-w-0">
+              {/* Urdu "سے شروع" reads after the amount (never split over two lines); English "From" sits above it */}
+              {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
+              <p className="font-heading text-xl font-bold text-t-primary">
+                <bdi>{formatPKR(pkg.price, { lang })}</bdi>
+                {lang === "ur" ? <span className="ms-1.5 whitespace-nowrap font-sans text-xs font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
               </p>
-            ) : null}
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary group-hover:underline">
+              {t(ts.viewPackage, lang)}
+              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+            </span>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary group-hover:underline">
-            {t(ts.viewPackage, lang)}
-            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-          </span>
+          {/* Full-width line under the price row, so a long note never pushes "View package" around */}
+          {priceNote ? (
+            <p className="mt-0.5 line-clamp-2 text-[11px] text-t-muted-fg" title={priceNote}>
+              <bdi>{priceNote}</bdi>
+            </p>
+          ) : null}
         </div>
       </div>
     </article>

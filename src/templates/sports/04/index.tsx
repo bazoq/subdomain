@@ -33,6 +33,13 @@ const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] rtl:text-sm rtl:tr
 const HEADER_CLS =
   "bg-t-muted [&>div>a>span]:text-t-primary [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary";
 
+/**
+ * Featured grid: price and button stack on every card. "Add" and "Choose options" share one height (the outline's
+ * 2px border made it 4px taller, so the prices sat out of line) and the outline button takes the green CTA colour.
+ */
+const PRODUCT_GRID_CLS =
+  "sm:grid-cols-2 lg:grid-cols-4 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start [&_.mt-auto_.t-btn]:h-9 [&_.mt-auto_.t-btn-outline]:text-t-primary";
+
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   // The "featured" sort lists flagged products first and tops up from the catalogue, so the grid is never half empty.
@@ -101,7 +108,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Compass className="size-4 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl text-balance lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85 rtl:leading-9">{t(h.subtitle, lang)}</p>
           {badges.length ? (
             <ul className="mt-8 grid gap-2 sm:w-fit sm:grid-cols-2 sm:gap-x-10">
@@ -177,7 +184,7 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className={PRODUCT_GRID_CLS} />
       </Container>
     </section>
   );

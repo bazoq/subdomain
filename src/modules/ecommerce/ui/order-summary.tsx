@@ -6,7 +6,11 @@ import { timelineNote } from "../messages";
 import { orderLabel } from "../pricing";
 import type { LangCtx, OrderDTO } from "../types";
 import { Money } from "./price-tag";
-import { STATUS_LABEL, cityLabel, sui } from "./strings";
+import { STATUS_LABEL, cityLabel, sui, variantLabel } from "./strings";
+
+/** Theme-foreground mixes so the status colours read on light and dark cards alike (red-700 / emerald-700 did not on dark). */
+const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
+const OK_TEXT = "text-[color-mix(in_srgb,#047857_70%,var(--t-fg))]";
 
 const FLOW = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"] as const;
 
@@ -20,7 +24,7 @@ export function OrderStatusSteps({ status, ctx, className }: { status: string; c
   const lang = ctx.lang;
   if (status === "CANCELLED" || status === "RETURNED") {
     return (
-      <div className={cn("rounded-[var(--t-radius)] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700", className)}>
+      <div className={cn("rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium", ERR_TEXT, className)}>
         {t(sui.orderStatus, lang)}: {statusLabel(status, lang)}
       </div>
     );
@@ -95,7 +99,7 @@ export function OrderSummary({
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-medium">{i.name}</p>
                   <p className="text-xs text-t-muted-fg">
-                    {i.variantName ? `${i.variantName} · ` : ""}
+                    {i.variantName ? `${variantLabel(i.variantName, lang)} · ` : ""}
                     {i.quantity} × <Money value={i.unitPrice} lang={lang} />
                   </p>
                 </div>
@@ -105,7 +109,7 @@ export function OrderSummary({
               </li>
             ))}
           </ul>
-          <dl className="mt-3 space-y-1 border-t border-t-border pt-3 text-sm">
+          <dl className="mt-3 space-y-1 border-t border-t-border pt-3 text-sm rtl:leading-loose">
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">{t(ui.subtotal, lang)}</dt>
               <dd>
@@ -117,7 +121,7 @@ export function OrderSummary({
               <dd>{order.shipping ? <Money value={order.shipping} lang={lang} /> : t(sui.free, lang)}</dd>
             </div>
             {order.discount ? (
-              <div className="flex justify-between text-emerald-700">
+              <div className={cn("flex justify-between", OK_TEXT)}>
                 <dt>
                   {t(ui.discount, lang)}
                   {order.couponCode ? (

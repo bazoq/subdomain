@@ -104,7 +104,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                 key={job.id}
                 href={`/jobs/${job.slug}`}
                 className={cn(
-                  "t-fade-up absolute w-80 rounded-3xl bg-t-card p-5 text-t-fg shadow-2xl ring-1 ring-t-fg/5 transition hover:-translate-y-1",
+                  "t-fade-up absolute w-80 rounded-3xl bg-t-card p-5 text-t-fg shadow-2xl ring-1 ring-t-fg/5 transition hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-t-accent",
                   i === 0 && "top-0 end-8 rotate-2",
                   i === 1 && "top-36 start-0 -rotate-2",
                   i === 2 && "bottom-0 end-0 rotate-1",
@@ -121,8 +121,8 @@ async function Hero({ ctx }: TemplatePageProps) {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
-                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobTypeLabel(job.type, lang)}</span>
-                  <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{jobPlace(job)}</bdi>
+                  <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobTypeLabel(job.type, lang)}</span>
+                  <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobPlace(job)}</bdi>
                 </div>
               </Link>
             ))
@@ -144,12 +144,14 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
   return (
     // min-w-0 + break-words: at 320px a long word ("Representative") beside avatar and badge widened the grid
     // track, so cards spilled past the screen edge and the badge / "Apply Now" were cut off
-    <article className="group relative flex min-w-0 flex-col gap-4 rounded-3xl border border-t-border bg-t-card p-5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-t-primary/10 sm:p-6">
+    // @container: the salary/pill row below switches layout by card width, so cards in one row look alike
+    // has-[a:focus-visible]: the stretched title link covers the whole card, so its keyboard focus shows on the card
+    <article className="group @container relative flex min-w-0 flex-col gap-4 rounded-3xl border border-t-border bg-t-card p-5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-t-primary/10 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-t-primary has-[a:focus-visible]:ring-offset-2 sm:p-6">
       <div className="flex items-start gap-3 sm:gap-4">
         <Avatar name={job.company || title} className="size-10 rounded-xl text-base sm:size-12 sm:rounded-2xl sm:text-lg" />
         <div className="min-w-0 flex-1">
           <h3 className="font-heading text-lg font-bold leading-snug break-words">
-            <Link href={`/jobs/${job.slug}`} className="after:absolute after:inset-0 group-hover:text-t-primary">
+            <Link href={`/jobs/${job.slug}`} className="after:absolute after:inset-0 group-hover:text-t-primary focus-visible:outline-none">
               {title}
             </Link>
           </h3>
@@ -162,20 +164,21 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
         {job.isFeatured ? <span className={cn(BADGE, "bg-t-accent text-t-accent-fg")}>{t(ui.featured, lang)}</span> : isNewJob(job.createdAt) ? <span className={cn(BADGE, "bg-t-primary text-t-primary-fg")}>{t(ui.new, lang)}</span> : null}
       </div>
       <ul className="flex flex-wrap gap-2 text-xs font-medium">
-        <li className="inline-flex items-center gap-1 rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
+        <li className="inline-flex items-center gap-1 rounded-full bg-t-muted px-3 py-1 text-t-fg/75">
           <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{jobPlace(job)}</bdi>
         </li>
-        <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">{jobTypeLabel(job.type, lang)}</li>
+        <li className="rounded-full bg-t-muted px-3 py-1 text-t-fg/75">{jobTypeLabel(job.type, lang)}</li>
         {/* <bdi>: "3+ years" rendered as "years +3" in Urdu */}
         {jobExperience(job, lang) ? (
-          <li className="rounded-full bg-t-muted px-3 py-1 text-t-muted-fg">
+          <li className="rounded-full bg-t-muted px-3 py-1 text-t-fg/75">
             <bdi>{jobExperience(job, lang)}</bdi>
           </li>
         ) : null}
       </ul>
-      {/* When salary and pill do not fit side by side the pill wraps below; the salary itself only breaks after the dash */}
+      {/* Narrow cards (content box < 20rem) always put the pill on its own row: with plain wrapping, cards in one row of the 768px
+          grid mixed both layouts depending on the salary length. The salary itself only breaks after the dash. */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
-        <span className="inline-flex min-w-0 items-start gap-1.5 text-sm font-semibold text-t-primary">
+        <span className="inline-flex min-w-0 items-start gap-1.5 text-sm font-semibold text-t-primary @max-[20rem]:basis-full">
           <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{keepAmounts(jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang))}</bdi>
         </span>
         <span className="ms-auto shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
@@ -213,11 +216,13 @@ function GradientStats({ ctx }: TemplatePageProps) {
   return (
     <section id="stats" className="t-fade-up py-12 sm:py-16">
       <Container>
+        {/* Light cyan corner sits at the bottom-end (mirrored in RTL), away from the start-aligned text: white labels
+            on the cyan end were ~2-3:1 (Urdu labels sat right on it) */}
         <dl className={cn("grid gap-4", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
-            <div key={i} className={cn("flex flex-col-reverse rounded-3xl p-5 text-t-primary-fg shadow-lg sm:p-8", i % 2 ? "bg-gradient-to-br from-t-secondary to-t-primary" : "bg-gradient-to-br from-t-primary to-t-accent")}>
+            <div key={i} className={cn("flex flex-col-reverse rounded-3xl p-5 text-t-primary-fg shadow-lg sm:p-8", i % 2 ? "bg-gradient-to-br from-t-secondary to-t-primary rtl:bg-gradient-to-bl" : "bg-gradient-to-br from-t-primary from-45% to-t-accent rtl:bg-gradient-to-bl")}>
               {/* dt must precede dd inside a dl group; flex-col-reverse keeps the big value on top visually */}
-              <dt className="mt-1 text-sm opacity-85">{t(it.label, ctx.lang)}</dt>
+              <dt className="mt-1 text-sm font-medium">{t(it.label, ctx.lang)}</dt>
               {/* <bdi>: Urdu showed "yrs 15" and "+250" */}
               {/* fluid size: "10,000+" overflowed its half-width tile at 320px */}
               <dd className="font-heading text-[clamp(1.25rem,6.5vw,1.875rem)] font-extrabold tracking-tight sm:text-4xl">

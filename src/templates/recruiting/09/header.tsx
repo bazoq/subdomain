@@ -97,7 +97,7 @@ export function TerminalHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: s
           </div>
           <nav className="flex-1 overflow-y-auto px-2 py-3 font-mono" aria-label={ur ? "موبائل مینو" : "Mobile"}>
             {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} className={cn("block rounded-[var(--t-radius)] px-3 py-3 text-base hover:bg-t-dark-fg/5", isActive(n.href) && "text-t-primary")}>
+              <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("block rounded-[var(--t-radius)] px-3 py-3 text-base hover:bg-t-dark-fg/5", isActive(n.href) && "text-t-primary")}>
                 <span className="text-t-muted-fg">/</span>
                 {t(n.label, ctx.lang).toLowerCase()}
               </Link>

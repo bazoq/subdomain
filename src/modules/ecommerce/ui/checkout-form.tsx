@@ -12,10 +12,17 @@ import { placeOrder, validateCoupon } from "../actions";
 import { computeShipping, couponDiscount } from "../pricing";
 import { PK_CITIES, cartKey, type ShippingZoneDTO, type StoreCtx } from "../types";
 import { useCart } from "./cart-provider";
-import { cityLabel, fmt, sui } from "./strings";
+import { cityLabel, fmt, sui, variantLabel } from "./strings";
 
 type AppliedCoupon = { code: string; type: string; value: number };
 const OTHER = "__other";
+/**
+ * Status text mixed with the theme foreground: deep red / green on light cards, light red / green on dark cards
+ * (plain red-600 / emerald-700 was about 4:1 or worse on dark themes).
+ */
+const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
+const OK_TEXT = "text-[color-mix(in_srgb,#047857_70%,var(--t-fg))]";
+const WARN_TEXT = "text-[color-mix(in_srgb,#b45309_70%,var(--t-fg))]";
 
 /** Random per-checkout key so a double tap / retried request never creates a second order. */
 function newIdempotencyKey(): string {
@@ -63,14 +70,17 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   // one key per mounted checkout; survives re-renders and failed attempts so a retry can never double-order
   const [idempotencyKey] = React.useState(newIdempotencyKey);
 
-  /** Drop a field's server error as soon as the visitor edits that field (the city select / "other city" input share "city"). */
-  const clearError = (key: string) =>
-    setErrors((errs) => {
-      if (!errs[key]) return errs;
-      const next = { ...errs };
-      delete next[key];
-      return next;
-    });
+  /**
+   * Drop a field's server error as soon as the visitor edits that field (the city select / "other city" input share "city").
+   * Once the last highlighted field is fixed, the "Please fix the highlighted fields." banner goes too.
+   */
+  const clearError = (key: string) => {
+    if (!errors[key]) return;
+    const next = { ...errors };
+    delete next[key];
+    setErrors(next);
+    if (Object.keys(next).length === 0) setMessage(null);
+  };
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     clearError(k === "citySel" || k === "cityOther" ? "city" : k);
@@ -82,7 +92,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   const quote = computeShipping({ zones, city, subtotal, commerce });
   const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
   // the server always prices shipping for the chosen city, so the estimate leaves it out until there is one
-  // (the Shipping row shows "—" meanwhile; a store-wide free-shipping threshold still reads "Free")
+  // (the Shipping row says "Select city" meanwhile;a store-wide free-shipping threshold still reads "Free")
   const shippingFee = hasCity ? quote.fee : 0;
   const total = Math.max(0, subtotal - discount) + shippingFee;
   const belowMin = commerce.minOrder > 0 && subtotal < commerce.minOrder;
@@ -166,14 +176,17 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     );
   }
 
-  const err = (k: string) => (errors[k] ? <p className="mt-1 text-xs text-red-600">{errors[k]}</p> : null);
+  const err = (k: string, text?: string) => (errors[k] ? <p className={cn("mt-1 text-xs", ERR_TEXT)}>{text ?? errors[k]}</p> : null);
+  // the city is typed (no zones, or "Other city"): the schema's "Please select your city" would point at the wrong control
+  const typedCity = !useSelect || form.citySel === OTHER;
+  const cityErr = () => err("city", typedCity && form.cityOther.trim().length < 2 ? t(sui.enterCityError, lang) : undefined);
   const label = "mb-1 block text-sm font-medium";
 
   return (
     <form onSubmit={onSubmit} className={cn("grid gap-8 lg:grid-cols-5", className)} noValidate>
       <div className="space-y-6 lg:col-span-3">
         {message ? (
-          <div role="alert" className="rounded-[var(--t-radius)] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className={cn("rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium", ERR_TEXT)}>
             {message}
           </div>
         ) : null}
@@ -243,19 +256,20 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                   </datalist>
                 </>
               )}
-              {err("city")}
+              {useSelect && form.citySel === OTHER ? null : cityErr()}
             </div>
             {useSelect && form.citySel === OTHER ? (
               <div>
                 <label htmlFor="co-city-other" className={label}>
                   {t(sui.enterCity, lang)} *
                 </label>
-                <input id="co-city-other" required list="pk-cities" value={form.cityOther} onChange={set("cityOther")} className="t-input" />
+                <input id="co-city-other" required list="pk-cities" autoComplete="address-level2" value={form.cityOther} onChange={set("cityOther")} className="t-input" />
                 <datalist id="pk-cities">
                   {PK_CITIES.map((c) => (
                     <option key={c} value={c} />
                   ))}
                 </datalist>
+                {cityErr()}
               </div>
             ) : null}
           </div>
@@ -294,7 +308,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 label={t(sui.rxFile, lang)}
               />
               {rx.id ? (
-                <p className="mt-2 inline-flex items-center gap-1 text-xs text-emerald-700">
+                <p className={cn("mt-2 inline-flex items-center gap-1 text-xs", OK_TEXT)}>
                   <CheckCircle2 className="size-4" /> {rx.fileName}
                 </p>
               ) : null}
@@ -332,7 +346,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 <span className="min-w-0">
                   <span className="line-clamp-1 font-medium">{i.name}</span>
                   <span className="text-xs text-t-muted-fg">
-                    {i.variantName ? `${i.variantName} · ` : ""}
+                    {i.variantName ? `${variantLabel(i.variantName, lang)} · ` : ""}
                     {i.qty} × <Money value={i.unitPrice} lang={lang} />
                   </span>
                 </span>
@@ -384,11 +398,11 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 </button>
               </div>
             )}
-            {couponMsg ? <p className={cn("mt-1 text-xs", couponMsg.ok ? "text-emerald-700" : "text-red-600")}>{couponMsg.text}</p> : null}
+            {couponMsg ? <p className={cn("mt-1 text-xs", couponMsg.ok ? OK_TEXT : ERR_TEXT)}>{couponMsg.text}</p> : null}
             {err("couponCode")}
           </div>
 
-          <dl className="mt-5 space-y-2 border-t border-t-border pt-4 text-sm">
+          <dl className="mt-5 space-y-2 border-t border-t-border pt-4 text-sm rtl:leading-loose">
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">{t(ui.subtotal, lang)}</dt>
               <dd>
@@ -400,7 +414,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 {t(ui.shipping, lang)}
                 {quote.zone ? <span className="block text-xs">{cityLabel(quote.zone.name, lang)}</span> : null}
               </dt>
-              <dd className={cn(quote.free && "font-semibold text-emerald-700")}>{quote.free ? t(sui.free, lang) : hasCity ? <Money value={quote.fee} lang={lang} /> : "—"}</dd>
+              <dd className={cn(quote.free ? cn("font-semibold", OK_TEXT) : !hasCity && "text-xs text-t-muted-fg")}>{quote.free ? t(sui.free, lang) : hasCity ? <Money value={quote.fee} lang={lang} /> : t(sui.shippingSelectCity, lang)}</dd>
             </div>
             {quote.etaDays ? (
               <div className="flex justify-between text-xs text-t-muted-fg">
@@ -411,7 +425,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               </div>
             ) : null}
             {discount > 0 ? (
-              <div className="flex justify-between text-emerald-700">
+              <div className={cn("flex justify-between", OK_TEXT)}>
                 <dt>{t(ui.discount, lang)}</dt>
                 <dd>
                   <Money value={-discount} lang={lang} />
@@ -425,8 +439,8 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               </dd>
             </div>
           </dl>
-          {commerce.freeShippingAbove && !quote.free ? <p className="mt-2 text-xs text-emerald-700">{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(commerce.freeShippingAbove, { lang }) })}</p> : null}
-          {belowMin ? <p className="mt-2 text-xs text-amber-700">{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(commerce.minOrder, { lang }) })}</p> : null}
+          {commerce.freeShippingAbove && !quote.free ? <p className={cn("mt-2 text-xs", OK_TEXT)}>{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(commerce.freeShippingAbove, { lang }) })}</p> : null}
+          {belowMin ? <p className={cn("mt-2 text-xs", WARN_TEXT)}>{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(commerce.minOrder, { lang }) })}</p> : null}
 
           <div className="mt-4 flex items-start gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs text-t-muted-fg">
             <Banknote className="mt-0.5 size-4 shrink-0" />

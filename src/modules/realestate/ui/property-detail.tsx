@@ -27,11 +27,11 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
   const video = videoEmbedUrl(p.videoUrl);
   const mapLink = safeExternalUrl(p.mapUrl);
   const videoLink = safeExternalUrl(p.videoUrl);
-  const place = propertyLocation(p);
+  const place = propertyLocation(p, lang);
   const url = `https://${ctx.host}/properties/${p.slug}`;
   const officeWa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   const agentWa = resolvedAgent?.phone || officeWa;
-  const waText = `Assalam o Alaikum, I am interested in "${title}" — ${place} (${url})`;
+  const waText = lang === "ur" ? `السلام علیکم، مجھے "${title}" میں دلچسپی ہے — ${place} (${url})` : `Assalam o Alaikum, I am interested in "${title}" — ${place} (${url})`;
   // Purpose is already a header badge, so it only fills the grid when the other facts leave an odd count:
   // the list is always 4 (2×2 / 4 in a row) or 6 (2×3 / 3×2) cards — never a lone card in the last row.
   const facts: { key: string; icon: React.ReactNode; label: string; value: string }[] = [

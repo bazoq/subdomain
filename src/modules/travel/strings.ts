@@ -3,7 +3,7 @@ import { ls } from "@/lib/i18n";
 /** Bilingual UI strings for the travel storefront kit. */
 export const ts = {
   packages: ls("Packages", "پیکجز"),
-  ourPackages: ls("Our Packages", "ہمارے پیکجز"),
+  ourPackages: ls("Our packages", "ہمارے پیکجز"),
   featuredPackages: ls("Featured Packages", "نمایاں پیکجز"),
   viewAll: ls("View all packages", "تمام پیکجز دیکھیں"),
   allKinds: ls("All", "تمام"),
@@ -13,7 +13,9 @@ export const ts = {
   anyType: ls("Any type", "کوئی بھی قسم"),
   searchPackages: ls("Search packages", "پیکج تلاش کریں"),
   keyword: ls("Search by name or destination", "نام یا منزل سے تلاش کریں"),
-  packagesFound: ls("packages found", "پیکجز ملے"),
+  /** `{n}` is replaced by the (bidi-isolated) count; packageFoundOne when n is 1 */
+  packageFoundOne: ls("{n} package found", "{n} پیکج ملا"),
+  packagesFound: ls("{n} packages found", "{n} پیکجز ملے"),
   noPackages: ls("No packages match your search.", "آپ کی تلاش سے کوئی پیکج نہیں ملا۔"),
   noPackagesHint: ls("Try another destination or clear the filters.", "کوئی اور منزل آزمائیں یا فلٹرز ہٹائیں۔"),
   clearFilters: ls("Clear filters", "فلٹرز ہٹائیں"),
@@ -34,6 +36,8 @@ export const ts = {
   bookThis: ls("Book this package", "یہ پیکج بک کریں"),
   requestBooking: ls("Request Booking", "بکنگ کی درخواست"),
   askWhatsApp: ls("Ask on WhatsApp", "واٹس ایپ پر پوچھیں"),
+  /** WhatsApp pre-filled message; {title} and {url} are replaced */
+  whatsAppEnquiry: ls('Assalam o Alaikum, I am interested in "{title}" ({url})', "السلام علیکم، مجھے \"{title}\" پیکج میں دلچسپی ہے: {url}"),
   backToPackages: ls("Back to all packages", "تمام پیکجز پر واپس"),
   // booking form
   yourName: ls("Full name", "پورا نام"),

@@ -52,7 +52,9 @@ export default async function TenantRootLayout({ children }: { children: React.R
   const fontsHref = googleFontsHref(theme, Boolean(tc.settings.languages.urduEnabled && customUrdu && customUrdu !== DEFAULT_URDU_FONT));
 
   return (
-    <html lang={htmlLang(lang)} dir={dirFor(lang)} className={nastaliq.variable} style={vars as React.CSSProperties}>
+    // data-scroll-behavior: globals.css sets `scroll-behavior: smooth`; this tells Next to switch it off
+    // during route changes (no smooth scroll to the top on navigation, no dev warning).
+    <html lang={htmlLang(lang)} dir={dirFor(lang)} data-scroll-behavior="smooth" className={nastaliq.variable} style={vars as React.CSSProperties}>
       <head>
         {fontsHref ? (
           <>

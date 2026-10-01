@@ -61,6 +61,7 @@ const BRAND_CSS = `.b02-header a[href="/"] > span.font-heading::before{content:"
 const PICKUP_CTA = { en: "Order for pickup", ur: "پک اپ آرڈر کریں" };
 const DELIVERY_EYEBROW = { en: "Delivery", ur: "ڈیلیوری" };
 const FREE = { en: "Free", ur: "مفت" };
+const HOURS_TITLE = { en: "Opening hours", ur: "اوقات کار" };
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -92,7 +93,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
-        {/* the checkout already shows the order; the floating bar would cover its fields on phones */}
+        {/* the shared CartBar hides itself on /menu/checkout (the checkout shows its own order summary) */}
         <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -114,7 +115,8 @@ function Hero({ ctx }: TemplatePageProps) {
           {/* offset kraft frame hugs the photo only (not the badge row below it) */}
           <div className="relative">
             <div className="absolute inset-0 translate-x-3 translate-y-3 border-2 border-t-primary/40 rtl:-translate-x-3" aria-hidden="true" />
-            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full border-2 border-t-border object-cover" fallback={<Croissant className="size-14 text-t-primary/40" />} />
+            {/* 16:10 while stacked (4:3 was ~540px tall at tablet width, a full screen of photo under the copy) */}
+            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[16/10] w-full lg:aspect-[4/3] border-2 border-t-border object-cover" fallback={<Croissant className="size-14 text-t-primary/40" />} />
           </div>
           {h.badges?.length ? (
             <ul className="relative -mt-6 ms-4 flex flex-wrap gap-2">
@@ -283,12 +285,19 @@ function Hours({ ctx }: TemplatePageProps) {
   const d = section(ctx, hoursSection);
   if (!d || !ctx.settings.hours.length) return null;
   const lang = ctx.lang;
+  const title = t(d.title, lang) || t(HOURS_TITLE, lang);
   return (
-    <section id="hours" className="bg-t-bg py-16 sm:py-20">
+    <section id="hours" aria-labelledby="hours-title" className="bg-t-bg py-16 sm:py-20">
       <Container>
-        <WheatRule className="mx-auto mb-10 max-w-md" />
+        <WheatRule className="mx-auto mb-6 max-w-md" />
+        {/* The section's own h2: HoursTable's title is an h3, which sat under the delivery h2 in the outline. It also
+            gives the brief's "prominent hours" block a real headline. */}
+        <h2 id="hours-title" className="font-heading mb-8 text-center text-3xl font-bold sm:text-4xl">
+          {title}
+        </h2>
         <div className="mx-auto max-w-2xl border-2 border-t-border bg-t-card p-6 shadow-sm sm:p-10">
-          <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:text-xl" />
+          {/* untitled: the status row keeps only the open/closed pill (its empty title placeholder is dropped), centred */}
+          <HoursTable ctx={ctx} className="[&>div:first-child]:mb-5 [&>div:first-child]:justify-center [&>div:first-child>span:empty]:hidden" />
           {sitePlace(ctx).address ? (
             <p className="mt-6 flex items-start justify-center gap-2 text-center text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" /> {sitePlace(ctx).address}
@@ -317,12 +326,14 @@ function Home({ ctx }: TemplatePageProps) {
         featuredMenu: () => <Chalkboard ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className="border-y-2 border-t-border bg-t-muted" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-none [&_img]:border-2 [&_img]:border-t-border" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="strip" className="border-y-2 border-t-border bg-t-muted" />,
+        /* [--t-radius:0px]: square photo tiles and review cards, like the template's other kraft cards and frames */
+        gallery: () => <GalleryBlock ctx={ctx} variant="strip" className="border-y-2 border-t-border bg-t-muted [--t-radius:0px]" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`border-y-2 border-t-border bg-t-muted ${CENTRED_GRID}`} />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`border-y-2 border-t-border bg-t-muted [--t-radius:0px] [&_figure.t-card]:border-2 ${CENTRED_GRID}`} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-muted" />,
+        /* square photo band like the custom-cake slip (the button keeps the theme radius) */
+        cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-muted [&>div>div]:rounded-none" />,
       })}
       <section className="border-t-2 border-t-border bg-t-bg py-8">
         <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">

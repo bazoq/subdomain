@@ -120,11 +120,12 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+        <div className="relative mx-auto w-full max-w-md sm:max-w-xl lg:max-w-none">
           <div className="absolute -end-6 -top-6 size-48 rounded-full bg-t-accent" aria-hidden="true" />
           <div className="absolute -bottom-6 -start-6 h-32 w-32 rounded-[var(--t-radius)] bg-t-primary/10" aria-hidden="true" />
-          {/* 4:5 portrait on phones and tablets; square on desktop so the split hero fits the first screen */}
-          <Img src={h.image} alt="" priority className="relative aspect-[4/5] w-full rounded-[2rem] object-cover lg:aspect-square" fallback={<Users className="size-16 text-t-primary/30" aria-hidden="true" />} />
+          {/* 4:5 portrait on phones; 4:3 landscape on tablets, where the stacked portrait made a ~1100px tall hero;
+              square on desktop so the split hero fits the first screen */}
+          <Img src={h.image} alt="" priority className="relative aspect-[4/5] w-full rounded-[2rem] object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Users className="size-16 text-t-primary/30" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -211,7 +212,8 @@ function TeamKitsBanner({ ctx }: TemplatePageProps) {
             </div>
           </div>
           <div className="relative">
-            <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[1.5rem] object-cover" fallback={<Shirt className="size-14 opacity-40" aria-hidden="true" />} />
+            {/* 16:9 while the banner is stacked on tablets (a full-width 4:3 photo dwarfed the copy); 4:3 in the desktop split */}
+            <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[1.5rem] object-cover sm:aspect-[16/9] lg:aspect-[4/3]" fallback={<Shirt className="size-14 opacity-40" aria-hidden="true" />} />
           </div>
         </div>
       </Container>
@@ -259,8 +261,9 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatCards ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted" />,
-        /* navy wash over the photo keeps the band on brand (the default black/60 left a red sneaker photo reading as maroon) */
-        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/90" />,
+        /* navy wash over a desaturated photo keeps the band on brand: a plain 90% navy wash still let the red seed photo
+           tint the band maroon-purple, so the overlay also greyscales what is behind it */
+        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/85 backdrop-grayscale" />,
       })}
     </>
   );

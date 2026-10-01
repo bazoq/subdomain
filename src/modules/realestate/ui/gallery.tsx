@@ -5,13 +5,22 @@ import { ChevronLeft, ChevronRight, ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Hero image + thumbnails, with a full-screen lightbox. Handles 0..n images.
- * The md+ thumbnail block always fills its 2×2 area: 2 photos stack, 3 photos put the first across the top.
+ * Cover photo + up to 4 thumbnails of the other photos, with a full-screen lightbox. Handles 0..n images.
+ * The cover is always the first photo, so the thumbnails never repeat it; any click opens the lightbox there.
+ * From md the thumbnail block is absolutely sized to the cover's height (it never makes the row taller) and fills
+ * its area: 1 photo spans it, 2 stack, 3 put the first across the top, 4 make a 2×2.
  */
 export function PropertyGallery({ images, alt, className }: { images: string[]; alt: string; className?: string }) {
   const [i, setI] = React.useState(0);
   const [open, setOpen] = React.useState(false);
   const n = images.length;
+  const thumbs = images.slice(1, 5);
+  const m = thumbs.length;
+  const more = n - 1 - m; // photos beyond the thumbnails, shown as "+N" on the last one
+  const show = (k: number) => {
+    setI(k);
+    setOpen(true);
+  };
   const go = React.useCallback((d: number) => setI((x) => (n ? (x + d + n) % n : 0)), [n]);
 
   React.useEffect(() => {
@@ -41,32 +50,34 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
   return (
     <div className={className}>
       <div className="grid gap-2 md:grid-cols-[2fr_1fr]">
-        <button type="button" onClick={() => setOpen(true)} className="group relative aspect-[16/10] overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label="Open photo gallery">
+        <button type="button" onClick={() => show(0)} className="group relative aspect-[16/10] overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label="Open photo gallery">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[i]} alt={`${alt} — ${i + 1} / ${n}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
+          <img src={images[0]} alt={`${alt} — 1 / ${n}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
           <span dir="ltr" className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
-            {i + 1} / {n}
+            1 / {n}
           </span>
         </button>
-        {n > 1 ? (
-          <div className={cn("grid grid-cols-4 gap-2 md:grid-rows-2", n === 2 ? "md:grid-cols-1" : "md:grid-cols-2")}>
-            {images.slice(0, 4).map((src, k) => (
-              <button
-                key={src + k}
-                type="button"
-                onClick={() => {
-                  setI(k);
-                  if (k === 3 && n > 4) setOpen(true);
-                }}
-                aria-label={`Show image ${k + 1}`}
-                aria-pressed={k === i}
-                className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] border-2 md:aspect-auto", n === 3 && k === 0 && "md:col-span-2", k === i ? "border-t-primary" : "border-transparent")}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="h-full w-full object-cover" />
-                {k === 3 && n > 4 ? <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-semibold text-white">+{n - 4}</span> : null}
-              </button>
-            ))}
+        {m > 0 ? (
+          <div className="md:relative">
+            <div className={cn("grid grid-cols-4 gap-2 md:absolute md:inset-0 md:grid-rows-2", m <= 2 ? "md:grid-cols-1" : "md:grid-cols-2")}>
+              {thumbs.map((src, j) => {
+                const k = j + 1;
+                const last = j === m - 1 && more > 0;
+                return (
+                  <button
+                    key={src + k}
+                    type="button"
+                    onClick={() => show(k)}
+                    aria-label={`Show image ${k + 1}`}
+                    className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] bg-t-muted md:aspect-auto", m === 1 && "md:row-span-2", m === 3 && j === 0 && "md:col-span-2")}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    {last ? <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-semibold text-white">+{more}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : null}
       </div>

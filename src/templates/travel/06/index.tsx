@@ -125,12 +125,16 @@ function Destinations({ ctx }: TemplatePageProps) {
     <section id="destinations" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="flex flex-wrap justify-center gap-8">
+        {/* max-w-md below lg keeps the tiles in balanced pairs: at 640-1023px three fitted on a row and the fourth
+            sat alone under them */}
+        <ul className="mx-auto flex max-w-md flex-wrap justify-center gap-8 lg:max-w-none">
           {d.items.map((it, i) => (
             <li key={i} className="w-40 sm:w-48">
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block text-center">
-                <div className="mx-auto size-36 overflow-hidden rounded-full border-4 border-t-muted shadow-md transition group-hover:border-t-accent sm:size-44">
-                  <Img src={it.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
+                {/* mint fill + icon fallback: a lazy photo that is still loading (or a tile without one) showed as an
+                    empty white circle */}
+                <div className="mx-auto size-36 overflow-hidden rounded-full border-4 border-t-muted bg-t-muted shadow-md transition group-hover:border-t-accent sm:size-44">
+                  <Img src={it.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" fallback={<Icon name="MapPin" className="size-10 text-t-primary opacity-40" />} />
                 </div>
                 <p className="font-heading mt-4 text-lg font-bold text-t-fg group-hover:text-t-primary">{t(it.name, ctx.lang)}</p>
                 {t(it.note, ctx.lang) ? <p className="text-xs font-semibold text-[color-mix(in_oklab,var(--t-accent)_75%,black)]">{t(it.note, ctx.lang)}</p> : null}
@@ -235,12 +239,24 @@ async function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted [&_article]:rounded-[calc(var(--t-radius)*1.5)]" /> : null),
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
+        // 4 columns only from xl: at 1024-1279px the cards were about 225px wide, descriptions were clamped mid-sentence
+        // and the price notes wrapped onto 3 lines, so that range shows 2 x 2 (only for 4 columns, so the shared
+        // orphan-card handling stays on for other counts)
+        services: () => (
+          <ServicesBlock
+            ctx={ctx}
+            variant="icon"
+            columns={serviceColumns}
+            className={serviceColumns === 4 ? "bg-t-muted lg:max-xl:[&_div.grid:has(>a)]:grid-cols-2" : "bg-t-muted"}
+          />
+        ),
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-[calc(var(--t-radius)*1.5)]" />,
         process: () => <Bubbles ctx={ctx} />,
         // coral text is deepened (accent 75% + black, about 5:1): the bright coral was 2.7:1 on the cream/pastel bands
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-accent/10 [&_dd]:text-[color-mix(in_oklab,var(--t-accent)_75%,black)]" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" />,
+        // at 1024-1279px the text column is narrow and the 3 highlight columns broke "24/7 WhatsApp support on tour"
+        // onto 4 lines: stack them there
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="lg:max-xl:[&_ul.grid]:grid-cols-1" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
         // centred wrapping rows (2 / 3 per row): 5 reviews in the 3-column grid left an empty slot at the end
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={REVIEW_ROWS} />,

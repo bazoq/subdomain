@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * and Next's `cookies()` are mocked — no request scope, no database.
  */
 
+type TenantStub = { settings: { languages: { urduEnabled: boolean; defaultLang?: "en" | "ur" }; business?: { nameUr?: string } } };
+
 const state = vi.hoisted(() => ({
   cookie: undefined as string | undefined,
-  tenant: null as null | { settings: { languages: { urduEnabled: boolean; defaultLang?: "en" | "ur" } } },
+  tenant: null as null | TenantStub,
 }));
 
 vi.mock("next/headers", () => ({
@@ -20,12 +22,17 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/tenant", () => ({ getCurrentTenant: async () => state.tenant }));
-vi.mock("@/server/site-content", () => ({ buildSiteContext: vi.fn(async (_tc: unknown, lang: string) => ({ lang })) }));
+// The real SiteContext carries the tenant row and parsed settings; getSiteContext localizes `tenant.name` from them.
+vi.mock("@/server/site-content", () => ({
+  buildSiteContext: vi.fn(async (tc: TenantStub, lang: string) => ({ lang, tenant: { name: "Sugar & Flour" }, settings: tc.settings })),
+}));
 
 const { currentLang, getSiteContext, LANG_COOKIE } = await import("@/server/site");
 const { buildSiteContext } = await import("@/server/site-content");
 
-const tenant = (urduEnabled: boolean, defaultLang?: "en" | "ur") => ({ settings: { languages: { urduEnabled, defaultLang } } });
+const tenant = (urduEnabled: boolean, defaultLang?: "en" | "ur", nameUr?: string): TenantStub => ({
+  settings: { languages: { urduEnabled, defaultLang }, ...(nameUr === undefined ? {} : { business: { nameUr } }) },
+});
 
 beforeEach(() => {
   state.cookie = undefined;
@@ -82,14 +89,24 @@ describe("currentLang", () => {
 describe("getSiteContext", () => {
   it("builds the site context in the resolved language (tenant default Urdu)", async () => {
     state.tenant = tenant(true, "ur");
-    expect(await getSiteContext()).toEqual({ lang: "ur" });
+    expect(await getSiteContext()).toMatchObject({ lang: "ur", tenant: { name: "Sugar & Flour" } });
     expect(buildSiteContext).toHaveBeenCalledWith(state.tenant, "ur");
   });
 
   it("forces English for tenants without Urdu even with an Urdu cookie", async () => {
     state.tenant = tenant(false, "ur");
     state.cookie = "ur";
-    expect(await getSiteContext()).toEqual({ lang: "en" });
+    expect(await getSiteContext()).toMatchObject({ lang: "en" });
+  });
+
+  it("shows the Urdu business name (Settings › Business) on Urdu pages only, and only when it is in Urdu script", async () => {
+    state.tenant = tenant(true, "ur", "شوگر اینڈ فلور");
+    expect(await getSiteContext()).toMatchObject({ lang: "ur", tenant: { name: "شوگر اینڈ فلور" } });
+    state.cookie = "en";
+    expect(await getSiteContext()).toMatchObject({ lang: "en", tenant: { name: "Sugar & Flour" } });
+    state.cookie = undefined;
+    state.tenant = tenant(true, "ur", "Sugar and Flour");
+    expect(await getSiteContext()).toMatchObject({ lang: "ur", tenant: { name: "Sugar & Flour" } });
   });
 
   it("calls notFound for unknown hosts", async () => {

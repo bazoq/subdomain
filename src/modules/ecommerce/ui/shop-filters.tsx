@@ -78,14 +78,14 @@ export function ShopFilters({
           enterKeyHint="search"
         />
       </form>
-      {/* wraps on phones so two selects + "Clear filters" never overflow 390px */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* phones: two equal columns (category, sort; "Clear filters" on its own row); from sm a wrapping row */}
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         {categories.length ? (
           <>
             <label htmlFor="shop-category" className="sr-only">
               {t(sui.category, lang)}
             </label>
-            <select id="shop-category" value={current.category ?? ""} onChange={(e) => navigate({ category: e.target.value || null })} className="t-input w-auto min-w-36 py-2">
+            <select id="shop-category" value={current.category ?? ""} onChange={(e) => navigate({ category: e.target.value || null })} className="t-input w-full min-w-0 py-2 sm:w-auto sm:min-w-36">
               <option value="">{t(sui.allCategories, lang)}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.slug}>
@@ -98,14 +98,14 @@ export function ShopFilters({
         <label htmlFor="shop-sort" className="sr-only">
           {t(sui.sortBy, lang)}
         </label>
-        <select id="shop-sort" value={sort} onChange={(e) => navigate({ sort: e.target.value })} className="t-input w-auto min-w-36 py-2">
+        <select id="shop-sort" value={sort} onChange={(e) => navigate({ sort: e.target.value })} className={cn("t-input w-full min-w-0 py-2 sm:w-auto sm:min-w-36", !categories.length && "col-span-2")}>
           <option value="featured">{t(sui.sortFeatured, lang)}</option>
           <option value="newest">{t(sui.sortNewest, lang)}</option>
           <option value="price_asc">{t(sui.sortPriceAsc, lang)}</option>
           <option value="price_desc">{t(sui.sortPriceDesc, lang)}</option>
         </select>
         {hasFilters ? (
-          <button type="button" onClick={() => router.push(basePath)} className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-t-muted-fg hover:text-t-fg">
+          <button type="button" onClick={() => router.push(basePath)} className="col-span-2 inline-flex items-center gap-1 justify-self-start whitespace-nowrap text-sm text-t-muted-fg hover:text-t-fg">
             <X className="size-4" /> {t(sui.clearFilters, lang)}
           </button>
         ) : null}

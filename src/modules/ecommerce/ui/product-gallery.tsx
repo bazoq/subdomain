@@ -10,15 +10,18 @@ import { fmt, sui } from "./strings";
 /** The main frame follows the photo's own shape between 3:4 and 3:2, so portrait and landscape shots fill it without bars. */
 const MIN_RATIO = 3 / 4;
 const MAX_RATIO = 3 / 2;
+/** Photos outside that range are cropped to fill the frame when that cuts off at most this share (a 2:3 shot in 3:4 loses 11%). */
+const MAX_CROP = 0.2;
 
 /** Main image + thumbnail strip with keyboard-accessible prev/next (mirrored on Urdu pages). */
 export function ProductGallery({ images, alt, lang = "en", className }: { images: string[]; alt: string; lang?: Lang; className?: string }) {
   const list = React.useMemo(() => Array.from(new Set(images.filter(Boolean))), [images]);
   const [index, setIndex] = React.useState(0);
-  const [ratios, setRatios] = React.useState<Record<string, number>>({});
+  /** per photo: the frame ratio (clamped) and whether the photo may be cropped to fill it */
+  const [ratios, setRatios] = React.useState<Record<string, { frame: number; cover: boolean }>>({});
   const safeIndex = Math.min(index, Math.max(0, list.length - 1));
   const current = list[safeIndex];
-  const ratio = current ? ratios[current] : undefined;
+  const shape = current ? ratios[current] : undefined;
 
   const go = (dir: -1 | 1) => setIndex((i) => (list.length ? (i + dir + list.length) % list.length : 0));
 
@@ -27,8 +30,12 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
   const measure = React.useCallback(
     (img: HTMLImageElement | null | undefined) => {
       if (!current || !img || !img.naturalWidth || !img.naturalHeight) return;
-      const r = Math.min(MAX_RATIO, Math.max(MIN_RATIO, img.naturalWidth / img.naturalHeight));
-      setRatios((m) => (m[current] === r ? m : { ...m, [current]: r }));
+      const natural = img.naturalWidth / img.naturalHeight;
+      const frame = Math.min(MAX_RATIO, Math.max(MIN_RATIO, natural));
+      // the share of the photo a cover fit would cut off (0 when the photo fits the frame exactly)
+      const cut = 1 - Math.min(natural, frame) / Math.max(natural, frame);
+      const cover = cut <= MAX_CROP;
+      setRatios((m) => (m[current]?.frame === frame && m[current]?.cover === cover ? m : { ...m, [current]: { frame, cover } }));
     },
     [current],
   );
@@ -41,10 +48,11 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div ref={frame} className="relative overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted" style={{ aspectRatio: ratio ?? 1 }}>
-        {/* a blurred cover copy fills any sliver left when a photo is wider than 3:2 or taller than 3:4 */}
-        {current ? <Img src={current} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" /> : null}
-        <Img key={current} src={current} alt={alt} data-main="" onLoad={(e) => measure(e.currentTarget)} className="relative h-full w-full object-contain" loading="eager" />
+      <div ref={frame} className="relative overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted" style={{ aspectRatio: shape?.frame ?? 1 }}>
+        {/* a blurred cover copy fills the sides when a very tall or very wide photo is shown whole */}
+        {current && shape && !shape.cover ? <Img src={current} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" /> : null}
+        {/* cover until measured (and for photos close to the frame, e.g. 2:3 in 3:4), so the frame never shows bars */}
+        <Img key={current} src={current} alt={alt} data-main="" onLoad={(e) => measure(e.currentTarget)} className={cn("relative h-full w-full", shape && !shape.cover ? "object-contain" : "object-cover")} loading="eager" />
         {list.length > 1 ? (
           <>
             <button

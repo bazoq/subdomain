@@ -42,7 +42,7 @@ import { WanderlyHeader } from "./header";
 const ACCENT_TEXT = "text-[color-mix(in_srgb,var(--t-accent)_80%,black)]";
 
 /** Small uppercase kicker; Urdu drops the letter-spacing (it pulls Nastaliq glyphs apart) and gets a readable size. */
-const KICKER = "text-[11px] font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:font-normal rtl:tracking-normal";
+const KICKER = "text-[11px] font-bold uppercase tracking-[0.3em] rtl:text-base rtl:font-normal rtl:tracking-normal";
 
 /**
  * Site-wide Layout rules:
@@ -100,13 +100,15 @@ async function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="relative">
       {/* Below lg the mosaic stays visible and the card overlaps its bottom edge: as an overlay it covered ~80% of
-          the photos on phones and ~70% at 768px. From lg up it is the overlay card over the big tile. */}
-      <div className="grid h-[62vh] min-h-[26rem] grid-cols-2 grid-rows-3 gap-1 md:grid-cols-4 md:grid-rows-2 lg:h-[80vh] lg:min-h-[35rem]">
-        <Img src={pics[0]} alt="" priority className={`${cell} col-span-2 row-span-2`} fallback={<Camera className="size-12 opacity-30" aria-hidden="true" />} />
+          the photos on phones and ~70% at 768px. From lg up it is the overlay card over the big tile. Phones show
+          the big tile and two photos (2fr / 1fr rows): with all five, the card left only ~30px slivers of the
+          bottom pair. */}
+      <div className="grid h-[62vh] min-h-[26rem] grid-cols-2 grid-rows-[2fr_1fr] gap-1 md:grid-cols-4 md:grid-rows-2 lg:h-[80vh] lg:min-h-[35rem]">
+        <Img src={pics[0]} alt="" priority className={`${cell} col-span-2 md:row-span-2`} fallback={<Camera className="size-12 opacity-30" aria-hidden="true" />} />
         <Img src={pics[1]} alt="" className={cell} fallback={small} />
         <Img src={pics[2]} alt="" className={cell} fallback={small} />
-        <Img src={pics[3]} alt="" className={cell} fallback={small} />
-        <Img src={pics[4]} alt="" className={cell} fallback={small} />
+        <Img src={pics[3]} alt="" className={`${cell} hidden md:block`} fallback={small} />
+        <Img src={pics[4]} alt="" className={`${cell} hidden md:block`} fallback={small} />
       </div>
       <div className="relative -mt-24 px-4 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:mt-0 lg:flex lg:items-center lg:justify-start lg:p-10">
         <div className="max-w-lg bg-t-bg p-6 shadow-2xl sm:p-10 lg:pointer-events-auto t-fade-up">
@@ -217,10 +219,16 @@ function Umrah({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     <section id="umrah" className="grid lg:grid-cols-2">
-      <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover lg:aspect-auto lg:h-full" fallback={<Camera className="size-14 opacity-30" aria-hidden="true" />} />
-      <div className="flex flex-col justify-center bg-t-dark p-8 text-t-dark-fg sm:p-16">
+      {/* The photo fills its half absolutely: as an in-flow lg:h-full image its intrinsic (portrait) height set the
+          row, so the band grew to ~1500px with the text floating in an empty dark half. */}
+      <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[34rem]">
+        <Img src={u.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Camera className="size-14 opacity-30" aria-hidden="true" />} />
+      </div>
+      <div className="flex flex-col justify-center bg-t-dark p-8 text-t-dark-fg sm:p-16 lg:p-12 xl:p-16">
         <span className={cn(KICKER, "text-t-accent")}>{lang === "ur" ? "عمرہ" : "Umrah"}</span>
-        <h2 className="font-heading mt-3 text-3xl font-extrabold sm:text-4xl">{t(u.title, lang)}</h2>
+        {/* Urdu: the tall Nastaliq ascenders of the heading reach ~30px above its line box and covered the kicker.
+            At lg the half-width column is ~380px wide: one step smaller there (the wide Syne title ran to 6 lines). */}
+        <h2 className="font-heading mt-3 text-3xl font-extrabold sm:text-4xl lg:text-3xl xl:text-4xl rtl:mt-10">{t(u.title, lang)}</h2>
         <p className="mt-4 text-t-dark-fg/75">{t(u.text, lang)}</p>
         {u.points?.length ? (
           <ul className="mt-6 space-y-1 text-sm uppercase tracking-widest text-t-dark-fg/80 rtl:text-base rtl:tracking-normal">
@@ -247,7 +255,7 @@ async function Gallery({ ctx }: TemplatePageProps) {
   if (!n && album !== "all") n = (await getGallery(ctx.tenant.id, "all", 12)).length;
   const columns = n >= 4 ? 4 : n === 3 ? 3 : 2;
   const take = n >= 4 ? n - (n % 4) : 12;
-  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} take={take} className="[&_.grid]:gap-1.5 sm:[&_.grid]:gap-2" />;
+  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} take={take} className="[&_.grid]:gap-1.5 sm:[&_.grid]:gap-2 [&_.grid>button]:rounded-none" />;
 }
 
 /* ---------- Home ---------- */
@@ -273,7 +281,8 @@ function Home({ ctx }: TemplatePageProps) {
         ),
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-fg bg-t-bg" />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" />,
+        // square-cornered photo like every other image of the magazine grid (it was the only rounded one with gallery)
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="[&_img]:rounded-none" />,
         gallery: () => <Gallery ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,

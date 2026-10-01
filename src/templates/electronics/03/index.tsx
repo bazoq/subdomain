@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
+import { formatPhone } from "@/modules/shared/ui/contact-info";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -66,16 +67,16 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             <>
               {phone ? (
                 // Mobile: compact icon button, so the phone stays one tap away (brief: phone prominent in the header).
-                <a href={`tel:${phone}`} aria-label={`${t(ui.callNow, ctx.lang)} ${phone}`} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] border border-t-border bg-t-card text-t-primary sm:hidden">
+                <a href={`tel:${phone}`} aria-label={`${t(ui.callNow, ctx.lang)} ${formatPhone(phone)}`} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] border border-t-border bg-t-card text-t-primary transition hover:border-t-primary/60 sm:hidden">
                   <Phone className="size-4" aria-hidden="true" />
                 </a>
               ) : null}
               {phone ? (
-                <a href={`tel:${phone}`} className="hidden items-center gap-2 rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 py-2 sm:inline-flex">
+                <a href={`tel:${phone}`} className="hidden items-center gap-2 rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 py-2 transition hover:border-t-primary/60 hover:shadow-sm sm:inline-flex">
                   <Phone className="size-4 text-t-primary" aria-hidden="true" />
                   <span className="leading-tight">
                     <span className={cn("block text-t-muted-fg", ctx.lang === "ur" ? "text-[11px]" : "text-[10px] uppercase tracking-wide")}>{t(ui.callNow, ctx.lang)}</span>
-                    <span dir="ltr" className="font-heading block text-sm font-bold">{phone}</span>
+                    <span dir="ltr" className="font-heading block text-sm font-bold">{formatPhone(phone)}</span>
                   </span>
                 </a>
               ) : null}
@@ -224,7 +225,7 @@ function SolarBanner({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               {phone ? (
                 <a href={`tel:${phone}`} className="t-btn t-btn-outline border-t-secondary-fg/40 text-t-secondary-fg hover:bg-t-secondary-fg/10">
-                  <Phone className="size-4" aria-hidden="true" /> <span dir="ltr">{phone}</span>
+                  <Phone className="size-4" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
                 </a>
               ) : null}
             </div>

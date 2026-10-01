@@ -35,6 +35,12 @@ function fromPrice(en: string, ur: string, amount: number): LocalizedString {
   return ls(`${en} from ${formatPKR(amount)}`, `${ur}، ${formatPKR(amount, { lang: "ur" })} سے`);
 }
 
+/**
+ * "30–45": an en dash between word joiners (U+2060), so a phone never wraps it as "30–" / "45 minutes"
+ * (an ASCII hyphen or a bare en dash both allow a line break after them).
+ */
+const MINUTES_30_45 = "30⁠–⁠45";
+
 /* ---------- category-specific sections ---------- */
 
 export const featuredProductsSection = defineSection({
@@ -152,7 +158,8 @@ export const dealsSection = defineSection({
     items: [
       { title: ls("Family Feast", "فیملی فیسٹ"), description: ls("2 Large pizzas + 1.5L drink + garlic bread", "2 لارج پیزا + 1.5 لٹر ڈرنک + گارلک بریڈ"), price: 2999, badge: ls("Save Rs 600", "600 روپے کی بچت"), image: "" },
       { title: ls("Student Deal", "اسٹوڈنٹ ڈیل"), description: ls("1 Medium pizza + 2 regular drinks", "1 میڈیم پیزا + 2 ریگولر ڈرنکس"), price: 1299, badge: ls("Most popular", "سب سے مقبول"), image: "" },
-      { title: ls("Midnight Deal", "مڈ نائٹ ڈیل"), description: ls("1 Large pizza + fries, 11pm-2am", "1 لارج پیزا + فرائز، رات 11 سے 2 بجے"), price: 1599, badge: ls("Late night", "رات گئے"), image: "" },
+      // not "Midnight … 11pm-2am": the default opening hours are 10 AM – 10 PM, so a midnight deal contradicted them
+      { title: ls("Late Night Deal", "لیٹ نائٹ ڈیل"), description: ls("1 Large pizza + fries, after 8pm", "1 لارج پیزا + فرائز، رات 8 بجے کے بعد"), price: 1599, badge: ls("Evenings only", "صرف شام کو"), image: "" },
     ],
   },
 });
@@ -162,7 +169,11 @@ export const deliveryAreasSection = defineSection({
   label: "Delivery areas",
   description: "Fees and minimums come from Delivery zones. This controls the heading and text.",
   fields: [f.localized("title", "Title"), f.localized("text", "Text", { multiline: true })],
-  defaults: { title: ls("We deliver to", "ہم یہاں ڈیلیور کرتے ہیں"), text: ls("Free delivery on orders above Rs 2,000 within our main zones. Average delivery time 30-45 minutes.", "ہمارے مرکزی زونز میں 2,000 روپے سے زائد آرڈر پر مفت ڈیلیوری۔ اوسط وقت 30 سے 45 منٹ۔") },
+  // no "Free delivery above Rs 2,000": restaurant checkout always charges the zone fee (there is no threshold)
+  defaults: {
+    title: ls("We deliver to", "ہم یہاں ڈیلیور کرتے ہیں"),
+    text: ls(`Delivery fee and minimum order depend on your area. Average delivery time ${MINUTES_30_45} minutes.`, "ڈیلیوری فیس اور کم از کم آرڈر آپ کے علاقے کے مطابق ہیں۔ اوسط وقت 30 سے 45 منٹ۔"),
+  },
 });
 
 export const customCakeSection = defineSection({
@@ -263,6 +274,8 @@ export const areasSection = defineSection({
   key: "areas",
   label: "Popular areas",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.repeater("items", "Areas", [f.text("name", "Area"), f.image("image", "Image"), f.text("href", "Link"), f.localized("note", "Note")], { max: 8 })],
+  // `name` stays f.text: the realestate templates render it raw ({a.name}, alt={a.name}); making it f.localized needs
+  // those templates to switch to t(a.name, lang) first (see round3 _shared-fixes.md)
   defaults: {
     eyebrow: ls("Locations", "مقامات"),
     title: ls("Browse by area", "علاقے کے لحاظ سے دیکھیں"),
@@ -323,7 +336,7 @@ export const transformationsSection = defineSection({
 });
 
 /**
- * Contact section that also stores the contact-form subjects (travel and printing templates offer niche ones:
+ * Contact section that also stores the contact-form subjects (travel, printing and real-estate templates offer niche ones:
  * "Visit visa", "Signboards" …). ContactBlock's `sectionSubjects` reads `data.subjects`, so the home contact block and
  * the shared /contact page offer the same list. Each item is `{ en, ur }`, the LocalizedString shape that reader takes
  * (a repeater of `{ label }` would not match it). Empty means the template's / category's standard list. Saved rows
@@ -372,9 +385,10 @@ const HOME: [string, string, string] = ["Home", "/", "ہوم"];
 const ABOUT: [string, string, string] = ["About", "/#about", "ہمارے بارے میں"];
 const CONTACT: [string, string, string] = ["Contact", "/contact", "رابطہ"];
 
-type EcomCopy = { about: Parameters<typeof aboutWith>[0]; banner: Partial<typeof bannerSection.defaults> };
+/** `footer` is the footer tagline: the section default ("across Pakistan") undersells a worldwide or same-day-in-the-city store. */
+type EcomCopy = { about: Parameters<typeof aboutWith>[0]; banner: Partial<typeof bannerSection.defaults>; footer: LocalizedString };
 
-/** Per-category About + promotional banner copy (the section defaults are generic / clothing-specific). */
+/** Per-category About, promotional banner and footer copy (the section defaults are generic / clothing-specific). */
 const ECOM_COPY: Record<string, EcomCopy> = {
   kitchen: {
     about: {
@@ -386,6 +400,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Genuine brands with warranty", "وارنٹی کے ساتھ اصل برانڈز", "ShieldCheck"], ["Cash on delivery nationwide", "ملک بھر میں کیش آن ڈیلیوری", "Truck"], ["Easy 7-day exchange", "7 دن میں آسان تبدیلی", "RefreshCw"]],
     },
     banner: { eyebrow: ls("Limited time", "محدود وقت"), title: ls("Upgrade your kitchen", "اپنے کچن کو اپ گریڈ کریں"), text: ls("Cookware sets, crockery and appliances at special prices, delivered anywhere in Pakistan with cash on delivery.", "کک ویئر سیٹس، کراکری اور اپلائنسز خصوصی قیمتوں پر، پاکستان میں کہیں بھی کیش آن ڈیلیوری۔"), cta: { label: ls("Shop kitchen deals", "کچن ڈیلز دیکھیں"), href: "/shop" } },
+    footer: ls("Cookware, crockery and appliances, delivered across Pakistan with cash on delivery.", "کک ویئر، کراکری اور اپلائنسز — پاکستان بھر میں کیش آن ڈیلیوری۔"),
   },
   clothing: {
     about: {
@@ -397,6 +412,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Premium fabrics", "اعلیٰ معیار کا کپڑا", "Sparkles"], ["Free size exchange", "سائز کی مفت تبدیلی", "RefreshCw"], ["Cash on delivery nationwide", "ملک بھر میں کیش آن ڈیلیوری", "Truck"]],
     },
     banner: {},
+    footer: ls("Designed in Pakistan. Cash on delivery and free size exchange nationwide.", "پاکستان میں ڈیزائن۔ ملک بھر میں کیش آن ڈیلیوری اور سائز کی مفت تبدیلی۔"),
   },
   shoes: {
     about: {
@@ -408,10 +424,11 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Cushioned, durable soles", "نرم اور پائیدار تلوے", "Footprints"], ["Free size exchange", "سائز کی مفت تبدیلی", "RefreshCw"], ["Cash on delivery nationwide", "ملک بھر میں کیش آن ڈیلیوری", "Truck"]],
     },
     banner: { eyebrow: ls("New season", "نیا سیزن"), title: ls("Fresh pairs just landed", "نئے جوتے آ گئے"), text: ls("Sneakers, formal shoes and sandals for the season, with free size exchange and cash on delivery across Pakistan.", "سیزن کے اسنیکرز، فارمل جوتے اور سینڈل — سائز کی مفت تبدیلی اور پاکستان بھر میں کیش آن ڈیلیوری۔"), cta: { label: ls("Shop new arrivals", "نئی آمد دیکھیں"), href: "/shop?sort=newest" } },
+    footer: ls("Comfortable footwear for the whole family, delivered across Pakistan.", "پورے خاندان کے لیے آرام دہ جوتے — پاکستان بھر میں ڈیلیوری۔"),
   },
   gifts: {
     about: {
-      title: ls("Thoughtful gifts, delivered with care", "سوچ سمجھ کر چنے تحائف، احتیاط سے ڈیلیور"),
+      title: ls("Thoughtful gifts, delivered with care", "سوچ سمجھ کر چنے تحائف، احتیاط سے پہنچائے گئے"),
       body: ls(
         "We hand-pack every gift box, flower bouquet and personalised keepsake ourselves, add your message, and deliver it on time, the same day within the city.",
         "ہر گفٹ باکس، پھولوں کا گلدستہ اور پرسنلائزڈ تحفہ ہم خود پیک کرتے ہیں، آپ کا پیغام شامل کرتے ہیں اور وقت پر پہنچاتے ہیں — شہر میں اسی دن۔",
@@ -419,6 +436,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Hand-packed with your message", "آپ کے پیغام کے ساتھ ہاتھ سے پیک", "Gift"], ["Same-day delivery in the city", "شہر میں اسی دن ڈیلیوری", "Truck"], ["Personalisation available", "پرسنلائزیشن دستیاب", "Sparkles"]],
     },
     banner: { eyebrow: ls("Occasions", "مواقع"), title: ls("A gift for every occasion", "ہر موقع کے لیے تحفہ"), text: ls("Birthdays, Eid, weddings and anniversaries: curated boxes and flowers delivered the same day in the city.", "سالگرہ، عید، شادی اور اینیورسری: منتخب گفٹ باکس اور پھول، شہر میں اسی دن ڈیلیوری۔"), cta: { label: ls("Find a gift", "تحفہ تلاش کریں"), href: "/shop" } },
+    footer: ls("Hand-packed gifts and flowers, delivered the same day in the city.", "ہاتھ سے پیک تحائف اور پھول — شہر میں اسی دن ڈیلیوری۔"),
   },
   blades: {
     about: {
@@ -430,6 +448,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Hand-forged in Wazirabad", "وزیرآباد میں ہاتھ سے ڈھالے گئے", "Hammer"], ["Genuine Damascus & high-carbon steel", "اصلی دمشقی اور ہائی کاربن اسٹیل", "ShieldCheck"], ["Worldwide shipping", "دنیا بھر میں شپنگ", "Globe"]],
     },
     banner: { eyebrow: ls("Collector's pick", "کلیکٹر کا انتخاب"), title: ls("New Damascus pieces in stock", "نئے دمشقی بلیڈ دستیاب"), text: ls("Limited hand-forged knives and swords, each one unique, shipped securely across Pakistan and worldwide.", "محدود تعداد میں ہاتھ سے بنی چھریاں اور تلواریں، ہر ایک منفرد، پاکستان اور دنیا بھر میں محفوظ شپنگ۔"), cta: { label: ls("See the collection", "کلیکشن دیکھیں"), href: "/shop" } },
+    footer: ls("Hand-forged in Wazirabad. Shipping across Pakistan and worldwide.", "وزیرآباد میں ہاتھ سے ڈھالے گئے۔ پاکستان اور دنیا بھر میں شپنگ۔"),
   },
   sports: {
     about: {
@@ -441,6 +460,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Direct from Sialkot makers", "سیالکوٹ کے کاریگروں سے براہِ راست", "Trophy"], ["Genuine brands", "اصل برانڈز", "ShieldCheck"], ["Cash on delivery nationwide", "ملک بھر میں کیش آن ڈیلیوری", "Truck"]],
     },
     banner: { eyebrow: ls("Season sale", "سیزن سیل"), title: ls("Get match-ready", "میچ کے لیے تیار ہو جائیں"), text: ls("Bats, balls, kits and fitness gear at season prices, delivered anywhere in Pakistan with cash on delivery.", "بیٹ، گیندیں، کٹس اور فٹنس کا سامان سیزن کی قیمتوں پر، پاکستان میں کہیں بھی کیش آن ڈیلیوری۔"), cta: { label: ls("Shop gear", "سامان خریدیں"), href: "/shop" } },
+    footer: ls("Match-quality gear from Sialkot makers and global brands, delivered across Pakistan.", "سیالکوٹ کے کاریگروں اور عالمی برانڈز کا میچ کوالٹی سامان — پاکستان بھر میں ڈیلیوری۔"),
   },
   electronics: {
     about: {
@@ -452,6 +472,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Official warranty", "آفیشل وارنٹی", "ShieldCheck"], ["PTA-approved phones", "پی ٹی اے منظور شدہ فون", "BadgeCheck"], ["After-sales support", "خریداری کے بعد سپورٹ", "Headset"]],
     },
     banner: { eyebrow: ls("Limited time", "محدود وقت"), title: ls("New phones and laptops are in", "نئے فون اور لیپ ٹاپ آ گئے"), text: ls("The latest models with official warranty and easy installments, delivered nationwide with cash on delivery.", "آفیشل وارنٹی اور آسان اقساط کے ساتھ جدید ماڈلز، ملک بھر میں کیش آن ڈیلیوری۔"), cta: { label: ls("Shop new arrivals", "نئی آمد دیکھیں"), href: "/shop?sort=newest" } },
+    footer: ls("Genuine tech with official warranty, delivered across Pakistan.", "آفیشل وارنٹی کے ساتھ اصل ٹیکنالوجی — پاکستان بھر میں ڈیلیوری۔"),
   },
   medical: {
     about: {
@@ -463,6 +484,7 @@ const ECOM_COPY: Record<string, EcomCopy> = {
       highlights: [["Genuine medicines only", "صرف اصلی ادویات", "ShieldCheck"], ["Pharmacist on call", "فارماسسٹ سے مشورہ", "Stethoscope"], ["Discreet home delivery", "رازداری سے ہوم ڈیلیوری", "Truck"]],
     },
     banner: { eyebrow: ls("Health & wellness", "صحت اور تندرستی"), title: ls("Monthly medicines, delivered on time", "ماہانہ ادویات، وقت پر"), text: ls("Order your regular medicines, vitamins and baby care in one go and get them delivered to your door.", "اپنی باقاعدہ ادویات، وٹامنز اور بے بی کیئر ایک ساتھ آرڈر کریں اور گھر پر وصول کریں۔"), cta: { label: ls("Shop wellness", "ویلنس مصنوعات دیکھیں"), href: "/shop" } },
+    footer: ls("A licensed pharmacy delivering genuine medicines to your door.", "لائسنس یافتہ فارمیسی — اصلی ادویات آپ کے دروازے تک۔"),
   },
 };
 
@@ -501,7 +523,10 @@ export function ecommercePack(category: CategoryKey): Pack {
     testimonialsSection,
     faqSection,
     ctaSection,
-    footerWith(category === "medical" ? [HOME, ["Shop", "/shop", "شاپ"], ["Upload prescription", "/upload-prescription", "نسخہ اپ لوڈ کریں"], ABOUT, CONTACT] : [HOME, ["Shop", "/shop", "شاپ"], ["New arrivals", "/shop?sort=newest", "نئی آمد"], ABOUT, CONTACT]),
+    footerWith(
+      category === "medical" ? [HOME, ["Shop", "/shop", "شاپ"], ["Upload prescription", "/upload-prescription", "نسخہ اپ لوڈ کریں"], ABOUT, CONTACT] : [HOME, ["Shop", "/shop", "شاپ"], ["New arrivals", "/shop?sort=newest", "نئی آمد"], ABOUT, CONTACT],
+      copy?.footer,
+    ),
     seoSection,
   ];
   return { sections, nav: shopNav };
@@ -553,9 +578,12 @@ export function restaurantPack(category: "pizza" | "bakery"): Pack {
     testimonialsSection,
     faqSection,
     pizza
-      ? withDefaults(ctaSection, { title: ls("Hungry? Order now.", "بھوک لگی ہے؟ ابھی آرڈر کریں۔"), text: ls("Order online or WhatsApp us your order. Delivery in 30-45 minutes.", "آن لائن آرڈر کریں یا واٹس ایپ پر بھیجیں۔ 30 سے 45 منٹ میں ڈیلیوری۔"), cta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" } })
+      ? withDefaults(ctaSection, { title: ls("Hungry? Order now.", "بھوک لگی ہے؟ ابھی آرڈر کریں۔"), text: ls(`Order online or WhatsApp us your order. Delivery in ${MINUTES_30_45} minutes.`, "آن لائن آرڈر کریں یا واٹس ایپ پر بھیجیں۔ 30 سے 45 منٹ میں ڈیلیوری۔"), cta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" } })
       : withDefaults(ctaSection, { title: ls("Craving something sweet?", "کچھ میٹھا کھانے کا دل ہے؟"), text: ls("Order online or WhatsApp us. Same-day delivery on bakery items; custom cakes need 24 hours' notice.", "آن لائن آرڈر کریں یا واٹس ایپ کریں۔ بیکری آئٹمز کی اسی دن ڈیلیوری؛ کسٹم کیک کے لیے 24 گھنٹے پہلے آرڈر کریں۔"), cta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" } }),
-    footerWith(pizza ? [HOME, ["Menu", "/menu", "مینیو"], ["Deals", "/#deals", "ڈیلز"], ABOUT, CONTACT] : [HOME, ["Menu", "/menu", "مینیو"], ["Custom cakes", "/custom-cake", "کسٹم کیک"], ABOUT, CONTACT]),
+    // a city kitchen: not the generic "across Pakistan" footer tagline
+    pizza
+      ? footerWith([HOME, ["Menu", "/menu", "مینیو"], ["Deals", "/#deals", "ڈیلز"], ABOUT, CONTACT], ls("Hot, fresh pizza for delivery and pickup across the city.", "گرم اور تازہ پیزا — شہر بھر میں ڈیلیوری اور پک اپ۔"))
+      : footerWith([HOME, ["Menu", "/menu", "مینیو"], ["Custom cakes", "/custom-cake", "کسٹم کیک"], ABOUT, CONTACT], ls("Baked fresh every morning, for pickup or delivery in the city.", "ہر صبح تازہ بیک — شہر میں پک اپ یا ڈیلیوری۔")),
     seoSection,
   ];
   return {
@@ -583,7 +611,7 @@ export function recruitingPack(): Pack {
         highlights: [["Government-licensed (OEP)", "حکومت سے لائسنس یافتہ (OEP)", "BadgeCheck"], ["Verified employers only", "صرف تصدیق شدہ آجر", "ShieldCheck"], ["No hidden charges", "کوئی پوشیدہ چارجز نہیں", "Wallet"]],
       }),
       teamSection,
-      testimonialsSection,
+      withDefaults(testimonialsSection, { title: ls("What our candidates say", "ہمارے امیدوار کیا کہتے ہیں") }),
       faqSection,
       withDefaults(ctaSection, { title: ls("Ready to work abroad?", "بیرونِ ملک کام کے لیے تیار ہیں؟"), text: ls("WhatsApp us your CV and target country. We reply the same day.", "اپنا سی وی اور مطلوبہ ملک واٹس ایپ کریں۔ ہم اسی دن جواب دیتے ہیں۔"), cta: { label: ls("WhatsApp us", "واٹس ایپ کریں"), href: "whatsapp" } }),
       contactSection,
@@ -597,7 +625,7 @@ export function recruitingPack(): Pack {
 export function travelPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Travel made simple", "سفر ہوا آسان"), title: ls("Umrah, tours and tickets, all in one place", "عمرہ، ٹور اور ٹکٹ، سب ایک جگہ"), subtitle: ls("Trusted by thousands of Pakistani travellers. Umrah packages, northern-areas tours, visas and flight tickets at honest prices.", "ہزاروں پاکستانی مسافروں کا اعتماد۔ عمرہ پیکجز، شمالی علاقوں کے ٹور، ویزا اور فلائٹ ٹکٹ مناسب قیمتوں پر۔"), primaryCta: { label: ls("Explore packages", "پیکجز دیکھیں"), href: "/packages" }, secondaryCta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/contact" }, badges: [{ text: ls("IATA accredited", "آئی اے ٹی اے سے منظور شدہ"), icon: "BadgeCheck" }, { text: ls("24/7 support", "24/7 سپورٹ"), icon: "Headset" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Travel made simple", "سفر ہوا آسان"), title: ls("Umrah, tours and tickets, all in one place", "عمرہ، ٹور اور ٹکٹ، سب ایک جگہ"), subtitle: ls("Trusted by thousands of Pakistani travellers. Umrah packages, northern-areas tours, visas and flight tickets at honest prices.", "ہزاروں پاکستانی مسافروں کا اعتماد۔ عمرہ پیکجز، شمالی علاقوں کے ٹور، ویزا اور فلائٹ ٹکٹ مناسب قیمتوں پر۔"), primaryCta: { label: ls("Explore packages", "پیکجز دیکھیں"), href: "/packages" }, secondaryCta: { label: ls("Get a quote", "قیمت معلوم کریں"), href: "/contact" }, badges: [{ text: ls("IATA accredited", "آئی اے ٹی اے سے منظور شدہ"), icon: "BadgeCheck" }, { text: ls("24/7 support", "24/7 سپورٹ"), icon: "Headset" }] }),
       featuredPackagesSection,
       destinationsSection,
       umrahSection,
@@ -647,7 +675,8 @@ export function realestatePack(): Pack {
       testimonialsSection,
       faqSection,
       withDefaults(ctaSection, { title: ls("Want to sell or rent out?", "فروخت یا کرائے پر دینا چاہتے ہیں؟"), text: ls("Get a free valuation and a marketing plan within 24 hours.", "24 گھنٹوں میں مفت تخمینہ اور مارکیٹنگ پلان حاصل کریں۔"), cta: { label: ls("Get free valuation", "مفت تخمینہ حاصل کریں"), href: "/contact" } }),
-      contactSection,
+      // subjects: realestate-01 offers buy/rent/sell/valuation/transfer ("List your property" and "Get free valuation" open /contact)
+      contactWithSubjectsSection,
       footerWith([HOME, ["Properties", "/properties", "پراپرٹیز"], ["Services", "/services", "خدمات"], ["Agents", "/team", "ایجنٹس"], ABOUT, CONTACT], ls("Verified property to buy, sell and rent, trusted by clients across Pakistan.", "خرید، فروخت اور کرایہ کے لیے تصدیق شدہ پراپرٹی — پاکستان بھر کے کلائنٹس کا اعتماد۔")),
       seoSection,
     ],
@@ -659,7 +688,7 @@ export function gymPack(): Pack {
   return {
     sections: [
       withDefaults(heroSection, { eyebrow: ls("No excuses", "کوئی بہانہ نہیں"), title: ls("Stronger every day", "ہر دن مزید مضبوط"), subtitle: ls("Modern equipment, certified trainers, separate ladies timings and flexible plans. Your first session is free.", "جدید مشینیں، سرٹیفائیڈ ٹرینرز، خواتین کے علیحدہ اوقات اور لچکدار پلانز۔ پہلا سیشن مفت۔"), primaryCta: { label: ls("Book a free trial", "مفت ٹرائل بک کریں"), href: "/join" }, secondaryCta: { label: ls("See plans", "پلانز دیکھیں"), href: "/plans" }, badges: [{ text: ls("Certified trainers", "سرٹیفائیڈ ٹرینرز"), icon: "BadgeCheck" }, { text: ls("Ladies timings", "خواتین کے اوقات"), icon: "Clock" }] }),
-      withDefaults(statsSection, { items: [{ value: "2,000+", label: ls("Members", "ممبرز") }, { value: "15", label: ls("Certified trainers", "سرٹیفائیڈ ٹرینرز") }, { value: "40+", label: ls("Weekly classes", "ہفتہ وار کلاسز") }, { value: "12,000", label: ls("Sq ft facility", "مربع فٹ کی سہولت") }] }),
+      withDefaults(statsSection, { items: [{ value: "2,000+", label: ls("Members", "ممبرز") }, { value: "4", label: ls("Expert coaches", "ماہر کوچز") }, { value: "12", label: ls("Weekly classes", "ہفتہ وار کلاسز") }, { value: "12,000", label: ls("Sq ft facility", "مربع فٹ کی سہولت") }] }),
       withDefaults(featuresSection, { eyebrow: ls("Facilities", "سہولیات"), title: ls("Everything under one roof", "سب کچھ ایک چھت کے نیچے"), items: [{ icon: "Dumbbell", title: ls("Strength zone", "اسٹرینتھ زون"), text: ls("Free weights, racks and machines.", "فری ویٹس، ریکس اور مشینیں۔") }, { icon: "HeartPulse", title: ls("Cardio floor", "کارڈیو فلور"), text: ls("Treadmills, bikes, rowers.", "ٹریڈملز، بائیکس، روورز۔") }, { icon: "Users", title: ls("Group classes", "گروپ کلاسز"), text: ls("HIIT, yoga, Zumba, boxing.", "HIIT، یوگا، زومبا، باکسنگ۔") }, { icon: "Apple", title: ls("Nutrition plans", "نیوٹریشن پلانز"), text: ls("Diet guidance with every plan.", "ہر پلان کے ساتھ ڈائیٹ رہنمائی۔") }] }),
       plansSection,
       classesSection,
@@ -674,9 +703,10 @@ export function gymPack(): Pack {
         highlights: [["Certified personal trainers", "سرٹیفائیڈ پرسنل ٹرینرز", "BadgeCheck"], ["Separate ladies timings", "خواتین کے علیحدہ اوقات", "Clock"], ["Diet plan with every membership", "ہر ممبرشپ کے ساتھ ڈائیٹ پلان", "Apple"]],
       }),
       hoursSection,
-      testimonialsSection,
+      withDefaults(testimonialsSection, { title: ls("What our members say", "ہمارے ممبرز کیا کہتے ہیں") }),
       faqSection,
-      withDefaults(ctaSection, { title: ls("Start your first week free", "پہلا ہفتہ مفت شروع کریں"), text: ls("No commitment. Walk in or book online.", "کوئی پابندی نہیں۔ خود آئیں یا آن لائن بک کریں۔"), cta: { label: ls("Book free trial", "مفت ٹرائل بک کریں"), href: "/join" } }),
+      // the hero and FAQ promise a free first session, not a free week
+      withDefaults(ctaSection, { title: ls("Your first session is free", "پہلا سیشن مفت ہے"), text: ls("No commitment. Walk in or book online.", "کوئی پابندی نہیں۔ خود آئیں یا آن لائن بک کریں۔"), cta: { label: ls("Book free trial", "مفت ٹرائل بک کریں"), href: "/join" } }),
       contactSection,
       footerWith([HOME, ["Plans", "/plans", "پلانز"], ["Classes", "/classes", "کلاسز"], ["Free trial", "/join", "مفت ٹرائل"], ABOUT, CONTACT], ls("Modern equipment, certified trainers and a community that keeps you going.", "جدید مشینیں، سرٹیفائیڈ ٹرینرز اور ایک کمیونٹی جو آپ کو آگے بڑھاتی ہے۔")),
       seoSection,
@@ -688,7 +718,7 @@ export function gymPack(): Pack {
 export function lawPack(): Pack {
   return {
     sections: [
-      withDefaults(heroSection, { eyebrow: ls("Advocates & legal consultants", "وکلاء اور قانونی مشیر"), title: ls("Clear counsel. Strong representation.", "واضح مشورہ۔ مضبوط پیروی۔"), subtitle: ls("Experienced advocates for civil, criminal, family, property and corporate matters in the High Court and district courts.", "ہائی کورٹ اور ضلعی عدالتوں میں دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات کے تجربہ کار وکلاء۔"), primaryCta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" }, secondaryCta: { label: ls("Our practice areas", "ہمارے شعبہ جات"), href: "/services" }, badges: [{ text: ls("High Court advocates", "ہائی کورٹ کے وکلاء"), icon: "Scale" }, { text: ls("Confidential", "خفیہ"), icon: "Lock" }] }),
+      withDefaults(heroSection, { eyebrow: ls("Advocates & legal consultants", "وکلاء اور قانونی مشیر"), title: ls("Clear counsel. Strong representation.", "واضح مشورہ۔ مضبوط پیروی۔"), subtitle: ls("Experienced advocates for civil, criminal, family, property and corporate matters in the High Court and district courts.", "ہائی کورٹ اور ضلعی عدالتوں میں دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات کے تجربہ کار وکلاء۔"), primaryCta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" }, secondaryCta: { label: ls("Our practice areas", "ہمارے شعبہ جات"), href: "/services" }, badges: [{ text: ls("High Court advocates", "ہائی کورٹ کے وکلاء"), icon: "Scale" }, { text: ls("Confidential consultations", "رازدارانہ مشاورت"), icon: "Lock" }] }),
       practiceAreasSection,
       aboutWith({
         eyebrow: ls("The firm", "فرم"),
@@ -701,12 +731,12 @@ export function lawPack(): Pack {
       }),
       withDefaults(statsSection, { items: [{ value: "1,200+", label: ls("Cases handled", "مقدمات نمٹائے") }, { value: "25+", label: ls("Years of combined experience", "سال کا مجموعی تجربہ") }, { value: "94%", label: ls("Success rate", "کامیابی کی شرح") }, { value: "6", label: ls("Advocates", "وکلاء") }] }),
       withDefaults(teamSection, { eyebrow: ls("Counsel", "قانونی ماہرین"), title: ls("Our attorneys", "ہمارے وکلاء") }),
-      withDefaults(processSection, { title: ls("How we work", "ہم کیسے کام کرتے ہیں"), steps: [{ title: ls("Consultation", "مشاورت"), text: ls("We listen and assess your matter.", "ہم آپ کا معاملہ سنتے اور جانچتے ہیں۔"), icon: "MessageSquare" }, { title: ls("Strategy", "حکمتِ عملی"), text: ls("A clear plan with transparent fees.", "واضح منصوبہ اور شفاف فیس۔"), icon: "ClipboardList" }, { title: ls("Representation", "پیروی"), text: ls("Diligent advocacy until resolution.", "فیصلے تک محنت سے پیروی۔"), icon: "Gavel" }] }),
-      withDefaults(featuresSection, { title: ls("Why clients trust us", "کلائنٹس ہم پر کیوں بھروسہ کرتے ہیں"), items: [{ icon: "Lock", title: ls("Strict confidentiality", "مکمل رازداری"), text: ls("Your matter stays private.", "آپ کا معاملہ خفیہ رہتا ہے۔") }, { icon: "Receipt", title: ls("Transparent fees", "شفاف فیس"), text: ls("Written fee agreements, no surprises.", "تحریری فیس معاہدہ، کوئی سرپرائز نہیں۔") }, { icon: "Clock", title: ls("Responsive", "فوری جواب"), text: ls("Updates at every hearing.", "ہر سماعت پر اپ ڈیٹ۔") }, { icon: "Languages", title: ls("Urdu & English", "اردو اور انگریزی"), text: ls("Documents explained in your language.", "دستاویزات آپ کی زبان میں سمجھائی جاتی ہیں۔") }] }),
-      testimonialsSection,
+      withDefaults(processSection, { eyebrow: ls("Process", "طریقہ کار"), title: ls("How we handle your matter", "ہم آپ کا معاملہ کیسے سنبھالتے ہیں"), steps: [{ title: ls("Consultation", "مشاورت"), text: ls("We listen and assess your matter.", "ہم آپ کا معاملہ سنتے اور جانچتے ہیں۔"), icon: "MessageSquare" }, { title: ls("Strategy", "حکمتِ عملی"), text: ls("A clear plan with transparent fees.", "واضح منصوبہ اور شفاف فیس۔"), icon: "ClipboardList" }, { title: ls("Representation", "پیروی"), text: ls("Diligent advocacy until resolution.", "فیصلے تک محنت سے پیروی۔"), icon: "Gavel" }] }),
+      withDefaults(featuresSection, { eyebrow: ls("Our commitment", "ہمارا عہد"), title: ls("Why clients trust us", "کلائنٹس ہم پر کیوں بھروسہ کرتے ہیں"), items: [{ icon: "Lock", title: ls("Strict confidentiality", "مکمل رازداری"), text: ls("Your matter stays private.", "آپ کا معاملہ خفیہ رہتا ہے۔") }, { icon: "Receipt", title: ls("Transparent fees", "شفاف فیس"), text: ls("Written fee agreements, no surprises.", "تحریری فیس معاہدہ، کوئی سرپرائز نہیں۔") }, { icon: "Clock", title: ls("Responsive", "فوری جواب"), text: ls("Updates at every hearing.", "ہر سماعت پر اپ ڈیٹ۔") }, { icon: "Languages", title: ls("Urdu & English", "اردو اور انگریزی"), text: ls("Documents explained in your language.", "دستاویزات آپ کی زبان میں سمجھائی جاتی ہیں۔") }] }),
+      withDefaults(testimonialsSection, { eyebrow: ls("Testimonials", "تاثرات"), title: ls("What our clients say", "ہمارے کلائنٹس کیا کہتے ہیں") }),
       faqSection,
-      withDefaults(ctaSection, { title: ls("Need legal advice today?", "آج قانونی مشورہ درکار ہے؟"), text: ls("Book a consultation online or call our office.", "آن لائن مشاورت بک کریں یا ہمارے دفتر کال کریں۔"), cta: { label: ls("Book consultation", "مشاورت بک کریں"), href: "/consultation" } }),
-      contactSection,
+      withDefaults(ctaSection, { title: ls("Need legal advice today?", "آج قانونی مشورہ درکار ہے؟"), text: ls("Book a consultation online or call our office.", "آن لائن مشاورت بک کریں یا ہمارے دفتر کال کریں۔"), cta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" } }),
+      withDefaults(contactSection, { title: ls("Speak to an advocate", "کسی وکیل سے بات کریں"), subtitle: ls("Tell us briefly about your matter.", "اپنے معاملے کے بارے میں مختصراً بتائیں۔") }),
       footerWith([HOME, ["Practice areas", "/services", "شعبہ جات"], ["Attorneys", "/team", "وکلاء"], ["Book a consultation", "/consultation", "مشاورت بک کریں"], ABOUT, CONTACT], ls("Proudly serving clients across Pakistan.", "پاکستان بھر میں کلائنٹس کی خدمت پر فخر۔")),
       seoSection,
     ],

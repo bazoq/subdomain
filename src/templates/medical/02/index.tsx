@@ -23,6 +23,8 @@ import { getProducts } from "@/modules/ecommerce/queries";
 const GREEN_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const PASTELS = ["bg-t-muted", "bg-t-accent/25", "bg-t-primary/10", "bg-t-card"];
 const STEP_ICONS = [FileHeart, ShieldCheck, Truck, HeartHandshake];
+/* Prescription points sit on a white card, so the white "bg-t-card" pastel would leave the 4th point without a tile. */
+const POINT_PASTELS = ["bg-t-muted", "bg-t-accent/25", "bg-t-primary/10", "bg-t-secondary/10"];
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -97,7 +99,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* phones: both CTAs full width so the stacked pair lines up instead of two ragged pill widths */}
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>a]:w-full">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" />
           </div>
@@ -198,7 +201,7 @@ function PrescriptionCard({ ctx }: TemplatePageProps) {
   return (
     <section id="prescription" className="py-10 sm:py-14">
       <Container>
-        <div className="rounded-[2rem] border border-t-border bg-t-card p-8 shadow-sm sm:p-12">
+        <div className="rounded-[2rem] border border-t-border bg-t-card p-6 shadow-sm sm:p-12">
           <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
             <div>
               <span className="flex size-14 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
@@ -217,7 +220,7 @@ function PrescriptionCard({ ctx }: TemplatePageProps) {
                   return (
                     /* an odd last point spans both columns instead of leaving an empty cell beside it */
                     /* phones: icon beside the text so the stacked cards stay compact */
-                    <li key={i} className={cn("flex items-center gap-4 rounded-[1.5rem] p-4 sm:flex-col sm:items-start sm:gap-3 sm:p-5 sm:last:odd:col-span-2", PASTELS[i % PASTELS.length])}>
+                    <li key={i} className={cn("flex items-center gap-4 rounded-[1.5rem] p-4 sm:flex-col sm:items-start sm:gap-3 sm:p-5 sm:last:odd:col-span-2", POINT_PASTELS[i % POINT_PASTELS.length])}>
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-t-card text-t-primary shadow-sm">
                         <I className="size-5" aria-hidden="true" />
                       </span>
@@ -246,14 +249,15 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-8 text-t-secondary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
-            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg">{t(d.eyebrow, lang)}</span> : null}
+            {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-7 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[1.5rem] object-cover" fallback={<Leaf className="size-16 opacity-40" />} />
+          {/* faint tile behind the photo so a slow image does not leave a blank half on the dark band */}
+          <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[1.5rem] bg-t-dark-fg/10 object-cover" fallback={<Leaf className="size-16 opacity-40" />} />
         </div>
       </Container>
     </section>
@@ -271,7 +275,15 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         prescriptionCta: () => <PrescriptionCard ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_li]:rounded-[1.5rem] [&_li>span:first-child]:rounded-full" />,
+        /* phones: icon beside the title and text (it spans both rows) so four one-line benefits are not four tall cards */
+        features: () => (
+          <FeaturesBlock
+            ctx={ctx}
+            variant="grid"
+            columns={4}
+            className="bg-t-muted [&_li]:rounded-[1.5rem] [&_li>span:first-child]:rounded-full max-sm:[&_ul]:gap-4 max-sm:[&_li]:grid max-sm:[&_li]:grid-cols-[auto_1fr] max-sm:[&_li]:gap-x-4 max-sm:[&_li]:p-5 max-sm:[&_li>span:first-child]:row-span-2 max-sm:[&_li_h3]:mt-0 max-sm:[&_li_p]:mt-1"
+          />
+        ),
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-[2rem]" />,
         /* Deep-green band (theme dark = secondary) with translucent rounded cards: amber numbers and white labels
            stay readable. On the lighter primary green the amber values dropped to ~2:1 contrast. */

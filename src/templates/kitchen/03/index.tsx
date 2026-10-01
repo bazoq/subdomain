@@ -65,14 +65,23 @@ const BTN = "px-6 text-sm font-medium uppercase tracking-[0.14em] rtl:text-base 
  * - once scrolled (the header then carries `shadow-sm`) it is `fixed` instead of `sticky`: as sticky it
  *   re-entered the flow below the spacer band and pushed the page down 64/80px on the first scroll;
  * - over the hero the active link is white and underlined; sage text on the photo was unreadable.
+ * The nav styles target only the desktop bar (`header > div > nav`). A plain `nav a` also matched the mobile
+ * drawer, which lives inside <header>: its active link turned white on the white drawer (invisible) and its
+ * touch targets shrank to 12px uppercase text.
  */
 const HEADER_CLS = [
   "[&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
-  "[&_nav_a]:text-xs [&_nav_a]:font-medium [&_nav_a]:uppercase [&_nav_a]:tracking-[0.18em] rtl:[&_nav_a]:text-sm rtl:[&_nav_a]:tracking-normal",
-  "[&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8",
-  "[&:not(.shadow-sm)_nav_a[aria-current=page]]:text-white",
+  "[&>div>nav_a]:text-xs [&>div>nav_a]:font-medium [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
+  "[&>div>nav_a[aria-current=page]]:underline [&>div>nav_a[aria-current=page]]:decoration-1 [&>div>nav_a[aria-current=page]]:underline-offset-8",
+  "[&:not(.shadow-sm)>div>nav_a[aria-current=page]]:text-white",
 ].join(" ");
 
+/**
+ * Inner pages (shop, product, contact, cart, checkout, 404) come from shared modules with bold page titles and
+ * section headings; the home page is set in light weights throughout, so titles are lightened site-wide.
+ * Only `font-bold` h2s are touched: semibold labels such as "Description" or "Delivery details" stay as they are.
+ */
+const MAIN_CLS = "[&_h1]:font-light [&_h2.font-bold]:font-light";
 /* ---------- Layout: transparent → white header ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
@@ -84,7 +93,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           {/* neutral band behind the transparent header on inner pages; the home hero slides under it */}
           <div className="h-16 w-full bg-t-dark lg:h-20" aria-hidden="true" />
           <SiteHeader ctx={ctx} variant="transparent" cta={null} className={HEADER_CLS} rightSlot={<CartButton ctx={lc} mode="drawer" />} />
-          <main id="main" className="flex-1">{children}</main>
+          <main id="main" className={cn("flex-1", MAIN_CLS)}>{children}</main>
         </div>
         <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:tracking-[0.2em] rtl:[&_h3]:tracking-normal" />
         <CartDrawer ctx={lc} />
@@ -133,10 +142,11 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-20 sm:py-28">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-10 [&_h2]:font-light" />
+        {/* rtl:pt-8 on the rows: tall Nastaliq ascenders (e.g. the kaf in "کچن") touched the hairline above at 30px */}
         <ul className="border-t border-t-border">
           {d.items.map((c, i) => (
             <li key={i} className="border-b border-t-border">
-              <Link href={c.href || "/shop"} className="group flex items-baseline justify-between gap-6 py-6 transition hover:ps-2">
+              <Link href={c.href || "/shop"} className="group flex items-baseline justify-between gap-6 py-6 transition hover:ps-2 rtl:pt-8">
                 <span className="min-w-0">
                   <span className="font-heading block text-xl font-light tracking-tight text-t-fg transition group-hover:text-t-primary sm:text-3xl rtl:leading-[1.7] rtl:tracking-normal">{t(c.title, ctx.lang)}</span>
                   {t(c.subtitle, ctx.lang) ? <span className="mt-1 block text-xs uppercase tracking-[0.18em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
@@ -235,6 +245,9 @@ function Banner({ ctx }: TemplatePageProps) {
 /** Shared blocks' buttons (About) restyled to match BTN. */
 const BLOCK_BTN = "[&_.t-btn]:px-6 [&_.t-btn]:text-sm [&_.t-btn]:font-medium [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.14em] rtl:[&_.t-btn]:text-base rtl:[&_.t-btn]:tracking-normal";
 
+/** About: square highlight icons and a flat image (no drop shadow), matching the square, hairline style. */
+const ABOUT_FLAT = "[&_span.rounded-full]:rounded-none [&_img]:shadow-none";
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -246,7 +259,7 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none" />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", BLOCK_BTN)} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", ABOUT_FLAT, BLOCK_BTN)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 sm:py-28 [&_h2]:font-light" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border py-20 sm:py-28 [&_h2]:font-light" />,

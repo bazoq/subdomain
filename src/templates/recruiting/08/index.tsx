@@ -48,9 +48,11 @@ const TEAM_CLS =
   "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-[calc(50%-0.75rem)] md:[&>div>.grid>*]:w-[calc((100%-3rem)/3)] lg:[&>div>.grid>*]:w-[calc((100%-4.5rem)/4)]";
 
 /* Services (image cards): 3 services in the 2-column tablet grid left a lone card pushed to the start.
-   Cards now wrap in centred rows (1 / 2 / 3 per row), so any service count ends in a centred last row. */
+   Cards now wrap in centred rows (1 / 2 / 3 per row), so any service count ends in a centred last row.
+   The card clips its own photo (overflow-hidden), so the section-wide `[&_img]:rounded-3xl` is undone there:
+   it rounded the photo's bottom corners above the card text, unlike the same cards on /services. */
 const SERVICES_CLS =
-  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.5rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-3rem)/3)]";
+  "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.5rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-3rem)/3)] [&_.t-card_img]:rounded-none";
 
 /* Inner pages (jobs, job detail, services, employers, contact) render shared cards at the default t-card radius,
    while the home page uses rounded-3xl: every page now gets the same soft "rounded, lively" card shape. */
@@ -96,7 +98,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkles className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl rtl:mt-10 font-bold leading-[1.08] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* Nastaliq needs a much taller line box than Outfit: at 1.5 the sloping words of line 1 ran into line 2
+              and the tall ascenders touched the eyebrow pill (390 and 1440). */}
+          <h1 className="font-heading mt-5 text-4xl rtl:mt-8 font-bold leading-[1.08] tracking-tight rtl:leading-[1.95] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-10">{t(h.subtitle, lang)}</p>
           {/* The pill wrapper only suits the one-row bar (sm+): on phones the fields stack, and a rounded-full box
               around three stacked rows bulged into an oval. The location field is narrower on the one-row bar so
@@ -105,7 +109,9 @@ function Hero({ ctx }: TemplatePageProps) {
             ctx={ctx}
             className="mt-8 rounded-[1.75rem]! sm:rounded-full! sm:[&>label:nth-of-type(2)]:w-40 sm:[&>label:nth-of-type(2)]:flex-none [&_.t-btn]:rounded-full [&_.t-input]:rounded-full"
           />
-          <div className="mt-6 flex flex-wrap gap-3">
+          {/* Phones: the two pills (158px + 190px) did not fit one 358px row and wrapped at uneven widths;
+              they now stack full-width like the "Find Jobs" button above. */}
+          <div className="mt-6 flex flex-wrap gap-3 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-accent" />
           </div>

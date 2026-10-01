@@ -25,6 +25,7 @@ import { RetailHeader } from "./header";
 import { SlideTrack } from "./slider";
 
 const SLIDE = ls("Slide", "سلائیڈ");
+const PROMOS = ls("Promotions", "پروموشنز");
 const SHOP_NOW = ls("Shop now", "ابھی خریدیں");
 /** trust band above the footer: store-wide promises (the ui dictionary's "In Stock" / "Track Order" read as
  *  product states and a dead action here — there is no order-tracking page) */
@@ -55,6 +56,15 @@ function fullRows<T>(items: T[], perRow: number): T[] {
   return items.length > perRow ? items.slice(0, items.length - (items.length % perRow)) : items;
 }
 
+/**
+ * Retail product-card look for every ProductCard on the site (home grid, /shop, categories, related products), so
+ * the brief's "red price tag + always-visible Add" is not limited to the home page: square 2px-bordered cards, red
+ * price (the PriceTag amount is a <bdi>), the "Choose options" link kept visible, and on phones the price stacked
+ * over a full-width button that keeps its "Add" label (the shared card shrinks it to a bare "+" icon there).
+ */
+const CARDS =
+  "[&_article.t-card]:rounded-none [&_article.t-card]:border-2 [&_article.t-card]:border-t-border [&_article.t-card_bdi.font-heading]:text-t-primary [&_article.t-card_a.t-btn]:inline-flex max-sm:[&_article.t-card_div.mt-auto]:flex-col max-sm:[&_article.t-card_div.mt-auto]:items-stretch max-sm:[&_article.t-card_button>span:not([aria-live])]:not-sr-only!";
+
 /** desktop column class for a short list: as many columns as items (max 4), so a row is never half empty */
 const COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
@@ -69,7 +79,7 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <RetailHeader ctx={ctx} categories={categories} />
-        <main id="main" className="flex-1">{children}</main>
+        <main id="main" className={cn("flex-1", CARDS)}>{children}</main>
         {/* trust band above the dark footer */}
         {/* the divider sits on the full-width band (on the padded container it overshot the content edges);
             phones get a 2 x 2 grid instead of three ragged centred lines */}
@@ -118,7 +128,7 @@ function Hero({ ctx }: TemplatePageProps) {
         {/* min-w-0: the scroll-snap track is N slides wide; without it the grid column grows to fit every slide,
             pushing the deal tiles off-screen on desktop and clipping the slide copy on phones */}
         <div className="min-w-0">
-          <SlideTrack count={frames.length} labels={frames.map((_, i) => `${t(SLIDE, lang)} ${i + 1}`)}>
+          <SlideTrack count={frames.length} label={t(PROMOS, lang)} labels={frames.map((_, i) => `${t(SLIDE, lang)} ${i + 1}`)}>
             {frames.map((src, i) => {
               const promo = i > 0 ? extras[i - 1] : undefined;
               const eyebrow = promo ? t(promo.subtitle, lang) : t(h.eyebrow, lang);
@@ -132,7 +142,7 @@ function Hero({ ctx }: TemplatePageProps) {
                     {i === 0 ? (
                       <>
                         <h1 className="font-heading mt-4 max-w-xl text-3xl font-extrabold uppercase leading-[1.05] sm:text-5xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
-                        <p className="mt-4 max-w-lg text-sm text-t-dark-fg/80 sm:text-base">{t(h.subtitle, lang)}</p>
+                        <p className="mt-4 max-w-lg text-sm text-t-dark-fg/80 sm:text-base rtl:leading-loose">{t(h.subtitle, lang)}</p>
                       </>
                     ) : (
                       <p className="font-heading mt-4 max-w-xl text-2xl font-extrabold uppercase leading-tight sm:text-4xl rtl:leading-[1.6]">{promo ? t(promo.title, lang) : t(h.subtitle, lang)}</p>
@@ -168,9 +178,11 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           {tiles.map((c, i) => (
             <Link key={i} href={c.href || "/shop"} className={cn("group relative flex min-h-36 flex-1 items-end overflow-hidden rounded-[var(--t-radius)] p-4", i === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-accent text-t-accent-fg")}>
-              <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
+              {/* multiply: the photo only darkens the tile colour. A plain 30% overlay of a bright kitchen photo washed the
+                  red tile out to ~#e06262, where its white 11-12px copy fell to 3.4:1 (now above 4.5:1) */}
+              <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
               <div className="relative">
-                {t(c.subtitle, lang) ? <span className="text-[11px] font-bold uppercase tracking-widest opacity-80 rtl:text-xs rtl:tracking-normal">{t(c.subtitle, lang)}</span> : null}
+                {t(c.subtitle, lang) ? <span className="text-[11px] font-bold uppercase tracking-widest rtl:text-xs rtl:tracking-normal">{t(c.subtitle, lang)}</span> : null}
                 <p className="font-heading text-xl font-extrabold uppercase leading-tight">{t(c.title, lang)}</p>
                 <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold uppercase underline">
                   {t(ui.shop, lang)} <ChevronRight className="size-3.5 rtl:rotate-180" />
@@ -253,14 +265,14 @@ async function Products({ ctx }: TemplatePageProps) {
           </h2>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-4 py-2 text-sm font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        {/* brief: the Add button (or "Choose options") is always visible, prices are red (the PriceTag amount is a
-            <bdi>). Phones stack price over a full-width button: side by side, the Urdu label covered the price. */}
+        {/* card look comes from CARDS on <main>. 8 cards: 2 columns on phones, 4 from md (3 columns left a 3+3+2
+            orphan row at tablet width); the narrower cards below lg also stack price over the button so Urdu labels fit. */}
         <ProductGrid
           products={products}
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="gap-2 sm:gap-3 [&_article]:rounded-none [&_article]:border-2 [&_article]:border-t-border [&_article_button]:inline-flex [&_article_a.t-btn]:inline-flex [&_article_bdi.font-heading]:text-t-primary max-sm:[&_article_div.mt-auto]:flex-col max-sm:[&_article_div.mt-auto]:items-stretch"
+          className="gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-4 max-lg:[&_article_div.mt-auto]:flex-col max-lg:[&_article_div.mt-auto]:items-stretch"
         />
       </Container>
     </section>
@@ -280,14 +292,15 @@ function Banner({ ctx }: TemplatePageProps) {
           <div className="flex flex-col items-start justify-center p-7 sm:p-10">
             {t(d.eyebrow, ctx.lang) ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg rtl:text-xs rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-4 text-2xl font-extrabold uppercase leading-tight sm:text-4xl rtl:leading-[1.6]">{title}</h2>
-            <p className="mt-3 max-w-md text-sm text-t-dark-fg/80 sm:text-base">{t(d.text, ctx.lang)}</p>
+            <p className="mt-3 max-w-md text-sm text-t-dark-fg/80 sm:text-base rtl:leading-loose">{t(d.text, ctx.lang)}</p>
             <div className="mt-6">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           {/* the image fills the row instead of sizing it: a square photo used to stretch the block to ~600px and
-              leave a tall empty dark panel under the copy */}
-          <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-80">
+              leave a tall empty dark panel under the copy. Stacked (below lg) it is a wide strip: 4:3 at tablet width
+              was a ~540px photo under the copy */}
+          <div className="relative aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto lg:min-h-80">
             <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-14 opacity-25" />} />
           </div>
         </div>
@@ -306,8 +319,10 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="py-12 sm:py-16 [&_li]:rounded-none [&_li]:border-2 [&_li]:border-t-muted [&_span]:rounded-none" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="border-y-4 border-t-muted py-12 sm:py-16" />,
+        // phones: 2 x 2 compact tiles instead of four tall stacked cards (dense retail rhythm)
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="py-12 sm:py-16 [&_li]:rounded-none [&_li]:border-2 [&_li]:border-t-muted [&_span]:rounded-none max-sm:[&_li]:p-4 max-sm:[&_ul]:grid-cols-2 max-sm:[&_ul]:gap-3" />,
+        // square icon chips and a flat photo, matching the square, border-led retail styling
+        about: () => <AboutBlock ctx={ctx} variant="split" className="border-y-4 border-t-muted py-12 sm:py-16 [&_img]:rounded-none [&_img]:shadow-none [&_li>span]:rounded-none" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-none [&_.t-card]:border-white/10! [&_.t-card]:bg-white/5!" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="py-12 sm:py-16 [&_.t-card]:rounded-none" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted py-12 sm:py-16" />,

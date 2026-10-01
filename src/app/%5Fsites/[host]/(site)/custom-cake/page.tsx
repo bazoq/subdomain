@@ -28,6 +28,18 @@ function intro(ctx: SiteContext): string {
   return text ? `${text} ${confirmNote(ctx.lang)}` : fallbackIntro(ctx.lang);
 }
 
+/**
+ * Page heading: a template that frames the flow differently (bakery-04 "Bulk orders for Eid, weddings & events") or an
+ * owner who renamed the home custom-cake section gets that title; the stock section headline falls back to
+ * "Custom cake request".
+ */
+function pageTitle(ctx: SiteContext): string {
+  const title = section(ctx, customCakeSection)?.title;
+  const custom = t(title, ctx.lang).trim();
+  if (!custom || t(title, "en").trim() === t(customCakeSection.defaults.title, "en")) return t(rs.customCake, ctx.lang);
+  return custom;
+}
+
 /** Bakeries only. `bakery` is a business category, not a module, so the gate is the restaurant module plus the category key. */
 function requireBakery(ctx: SiteContext): void {
   requireModulePage(ctx, "restaurant");
@@ -36,18 +48,19 @@ function requireBakery(ctx: SiteContext): void {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(rs.customCake, ctx.lang), description: intro(ctx), path: "/custom-cake" });
+  return tenantPageMetadata(tc, ctx.lang, { title: pageTitle(ctx), description: intro(ctx), path: "/custom-cake" });
 }
 
 export default async function CustomCakePage() {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   requireBakery(ctx);
   const lang = ctx.lang;
+  const title = pageTitle(ctx);
   return (
     <div className="t-container py-8 sm:py-12">
-      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, lang), path: "/" }, { name: t(rs.customCake, lang), path: "/custom-cake" }])} />
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, lang), path: "/" }, { name: title, path: "/custom-cake" }])} />
       <div className="mx-auto max-w-2xl">
-        <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{t(rs.customCake, lang)}</h1>
+        <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-t-muted-fg">{intro(ctx)}</p>
         <CustomCakeForm ctx={toRestaurantCtx(ctx)} className="mt-8" />
       </div>

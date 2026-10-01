@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { ClipboardList, Handshake, ShieldCheck, UserSearch } from "lucide-react";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { tenantPageMetadata } from "@/server/site-seo";
 import { requireModulePage } from "@/modules/shared/module-gate";
-import { Container } from "@/templates/ui";
-import { t } from "@/lib/i18n";
+import { Container, Icon } from "@/templates/ui";
+import type { SiteContext } from "@/templates/types";
+import { employersCtaSection } from "@/templates/shared/packs";
+import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/utils";
 import { EmployerRequestForm, recruitingStrings as rs } from "@/modules/recruiting/ui";
 
@@ -15,46 +16,78 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t(rs.employerTitle, ctx.lang),
     description:
       ctx.lang === "ur"
-        ? `${ctx.tenant.name} کے ذریعے پاکستان اور بیرون ملک کے لیے عملہ بھرتی کریں۔ اپنی افرادی قوت کی ضرورت ہمیں بھیجیں۔`
-        : `Hire staff for Pakistan and overseas through ${ctx.tenant.name}. Send us your staffing requirement.`,
+        ? `${ctx.tenant.name} کے ذریعے عملہ بھرتی کریں۔ اپنی ضرورت بھیجیں اور ہم جانچے گئے امیدواروں کی فہرست دیں گے۔`
+        : `Hire staff through ${ctx.tenant.name}. Send us your requirement and we will share a shortlist of screened candidates.`,
     path: "/employers",
   });
 }
 
-const steps = [
-  { icon: ClipboardList, title: { en: "Share your requirement", ur: "اپنی ضرورت بتائیں" }, text: { en: "Tell us the roles, headcount, location and salary range.", ur: "کردار، تعداد، مقام اور تنخواہ کی حد بتائیں۔" } },
-  { icon: UserSearch, title: { en: "We shortlist candidates", ur: "ہم امیدوار منتخب کرتے ہیں" }, text: { en: "Screened CVs and trade-tested candidates from our database.", ur: "ہمارے ڈیٹا بیس سے جانچے گئے سی وی اور ٹریڈ ٹیسٹ شدہ امیدوار۔" } },
-  { icon: ShieldCheck, title: { en: "Interviews & documentation", ur: "انٹرویو اور دستاویزات" }, text: { en: "Interview support, medical, visa processing and protector.", ur: "انٹرویو، میڈیکل، ویزا پروسیسنگ اور پروٹیکٹر میں معاونت۔" } },
-  { icon: Handshake, title: { en: "Deployment", ur: "روانگی" }, text: { en: "Ticketing, briefing and follow-up after joining.", ur: "ٹکٹنگ، بریفنگ اور جوائننگ کے بعد فالو اپ۔" } },
+interface Step {
+  icon?: string;
+  title: LocalizedString;
+  text: LocalizedString;
+}
+
+/** Employer-side steps that fit every recruiting agency (local or overseas, blue- or white-collar). */
+const DEFAULT_STEPS: Step[] = [
+  { icon: "ClipboardList", title: ls("Share your requirement", "اپنی ضرورت بتائیں"), text: ls("Tell us the roles, headcount, location and salary range.", "عہدے، تعداد، مقام اور تنخواہ کی حد بتائیں۔") },
+  { icon: "UserSearch", title: ls("We shortlist candidates", "ہم امیدوار منتخب کرتے ہیں"), text: ls("Screened, interviewed candidates who match your brief.", "آپ کی ضرورت کے مطابق جانچے اور انٹرویو کیے گئے امیدوار۔") },
+  { icon: "CalendarCheck", title: ls("Interviews & selection", "انٹرویو اور انتخاب"), text: ls("We arrange the interviews and help with the offer and paperwork.", "ہم انٹرویو طے کرتے ہیں اور آفر اور کاغذی کارروائی میں مدد کرتے ہیں۔") },
+  { icon: "Handshake", title: ls("Joining & follow-up", "جوائننگ اور فالو اپ"), text: ls("We stay in touch after your new staff join.", "نئے عملے کی جوائننگ کے بعد بھی ہم رابطے میں رہتے ہیں۔") },
 ];
+
+/**
+ * /employers copy from the template's employersCta section (catalog overrides or the tenant's own edits), so an IT,
+ * hospital, executive-search or Gulf-manpower agency each reads right. Optional keys beyond the editable fields:
+ * `pageIntro`, `steps` ({icon,title,text}[]), `positionsExample`, `locationExample`. The band's `text` is the
+ * intro unless it is still the pack default (labour-export wording: "medical and document processing … visa").
+ */
+function employersCopy(ctx: SiteContext) {
+  const d = (ctx.sections.employersCta?.data ?? {}) as Record<string, unknown>;
+  const loc = (v: unknown): LocalizedString | null => (v && typeof v === "object" && typeof (v as LocalizedString).en === "string" && (v as LocalizedString).en.trim() ? (v as LocalizedString) : null);
+  const text = loc(d.text);
+  const bandText = text && text.en !== employersCtaSection.defaults.text.en ? text : null;
+  const steps = Array.isArray(d.steps) ? (d.steps as Step[]).filter((s) => loc(s?.title)) : [];
+  return {
+    intro: loc(d.pageIntro) ?? bandText,
+    steps: steps.length ? steps : DEFAULT_STEPS,
+    positionsExample: loc(d.positionsExample),
+    locationExample: loc(d.locationExample),
+  };
+}
 
 export default async function EmployersPage() {
   const ctx = await getSiteContext();
   requireModulePage(ctx, "recruiting");
   const lang = ctx.lang;
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
+  const copy = employersCopy(ctx);
+  const replyNote = lang === "ur" ? "فارم بھریں اور ہماری ٹیم ایک کاروباری دن میں آپ سے رابطہ کرے گی۔" : "Send us your requirement and our team will get back within one working day.";
   return (
     <Container className="py-10 sm:py-14">
       <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
         <div>
           <span className="t-eyebrow">{lang === "ur" ? "آجروں کے لیے" : "For employers"}</span>
-          <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(rs.employerTitle, lang)}</h1>
-          <p className="mt-4 text-t-muted-fg">
-            {lang === "ur"
-              ? `${ctx.tenant.name} پاکستان اور خلیجی ممالک کے آجروں کو ہنر مند اور نیم ہنر مند عملہ فراہم کرتا ہے۔ فارم بھریں اور ہماری ٹیم آپ سے رابطہ کرے گی۔`
-              : `${ctx.tenant.name} supplies skilled and semi-skilled manpower to employers across Pakistan and the Gulf. Send us your requirement and our team will get back within one working day.`}
+          {/* Urdu: 26px on phones (30px Nastaliq overhung the gutter at 390) and a small inline inset for the kaf/gaf strokes */}
+          <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight rtl:px-1 rtl:text-[1.625rem] rtl:leading-[1.9] rtl:tracking-normal sm:text-4xl sm:rtl:text-4xl">{t(rs.employerTitle, lang)}</h1>
+          <p className="mt-4 text-t-muted-fg rtl:leading-loose">
+            {copy.intro
+              ? `${t(copy.intro, lang)} ${replyNote}`
+              : lang === "ur"
+                ? `${ctx.tenant.name} پاکستان اور بیرونِ ملک کے آجروں کو ایک ماہر سے لے کر پوری ٹیم تک، موزوں عملہ تلاش کرنے میں مدد دیتا ہے۔ ${replyNote}`
+                : `${ctx.tenant.name} helps employers in Pakistan and abroad hire the right people, from a single specialist to a full team. ${replyNote}`}
           </p>
           <ol className="mt-8 space-y-5">
-            {steps.map((s, i) => (
+            {copy.steps.map((s, i) => (
               <li key={i} className="flex gap-4">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary">
-                  <s.icon className="size-5" aria-hidden="true" />
+                  <Icon name={s.icon} fallback="CircleCheck" className="size-5" />
                 </span>
                 <div>
                   <p className="font-heading font-semibold">
                     {i + 1}. {t(s.title, lang)}
                   </p>
-                  <p className="text-sm text-t-muted-fg">{t(s.text, lang)}</p>
+                  {s.text ? <p className="text-sm text-t-muted-fg rtl:leading-7">{t(s.text, lang)}</p> : null}
                 </div>
               </li>
             ))}
@@ -67,7 +100,12 @@ export default async function EmployersPage() {
         </div>
         <div className="t-card p-5 sm:p-8">
           <h2 className="font-heading text-xl font-bold">{lang === "ur" ? "عملے کی درخواست بھیجیں" : "Send a manpower request"}</h2>
-          <EmployerRequestForm ctx={ctx} className="mt-5" />
+          <EmployerRequestForm
+            ctx={ctx}
+            className="mt-5"
+            positionsExample={copy.positionsExample ? t(copy.positionsExample, lang) : undefined}
+            locationExample={copy.locationExample ? t(copy.locationExample, lang) : undefined}
+          />
         </div>
       </div>
     </Container>
