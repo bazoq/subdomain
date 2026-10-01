@@ -26,6 +26,7 @@ export function MapEmbed({
   title = "Map",
   aspect = "aspect-[4/3]",
   fallbackQuery,
+  fallbackText,
   fallbackLabel = "View on Google Maps",
 }: {
   url?: string | null;
@@ -33,6 +34,8 @@ export function MapEmbed({
   title?: string;
   aspect?: string;
   fallbackQuery?: string | null;
+  /** address shown on the placeholder (defaults to `fallbackQuery`); e.g. the Urdu address while the search uses the English one */
+  fallbackText?: string | null;
   fallbackLabel?: string;
 }) {
   const src = safeMapUrl(url);
@@ -53,7 +56,7 @@ export function MapEmbed({
         <span className="flex size-12 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
           <MapPin className="size-6" />
         </span>
-        <span className="max-w-xs text-sm text-t-muted-fg">{fallbackQuery}</span>
+        <bdi className="max-w-xs text-sm text-t-muted-fg">{fallbackText || fallbackQuery}</bdi>
         <span className="text-sm font-semibold text-t-primary group-hover:underline">{fallbackLabel}</span>
       </a>
     );
@@ -66,7 +69,7 @@ export function MapEmbed({
           <span className="flex size-12 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
             <MapPin className="size-6" />
           </span>
-          {fallbackQuery ? <span className="max-w-xs text-sm text-t-muted-fg">{fallbackQuery}</span> : null}
+          {fallbackQuery ? <bdi className="max-w-xs text-sm text-t-muted-fg">{fallbackText || fallbackQuery}</bdi> : null}
         </div>
         <iframe
           src={src}

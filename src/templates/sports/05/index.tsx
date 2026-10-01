@@ -14,6 +14,8 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
+import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
@@ -28,14 +30,13 @@ const TEAM_KITS = ls("Team kits", "ٹیم کٹس");
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.18em] rtl:text-sm rtl:leading-7 rtl:tracking-normal";
 
 /**
- * Opaque white header: the shared light header is translucent with backdrop-blur, which makes <header> the
- * containing block of the fixed mobile drawer (horizontal overflow on phones) and blurs content through it.
+ * Opaque white header (the shared light header is translucent, which let content show through it).
  * The closed drawer panel sits just off-screen and its shadow-2xl bled a grey band along the screen edge on phones
  * (right in English, left in Urdu), so the shadow is only kept while the drawer is open.
  * The navy header-bar copy of the drawer CTA is hidden (the neon rightSlot button is the bar version).
  */
 const HEADER_CLS =
-  "bg-t-bg backdrop-blur-none [&>div>div>a.t-btn-primary]:hidden! [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a>span]:text-t-secondary [&_nav_a]:font-semibold [&_nav_a]:text-t-secondary [&_nav_a:hover]:bg-t-muted [&_nav_a:hover]:text-t-primary";
+  "bg-t-bg [&>div>div>a.t-btn-primary]:hidden! [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a>span]:text-t-secondary [&_nav_a]:font-semibold [&_nav_a]:text-t-secondary [&_nav_a:hover]:bg-t-muted [&_nav_a:hover]:text-t-primary";
 
 /**
  * Testimonials: centred wrapping rows (1 / 2 / 3 per row), so 5 reviews give 3 + 2 centred instead of a last row with
@@ -220,7 +221,7 @@ function TeamKitsBanner({ ctx }: TemplatePageProps) {
 
 /* ---------- Stats: navy band with outlined cards and neon numbers ---------- */
 function StatCards({ ctx }: TemplatePageProps) {
-  const d = section(ctx, statsSection);
+  const d = sectionData<StatsData>(ctx, statsSection);
   if (!d || !d.items.length) return null;
   return (
     <section id="stats" className="bg-t-dark py-16 text-t-dark-fg">
@@ -232,7 +233,7 @@ function StatCards({ ctx }: TemplatePageProps) {
             <div key={i} className="flex flex-col-reverse rounded-[var(--t-radius)] border border-t-dark-fg/10 bg-t-dark-fg/5 p-6 text-center">
               <dt className="mt-1 text-sm text-t-dark-fg/70 rtl:mt-2">{t(it.label, ctx.lang)}</dt>
               <dd className="font-heading text-3xl font-extrabold tracking-tight text-t-accent sm:text-4xl">
-                <bdi dir="ltr">{it.value}</bdi>
+                <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>
           ))}

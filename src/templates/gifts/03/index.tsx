@@ -51,11 +51,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          // Opaque bar without backdrop-blur: a backdrop-filter makes the header the containing block of the fixed
-          // mobile drawer, which then got clipped to the header height (and overflowed sideways in RTL).
-          // Bar/logo overrides target only .t-container so they never reach the #mobile-nav drawer; nav-link
+          // Opaque muted bar. Bar/logo overrides target only .t-container so they never reach the #mobile-nav drawer; nav-link
           // styling is lg-only (the drawer is lg:hidden) and keeps the active page highlighted.
-          className="border-b-0 bg-t-muted backdrop-blur-none [&>.t-container]:h-14 lg:[&>.t-container]:h-16 [&>.t-container>a]:rounded-full [&>.t-container>a]:bg-t-primary/10 [&>.t-container>a]:px-4 [&>.t-container>a]:py-1.5 [&>.t-container>a>span]:text-lg [&>.t-container>a>span]:text-t-primary lg:[&_nav_a]:rounded-full lg:[&_nav_a]:text-t-muted-fg lg:[&_nav_a:hover]:bg-t-primary/10 lg:[&_nav_a:hover]:text-t-primary lg:[&_nav_a[aria-current=page]]:bg-t-primary/10 lg:[&_nav_a[aria-current=page]]:text-t-primary"
+          className="border-b-0 bg-t-muted [&>.t-container]:h-14 lg:[&>.t-container]:h-16 [&>.t-container>a]:rounded-full [&>.t-container>a]:bg-t-primary/10 [&>.t-container>a]:px-4 [&>.t-container>a]:py-1.5 [&>.t-container>a>span]:text-lg [&>.t-container>a>span]:text-t-primary lg:[&_nav_a]:rounded-full lg:[&_nav_a]:text-t-muted-fg lg:[&_nav_a:hover]:bg-t-primary/10 lg:[&_nav_a:hover]:text-t-primary lg:[&_nav_a[aria-current=page]]:bg-t-primary/10 lg:[&_nav_a[aria-current=page]]:text-t-primary"
           rightSlot={
             <span className="relative inline-flex">
               <CartButton ctx={lc} mode="drawer" className="hover:bg-t-primary/10 [&>svg]:opacity-0" />

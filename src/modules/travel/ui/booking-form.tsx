@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
-import { ls, t, ui, type Lang } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { createBooking } from "../actions";
 import { ts } from "../strings";
@@ -21,33 +21,6 @@ interface FormState {
 
 /** Sentence-case submit label (the site's buttons are sentence case). */
 const SUBMIT = ls("Request booking", "بکنگ کی درخواست بھیجیں");
-
-/**
- * Bilingual fallbacks for the booking validation messages. `createBooking` validates the payload with the
- * English schema messages before it knows the page language, so on an Urdu page any server message that has
- * no Urdu text in it is replaced here, per field (and the banner), by its Urdu counterpart.
- */
-const MSG = {
-  fixFields: ls("Please fix the highlighted fields.", "براہ کرم نشان زد خانوں کو درست کریں۔"),
-  name: ls("Please enter your name.", "براہ کرم اپنا نام درج کریں۔"),
-  phone: ls("Please enter a valid mobile number (03XX-XXXXXXX).", "براہ کرم درست موبائل نمبر درج کریں (03XX-XXXXXXX)۔"),
-  email: ls("Please enter a valid email address.", "براہ کرم درست ای میل ایڈریس درج کریں۔"),
-  travellers: ls("Please enter the number of travellers (1–200).", "براہ کرم مسافروں کی تعداد درج کریں (1 سے 200)۔"),
-  date: ls("Please choose a valid date.", "براہ کرم درست تاریخ منتخب کریں۔"),
-  message: ls("This entry is too long.", "یہ اندراج بہت طویل ہے۔"),
-};
-const hasUrdu = (s: string) => /[؀-ۿ]/.test(s);
-
-function localizeFailure(lang: Lang, message: string, fieldErrors: Record<string, string>): { message: string; fieldErrors: Record<string, string> } {
-  if (lang !== "ur") return { message, fieldErrors };
-  const fixed: Record<string, string> = {};
-  for (const [k, v] of Object.entries(fieldErrors)) {
-    const fallback = MSG[k as keyof typeof MSG];
-    fixed[k] = hasUrdu(v) || !fallback ? v : t(fallback, lang);
-  }
-  const hasFields = Object.keys(fieldErrors).length > 0;
-  return { message: message && !hasUrdu(message) && hasFields ? t(MSG.fixFields, lang) : message, fieldErrors: fixed };
-}
 
 function todayIso(): string {
   // Asia/Karachi calendar day so the min attribute matches the server-side check.
@@ -103,16 +76,16 @@ export function BookingForm({
       setDone(true);
       setMessage(res.message ?? t(ts.booked, lang));
     } else {
-      const loc = localizeFailure(lang, res.message, res.fieldErrors ?? {});
-      setErrors(loc.fieldErrors);
-      setMessage(loc.message || t(ui.somethingWrong, lang));
+      // createBooking returns its messages in the page language (publicZodFailure + localized date checks)
+      setErrors(res.fieldErrors ?? {});
+      setMessage(res.message || t(ui.somethingWrong, lang));
     }
   }
 
   if (done) {
     return (
-      <div className={cn("rounded-[var(--t-radius)] bg-emerald-50 p-6 text-center text-emerald-900", className)} role="status">
-        <CheckCircle2 className="mx-auto size-10 text-emerald-600" aria-hidden="true" />
+      <div className={cn("rounded-[var(--t-radius)] border border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg", className)} role="status">
+        <CheckCircle2 className="mx-auto size-10 text-emerald-500" aria-hidden="true" />
         <p className="mt-3 font-semibold">{message}</p>
         <Link href="/packages" className="t-btn t-btn-outline mt-5 text-sm">
           {t(ts.bookAnother, lang)}
@@ -125,7 +98,7 @@ export function BookingForm({
     <form onSubmit={onSubmit} className={cn("space-y-3", className)} noValidate>
       <input ref={websiteRef} type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {message ? (
-        <div className="rounded-[var(--t-radius)] bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <div className="rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-t-fg" role="alert">
           {message}
         </div>
       ) : null}

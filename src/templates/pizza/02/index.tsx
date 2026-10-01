@@ -17,13 +17,12 @@ import { badgeLabel, Container, CtaButton, Icon, Img, RichText, SectionHeading, 
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
-import { CartBarGate } from "./cart-bar-gate";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -45,11 +44,9 @@ const L = {
  * - once scrolled (the header then carries `shadow-sm`) it is `fixed` instead of `sticky`. As `sticky` it
  *   re-entered the flow and pushed the page down 64/80px on the first scroll, because <main> already
  *   reserves that room for the absolute header;
- * - no backdrop-blur: a filtered <header> becomes the containing block of the fixed mobile drawer, which
- *   added ~330px of horizontal scroll on phones after scrolling. The bg is 95% opaque anyway.
  */
 const HEADER_CLS = cn(
-  "backdrop-blur-none [&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
+  "[&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
   "[&>div>a:first-child]:shrink-0 [&>div>nav]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
   "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden!",
   "[&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide [&_.t-btn]:rounded-none",
@@ -113,9 +110,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         </div>
         <Grain />
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBarGate>
-          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
-        </CartBarGate>
+        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -388,7 +383,7 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-              <bdi>{formatAddress(c.address, c.city)}</bdi>
+              <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
           {c.phone ? (

@@ -28,7 +28,16 @@ export function InquiryForm({
 
   React.useEffect(() => {
     if (state.ok) formRef.current?.reset();
-  }, [state.ok]);
+  }, [state]);
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    // React 19 resets an uncontrolled <form action> after every action, so a server validation error would wipe
+    // what the visitor typed. Submit through a transition instead and reset on success only (effect below).
+    // Without JS the native form action still posts (progressive enhancement).
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    React.startTransition(() => action(fd));
+  }
 
   const uid = React.useId();
   const fid = (k: string) => `${uid}-${k}`;
@@ -44,13 +53,13 @@ export function InquiryForm({
   const aria = (k: string) => ({ "aria-invalid": fieldError(k) ? true : undefined, "aria-describedby": fieldError(k) ? `${fid(k)}-err` : undefined });
 
   return (
-    <form ref={formRef} action={action} className={cn("space-y-3", className)} noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-3", className)} noValidate>
       <input type="hidden" name="formKey" value="property_inquiry" />
       <input type="hidden" name="extra" value={extra} />
       <input type="hidden" name="subject" value={`Inquiry: ${property.title}`} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {state.message ? (
-        <div className={cn("rounded-[var(--t-radius)] px-4 py-3 text-sm", state.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")} role={state.ok ? "status" : "alert"}>
+        <div role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
           {state.message}
         </div>
       ) : null}

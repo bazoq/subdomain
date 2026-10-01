@@ -112,6 +112,19 @@ export const zLocalizedLabel = (max: number) =>
     }),
   );
 
+/**
+ * Person name (team member, reviewer): English required (it also seeds the team URL slug), Urdu-script spelling
+ * optional. A plain string (older clients, API callers) is accepted as the English name. Store with `cleanLocalizedLabel`.
+ */
+export const zLocalizedName = (min: number, max: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? { en: v } : v == null ? { en: "" } : v),
+    z.object({
+      en: z.string().trim().min(min, "Name is required").max(max, `Keep it under ${max} characters`),
+      ur: z.string().trim().max(max, `Keep it under ${max} characters`).optional(),
+    }),
+  );
+
 /** A localized label as stored: trimmed, empty Urdu dropped; `{}` when both languages are empty. */
 export function cleanLocalizedLabel(v: LocalizedString | undefined | null): LocalizedString | Record<string, never> {
   const en = sanitizeRichText((v?.en ?? "").trim());

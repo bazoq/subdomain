@@ -13,6 +13,8 @@ import { employersCtaSection, featuredJobsSection, industriesSection } from "@/t
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
+import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -31,12 +33,10 @@ import { FeaturedJobs, JobSearchBar } from "@/modules/recruiting/ui";
 
 const round = "[&_.t-card]:rounded-3xl [&_.t-btn]:rounded-full [&_img]:rounded-3xl";
 
-/* Header: opaque with no backdrop-blur. The shared light header's `backdrop-blur` made <header> the
-   containing block of the fixed mobile drawer, adding ~330px of horizontal overflow on phones (in Urdu the
-   page opened scrolled onto blank space). The desktop "Apply" pill leaked onto phones (the unlayered .t-btn
+/* Header: opaque. The desktop "Apply" pill leaked onto phones (the unlayered .t-btn
    beats `hidden md:inline-flex`); the drawer keeps its own full-width CTA. Nav links and the pill never wrap. */
 const HEADER_CLS =
-  "bg-t-bg backdrop-blur-none [&_nav_a]:rounded-full [&_nav_a]:whitespace-nowrap [&_.t-btn]:rounded-full [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_.font-heading]:text-t-primary";
+  "bg-t-bg [&_nav_a]:rounded-full [&_nav_a]:whitespace-nowrap [&_.t-btn]:rounded-full [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_.font-heading]:text-t-primary";
 /* A Latin brand name keeps the Outfit heading font in Urdu mode: the RTL rule switches .font-heading to
    Nastaliq, which has no Latin glyphs, so "Crew Connect" fell back to a generic serif (header, drawer, footer). */
 const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
@@ -166,7 +166,7 @@ function PhotoTiles({ ctx }: TemplatePageProps) {
 
 /* ---------- Signature: coral stat tiles ---------- */
 function CoralStats({ ctx }: TemplatePageProps) {
-  const d = section(ctx, statsSection);
+  const d = sectionData<StatsData>(ctx, statsSection);
   if (!d || !d.items.length) return null;
   return (
     <section id="stats" className="py-8 sm:py-12">
@@ -178,7 +178,9 @@ function CoralStats({ ctx }: TemplatePageProps) {
             // read "+10,000" / "yrs 15" in a serif fallback. Labels are full-opacity for contrast on coral.
             <div key={i} className="flex flex-col-reverse rounded-3xl bg-t-primary p-6 text-center text-t-primary-fg sm:p-8">
               <dt className="mt-1 text-sm font-medium rtl:mt-2">{t(it.label, ctx.lang)}</dt>
-              <dd className="font-heading whitespace-nowrap text-4xl font-bold tracking-tight [direction:ltr] rtl:[font-family:var(--t-font-heading)]!">{it.value}</dd>
+              <dd className="font-heading whitespace-nowrap text-4xl font-bold tracking-tight [direction:ltr] rtl:[font-family:var(--t-font-heading)]!">
+                <StatValue value={it.value} lang={ctx.lang} />
+              </dd>
             </div>
           ))}
         </dl>

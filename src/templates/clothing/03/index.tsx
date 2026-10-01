@@ -72,9 +72,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          // no backdrop-blur: a backdrop-filter makes the header the containing block of the fixed mobile drawer,
-          // which then collapsed into the 64px header strip and widened the page to ~720px on phones
-          className="border-b-2 border-t-accent bg-t-bg backdrop-blur-none [&_nav_a]:rounded-full [&_nav_a]:px-4 [&_nav_a:hover]:bg-t-muted"
+          className="border-b-2 border-t-accent bg-t-bg [&_nav_a]:rounded-full [&_nav_a]:px-4 [&_nav_a:hover]:bg-t-muted"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-full bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span]:bg-t-secondary [&>span]:text-t-secondary-fg" />}
         />
         {tagline ? (

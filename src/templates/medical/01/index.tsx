@@ -15,7 +15,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPkPhone } from "@/lib/utils";
-import { formatAddress } from "@/modules/shared/ui/contact-info";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
@@ -43,11 +43,12 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const { phone, address, city } = ctx.settings.contact;
+  const { phone } = ctx.settings.contact;
+  const place = sitePlace(ctx);
   // The strip sits right above the logo, so it shows where the pharmacy is instead of repeating the store name
   // (full address from sm, just the city on phones; the store name only when no location is configured).
-  const fullAddress = formatAddress(address, city);
-  const shortAddress = city.trim() || fullAddress;
+  const fullAddress = place.full;
+  const shortAddress = place.city || fullAddress;
   return (
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
@@ -77,11 +78,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          /* backdrop-blur would make the header the containing block of the fixed mobile drawer (clipped to 64px
-             and pushing the page to 722px wide on phones), so use an opaque background instead. */
           /* Phones: a slightly smaller wordmark and tighter icon spacing so "CarePlus Pharmacy" fits next to the
              language switch, Rx, cart and menu buttons at 360-390px instead of being cut to "CarePlus Phar…". */
-          className="bg-t-bg backdrop-blur-none [&_nav_a]:font-medium max-sm:[&_.t-container]:gap-3 max-sm:[&_.t-container>a:first-child_span]:text-lg max-[380px]:[&_.t-container>a:first-child_span]:text-base! max-sm:[&_.t-container>div:last-child]:gap-1"
+          className="bg-t-bg [&_nav_a]:font-medium max-sm:[&_.t-container]:gap-3 max-sm:[&_.t-container>a:first-child_span]:text-lg max-[380px]:[&_.t-container>a:first-child_span]:text-base! max-sm:[&_.t-container>div:last-child]:gap-1"
           rightSlot={
             <>
               <form action="/shop" method="get" role="search" className="relative hidden w-56 xl:block">

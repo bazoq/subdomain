@@ -10,7 +10,7 @@ import { Container, Img, RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/utils";
 import { getTeam, getTeamMember } from "@/modules/shared/queries";
-import { asSocials, localizedTexts } from "@/modules/shared/content-types";
+import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { TeamCard } from "@/modules/shared/ui/team-block";
@@ -40,9 +40,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const m = await getTeamMember(ctx.tenant.id, slug);
   if (!m) return {};
   const role = t(m.role as LocalizedString, ctx.lang);
+  const name = localizedText(m.name, ctx.lang);
   return tenantPageMetadata(tc, ctx.lang, {
-    title: m.name,
-    description: role ? (ctx.lang === "ur" ? `${m.name} — ${role}، ${ctx.tenant.name}۔` : `${m.name} — ${role}, ${ctx.tenant.name}.`) : undefined,
+    title: name,
+    description: role ? (ctx.lang === "ur" ? `${name} — ${role}، ${ctx.tenant.name}۔` : `${name} — ${role}, ${ctx.tenant.name}.`) : undefined,
     path: `/team/${m.slug}`,
     image: m.imageUrl,
   });
@@ -53,6 +54,7 @@ export default async function TeamMemberPage({ params }: Props) {
   const m = await getTeamMember(ctx.tenant.id, slug);
   if (!m) notFound();
   const role = t(m.role as LocalizedString, ctx.lang);
+  const name = localizedText(m.name, ctx.lang);
   const listLabel = ctx.category.key === "law" ? t(ui.attorneys, ctx.lang) : ctx.category.key === "gym" ? t(ui.trainers, ctx.lang) : t(ui.team, ctx.lang);
   const others = (await getTeam(ctx.tenant.id, 5)).filter((x) => x.id !== m.id).slice(0, 4);
   const specialties = localizedTexts(m.specialties, ctx.lang);
@@ -69,16 +71,16 @@ export default async function TeamMemberPage({ params }: Props) {
           breadcrumbJsonLd(tc, [
             { name: t(ui.home, ctx.lang), path: "/" },
             { name: listLabel, path: "/team" },
-            { name: m.name, path: `/team/${m.slug}` },
+            { name, path: `/team/${m.slug}` },
           ]),
         ]}
       />
-      <PageHero ctx={ctx} title={m.name} subtitle={role} variant="gradient" breadcrumbs={[{ label: listLabel, href: "/team" }, { label: m.name }]} />
+      <PageHero ctx={ctx} title={name} subtitle={role} variant="gradient" breadcrumbs={[{ label: listLabel, href: "/team" }, { label: name }]} />
       <section className="py-14 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-3">
           <aside className="space-y-6">
             <div className="t-card overflow-hidden">
-              <Img src={m.imageUrl ?? ""} alt={m.name} className="aspect-[4/5] w-full object-cover" />
+              <Img src={m.imageUrl ?? ""} alt={name} className="aspect-[4/5] w-full object-cover" />
               <div className="space-y-3 p-5 text-sm">
                 {m.phone ? (
                   <a href={`tel:${m.phone}`} className="flex items-center gap-2 hover:text-t-primary" dir="ltr">
@@ -92,7 +94,7 @@ export default async function TeamMemberPage({ params }: Props) {
                 ) : null}
                 <SocialLinks social={asSocials(m.socials)} size="sm" variant="outline" />
                 {wa ? (
-                  <a href={whatsappLink(wa, `Hi ${m.name}, I found you on ${ctx.tenant.name}'s website.`)} target="_blank" rel="noreferrer" className="t-btn t-btn-primary w-full">
+                  <a href={whatsappLink(wa, `Hi ${localizedText(m.name, "en")}, I found you on ${ctx.tenant.name}'s website.`)} target="_blank" rel="noreferrer" className="t-btn t-btn-primary w-full">
                     <MessageCircle className="size-4" /> {t(ui.whatsapp, ctx.lang)}
                   </a>
                 ) : null}
@@ -129,8 +131,8 @@ export default async function TeamMemberPage({ params }: Props) {
               </div>
             ) : null}
             <div className="mt-10 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${m.name} سے رابطہ کریں` : `Contact ${firstName(m.name)}`}</h2>
-              <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[ctx.lang === "ur" ? `${m.name} کے لیے` : `For ${m.name}`]} className="mt-5" />
+              <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${name} سے رابطہ کریں` : `Contact ${firstName(name)}`}</h2>
+              <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[ctx.lang === "ur" ? `${name} کے لیے` : `For ${name}`]} className="mt-5" />
             </div>
           </div>
         </Container>

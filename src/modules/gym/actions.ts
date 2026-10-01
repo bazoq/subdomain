@@ -9,6 +9,7 @@ import { audit } from "@/server/audit";
 import { localizedString } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { sanitizeLocalized } from "@/modules/shared/validation";
+import { localizedText } from "@/modules/shared/content-types";
 import { PLAN_PERIODS, WEEKDAYS } from "@/modules/gym/constants";
 
 /* ───────────────────────── plans ───────────────────────── */
@@ -129,7 +130,7 @@ export async function upsertClass(id: string | null, input: unknown): Promise<Ac
       const clash = sameDay.find((c) => overlaps(d.startTime, d.endTime, c.startTime, c.endTime));
       if (clash && d.isActive) {
         const clashName = (clash.name as { en?: string } | null)?.en ?? "another class";
-        const msg = `${tr.name} already has "${clashName}" ${clash.startTime}–${clash.endTime} on ${WEEKDAYS[d.dayOfWeek]}.`;
+        const msg = `${localizedText(tr.name) || "This trainer"} already has "${clashName}" ${clash.startTime}–${clash.endTime} on ${WEEKDAYS[d.dayOfWeek]}.`;
         return fail(msg, { trainerId: "Trainer is busy at this time", startTime: `Overlaps ${clash.startTime}–${clash.endTime}` });
       }
     }

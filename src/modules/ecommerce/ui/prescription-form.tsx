@@ -56,7 +56,7 @@ export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?
     <form onSubmit={onSubmit} className={cn("t-card mx-auto max-w-lg space-y-4 p-5 sm:p-6", className)} noValidate>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {message ? (
-        <p role="alert" className="rounded-[var(--t-radius)] bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-t-fg">
           {message}
         </p>
       ) : null}

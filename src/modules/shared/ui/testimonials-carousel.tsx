@@ -12,7 +12,8 @@ const cs = {
   next: ls("Next testimonial", "اگلا تاثر"),
   goTo: ls("Go to testimonial", "تاثر پر جائیں"),
   ofN: ls("of", "از"),
-  rating: ls("out of 5", "5 میں سے"),
+  /** "{n} out of 5 stars" — same wording as the shared <Rating> in @/templates/ui; the number sits inside the phrase in both languages. */
+  rating: ls("{n} out of 5 stars", "{n} از 5 ستارے"),
 } as const;
 
 /** True when the visitor's OS asks for reduced motion (false during SSR / first paint). */
@@ -37,7 +38,7 @@ export function TestimonialCard({ item, light, lang = "en", className }: { item:
     <figure className={cn("t-card flex flex-col self-stretch p-6", light && "border-white/10 bg-white/5 text-t-dark-fg", className)}>
       <Quote className={cn("size-7 rtl:-scale-x-100", light ? "text-t-accent" : "text-t-primary/40")} aria-hidden="true" />
       {/* Stars: primary on normal cards (a pastel / neutral accent has no contrast on white); accent on dark `light` bands. */}
-      <span className={cn("mt-3 inline-flex", light ? "text-t-accent" : "text-t-primary")} role="img" aria-label={`${item.rating} ${t(cs.rating, lang)}`}>
+      <span className={cn("mt-3 inline-flex", light ? "text-t-accent" : "text-t-primary")} role="img" aria-label={t(cs.rating, lang).replace("{n}", String(item.rating))}>
         {Array.from({ length: 5 }).map((_, i) => (
           <Star key={i} className={cn("size-4", i < item.rating ? "fill-current" : "opacity-30")} aria-hidden="true" />
         ))}

@@ -119,11 +119,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          // opaque, no backdrop-blur: a backdrop-filter makes the header the containing block of the fixed mobile
-          // drawer and clips it to the header height. Nav overrides target the desktop nav only (not the drawer),
-          // and Urdu keeps normal case/tracking so Nastaliq letters stay joined. Once the drawer is no longer clipped,
-          // its closed off-canvas panel would cast its shadow onto the right edge of the page: no shadow while closed.
-          className="border-b-4 border-t-secondary bg-t-bg backdrop-blur-none [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>nav_a]:text-xs [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal"
+          // Opaque. Nav overrides target the desktop nav only (not the drawer), and Urdu keeps normal case/tracking
+          // so Nastaliq letters stay joined. The closed off-canvas drawer panel would cast its shadow onto the right
+          // edge of the page: no shadow while closed.
+          className="border-b-4 border-t-secondary bg-t-bg [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>nav_a]:text-xs [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal"
           // only the count badge (span.absolute) is black; the "Cart" label span stays on the orange button
           rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span.absolute]:bg-t-secondary [&>span.absolute]:text-t-secondary-fg" />}
         />

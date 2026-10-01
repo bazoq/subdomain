@@ -8,13 +8,14 @@ import { audit } from "@/server/audit";
 import { localizedString } from "@/lib/i18n";
 import { normalizePkPhone, slugify } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
-import { cleanLocalizedLabels, sanitizeLocalized, zHttpUrlOrEmpty, zImageUrlOrEmpty, zLocalizedLabel } from "@/modules/shared/validation";
+import { cleanLocalizedLabel, cleanLocalizedLabels, sanitizeLocalized, zHttpUrlOrEmpty, zImageUrlOrEmpty, zLocalizedLabel, zLocalizedName } from "@/modules/shared/validation";
 
 /** Social profile links must be absolute http(s) URLs (no javascript:, no bare handles). */
 const url = zHttpUrlOrEmpty.optional();
 
 const memberSchema = z.object({
-  name: z.string().trim().min(2, "Name is required").max(80),
+  /** LocalizedString; a plain string from older clients is accepted as English. The slug is made from the English name. */
+  name: zLocalizedName(2, 80),
   slug: z.string().trim().max(80).optional().or(z.literal("")),
   role: localizedString.default({ en: "" }),
   bio: localizedString.default({ en: "" }),
@@ -48,8 +49,8 @@ export async function upsertTeamMember(id: string | null, input: unknown): Promi
     const d = parsed.data;
     const socials = Object.fromEntries(Object.entries(d.socials).filter((e): e is [string, string] => typeof e[1] === "string" && e[1].trim().length > 0).map(([k, v]) => [k, v.trim()]));
     const data = {
-      slug: await uniqueSlug(ctx.tenant.id, d.slug || d.name, id),
-      name: d.name,
+      slug: await uniqueSlug(ctx.tenant.id, d.slug || d.name.en, id),
+      name: json(cleanLocalizedLabel(d.name)),
       role: json(sanitizeLocalized(d.role)),
       bio: json(sanitizeLocalized(d.bio)),
       imageUrl: d.imageUrl?.trim() || null,

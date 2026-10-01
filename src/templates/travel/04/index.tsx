@@ -41,14 +41,13 @@ import { SnapRow } from "./snap-row";
 
 /**
  * Header overrides (the shared light header is kept):
- * - the header's `backdrop-blur` makes it the containing block of the fixed mobile drawer, which added 332px
- *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is opaque with no blur instead;
+ * - the header is opaque;
  * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Get a Quote" leaked onto phones, wrapped onto
  *   2 lines and cut the brand to "JetSet Travel & To…"; it is hidden below md (the drawer has its own CTA);
  * - CTA and nav links never wrap.
  */
 const HEADER_CLS =
-  "bg-t-bg backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_nav>a]:rounded-full [&_nav>a]:px-4 [&_nav>a]:whitespace-nowrap [&_nav>a[aria-current=page]]:bg-t-muted [&_a.t-btn]:rounded-full max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+  "bg-t-bg [&_a>span.font-heading]:text-t-primary [&_nav>a]:rounded-full [&_nav>a]:px-4 [&_nav>a]:whitespace-nowrap [&_nav>a[aria-current=page]]:bg-t-muted [&_a.t-btn]:rounded-full max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
 
 /**
  * Contact-form subjects, localized (they were English in Urdu mode). Ticketing and visa lead (the brand), and Umrah

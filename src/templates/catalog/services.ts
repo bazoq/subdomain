@@ -237,13 +237,14 @@ export const serviceBlueprints: Blueprint[] = [
           { text: { en: "Every level welcome", ur: "ہر سطح کے لیے خوش آمدید" }, icon: "Leaf" },
         ],
       },
-      team: { eyebrow: { en: "Teachers", ur: "اساتذہ" }, title: { en: "Meet your teachers", ur: "اپنے اساتذہ سے ملیں" } },
+      team: { eyebrow: { en: "Your guides", ur: "آپ کے رہنما" }, title: { en: "Meet your teachers", ur: "اپنے اساتذہ سے ملیں" } },
       testimonials: { title: { en: "What our members say", ur: "ہمارے ممبرز کیا کہتے ہیں" } },
       // Pack footer blurb is "Modern equipment, certified trainers…"; the link columns stay the pack's.
       footer: { about: { en: "Yoga, pilates and meditation in small, calm classes for every level.", ur: "ہر سطح کے لیے چھوٹی، پُرسکون کلاسوں میں یوگا، پیلاٹیز اور مراقبہ۔" } },
       cta: { title: { en: "Your first class is on us", ur: "پہلی کلاس ہماری طرف سے" }, text: { en: "No commitment. Bring a mat or use ours.", ur: "کوئی پابندی نہیں۔ اپنا میٹ لائیں یا ہمارا استعمال کریں۔" }, cta: { label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" } },
     },
     demo: { name: "Zen Studio", city: "Islamabad" },
+    businessType: { en: "Yoga & Pilates Studio", ur: "یوگا اور پیلاٹیز اسٹوڈیو" },
   },
   {
     id: "gym-04",
@@ -401,6 +402,7 @@ export const serviceBlueprints: Blueprint[] = [
       },
     },
     demo: { name: "Ladies Fit", city: "Lahore" },
+    businessType: { en: "Women's Gym", ur: "خواتین کا جم" },
   },
 
   /* ───────── LAW (6) ───────── */
@@ -743,7 +745,7 @@ export const serviceBlueprints: Blueprint[] = [
           { value: "1:1", label: { en: "Advocate on your case", ur: "آپ کے مقدمے پر خود ایڈووکیٹ" } },
         ],
       },
-      team: { eyebrow: { en: "The advocate", ur: "ایڈووکیٹ" }, title: { en: "About the advocate", ur: "ایڈووکیٹ کے بارے میں" } },
+      team: { eyebrow: { en: "Your counsel", ur: "آپ کے وکیل" }, title: { en: "About the advocate", ur: "ایڈووکیٹ کے بارے میں" } },
       // a law practice has clients, not customers
       testimonials: { title: { en: "What clients say", ur: "کلائنٹس کیا کہتے ہیں" } },
       // "clients" not "customers", the practice's real pages, and "/#about" so About also works from inner pages
@@ -764,6 +766,15 @@ export const serviceBlueprints: Blueprint[] = [
       },
     },
     demo: { name: "Adv. Ahmed Raza Chambers", city: "Faisalabad" },
+    businessType: { en: "Advocate", ur: "ایڈووکیٹ" },
+    // one advocate: the law pack's "Attorneys / وکلاء" nav item is singular here (the footer override already omits it)
+    nav: [
+      { label: { en: "Home", ur: "ہوم" }, href: "/" },
+      { label: { en: "Practice areas", ur: "شعبہ جات" }, href: "/services" },
+      { label: { en: "The advocate", ur: "ایڈووکیٹ" }, href: "/team" },
+      { label: { en: "Consultation", ur: "مشاورت" }, href: "/consultation" },
+      { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+    ],
   },
 
   /* ───────── PRINTING (4) ───────── */
@@ -784,6 +795,11 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Bold colour accents, grid, CMYK motifs.",
     },
     features: ["Services grid with 'From Rs' tags", "Upload / approve / print process icons", "Portfolio masonry", "CMYK colour bar header"],
+    overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Business cards", ur: "بزنس کارڈز" }, { en: "Flyers & brochures", ur: "فلائرز اور بروشرز" }, { en: "Banners & flex", ur: "بینرز اور فلیکس" }, { en: "Packaging", ur: "پیکیجنگ" }, { en: "Wedding cards", ur: "شادی کارڈز" }, { en: "Stickers & labels", ur: "اسٹیکرز اور لیبلز" }, { en: "Other", ur: "دیگر" }] },
+    },
     demo: { name: "PrintPress Digital", city: "Lahore" },
   },
   {
@@ -801,6 +817,9 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Paper textures, square corners, serif.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Wedding cards", ur: "شادی کارڈز" }, { en: "Invitations", ur: "دعوت نامے" }, { en: "Packaging & boxes", ur: "پیکیجنگ اور ڈبے" }, { en: "Letterheads & stationery", ur: "لیٹر ہیڈ اور اسٹیشنری" }, { en: "Business cards", ur: "بزنس کارڈز" }, { en: "Labels & tags", ur: "لیبل اور ٹیگ" }, { en: "Other", ur: "دیگر" }] },
       hero: { eyebrow: { en: "Wedding cards · Packaging · Stationery", ur: "شادی کارڈ · پیکیجنگ · اسٹیشنری" }, title: { en: "Printed with craft and care", ur: "مہارت اور خیال سے چھپا ہوا" } },
       // real press copy instead of the generic "Tell your story…" instruction and stock highlights
       about: {
@@ -871,6 +890,9 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Urgent, condensed type, orange/black.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Business cards", ur: "بزنس کارڈز" }, { en: "Flyers & brochures", ur: "فلائرز اور بروشرز" }, { en: "Banners & standees", ur: "بینرز اور اسٹینڈیز" }, { en: "Stickers & labels", ur: "اسٹیکرز اور لیبلز" }, { en: "Packaging & boxes", ur: "پیکیجنگ اور ڈبے" }, { en: "Wedding cards", ur: "شادی کارڈز" }, { en: "T-shirt printing", ur: "ٹی شرٹ پرنٹنگ" }, { en: "Other", ur: "دیگر" }] },
       // the pack's about body is the placeholder "Tell your story: …" instruction
       about: {
         title: { en: "Printed fast, printed right", ur: "تیز اور درست پرنٹنگ" },
@@ -940,6 +962,9 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Dark, wide, yellow accents.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Flex banner", ur: "فلیکس بینر" }, { en: "Signboard / ACP", ur: "سائن بورڈ / اے سی پی" }, { en: "Vehicle branding", ur: "وہیکل برانڈنگ" }, { en: "Exhibition & standee", ur: "نمائش اور اسٹینڈی" }, { en: "Acrylic & neon", ur: "ایکریلک اور نیون" }, { en: "Window vinyl", ur: "ونڈو وینائل" }, { en: "Other", ur: "دیگر" }] },
       // the pack subtitle and chips describe a business-card shop, not a large-format signage house
       hero: {
         eyebrow: { en: "Flex · Signboards · Vehicle branding", ur: "فلیکس · سائن بورڈ · وہیکل برانڈنگ" },

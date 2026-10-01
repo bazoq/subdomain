@@ -77,6 +77,10 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
   }, [state]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    // React 19 resets an uncontrolled <form action> after every action, so a server validation error would wipe
+    // what the visitor typed. Submit through a transition instead and reset on success only (effect below).
+    // Without JS the native form action still posts (progressive enhancement).
+    e.preventDefault();
     const form = e.currentTarget;
     const extra: Record<string, string> = {};
     for (const el of Array.from(form.elements)) {
@@ -90,6 +94,8 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
     extra.files = files.map((f) => f.name).join(", ");
     (form.elements.namedItem("extra") as HTMLInputElement).value = JSON.stringify(extra);
     (form.elements.namedItem("subject") as HTMLInputElement).value = serviceLabel ? `Quote: ${serviceLabel}` : "Quote request";
+    const fd = new FormData(form);
+    React.startTransition(() => action(fd));
   }
 
   const fieldError = (k: string) => (!state.ok && state.fieldErrors?.[k]) || null;
@@ -112,7 +118,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
       <input type="hidden" name="fileIds" value={files.map((f) => f.id).join(",")} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {state.message ? (
-        <div role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] px-4 py-3 text-sm", state.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>
+        <div role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
           {state.message}
         </div>
       ) : null}
@@ -124,7 +130,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
             {s.service} *
           </label>
           {services.length ? (
-            <select id={fid("service")} name="x_serviceId" className="t-input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} required>
+            <select id={fid("service")} name="x_serviceId" className="t-input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} required {...aria("service")}>
               <option value="" disabled>
                 {s.service}
               </option>
@@ -136,14 +142,16 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
               <option value="other">{s.other}</option>
             </select>
           ) : (
-            <input id={fid("service")} name="x_service" className="t-input" required maxLength={120} placeholder={lang === "ur" ? "مثلاً بزنس کارڈ، فلائر، بینر" : "e.g. Business cards, flyers, banner, packaging"} />
+            <input id={fid("service")} name="x_service" className="t-input" required maxLength={120} placeholder={lang === "ur" ? "مثلاً بزنس کارڈ، فلائر، بینر" : "e.g. Business cards, flyers, banner, packaging"} {...aria("service")} />
           )}
+          {err("service")}
         </div>
         <div>
           <label htmlFor={fid("qty")} className={lbl}>
             {s.qty} *
           </label>
-          <input id={fid("qty")} name="x_quantity" type="number" min={1} max={10_000_000} inputMode="numeric" required className="t-input" placeholder="500" defaultValue={defaultQty} />
+          <input id={fid("qty")} name="x_quantity" type="number" min={1} max={10_000_000} inputMode="numeric" required className="t-input" placeholder="500" defaultValue={defaultQty} {...aria("quantity")} />
+          {err("quantity")}
         </div>
         <div>
           <label htmlFor={fid("size")} className={lbl}>
@@ -219,7 +227,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
               <li key={f.id} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-sm">
                 <FileText className="size-4 text-t-primary" />
                 <span className="flex-1 truncate">{f.name}</span>
-                <button type="button" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))} aria-label={`Remove ${f.name}`} className="rounded p-0.5 hover:bg-black/10">
+                <button type="button" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))} aria-label={`${lang === "ur" ? "ہٹائیں" : "Remove"} ${f.name}`} className="rounded p-0.5 hover:bg-black/10">
                   <X className="size-4" />
                 </button>
               </li>

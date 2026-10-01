@@ -147,7 +147,7 @@ export const dealsSection = defineSection({
     f.repeater("items", "Deals", [f.localized("title", "Title"), f.localized("description", "Description"), f.number("price", "Price (Rs)"), f.localized("badge", "Badge (e.g. Save Rs 300)"), f.image("image", "Image")], { max: 6 }),
   ],
   defaults: {
-    eyebrow: ls("Deals", "ڈیلز"),
+    eyebrow: ls("Save more", "زیادہ بچت"),
     title: ls("Today's deals", "آج کی ڈیلز"),
     items: [
       { title: ls("Family Feast", "فیملی فیسٹ"), description: ls("2 Large pizzas + 1.5L drink + garlic bread", "2 لارج پیزا + 1.5 لٹر ڈرنک + گارلک بریڈ"), price: 2999, badge: ls("Save Rs 600", "600 روپے کی بچت"), image: "" },
@@ -191,7 +191,7 @@ export const industriesSection = defineSection({
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.repeater("items", "Industries", [f.icon("icon", "Icon"), f.localized("title", "Title"), f.text("href", "Link")], { max: 12 })],
   defaults: {
     eyebrow: ls("Sectors", "شعبے"),
-    title: ls("Industries we recruit for", "جن شعبوں کے لیے ہم بھرتی کرتے ہیں"),
+    title: ls("Industries we recruit for", "ہم کن صنعتوں کے لیے بھرتی کرتے ہیں"),
     items: [
       { icon: "HardHat", title: ls("Construction", "کنسٹرکشن"), href: "/jobs?q=construction" },
       { icon: "Stethoscope", title: ls("Healthcare", "ہیلتھ کیئر"), href: "/jobs?q=nurse" },
@@ -219,7 +219,7 @@ export const featuredPackagesSection = defineSection({
   key: "featuredPackages",
   label: "Featured packages",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.number("count", "How many", { min: 3, max: 12 }), f.link("cta", "Button")],
-  defaults: { eyebrow: ls("Packages", "پیکجز"), title: ls("Popular packages", "مقبول پیکجز"), count: 6, cta: { label: ls("View all packages", "تمام پیکجز"), href: "/packages" } },
+  defaults: { eyebrow: ls("Handpicked trips", "چنیدہ سفر"), title: ls("Popular packages", "مقبول پیکجز"), count: 6, cta: { label: ls("View all packages", "تمام پیکجز"), href: "/packages" } },
 });
 
 export const destinationsSection = defineSection({
@@ -264,7 +264,7 @@ export const areasSection = defineSection({
   label: "Popular areas",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.repeater("items", "Areas", [f.text("name", "Area"), f.image("image", "Image"), f.text("href", "Link"), f.localized("note", "Note")], { max: 8 })],
   defaults: {
-    eyebrow: ls("Areas", "علاقے"),
+    eyebrow: ls("Locations", "مقامات"),
     title: ls("Browse by area", "علاقے کے لحاظ سے دیکھیں"),
     items: [
       { name: "DHA Lahore", image: "", href: "/properties?city=Lahore&q=DHA", note: ls("Plots, houses, commercial", "پلاٹ، گھر، کمرشل") },
@@ -311,7 +311,7 @@ export const portfolioSection = defineSection({
   label: "Portfolio / work samples",
   description: "Images come from Gallery (album: portfolio).",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.text("album", "Album")],
-  defaults: { eyebrow: ls("Our work", "ہمارا کام"), title: ls("Recent work", "حالیہ کام"), album: "portfolio" },
+  defaults: { eyebrow: ls("Portfolio", "پورٹ فولیو"), title: ls("Recent work", "حالیہ کام"), album: "portfolio" },
 });
 
 export const transformationsSection = defineSection({
@@ -320,6 +320,26 @@ export const transformationsSection = defineSection({
   description: "Images come from Gallery (album: transformations).",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.text("album", "Album")],
   defaults: { eyebrow: ls("Results", "نتائج"), title: ls("Real transformations", "حقیقی تبدیلیاں"), album: "transformations" },
+});
+
+/**
+ * Contact section that also stores the contact-form subjects (travel and printing templates offer niche ones:
+ * "Visit visa", "Signboards" …). ContactBlock's `sectionSubjects` reads `data.subjects`, so the home contact block and
+ * the shared /contact page offer the same list. Each item is `{ en, ur }`, the LocalizedString shape that reader takes
+ * (a repeater of `{ label }` would not match it). Empty means the template's / category's standard list. Saved rows
+ * without the key get the catalog default through the defaults merge, so no re-seed is needed.
+ */
+export const contactWithSubjectsSection = defineSection({
+  ...contactSection,
+  fields: [
+    ...contactSection.fields,
+    f.repeater("subjects", "Contact form subjects", [f.text("en", "Subject (English)", { maxLength: 60 }), f.text("ur", "Subject (اردو)", { maxLength: 60 })], {
+      max: 10,
+      itemLabel: "Subject",
+      help: "The choices in the contact form's subject list, on the home page and on /contact. Leave empty for the standard list.",
+    }),
+  ],
+  defaults: { ...contactSection.defaults, subjects: [] },
 });
 
 /* ---------- packs ---------- */
@@ -551,7 +571,7 @@ export function recruitingPack(): Pack {
       withDefaults(statsSection, { items: [{ value: "10,000+", label: ls("Candidates placed", "امیدوار تعینات") }, { value: "250+", label: ls("Employer partners", "آجر پارٹنرز") }, { value: "12", label: ls("Countries", "ممالک") }, { value: "15+", label: ls("Years of experience", "سال کا تجربہ") }] }),
       featuredJobsSection,
       industriesSection,
-      withDefaults(servicesSection, { title: ls("Our services", "ہماری خدمات"), subtitle: ls("Recruitment, visa processing, medical, documentation and pre-departure training.", "بھرتی، ویزا پروسیسنگ، میڈیکل، دستاویزات اور روانگی سے پہلے تربیت۔") }),
+      withDefaults(servicesSection, { title: ls("How we help", "ہم کیسے مدد کرتے ہیں"), subtitle: ls("Recruitment, visa processing, medical, documentation and pre-departure training.", "بھرتی، ویزا پروسیسنگ، میڈیکل، دستاویزات اور روانگی سے پہلے تربیت۔") }),
       withDefaults(processSection, { eyebrow: ls("Process", "طریقہ کار"), title: ls("How placement works", "تعیناتی کیسے ہوتی ہے"), steps: [{ title: ls("Apply", "درخواست دیں"), text: ls("Submit your CV against a vacancy.", "کسی آسامی کے لیے اپنا سی وی جمع کریں۔"), icon: "FileUser" }, { title: ls("Interview", "انٹرویو"), text: ls("Shortlisted candidates meet the employer.", "شارٹ لسٹ امیدوار آجر سے ملتے ہیں۔"), icon: "Handshake" }, { title: ls("Visa & medical", "ویزا اور میڈیکل"), text: ls("We handle documentation and processing.", "دستاویزات اور پروسیسنگ ہم سنبھالتے ہیں۔"), icon: "Stamp" }, { title: ls("Fly", "روانگی"), text: ls("Pre-departure briefing and ticketing.", "روانگی سے پہلے بریفنگ اور ٹکٹنگ۔"), icon: "Plane" }] }),
       employersCtaSection,
       aboutWith({
@@ -581,7 +601,7 @@ export function travelPack(): Pack {
       featuredPackagesSection,
       destinationsSection,
       umrahSection,
-      withDefaults(servicesSection, { title: ls("Travel services", "سفری خدمات"), subtitle: ls("Visa consultancy, air ticketing, hotel booking and travel insurance.", "ویزا مشاورت، ایئر ٹکٹنگ، ہوٹل بکنگ اور ٹریول انشورنس۔") }),
+      withDefaults(servicesSection, { title: ls("Visas, tickets and more", "ویزا، ٹکٹ اور بہت کچھ"), subtitle: ls("Visa consultancy, air ticketing, hotel booking and travel insurance.", "ویزا مشاورت، ایئر ٹکٹنگ، ہوٹل بکنگ اور ٹریول انشورنس۔") }),
       withDefaults(featuresSection, { eyebrow: ls("Why us", "ہم کیوں"), title: ls("Why travellers choose us", "مسافر ہمیں کیوں چنتے ہیں"), items: [{ icon: "BadgeCheck", title: ls("Licensed & insured", "لائسنس یافتہ اور انشورڈ"), text: ls("Registered agency with full documentation.", "مکمل دستاویزات کے ساتھ رجسٹرڈ ایجنسی۔") }, { icon: "Wallet", title: ls("Best price guarantee", "بہترین قیمت کی ضمانت"), text: ls("Transparent pricing, no hidden charges.", "شفاف قیمتیں، کوئی پوشیدہ چارجز نہیں۔") }, { icon: "Headset", title: ls("24/7 assistance", "24/7 معاونت"), text: ls("Support before, during and after your trip.", "سفر سے پہلے، دوران اور بعد میں سپورٹ۔") }, { icon: "Users", title: ls("Group departures", "گروپ روانگیاں"), text: ls("Family and group packages every week.", "ہر ہفتے فیملی اور گروپ پیکجز۔") }] }),
       withDefaults(processSection, { title: ls("Book in three steps", "تین مراحل میں بکنگ"), steps: [{ title: ls("Choose a package", "پیکج منتخب کریں"), text: ls("Or tell us your dates and budget.", "یا اپنی تاریخیں اور بجٹ بتائیں۔"), icon: "Map" }, { title: ls("Confirm details", "تفصیلات کی تصدیق"), text: ls("We share the itinerary and final quote.", "ہم سفری پروگرام اور حتمی کوٹ بھیجتے ہیں۔"), icon: "ClipboardCheck" }, { title: ls("Travel", "سفر"), text: ls("Documents, tickets and support delivered.", "دستاویزات، ٹکٹ اور سپورٹ فراہم۔"), icon: "Plane" }] }),
       withDefaults(statsSection, { items: [{ value: "25,000+", label: ls("Happy travellers", "خوش مسافر") }, { value: "1,200+", label: ls("Umrah groups", "عمرہ گروپس") }, { value: "40+", label: ls("Destinations", "مقامات") }, { value: "4.9", label: ls("Google rating", "گوگل ریٹنگ") }] }),
@@ -597,7 +617,7 @@ export function travelPack(): Pack {
       testimonialsSection,
       faqSection,
       withDefaults(ctaSection, { title: ls("Planning a trip?", "سفر کی منصوبہ بندی کر رہے ہیں؟"), text: ls("Tell us where and when. We will send a custom quote within an hour.", "بتائیں کہاں اور کب۔ ہم ایک گھنٹے میں کسٹم کوٹ بھیجیں گے۔"), cta: { label: ls("WhatsApp us", "واٹس ایپ کریں"), href: "whatsapp" } }),
-      contactSection,
+      contactWithSubjectsSection,
       footerWith([HOME, ["Packages", "/packages", "پیکجز"], ["Umrah", "/packages?kind=UMRAH", "عمرہ"], ["Services", "/services", "خدمات"], ABOUT, CONTACT], ls("Umrah, tours, visas and tickets, trusted by travellers across Pakistan.", "عمرہ، ٹورز، ویزا اور ٹکٹ — پاکستان بھر کے مسافروں کا اعتماد۔")),
       seoSection,
     ],
@@ -611,10 +631,10 @@ export function realestatePack(): Pack {
       withDefaults(heroSection, { eyebrow: ls("Buy · Sell · Rent", "خرید · فروخت · کرایہ"), title: ls("Find your next home or investment", "اپنا اگلا گھر یا سرمایہ کاری تلاش کریں"), subtitle: ls("Verified plots, houses, apartments and commercial properties in DHA, Bahria Town and across the city.", "ڈی ایچ اے، بحریہ ٹاؤن اور پورے شہر میں تصدیق شدہ پلاٹ، گھر، اپارٹمنٹ اور کمرشل پراپرٹیز۔"), primaryCta: { label: ls("Browse properties", "پراپرٹیز دیکھیں"), href: "/properties" }, secondaryCta: { label: ls("List your property", "اپنی پراپرٹی لسٹ کریں"), href: "/contact" }, badges: [{ text: ls("Verified listings", "تصدیق شدہ لسٹنگز"), icon: "BadgeCheck" }, { text: ls("Registered agency", "رجسٹرڈ ایجنسی"), icon: "Building2" }] }),
       featuredPropertiesSection,
       areasSection,
-      withDefaults(servicesSection, { title: ls("Our services", "ہماری خدمات"), subtitle: ls("Buying, selling, renting, property management and investment advice.", "خرید، فروخت، کرایہ، پراپرٹی مینجمنٹ اور سرمایہ کاری کا مشورہ۔") }),
+      withDefaults(servicesSection, { title: ls("What we do", "ہم کیا کرتے ہیں"), subtitle: ls("Buying, selling, renting, property management and investment advice.", "خرید، فروخت، کرایہ، پراپرٹی مینجمنٹ اور سرمایہ کاری کا مشورہ۔") }),
       withDefaults(featuresSection, { title: ls("Why work with us", "ہمارے ساتھ کیوں کام کریں"), items: [{ icon: "ShieldCheck", title: ls("Verified documents", "تصدیق شدہ دستاویزات"), text: ls("Every listing checked for clean title.", "ہر لسٹنگ کی صاف ملکیت کی جانچ۔") }, { icon: "Scale", title: ls("Fair valuations", "منصفانہ تخمینہ"), text: ls("Honest market pricing, no inflated rates.", "ایمانداری سے مارکیٹ قیمت، کوئی بڑھا چڑھا ریٹ نہیں۔") }, { icon: "Handshake", title: ls("End-to-end support", "شروع سے آخر تک سپورٹ"), text: ls("From site visit to transfer.", "سائٹ وزٹ سے ٹرانسفر تک۔") }, { icon: "TrendingUp", title: ls("Investment advice", "سرمایہ کاری کا مشورہ"), text: ls("Data-backed guidance on growing areas.", "ترقی کرتے علاقوں پر ڈیٹا پر مبنی رہنمائی۔") }] }),
       withDefaults(statsSection, { items: [{ value: "1,500+", label: ls("Properties sold", "پراپرٹیز فروخت") }, { value: "20+", label: ls("Years in business", "سال سے کاروبار میں") }, { value: "300+", label: ls("Active listings", "فعال لسٹنگز") }, { value: "98%", label: ls("Client satisfaction", "کلائنٹ اطمینان") }] }),
-      withDefaults(processSection, { title: ls("How it works", "یہ کیسے کام کرتا ہے"), steps: [{ title: ls("Tell us your need", "اپنی ضرورت بتائیں"), text: ls("Budget, area and property type.", "بجٹ، علاقہ اور پراپرٹی کی قسم۔"), icon: "MessageSquare" }, { title: ls("Visit shortlisted options", "منتخب پراپرٹیز دیکھیں"), text: ls("We arrange viewings at your convenience.", "آپ کی سہولت کے مطابق وزٹ کا انتظام۔"), icon: "Car" }, { title: ls("Close with confidence", "اعتماد سے ڈیل مکمل کریں"), text: ls("Documentation and transfer handled by us.", "دستاویزات اور ٹرانسفر ہم سنبھالتے ہیں۔"), icon: "FileCheck" }] }),
+      withDefaults(processSection, { title: ls("From first call to transfer", "پہلی کال سے ٹرانسفر تک"), steps: [{ title: ls("Tell us your need", "اپنی ضرورت بتائیں"), text: ls("Budget, area and property type.", "بجٹ، علاقہ اور پراپرٹی کی قسم۔"), icon: "MessageSquare" }, { title: ls("Visit shortlisted options", "منتخب پراپرٹیز دیکھیں"), text: ls("We arrange viewings at your convenience.", "آپ کی سہولت کے مطابق وزٹ کا انتظام۔"), icon: "Car" }, { title: ls("Close with confidence", "اعتماد سے ڈیل مکمل کریں"), text: ls("Documentation and transfer handled by us.", "دستاویزات اور ٹرانسفر ہم سنبھالتے ہیں۔"), icon: "FileCheck" }] }),
       aboutWith({
         title: ls("Trusted property advisors", "قابلِ اعتماد پراپرٹی مشیر"),
         body: ls(
@@ -698,7 +718,7 @@ export function printingPack(): Pack {
   return {
     sections: [
       withDefaults(heroSection, { eyebrow: ls("Digital & offset printing", "ڈیجیٹل اور آفسیٹ پرنٹنگ"), title: ls("Print anything. Beautifully.", "کچھ بھی پرنٹ کریں۔ خوبصورتی سے۔"), subtitle: ls("Business cards, flyers, banners, packaging and wedding cards with fast turnaround and delivery across Pakistan. Upload your design and get a quote in minutes.", "بزنس کارڈز، فلائرز، بینرز، پیکیجنگ اور شادی کارڈز — تیز تیاری اور پاکستان بھر میں ڈیلیوری۔ اپنا ڈیزائن اپ لوڈ کریں اور منٹوں میں کوٹ حاصل کریں۔"), primaryCta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/quote" }, secondaryCta: { label: ls("See services", "خدمات دیکھیں"), href: "/services" }, badges: [{ text: ls("24-hr turnaround", "24 گھنٹے میں تیاری"), icon: "Timer" }, { text: ls("Free design check", "ڈیزائن کی مفت جانچ"), icon: "BadgeCheck" }] }),
-      withDefaults(servicesSection, { title: ls("Printing services", "پرنٹنگ خدمات"), subtitle: ls("Transparent prices, premium papers and finishes.", "شفاف قیمتیں، پریمیم کاغذ اور فنشنگ۔"), count: 8 }),
+      withDefaults(servicesSection, { title: ls("What we print", "ہم کیا پرنٹ کرتے ہیں"), subtitle: ls("Transparent prices, premium papers and finishes.", "شفاف قیمتیں، پریمیم کاغذ اور فنشنگ۔"), count: 8 }),
       withDefaults(processSection, { eyebrow: ls("How it works", "طریقہ کار"), title: ls("From file to finished print", "فائل سے تیار پرنٹ تک"), steps: [{ title: ls("Upload your design", "اپنا ڈیزائن اپ لوڈ کریں"), text: ls("PDF, AI or PSD. Or let us design it.", "PDF، AI یا PSD۔ یا ہم سے ڈیزائن کروائیں۔"), icon: "Upload" }, { title: ls("Approve the quote", "کوٹ منظور کریں"), text: ls("Price and proof within an hour.", "ایک گھنٹے میں قیمت اور پروف۔"), icon: "ClipboardCheck" }, { title: ls("We print & deliver", "ہم پرنٹ اور ڈیلیور کرتے ہیں"), text: ls("Pickup in store or courier nationwide.", "اسٹور سے پک اپ یا ملک بھر میں کورئیر۔"), icon: "Truck" }] }),
       portfolioSection,
       withDefaults(featuresSection, { title: ls("Why print with us", "ہم سے پرنٹ کیوں کروائیں"), items: [{ icon: "Sparkles", title: ls("Premium finishes", "پریمیم فنشنگ"), text: ls("Matte, gloss, spot UV, foil, emboss.", "میٹ، گلوس، اسپاٹ یو وی، فوائل، ایمبوس۔") }, { icon: "Timer", title: ls("Fast turnaround", "تیز تیاری"), text: ls("Most jobs ready in 24-48 hours.", "زیادہ تر کام 24 سے 48 گھنٹوں میں تیار۔") }, { icon: "Wallet", title: ls("Bulk pricing", "بلک قیمتیں"), text: ls("Better rates on higher quantities.", "زیادہ مقدار پر بہتر ریٹ۔") }, { icon: "PenTool", title: ls("In-house design", "اپنا ڈیزائن اسٹوڈیو"), text: ls("Free design check on every order.", "ہر آرڈر پر مفت ڈیزائن چیک۔") }] }),
@@ -715,7 +735,7 @@ export function printingPack(): Pack {
       testimonialsSection,
       faqSection,
       withDefaults(ctaSection, { title: ls("Have a file ready?", "فائل تیار ہے؟"), text: ls("Upload it now and get a quote within the hour.", "ابھی اپ لوڈ کریں اور ایک گھنٹے میں کوٹ حاصل کریں۔"), cta: { label: ls("Get a quote", "کوٹ حاصل کریں"), href: "/quote" } }),
-      contactSection,
+      contactWithSubjectsSection,
       footerWith([HOME, ["Services", "/services", "خدمات"], ["Gallery", "/gallery", "گیلری"], ["Get a quote", "/quote", "کوٹ حاصل کریں"], ABOUT, CONTACT], ls("Digital, offset and large-format printing, delivered to customers across Pakistan.", "ڈیجیٹل، آفسیٹ اور لارج فارمیٹ پرنٹنگ — پاکستان بھر میں گاہکوں تک ڈیلیوری۔")),
       seoSection,
     ],

@@ -37,7 +37,7 @@ export async function TestimonialsBlock({
   const rows = await getTestimonials(ctx.tenant.id, take);
   if (!rows.length) return null;
   const h = heading ?? ((ctx.sections.testimonials?.data as HeadingData | undefined) ?? {});
-  const items: TestimonialItem[] = rows.map((r) => ({ id: r.id, name: r.name, role: localizedText(r.role, ctx.lang) || null, text: t(r.text as LocalizedString, ctx.lang), rating: r.rating, imageUrl: r.imageUrl }));
+  const items: TestimonialItem[] = rows.map((r) => ({ id: r.id, name: localizedText(r.name, ctx.lang), role: localizedText(r.role, ctx.lang) || null, text: t(r.text as LocalizedString, ctx.lang), rating: r.rating, imageUrl: r.imageUrl }));
   const cols = columns === 2 ? "sm:grid-cols-2" : columns === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3";
 
   let body: React.ReactNode;
@@ -74,7 +74,7 @@ export async function TestimonialsBlock({
       <div className={cn("-mb-5 columns-1 gap-5", columns === 2 ? "sm:columns-2" : columns === 4 ? "sm:columns-2 lg:columns-4" : "sm:columns-2 lg:columns-3")}>
         {items.map((it) => (
           <div key={it.id} className="mb-5 break-inside-avoid">
-            <TestimonialCard item={it} light={light} />
+            <TestimonialCard item={it} light={light} lang={ctx.lang} />
           </div>
         ))}
       </div>
@@ -91,7 +91,7 @@ export async function TestimonialsBlock({
     body = (
       <div className="flex flex-wrap justify-center gap-5">
         {items.map((it) => (
-          <TestimonialCard key={it.id} item={it} light={light} className={cn("w-full", w)} />
+          <TestimonialCard key={it.id} item={it} light={light} lang={ctx.lang} className={cn("w-full", w)} />
         ))}
       </div>
     );
@@ -99,7 +99,7 @@ export async function TestimonialsBlock({
     body = (
       <div className={cn("grid gap-5", cols)}>
         {items.map((it) => (
-          <TestimonialCard key={it.id} item={it} light={light} />
+          <TestimonialCard key={it.id} item={it} light={light} lang={ctx.lang} />
         ))}
       </div>
     );

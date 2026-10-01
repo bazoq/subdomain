@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Img, SectionHeading, WhatsAppFloat } 
 import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -26,7 +26,6 @@ import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
-import { CartBarGate } from "./cart-bar-gate";
 
 /* Uppercase + letter-spacing is the monochrome signature, but letter-spacing breaks the joins of
  * Nastaliq script, so Urdu gets normal case and tracking. */
@@ -44,14 +43,13 @@ const TAGS_CLS = cn(
 );
 
 /* Header fixes:
- * - opaque white bar without backdrop-blur: the blur made <header> the containing block of the fixed
- *   mobile drawer, which then added ~330px of horizontal scroll on phones (shared issue, worked around here).
+ * - opaque white bar;
  * - the unlayered `.t-btn{display:inline-flex}` beats `hidden md:inline-flex`, so "Order Now" leaked onto
  *   phones; it is re-hidden below md (the drawer keeps its own CTA).
  * - the tiny uppercase nav applies to the desktop nav only (not the drawer, where 11px links were too small),
  *   and not in Urdu. Brand, nav links and the CTA never shrink or wrap. */
 const HEADER_CLS = cn(
-  "bg-t-bg backdrop-blur-none",
+  "bg-t-bg",
   "[&>div>nav_a]:whitespace-nowrap [&>div>nav_a]:text-[11px] [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.2em]",
   "rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
   "sm:[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.2em]",
@@ -121,11 +119,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         {/* footer wordmark: the header's uppercase letter-spaced wordmark, with the same RTL bidi fix (".Crust & Co" in Urdu) */}
         <SiteFooter ctx={ctx} variant="dark" showHours className="[&_a>span.font-heading]:whitespace-nowrap [&_a>span.font-heading]:text-xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.15em] max-[380px]:[&_a>span.font-heading]:text-lg max-[380px]:[&_a>span.font-heading]:tracking-[0.08em] [&_a>span.font-heading]:[unicode-bidi:plaintext]" />
-        <CartBarGate>
-          {/* square bar and count chip, like every other control of this template; one line always (at 320px "View order"
-              and the total wrapped): below 380px the middle "View order" label is dropped, the whole bar still opens the order */}
-          <CartBar ctx={rc} className="pe-20 sm:pe-4 [&>button]:rounded-none [&>button]:whitespace-nowrap [&>button>span>span]:rounded-none max-[380px]:[&>button>span:nth-child(2)]:hidden" />
-        </CartBarGate>
+        {/* square bar and count chip, like every other control of this template; one line always (at 320px "View order"
+            and the total wrapped): below 380px the middle "View order" label is dropped, the whole bar still opens the order */}
+        <CartBar ctx={rc} className="pe-20 sm:pe-4 [&>button]:rounded-none [&>button]:whitespace-nowrap [&>button>span>span]:rounded-none max-[380px]:[&>button>span:nth-child(2)]:hidden" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -316,7 +312,7 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <bdi>{formatAddress(c.address, c.city)}</bdi>
+              <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
           {/* body font for the number: Syne's extra-wide display digits (the "6" and "7" collide) made a 13-digit phone hard to read */}

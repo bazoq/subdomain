@@ -5,7 +5,7 @@ import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import type { CategoryKey } from "@/lib/categories";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { ContactBlock } from "@/modules/shared/ui/contact-block";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { hasModule } from "@/modules/shared/module-gate";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
 
@@ -45,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const c = ctx.settings.contact;
   const name = ctx.tenant.name;
   const phone = formatPhone(c.phone || c.whatsapp);
-  const address = formatAddress(c.address, c.city);
+  const address = sitePlace(ctx).full;
   // A sentence with the display phone ("0321 1234567"), not the raw E.164 value joined to the address.
   const description =
     ctx.lang === "ur"

@@ -38,10 +38,16 @@ export default async function TestimonialsPage() {
           <TBody>
             {rows.map((r) => {
               const text = r.text as LocalizedString;
+              const name = asLocalized(r.name);
               return (
                 <TR key={r.id}>
                   <TD>
-                    <p className="font-medium text-slate-900">{r.name}</p>
+                    <p className="font-medium text-slate-900">{name.en}</p>
+                    {name.ur ? (
+                      <p className="text-sm text-slate-500">
+                        <bdi lang="ur" className="font-urdu">{name.ur}</bdi>
+                      </p>
+                    ) : null}
                     <p className="text-xs text-slate-500">{asLocalized(r.role).en}</p>
                   </TD>
                   <TD className="max-w-md">
@@ -60,7 +66,7 @@ export default async function TestimonialsPage() {
                         id={r.id}
                         urduEnabled={urdu}
                         variant="outline"
-                        initial={{ name: r.name, role: asLocalized(r.role), text, rating: r.rating, imageUrl: r.imageUrl ?? "", isActive: r.isActive }}
+                        initial={{ name, role: asLocalized(r.role), text, rating: r.rating, imageUrl: r.imageUrl ?? "", isActive: r.isActive }}
                       />
                       <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this testimonial?" action={() => deleteTestimonial(r.id)}>
                         <Trash2 />

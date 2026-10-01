@@ -1,5 +1,6 @@
 import { f } from "@/templates/fields";
 import { defineSection } from "@/templates/types";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { ls } from "@/lib/i18n";
 
 /** Wrap a Latin run (e.g. "10%", "24/7") in LRI…PDI so it keeps its order inside Urdu (RTL) text. */
@@ -99,10 +100,31 @@ export const featuresSection = defineSection({
   },
 });
 
-export const statsSection = defineSection({
+/**
+ * Stat values are localized: a value with words ("25+ years") needs its Urdu side ("25+ سال"). Pure numbers
+ * ("10,000+", "4.9") stay plain strings in the defaults. The schema accepts both (`localizedOrString`, which also
+ * keeps rows saved while the field was `f.text`), and the defaults are typed as `StatsData` so packs and templates
+ * can keep overriding them with strings. Render values with `StatValue` (section-blocks), never `{it.value}`.
+ */
+const statsBase = defineSection({
   key: "stats",
   label: "Numbers / stats",
-  fields: [f.repeater("items", "Stats", [f.text("value", "Value (e.g. 10,000+)"), f.localized("label", "Label")], { max: 6 })],
+  fields: [
+    f.repeater(
+      "items",
+      "Stats",
+      [
+        f.localized("value", "Value (e.g. 10,000+)", { help: "Numbers can stay the same in Urdu. If the value has words (25+ years), fill in the Urdu too (25+ سال)." }),
+        f.localized("label", "Label"),
+      ],
+      { max: 6 },
+    ),
+  ],
+  defaults: { items: [] },
+});
+
+export const statsSection: Omit<typeof statsBase, "defaults"> & { defaults: StatsData } = {
+  ...statsBase,
   defaults: {
     items: [
       { value: "10,000+", label: ls("Happy customers", "خوش گاہک") },
@@ -111,7 +133,7 @@ export const statsSection = defineSection({
       { value: "4.9", label: ls("Average rating", "ریٹنگ") },
     ],
   },
-});
+};
 
 export const testimonialsSection = defineSection({
   key: "testimonials",

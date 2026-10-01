@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PropertyListResult } from "../queries";
 import { propertiesHref } from "../helpers";
-import { rs } from "../strings";
+import { foundLabel, rs } from "../strings";
 import { PropertyCard } from "./property-card";
 
 /** Server component: results count + sort links + grid + pagination. `params` keep filters in links. */
@@ -46,7 +46,7 @@ export function PropertyGrid({
     <div className={className}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <p className="text-t-muted-fg" aria-live="polite">
-          <span className="font-semibold text-t-fg">{result.total}</span> {t(rs.found, lang)}
+          <span className="font-semibold text-t-fg">{result.total}</span> {foundLabel(result.total, lang)}
         </p>
         {showSort ? (
           <nav className="flex flex-wrap items-center gap-1" aria-label={t(rs.sortBy, lang)}>

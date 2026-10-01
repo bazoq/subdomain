@@ -43,9 +43,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={{ label: { en: "Free trial", ur: "مفت ٹرائل" }, href: "/join" }}
-        // backdrop-blur-none: a backdrop-filter makes the header the containing block of the fixed mobile
-        // drawer, so in RTL the closed drawer hung off the left edge and showed over the page.
-        className="border-b-0 bg-t-bg/95 shadow-sm backdrop-blur-none max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
+        className="border-b-0 bg-t-bg/95 shadow-sm max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />

@@ -13,6 +13,7 @@ import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFlo
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR, karachiNow } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -22,7 +23,6 @@ import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
 import { formatTime12h } from "@/modules/shared/ui/hours-table";
-import { HideOnCheckout } from "./hide-on-checkout";
 
 type Lang = TemplatePageProps["ctx"]["lang"];
 
@@ -83,13 +83,12 @@ function OpensLine({ next, lang }: { next: { inDays: number; day: number; time: 
 }
 
 /*
- * Header: opaque cream. The shared backdrop-blur makes <header> the containing block of the fixed mobile
- * drawer, which added ~330px of horizontal overflow on phones. The desktop CTA is hidden below md (the
+ * Header: opaque cream. The desktop CTA is hidden below md (the
  * unlayered .t-btn beats the shared `hidden md:inline-flex`); the drawer keeps its own CTA. Brand, nav
  * links and the CTA never shrink or wrap.
  */
 const HEADER_CLS =
-  "border-b border-t-border bg-t-bg backdrop-blur-none [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap";
+  "border-b border-t-border bg-t-bg [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_nav_a]:text-t-primary max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap";
 
 /* DM Serif Display ships one weight: footer headings are normal-case serif instead of faux-bold uppercase. */
 const FOOTER_CLS = "[&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal [&_h3.font-heading]:normal-case [&_h3.font-heading]:tracking-normal";
@@ -106,9 +105,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   return (
     <OrderProvider host={ctx.host}>
-      {/* /menu renders its own CartBar inside <main>: it is hidden so the page shows one bar (the layout's, which is
-          raised above the WhatsApp button on phones) instead of two stacked bars */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none] [&>main_.fixed.inset-x-0.bottom-0]:hidden">
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
@@ -121,9 +118,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="light" className={FOOTER_CLS} />
         {/* the checkout page has its own order summary; the floating bar only covered its fields there */}
-        <HideOnCheckout>
-          <CartBar ctx={rc} className="pb-20 sm:pb-6" />
-        </HideOnCheckout>
+        <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -306,7 +301,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <p className="inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-dashed border-t-border p-6 text-sm text-t-muted-fg">
-            <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {ctx.settings.contact.address || ctx.settings.contact.city}
+            <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {sitePlace(ctx).address || sitePlace(ctx).city}
           </p>
         )}
       </Container>
@@ -351,9 +346,9 @@ function CafeSign({ ctx }: TemplatePageProps) {
             )}
             <span className="mx-auto mt-4 block h-px w-16 bg-t-primary/40" aria-hidden="true" />
             <HoursTable ctx={ctx} showStatus={false} className="mt-6 text-start" />
-            {ctx.settings.contact.address ? (
+            {sitePlace(ctx).address ? (
               <p className="mt-7 flex items-start justify-center gap-2 text-sm text-t-muted-fg">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {ctx.settings.contact.address}
+                <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {sitePlace(ctx).address}
               </p>
             ) : null}
           </div>

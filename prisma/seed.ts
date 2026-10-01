@@ -31,6 +31,8 @@ import {
   DEMO_DATA_VERSION,
   DEMO_SOCIAL,
   demoAddress,
+  demoAddressUr,
+  demoCityUr,
   demoHoursFor,
   demoMapEmbed,
   fillDemoSectionImages,
@@ -149,8 +151,17 @@ async function seedDemoTenants(db: PrismaClient) {
     // kitchen order board"), so the site falls back to the localized describeTenant / defaultTitle, or to the
     // template's own customer-facing `defaultSettings.seo`.
     const built = buildTenantSettings(meta, {
-      // the address has no city: the contact block and footer append the city themselves
-      contact: { phone, whatsapp, email: `hello@${slug}.pk`, address: demoAddress(city, meta.category), city, mapEmbedUrl: demoMapEmbed(city) },
+      // the address has no city: the contact block and footer append the city themselves (Urdu pages: addressUr / cityUr)
+      contact: {
+        phone,
+        whatsapp,
+        email: `hello@${slug}.pk`,
+        address: demoAddress(city, meta.category),
+        city,
+        addressUr: demoAddressUr(city, meta.category),
+        cityUr: demoCityUr(city),
+        mapEmbedUrl: demoMapEmbed(city),
+      },
       urduEnabled: true,
       hours: demoHoursFor(meta.id) ?? DEFAULT_HOURS,
     });

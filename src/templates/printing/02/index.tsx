@@ -84,11 +84,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={null}
-        /* The shared light header's backdrop-blur makes the sticky header the containing block of the
-           fixed mobile drawer, which then collapsed to the 64px header strip (links hidden) and, in Urdu,
-           stuck out sideways as horizontal scroll. The header is near-opaque, so drop the filter. */
         className={cn(
-          "border-b-0 [backdrop-filter:none]! [&>div>a>span]:text-lg [&>div>a>span]:font-bold [&>div>a>span]:tracking-[0.08em] sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.12em]",
+          "border-b-0 [&>div>a>span]:text-lg [&>div>a>span]:font-bold [&>div>a>span]:tracking-[0.08em] sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.12em]",
           /* thin letter-spaced nav on the desktop bar only (`header > div > nav`): applied to every nav it also
              shrank the phone drawer links to 11px, too small to read or tap */
           "[&>div>nav_a]:text-[0.7rem] [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.2em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",

@@ -4,7 +4,8 @@ import type { LocalizedString } from "@/lib/i18n";
 export type LinkData = { label: LocalizedString; href: string };
 
 export type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
-export type StatsData = { items: { value: string; label: LocalizedString }[] };
+/** `value` is localized ("25+ years" / "25+ سال"); plain strings ("10,000+", older rows, pack defaults) are tolerated. */
+export type StatsData = { items: { value: LocalizedString | string; label: LocalizedString }[] };
 export type FeaturesData = HeadingData & { items: { icon: string; title: LocalizedString; text: LocalizedString }[] };
 export type ProcessData = HeadingData & { steps: { title: LocalizedString; text: LocalizedString; icon: string }[] };
 export type CtaData = { title: LocalizedString; text: LocalizedString; cta: LinkData; image: string };

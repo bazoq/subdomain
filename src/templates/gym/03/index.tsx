@@ -29,7 +29,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
-import { formatAddress } from "@/modules/shared/ui/contact-info";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
@@ -46,10 +46,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={{ label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" }}
-        // backdrop-blur-none: a backdrop-filter makes the header the containing block of the fixed mobile
-        // drawer, so in Urdu the closed drawer covered the left of the page on phones.
         // The header CTA is hidden below md (the drawer has its own); `!` because .t-btn beats `hidden`.
-        className="border-b-0 bg-t-bg/95 backdrop-blur-none max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-[0.15em] rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:text-sm [&_nav_a]:font-normal [&_nav_a]:tracking-wide"
+        className="border-b-0 bg-t-bg/95 max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-[0.15em] rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:text-sm [&_nav_a]:font-normal [&_nav_a]:tracking-wide"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
@@ -112,8 +110,8 @@ function HoursAndCheckIn({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
   if (!d) return null;
   const lang = ctx.lang;
   const hasHours = ctx.settings.hours.length > 0;
-  // Same "address, city" line as the contact block (city appended unless the address already names it).
-  const address = formatAddress(ctx.settings.contact.address, ctx.settings.contact.city);
+  // Same "address, city" line as the contact block (city appended unless the address already names it), in the page language.
+  const address = sitePlace(ctx).full;
   // White cards on the stone band; stone cards on the cream band. The BMI form is a .t-card (unlayered
   // CSS), so its background override needs `!`.
   const card = tone === "alt" ? "bg-t-card" : "bg-t-muted";

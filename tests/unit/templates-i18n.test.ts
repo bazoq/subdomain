@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { TEMPLATES } from "@/templates/registry";
 import { fieldsSchema, localizedOrString, type Field } from "@/templates/fields";
-import { heroSection, aboutSection } from "@/templates/shared/sections";
+import { heroSection, aboutSection, statsSection } from "@/templates/shared/sections";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { StatValue } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { destinationsSection, areasSection, dealsSection } from "@/templates/shared/packs";
 import { badgeLabel } from "@/templates/ui";
 import { t } from "@/lib/i18n";
@@ -215,5 +219,55 @@ describe("legacy plain-string rows", () => {
     expect(localizedOrString.safeParse(42).success).toBe(false);
     expect(localizedOrString.safeParse({ ur: "only urdu" }).success).toBe(false);
     expect(z.object({ eyebrow: localizedOrString }).parse({ eyebrow: "" })).toEqual({ eyebrow: { en: "" } });
+  });
+});
+
+describe("stats values", () => {
+  /** A trailing thousand/million multiplier ("1M+", "5k") is not a word. */
+  const MULTIPLIER = /(\d)[kKmM]\+?$/;
+  const statsOf = () => TEMPLATES.flatMap((meta) => meta.sections.filter((s) => s.key === "stats").map((s) => ({ id: meta.id, s })));
+
+  it("declare the stat value as a localized field in every template", () => {
+    const all = statsOf();
+    expect(all.length).toBeGreaterThan(20);
+    for (const { id, s } of all) {
+      const value = walkFields(s.fields).find((w) => w.path === "items.value");
+      expect(value?.field.type, `${id}/stats.items.value`).toBe("localized");
+    }
+    expect(walkFields(statsSection.fields).find((w) => w.path === "items.value")?.field.type).toBe("localized");
+  });
+
+  it("ship plain-string defaults only for pure numbers; worded values are localized with Urdu", () => {
+    for (const { id, s } of statsOf()) {
+      for (const [i, it] of (s.defaults as StatsData).items.entries()) {
+        const where = `${id}/stats.items[${i}].value`;
+        // "10,000+", "4.9", "1:1", "1M+": no words that would stay English on Urdu pages
+        if (typeof it.value === "string") expect(it.value.replace(MULTIPLIER, "$1"), where).not.toMatch(/[A-Za-z]/);
+        else if (/[A-Za-z]/.test(it.value.en.replace(MULTIPLIER, "$1"))) expect(it.value.ur?.trim() ?? "", `${where}.ur`).not.toBe("");
+      }
+    }
+  });
+
+  it("coerce legacy plain-string values to { en } and keep localized ones", () => {
+    const r = fieldsSchema(statsSection.fields).safeParse({
+      items: [
+        { value: "15 yrs", label: { en: "Experience", ur: "تجربہ" } },
+        { value: { en: "25+ years", ur: "25+ سال" }, label: { en: "In practice", ur: "پریکٹس" } },
+      ],
+    });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect((r.data as StatsData).items.map((it) => it.value)).toEqual([{ en: "15 yrs" }, { en: "25+ years", ur: "25+ سال" }]);
+  });
+
+  it("render through StatValue: numbers isolated LTR, Urdu side on Urdu pages, legacy units translated", () => {
+    const html = (value: StatsData["items"][number]["value"], lang: "en" | "ur") => renderToStaticMarkup(createElement(StatValue, { value, lang }));
+    expect(html("10,000+", "ur")).toBe('<bdi dir="ltr">10,000+</bdi>');
+    expect(html({ en: "10,000+" }, "ur")).toBe('<bdi dir="ltr">10,000+</bdi>');
+    expect(html({ en: "25+ years", ur: "25+ سال" }, "en")).toBe('<bdi dir="ltr">25+ years</bdi>');
+    expect(html({ en: "25+ years", ur: "25+ سال" }, "ur")).toBe('<bdi dir="rtl">25+ سال</bdi>');
+    // empty Urdu side / legacy string: the English unit is swapped, the number stays LTR
+    expect(html({ en: "15 yrs", ur: "" }, "ur")).toBe('<bdi dir="rtl"><bdi dir="ltr">15</bdi> سال</bdi>');
+    expect(html("12,000 sq ft", "ur")).toBe('<bdi dir="rtl"><bdi dir="ltr">12,000</bdi> مربع فٹ</bdi>');
   });
 });

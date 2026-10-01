@@ -8,30 +8,13 @@ import { Languages, Menu, MessageCircle, Phone, Search, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
+import { contactPlace } from "@/lib/tenant-settings";
 import { Img } from "@/templates/ui";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 import { sui } from "@/modules/ecommerce/ui/strings";
 
 /** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
 const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), lang: ls("Switch language", "زبان بدلیں") };
-
-/** Urdu names of the common cities, for the utility bar (settings.contact.city is a plain English string). */
-const CITY_UR: Record<string, string> = {
-  karachi: "کراچی",
-  lahore: "لاہور",
-  islamabad: "اسلام آباد",
-  rawalpindi: "راولپنڈی",
-  faisalabad: "فیصل آباد",
-  multan: "ملتان",
-  peshawar: "پشاور",
-  quetta: "کوئٹہ",
-  hyderabad: "حیدرآباد",
-  sialkot: "سیالکوٹ",
-  gujranwala: "گوجرانوالہ",
-  bahawalpur: "بہاولپور",
-  sargodha: "سرگودھا",
-  abbottabad: "ایبٹ آباد",
-};
 
 export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories: { label: string; href: string }[] }) {
   const pathname = usePathname() ?? "/";
@@ -86,8 +69,8 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
   const wa = ctx.settings.contact.whatsapp || phone;
   // display form "0300 1234567" (the raw "+923001234567" stays in the tel: link)
   const phoneText = phone ? formatPkPhone(phone) : "";
-  const city = ctx.settings.contact.city?.trim() ?? "";
-  const place = (lang === "ur" && CITY_UR[city.toLowerCase()]) || city || ctx.tenant.name;
+  // the Urdu city on Urdu pages (settings.contact.cityUr, else the Urdu name of a known city)
+  const place = contactPlace(ctx.settings.contact, lang).city || ctx.tenant.name;
 
   const searchForm = (id: string, cls?: string) => (
     <form action="/shop" method="get" role="search" className={cn("relative flex items-center", cls)}>

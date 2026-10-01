@@ -3,6 +3,7 @@ import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getClasses } from "@/modules/gym/queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { ClassTimetableClient, type TimetableClass } from "@/modules/gym/ui/class-timetable-client";
 
 function todayKarachi() {
@@ -36,7 +37,7 @@ export async function ClassTimetable({
     end: r.endTime,
     level: r.level,
     capacity: r.capacity,
-    trainer: r.trainer ? { name: r.trainer.name, slug: r.trainer.slug, imageUrl: r.trainer.imageUrl } : null,
+    trainer: r.trainer ? { name: localizedText(r.trainer.name, ctx.lang), slug: r.trainer.slug, imageUrl: r.trainer.imageUrl } : null,
   }));
   const body = <ClassTimetableClient classes={classes} lang={ctx.lang} today={todayKarachi()} light={light} />;
   if (bare) return <div className={className}>{body}</div>;

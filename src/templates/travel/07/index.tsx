@@ -37,15 +37,14 @@ import { getServices } from "@/modules/shared/queries";
 
 /**
  * Sand header overrides (the shared light header is kept):
- * - the header's `backdrop-blur` makes it the containing block of the fixed mobile drawer, which added 332px
- *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is an opaque sand bar with no blur;
+ * - the header is an opaque sand bar;
  * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Explore packages" leaked onto phones, wrapped onto
  *   2 lines and cut the brand to "Desert Rose To…"; it is hidden below md (the drawer has its own CTA);
  * - CTA and nav links never wrap;
  * - the drawer brand is terracotta like the header brand (it was plain ink).
  */
 const HEADER_CLS =
-  "bg-t-muted backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_#mobile-nav_span.font-heading]:text-t-primary [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+  "bg-t-muted [&_a>span.font-heading]:text-t-primary [&_#mobile-nav_span.font-heading]:text-t-primary [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
 
 const HEADER_CTA = { label: { en: "Explore packages", ur: "پیکجز دیکھیں" }, href: "/packages" };
 

@@ -14,6 +14,8 @@ import { employersCtaSection, featuredJobsSection, industriesSection } from "@/t
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, ContactBlock, FaqBlock, ServicesBlock, SiteFooter, TeamBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { JobSearchBar, isNewJob, jobExperience, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
@@ -245,7 +247,7 @@ function Pipeline({ ctx }: TemplatePageProps) {
 }
 
 function MonoStats({ ctx }: TemplatePageProps) {
-  const d = section(ctx, statsSection);
+  const d = sectionData<StatsData>(ctx, statsSection);
   if (!d || !d.items.length) return null;
   return (
     <section id="stats" className="border-y border-t-border">
@@ -262,7 +264,7 @@ function MonoStats({ ctx }: TemplatePageProps) {
             >
               <dt className="mt-1 font-mono text-xs uppercase tracking-wider text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(it.label, ctx.lang)}</dt>
               <dd className="font-mono text-3xl font-bold text-t-primary sm:text-4xl">
-                <bdi dir="ltr">{it.value}</bdi>
+                <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>
           ))}

@@ -71,10 +71,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         </Container>
       </div>
       {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones
-          (brand cut to "TalentBridge Ov…", button on two lines). Re-hide it below md; the drawer keeps its own CTA.
-          backdrop-filter makes the header the containing block of the "fixed inset-0" mobile drawer, which then
-          opened only 64px tall; drop the blur below lg where the drawer exists. */}
-      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]" cta={cta} />
+          (brand cut to "TalentBridge Ov…", button on two lines). Re-hide it below md; the drawer keeps its own CTA. */}
+      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden!" cta={cta} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />

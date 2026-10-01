@@ -7,9 +7,10 @@ import { hasModule, moduleUnavailable } from "@/modules/shared/module-gate";
 import { audit } from "@/server/audit";
 import { notifyNewLead } from "@/server/notify";
 import { slugify } from "@/lib/utils";
-import { t, type LocalizedString } from "@/lib/i18n";
+import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
-import { publicFailure, publicFormGuard, publicMessages } from "@/modules/shared/public-form";
+import { publicFailure, publicFormGuard, publicMessages, publicZodFailure } from "@/modules/shared/public-form";
+import { currentLang } from "@/server/site";
 import { cleanLocalizedLabel, normalizeContactPhone, sanitizeLocalized, todayPk } from "@/modules/shared/validation";
 import { bookingSchema, bookingStatusSchema, packageSchema } from "./schema";
 import { ts } from "./strings";
@@ -17,6 +18,12 @@ import { parseDepartures } from "./helpers";
 import { BOOKING_DUPLICATE_HOURS, BOOKING_MAX_DAYS_AHEAD, allowedBookingTransitions, canTransitionBooking, type BookingStatusKey } from "./constants";
 
 /* ───────────────────────── public ───────────────────────── */
+
+/** Visitor-facing booking messages with no shared equivalent (the schema keeps its English defaults for admin/API). */
+const BOOKING_MSG = {
+  travellers: ls("Please enter the number of travellers (1–200).", "براہ کرم مسافروں کی تعداد درج کریں (1 سے 200)۔"),
+  date: ls("Please choose a valid date.", "براہ کرم درست تاریخ منتخب کریں۔"),
+};
 
 /**
  * Visitor requests a booking for an active package (JSON input from BookingForm).
@@ -26,7 +33,15 @@ import { BOOKING_DUPLICATE_HOURS, BOOKING_MAX_DAYS_AHEAD, allowedBookingTransiti
  */
 export async function createBooking(input: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = bookingSchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) {
+    // Validation still runs before the rate limiter; `currentLang` is request-cached, so the guard reuses it.
+    const vLang = await currentLang();
+    return publicZodFailure(parsed.error, vLang, {
+      travellers: t(BOOKING_MSG.travellers, vLang),
+      date: t(BOOKING_MSG.date, vLang),
+      packageId: t(ts.packageUnavailable, vLang),
+    });
+  }
   const d = parsed.data;
 
   const guard = await publicFormGuard({ bucket: "booking", honeypot: d.website, limit: 5, windowSec: 3600 });
@@ -46,7 +61,7 @@ export async function createBooking(input: unknown): Promise<ActionResult<{ id: 
       const today = todayPk();
       if (d.date < today) return fail(t(publicMessages.fixFields, lang), { date: t(ts.datePast, lang) });
       const parsedDate = new Date(`${d.date}T00:00:00Z`);
-      if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== d.date) return fail(t(publicMessages.fixFields, lang), { date: "Invalid date" });
+      if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== d.date) return fail(t(publicMessages.fixFields, lang), { date: t(BOOKING_MSG.date, lang) });
       if (parsedDate.getTime() - Date.now() > BOOKING_MAX_DAYS_AHEAD * 86_400_000) return fail(t(publicMessages.fixFields, lang), { date: t(ts.dateTooFar, lang) });
       const departures = parseDepartures(pkg.departures, true);
       if (departures.length && !departures.includes(d.date)) return fail(t(publicMessages.fixFields, lang), { date: t(ts.dateNotDeparture, lang) });

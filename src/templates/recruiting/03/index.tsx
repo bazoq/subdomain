@@ -13,6 +13,8 @@ import { employersCtaSection, featuredJobsSection, industriesSection } from "@/t
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -206,7 +208,7 @@ async function JobsGrid({ ctx }: TemplatePageProps) {
 
 /* ---------- Signature: gradient stat tiles ---------- */
 function GradientStats({ ctx }: TemplatePageProps) {
-  const d = section(ctx, statsSection);
+  const d = sectionData<StatsData>(ctx, statsSection);
   if (!d || !d.items.length) return null;
   return (
     <section id="stats" className="t-fade-up py-12 sm:py-16">
@@ -219,7 +221,7 @@ function GradientStats({ ctx }: TemplatePageProps) {
               {/* <bdi>: Urdu showed "yrs 15" and "+250" */}
               {/* fluid size: "10,000+" overflowed its half-width tile at 320px */}
               <dd className="font-heading text-[clamp(1.25rem,6.5vw,1.875rem)] font-extrabold tracking-tight sm:text-4xl">
-                <bdi dir="ltr">{it.value}</bdi>
+                <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>
           ))}

@@ -10,6 +10,7 @@ import { PropertyForm } from "@/components/admin/realestate/property-form";
 import type { PropertyFormValue } from "@/modules/realestate/schema";
 import { isAreaUnit, isPropertyType, isPurpose } from "@/modules/realestate/helpers";
 import type { LocalizedString } from "@/lib/i18n";
+import { localizedText } from "@/modules/shared/content-types";
 
 export default async function EditPropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -66,7 +67,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
           </>
         }
       />
-      <PropertyForm id={p.id} initial={initial} urduEnabled={ctx.settings.languages.urduEnabled} agents={agents.map((a) => ({ id: a.id, name: a.name, role: (a.role as LocalizedString | null)?.en ?? "" }))} />
+      <PropertyForm id={p.id} initial={initial} urduEnabled={ctx.settings.languages.urduEnabled} agents={agents.map((a) => ({ id: a.id, name: localizedText(a.name), role: (a.role as LocalizedString | null)?.en ?? "" }))} />
     </>
   );
 }

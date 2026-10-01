@@ -746,8 +746,8 @@ export const ecommerceBlueprints: Blueprint[] = [
       },
       // real categories and searches: /shop ignores the pack's "?tags=sale", and no demo product is tagged sale
       collections: {
-        eyebrow: { en: "Collections", ur: "کلیکشنز" },
-        title: { en: "Shop the collections", ur: "ہماری کلیکشنز" },
+        eyebrow: { en: "Find your pair", ur: "اپنا جوڑا چنیں" },
+        title: { en: "Shop the collections", ur: "کلیکشنز دیکھیں" },
         items: [
           { title: { en: "Heels & sandals", ur: "ہیلز اور سینڈل" }, subtitle: { en: "Block heels, pumps & flats", ur: "بلاک ہیل، پمپس اور فلیٹس" }, image: "", href: "/shop/c/women" },
           { title: { en: "Bridal khussa", ur: "برائیڈل کھسہ" }, subtitle: { en: "Hand-embroidered", ur: "ہاتھ کی کڑھائی" }, image: "", href: "/shop?q=khussa" },
@@ -836,7 +836,7 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Banner section pitched as 'Corporate & bulk gifting' with a lead CTA; gold divider ornaments.",
       layout: "Formal, symmetric, gold hairlines, emerald footer.",
     },
-    overrides: { banner: { eyebrow: { en: "Corporate", ur: "کارپوریٹ" }, title: { en: "Bulk & corporate gifting", ur: "بلک اور کارپوریٹ گفٹنگ" }, text: { en: "Branded hampers for clients and teams. Minimum 25 units, custom packaging available.", ur: "کلائنٹس اور ٹیموں کے لیے برانڈڈ ہیمپرز۔ کم از کم 25 یونٹس، کسٹم پیکیجنگ دستیاب۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } }, about: { body: { en: "Every hamper is hand-packed in our studio with premium dry fruits, chocolates and keepsakes, finished with gold ribbon and your personal message. From family Eidi to branded corporate gifts, we deliver on time with cash on delivery.", ur: "ہر ہیمپر ہمارے اسٹوڈیو میں اعلیٰ ڈرائی فروٹ، چاکلیٹ اور یادگار تحائف کے ساتھ ہاتھ سے تیار کیا جاتا ہے، سنہری ربن اور آپ کے ذاتی پیغام کے ساتھ۔ گھر والوں کی عیدی سے لے کر برانڈڈ کارپوریٹ تحائف تک، ہم کیش آن ڈیلیوری کے ساتھ وقت پر پہنچاتے ہیں۔" } },
+    overrides: { banner: { eyebrow: { en: "For businesses", ur: "کاروبار کے لیے" }, title: { en: "Bulk & corporate gifting", ur: "بلک اور کارپوریٹ گفٹنگ" }, text: { en: "Branded hampers for clients and teams. Minimum 25 units, custom packaging available.", ur: "کلائنٹس اور ٹیموں کے لیے برانڈڈ ہیمپرز۔ کم از کم 25 یونٹس، کسٹم پیکیجنگ دستیاب۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } }, about: { body: { en: "Every hamper is hand-packed in our studio with premium dry fruits, chocolates and keepsakes, finished with gold ribbon and your personal message. From family Eidi to branded corporate gifts, we deliver on time with cash on delivery.", ur: "ہر ہیمپر ہمارے اسٹوڈیو میں اعلیٰ ڈرائی فروٹ، چاکلیٹ اور یادگار تحائف کے ساتھ ہاتھ سے تیار کیا جاتا ہے، سنہری ربن اور آپ کے ذاتی پیغام کے ساتھ۔ گھر والوں کی عیدی سے لے کر برانڈڈ کارپوریٹ تحائف تک، ہم کیش آن ڈیلیوری کے ساتھ وقت پر پہنچاتے ہیں۔" } },
       // four hamper-led tiles (one formal row of four) instead of the pack's New / Best sellers / "Sale up to 40%" trio
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
@@ -1161,6 +1161,7 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     features: ["Blade length / steel / weight micro-specs on cards", "Olive icon feature list", "Rugged full-bleed hero"],
     demo: { name: "Edge Outdoors", city: "Sialkot" },
+    businessType: { en: "Outdoor & Hunting Knives", ur: "آؤٹ ڈور اور شکاری چاقو" },
   },
   {
     id: "blades-04",
@@ -1240,6 +1241,7 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     features: ["Comparison-style features grid", "3 vertical craft cards", "Clean knife-on-white hero with chips"],
     demo: { name: "Kitchen Steel", city: "Wazirabad" },
+    businessType: { en: "Chef Knives", ur: "شیف چاقو" },
   },
 
   /* ───────── SPORTS (5) ───────── */
@@ -1268,7 +1270,7 @@ export const ecommerceBlueprints: Blueprint[] = [
           { title: { en: "Fitness", ur: "فٹنس" }, subtitle: { en: "Home gym gear", ur: "گھریلو جم کا سامان" }, image: "", href: "/shop/c/fitness" },
         ],
       },
-      featuredProducts: { eyebrow: { en: "Top picks", ur: "بہترین انتخاب" }, title: { en: "Top picks this season", ur: "اس سیزن کے بہترین انتخاب" } },
+      featuredProducts: { eyebrow: { en: "Featured gear", ur: "نمایاں سامان" }, title: { en: "Top picks this season", ur: "اس سیزن کے بہترین انتخاب" } },
       // sports copy instead of the fashion default ("Eid collection is here")
       banner: {
         eyebrow: { en: "Cricket season", ur: "کرکٹ سیزن" },
@@ -1648,7 +1650,7 @@ export const ecommerceBlueprints: Blueprint[] = [
       // appliance copy instead of the category hero ("Latest tech… Mobiles, laptops"); trust row per the brief
       hero: {
         eyebrow: { en: "Home appliances", ur: "گھریلو اپلائنسز" },
-        title: { en: "Appliances you can rely on", ur: "بھروسے کے قابل گھریلو اپلائنسز" },
+        title: { en: "Appliances you can rely on", ur: "اپلائنسز جن پر آپ بھروسا کر سکیں" },
         subtitle: { en: "ACs, fridges, washing machines, inverters and solar with official warranty, home installation and cash on delivery.", ur: "اے سی، فریج، واشنگ مشین، انورٹر اور سولر، آفیشل وارنٹی، گھر پر انسٹالیشن اور کیش آن ڈیلیوری کے ساتھ۔" },
         primaryCta: { label: { en: "Shop appliances", ur: "اپلائنسز دیکھیں" }, href: "/shop" },
         badges: [
@@ -1657,7 +1659,7 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "After-sales service", ur: "آفٹر سیلز سروس" }, icon: "Wrench" },
         ],
       },
-      banner: { eyebrow: { en: "Solar", ur: "سولر" }, title: { en: "Solar & inverter packages", ur: "سولر اور انورٹر پیکجز" }, text: { en: "Beat load-shedding with net-metering-ready solar systems. Free site survey anywhere in the city.", ur: "نیٹ میٹرنگ کے لیے تیار سولر سسٹمز کے ساتھ لوڈ شیڈنگ کو شکست دیں۔ شہر میں کہیں بھی مفت سائٹ سروے۔" }, cta: { label: { en: "Get a free survey", ur: "مفت سروے حاصل کریں" }, href: "/contact" } },
+      banner: { eyebrow: { en: "Power backup", ur: "بجلی کا بیک اپ" }, title: { en: "Solar & inverter packages", ur: "سولر اور انورٹر پیکجز" }, text: { en: "Beat load-shedding with net-metering-ready solar systems. Free site survey anywhere in the city.", ur: "نیٹ میٹرنگ کے لیے تیار سولر سسٹمز کے ساتھ لوڈ شیڈنگ کو شکست دیں۔ شہر میں کہیں بھی مفت سائٹ سروے۔" }, cta: { label: { en: "Get a free survey", ur: "مفت سروے حاصل کریں" }, href: "/contact" } },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: { body: { en: "A family-run appliance store for fridges, ACs, washing machines, inverters and solar systems. We sell genuine stock with official warranty, install at your home and stay a phone call away for after-sales service.", ur: "فریج، اے سی، واشنگ مشین، انورٹر اور سولر سسٹمز کا ایک خاندانی اسٹور۔ ہم آفیشل وارنٹی کے ساتھ اصلی سامان فروخت کرتے ہیں، گھر پر انسٹالیشن کرتے ہیں اور آفٹر سیلز سروس کے لیے بس ایک فون کال کی دوری پر ہیں۔" } },
     },

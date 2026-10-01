@@ -17,7 +17,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFl
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -30,11 +30,9 @@ import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries
 
 /* Header fixes: the header CTA is hidden on phones (the drawer keeps its own full-width CTA). Brand, nav links and buttons never wrap
  * or shrink, so the brand is not cut to "Slice Ho…" and "Order Now" / "ہمارے بارے میں" stay on one line.
- * backdrop-blur is dropped for an opaque bg: the blur made <header> the containing block of the fixed mobile
- * drawer, which clipped the drawer to the header and pushed its off-screen panel into a 332px horizontal
- * scroll (the Urdu phone view opened scrolled onto blank space). */
+ * The bar is opaque. */
 const HEADER_CLS =
-  "bg-t-bg backdrop-blur-none [&_.t-btn]:rounded-full max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap";
+  "bg-t-bg [&_.t-btn]:rounded-full max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap";
 
 /* Lobster ships one weight; the shared footer headings are bold, uppercase and letter-spaced, which turns
  * the script into a smeared "QUICK LINKS". Show them as normal-case script instead. */
@@ -327,7 +325,7 @@ function Hours({ ctx }: TemplatePageProps) {
                 <div>
                   <span className="block text-xs uppercase tracking-wider text-t-dark-fg/70 rtl:tracking-normal">{t(L.findUs, lang)}</span>
                   {/* shared formatter: no "Main Boulevard, Lahore, Lahore" when the address already names the city */}
-                  <bdi className="block">{formatAddress(c.address, c.city)}</bdi>
+                  <bdi className="block">{sitePlace(ctx).full}</bdi>
                 </div>
               </li>
             ) : null}

@@ -33,13 +33,11 @@ import { FeaturedJobs } from "@/modules/recruiting/ui";
 
 const soft = "[&_.t-card]:rounded-3xl [&_.t-card]:shadow-sm [&_img]:rounded-3xl";
 
-/* Header: beige, opaque and without backdrop-blur (the blur made <header> the containing block of the fixed
-   mobile drawer, which added ~330px of horizontal scroll on phones and opened the RTL page on blank space).
-   The desktop CTA is hidden below md again (the unlayered .t-btn beats the shared `hidden md:inline-flex`,
+/* Header: beige and opaque. The desktop CTA is hidden below md again (the unlayered .t-btn beats the shared `hidden md:inline-flex`,
    it wrapped onto 2 lines and cut the brand to "Bridgeway Over…"); CTA and nav links never wrap; the closed
    drawer is invisible so its off-screen shadow and links stay out of view and out of the tab order. */
 const HEADER_CLS =
-  "bg-t-bg backdrop-blur-none [&_.font-heading]:font-semibold [&_.font-heading]:tracking-normal [&_.t-btn]:rounded-full [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible";
+  "bg-t-bg [&_.font-heading]:font-semibold [&_.font-heading]:tracking-normal [&_.t-btn]:rounded-full [&_.t-btn]:shrink-0 [&_.t-btn]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_nav_a]:whitespace-nowrap [&_#mobile-nav[aria-hidden=true]]:invisible";
 /* A Latin brand name keeps the Lora heading font in Urdu mode: the RTL rule switches .font-heading to
    Nastaliq, which has no Latin glyphs, so "Bridgeway Overseas" fell back to a generic serif (header, drawer, footer). */
 const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
@@ -91,7 +89,7 @@ async function Hero({ ctx }: TemplatePageProps) {
               <figcaption className="mt-4 flex items-center gap-3 text-sm">
                 <Img src={story.imageUrl ?? ""} alt="" className="size-10 rounded-full object-cover" fallback={<Heart className="size-4 opacity-40" aria-hidden="true" />} />
                 <span>
-                  <bdi className="block font-semibold">{story.name}</bdi>
+                  <bdi className="block font-semibold">{localizedText(story.name, ctx.lang)}</bdi>
                   {localizedText(story.role, ctx.lang) ? <span className="block text-t-muted-fg">{localizedText(story.role, ctx.lang)}</span> : null}
                 </span>
               </figcaption>
@@ -146,7 +144,7 @@ async function StoryCards({ ctx }: TemplatePageProps) {
                 <Stars n={r.rating} lang={ctx.lang} className="text-t-primary" />
                 <blockquote className="font-heading mt-3 flex-1 text-lg leading-7">“{t(r.text as LocalizedString, ctx.lang)}”</blockquote>
                 <p className="mt-5 text-sm">
-                  <bdi className="font-semibold">{r.name}</bdi>
+                  <bdi className="font-semibold">{localizedText(r.name, ctx.lang)}</bdi>
                   {localizedText(r.role, ctx.lang) ? <span className="text-t-muted-fg"> · {localizedText(r.role, ctx.lang)}</span> : null}
                 </p>
               </div>

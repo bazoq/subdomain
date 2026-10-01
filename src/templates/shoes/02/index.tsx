@@ -76,12 +76,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          // Opaque, no backdrop-blur: a backdrop-filter makes the header the containing block of the fixed mobile
-          // drawer, which clipped the drawer to the header height and, in Urdu, pushed the closed panel into the page
-          // as sideways overflow. The closed panel casts no shadow. The underline overrides target the desktop nav
+          // Opaque. The closed drawer panel casts no shadow. The underline overrides target the desktop nav
           // only (a transparent 2px border is always there, so hover does not shift the links). The brand name is
           // bidi-isolated so "Kolhapuri Co." keeps its trailing period at the end in Urdu.
-          className="border-b-2 border-dashed border-t-border bg-t-bg backdrop-blur-none [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
+          className="border-b-2 border-dashed border-t-border bg-t-bg [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-muted" />}
         />
         <main id="main" className="flex-1">{children}</main>

@@ -981,8 +981,8 @@ model ClassSchedule {
 model TeamMember {
   id          String  @id @default(cuid())
   tenantId    String
-  slug        String
-  name        String
+  slug        String // plain URL key for /team/[slug] (made from the English name)
+  name        Json // LocalizedString { en, ur? }
   role        Json
   bio         Json    @default("{}")
   imageUrl    String?
@@ -1027,7 +1027,7 @@ model Service {
 model Testimonial {
   id        String  @id @default(cuid())
   tenantId  String
-  name      String
+  name      Json // LocalizedString { en, ur? }: reviewer name, Urdu script optional
   role      Json    @default("{}") // LocalizedString: role and/or city ("Lahore")
   text      Json
   rating    Int     @default(5)

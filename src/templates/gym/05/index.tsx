@@ -44,12 +44,10 @@ const TRIAL_TEXT: LocalizedString = {
   ur: "اپنی تفصیلات دیں، ہماری ٹیم واٹس ایپ پر آپ کی آمد کنفرم کرے گی۔",
 };
 
-/* Header: opaque blush with no backdrop-filter. A backdrop-filter makes <header> the containing block of the
- * fixed mobile drawer, which added ~330px of horizontal scroll on phones (Urdu opened on blank space).
- * The unlayered .t-btn beats the shared `hidden md:inline-flex`, so the CTA leaked onto phones next to the
- * brand; it is hidden below md (the drawer has its own full-width CTA). */
+/* Header: opaque blush. The unlayered .t-btn beats the shared `hidden md:inline-flex`, so the CTA leaked onto
+ * phones next to the brand; it is hidden below md (the drawer has its own full-width CTA). */
 const HEADER_CLS = cn(
-  "border-b-0 bg-t-muted backdrop-blur-none",
+  "border-b-0 bg-t-muted",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "[&_.t-btn-primary]:rounded-full [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full [&_nav_a]:font-medium",
 );

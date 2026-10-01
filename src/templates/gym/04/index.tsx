@@ -30,7 +30,7 @@ import {
   TestimonialsBlock,
   sectionData,
 } from "@/modules/shared/ui";
-import { formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
@@ -143,7 +143,7 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-6 text-5xl uppercase leading-[0.95] tracking-[0.02em] rtl:leading-[1.5] rtl:tracking-normal sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
           <div className="mt-6 max-w-lg -rotate-1 bg-t-primary px-4 py-2 text-sm font-bold uppercase tracking-wider text-t-primary-fg rtl:rotate-1">
-            {ctx.settings.contact.city || ctx.tenant.name}
+            {sitePlace(ctx).city || ctx.tenant.name}
           </div>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">

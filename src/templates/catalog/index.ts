@@ -1,6 +1,7 @@
 import { templateCode, type CategoryKey } from "@/lib/categories";
 import type { TenantSettings } from "@/lib/tenant-settings";
-import type { SectionDefinition, TemplateMeta, TemplateTheme } from "@/templates/types";
+import type { LocalizedString } from "@/lib/i18n";
+import type { NavItem, SectionDefinition, TemplateMeta, TemplateTheme } from "@/templates/types";
 import { packFor } from "@/templates/shared/packs";
 import { withDefaults } from "@/templates/shared/sections";
 import { ecommerceBlueprints } from "@/templates/catalog/ecommerce";
@@ -38,6 +39,10 @@ export interface Blueprint {
   features?: string[];
   demo: { name: string; city: string };
   defaultSettings?: Partial<TenantSettings>;
+  /** see TemplateMeta.businessType: the niche label for SEO when the category name does not fit */
+  businessType?: LocalizedString;
+  /** header nav when the category pack's does not fit (a solo advocate has no "Attorneys"); defaults to the pack nav */
+  nav?: NavItem[];
 }
 
 export const BLUEPRINTS: Blueprint[] = [
@@ -100,8 +105,9 @@ export function buildMeta(id: string): TemplateMeta {
     style: b.style,
     theme: b.theme,
     sections,
-    nav: pack.nav,
+    nav: b.nav ?? pack.nav,
     defaultSettings: b.defaultSettings,
+    ...(b.businessType ? { businessType: b.businessType } : {}),
     demo: b.demo,
   };
 }

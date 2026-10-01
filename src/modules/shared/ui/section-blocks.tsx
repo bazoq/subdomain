@@ -2,7 +2,7 @@ import * as React from "react";
 import type { SectionDefinition, SiteContext } from "@/templates/types";
 import { aboutSection, brandsSection, ctaSection, featuresSection, processSection, promoSection, statsSection } from "@/templates/shared/sections";
 import { Container, CtaButton, Icon, Img, RichText, SectionHeading } from "@/templates/ui";
-import { t } from "@/lib/i18n";
+import { t, ui } from "@/lib/i18n";
 import { DEFAULT_THEME, safeHex } from "@/templates/theme";
 import { cn } from "@/lib/utils";
 import type { AboutData, BrandsData, CtaData, FeaturesData, ProcessData, PromoData, StatsData } from "@/modules/shared/ui/section-types";
@@ -72,25 +72,35 @@ const STAT_UNITS_UR: [RegExp, string][] = [
 ];
 
 /**
- * A stat value. Latin runs ("10,000+", "1M+") are isolated LTR so Urdu does not show "+10,000". Values may also
- * be localized ({ en, ur }: tenants' JSON or older demo data). On Urdu pages a number followed by a common English
- * unit ("15 yrs", "12,000 sq ft") is shown as the LTR number plus the Urdu unit ("15 سال"); a value that is already
- * Urdu is left in the page direction.
+ * A stat value (`StatsData` item `value`): localized `{ en, ur }` (the admin field), or a plain string (older rows,
+ * pack defaults), read with `t()`. Latin runs ("10,000+", "1M+") are isolated LTR so Urdu does not show "+10,000".
+ * On Urdu pages a Latin number followed by a common English unit ("15 yrs", "12,000 sq ft": a legacy string or an
+ * empty Urdu side) is shown as the LTR number plus the Urdu unit ("15 سال"); a value that is already Urdu is left in
+ * the page direction. Exported for templates that draw their own stat tiles, so every stat renders the same way.
  */
-function StatValue({ value, lang }: { value: unknown; lang: SiteContext["lang"] }) {
-  const v = t(value as Parameters<typeof t>[0], lang).trim();
+export function StatValue({ value, lang, className }: { value: StatsData["items"][number]["value"] | null | undefined; lang: SiteContext["lang"]; className?: string }) {
+  const v = t(value, lang).trim();
   if (lang === "ur") {
-    if (/[؀-ۿ]/.test(v)) return <bdi dir="rtl">{v}</bdi>;
+    if (/[؀-ۿ]/.test(v))
+      return (
+        <bdi dir="rtl" className={className}>
+          {v}
+        </bdi>
+      );
     const m = /^([\d.,]+\s*[+%kKmM]?\+?)\s*(.+)$/.exec(v);
     const unit = m && STAT_UNITS_UR.find(([re]) => re.test(m[2].trim()))?.[1];
     if (m && unit)
       return (
-        <bdi dir="rtl">
+        <bdi dir="rtl" className={className}>
           <bdi dir="ltr">{m[1].trim()}</bdi> {unit}
         </bdi>
       );
   }
-  return <bdi dir="ltr">{v}</bdi>;
+  return (
+    <bdi dir="ltr" className={className}>
+      {v}
+    </bdi>
+  );
 }
 
 /* ---------------- Stats ---------------- */
@@ -478,7 +488,9 @@ export function PromoStrip({ ctx, className, id = "promo", data }: Omit<Common, 
       <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-3 text-center sm:flex-nowrap sm:gap-x-5">
         <p className="basis-full text-sm font-semibold [unicode-bidi:plaintext] sm:basis-auto sm:text-base">{text}</p>
         {d.code ? (
-          <span className="rounded-[var(--t-radius)] border border-current/30 bg-white/20 px-3 py-1 font-mono text-sm font-bold tracking-wider" aria-label="Coupon code">
+          <span className="rounded-[var(--t-radius)] border border-current/30 bg-white/20 px-3 py-1 font-mono text-sm font-bold tracking-wider">
+            {/* aria-label is ignored on a generic span; a localized visually-hidden prefix is announced reliably */}
+            <span className="sr-only">{t(ui.couponCode, ctx.lang)}: </span>
             {d.code}
           </span>
         ) : null}

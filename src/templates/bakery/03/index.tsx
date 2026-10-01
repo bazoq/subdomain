@@ -13,6 +13,7 @@ import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat, badgeLabel }
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { getDeliveryZones } from "@/modules/restaurant/queries";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -212,7 +213,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : (
-          <p className="mt-8 border-2 border-dashed border-t-fg/30 p-6 text-sm text-t-muted-fg">{ctx.settings.contact.address || ctx.settings.contact.city}</p>
+          <p className="mt-8 border-2 border-dashed border-t-fg/30 p-6 text-sm text-t-muted-fg">{sitePlace(ctx).address || sitePlace(ctx).city}</p>
         )}
       </Container>
     </section>

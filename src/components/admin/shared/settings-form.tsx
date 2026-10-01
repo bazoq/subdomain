@@ -419,9 +419,19 @@ export function SettingsForm({ initial, modules, initialTab }: { initial: Tenant
               <Field label="Address" error={e("address")} className="sm:col-span-2">
                 <Input value={c.address} autoComplete="street-address" placeholder="Shop 12, Main Boulevard, Gulberg III" onChange={(ev) => patch("contact", { address: ev.target.value })} />
               </Field>
+              {l.urduEnabled ? (
+                <Field label="Address (اردو)" error={e("addressUr")} className="sm:col-span-2" help="Shown on Urdu pages. Leave blank to show the English address there.">
+                  <Input lang="ur" dir="rtl" className="font-urdu" maxLength={300} value={c.addressUr ?? ""} placeholder="دکان 12، مین بلیوارڈ، گلبرگ 3" onChange={(ev) => patch("contact", { addressUr: ev.target.value })} />
+                </Field>
+              ) : null}
               <Field label="City" error={e("city")}>
                 <Input value={c.city} autoComplete="address-level2" placeholder="Lahore" onChange={(ev) => patch("contact", { city: ev.target.value })} />
               </Field>
+              {l.urduEnabled ? (
+                <Field label="City (اردو)" error={e("cityUr")} help="Leave blank to use the Urdu name of a known city, e.g. Lahore → لاہور.">
+                  <Input lang="ur" dir="rtl" className="font-urdu" maxLength={80} value={c.cityUr ?? ""} placeholder="لاہور" onChange={(ev) => patch("contact", { cityUr: ev.target.value })} />
+                </Field>
+              ) : null}
               <Field label="Google Maps embed URL" error={e("mapEmbedUrl")} className="sm:col-span-2" help='Google Maps → Share → Embed a map → copy the src="…" link (https://www.google.com/maps/embed?…).'>
                 <Input
                   value={c.mapEmbedUrl ?? ""}

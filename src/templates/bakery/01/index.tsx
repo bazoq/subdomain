@@ -14,6 +14,7 @@ import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFlo
 import { t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
@@ -266,7 +267,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <div className="rounded-[2rem] border border-dashed border-t-border p-8 text-center text-sm text-t-muted-fg">
-            <MapPin className="mx-auto mb-2 size-6 opacity-50" /> {ctx.settings.contact.city || ctx.settings.contact.address}
+            <MapPin className="mx-auto mb-2 size-6 opacity-50" /> {sitePlace(ctx).city || sitePlace(ctx).address}
           </div>
         )}
       </Container>

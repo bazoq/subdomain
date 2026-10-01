@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { normalizePkPhone, safeExternalUrl, safeLinkHref } from "@/lib/utils";
+import type { Lang } from "@/lib/i18n";
+import { pkCityUr } from "@/lib/pk-cities";
 
 /**
  * `Tenant.settings` — one JSON document, two schemas:
@@ -39,6 +41,8 @@ export const SETTINGS_MESSAGES = {
   textLength: m("Keep it under 160 characters", "160 حروف سے کم رکھیں"),
   hours: m("Enter both an opening and a closing time", "کھلنے اور بند ہونے کا وقت دونوں درج کریں"),
   wholeNumber: m("Enter a whole number, 0 or more", "0 یا اس سے بڑا مکمل عدد درج کریں"),
+  addressLength: m("Keep the address under 300 characters", "پتہ 300 حروف سے کم رکھیں"),
+  cityLength: m("Keep the city under 80 characters", "شہر کا نام 80 حروف سے کم رکھیں"),
 } as const;
 
 /* ---------- READ schema (lenient, defaults everywhere) ---------- */
@@ -74,6 +78,9 @@ const contactSchema = z.object({
   email: z.string().default(""),
   address: z.string().default(""),
   city: z.string().default(""),
+  /** Urdu-script address / city for Urdu pages (optional; English is the fallback, see `contactPlace`) */
+  addressUr: z.string().optional(),
+  cityUr: z.string().optional(),
   mapEmbedUrl: z.string().optional(),
 });
 
@@ -326,8 +333,10 @@ export const tenantSettingsWriteSchema = z.object({
     phone2: optional(validPkPhone, SETTINGS_MESSAGES.phone),
     whatsapp: orBlank(validPkPhone, SETTINGS_MESSAGES.phone),
     email: orBlank(validEmail, SETTINGS_MESSAGES.email),
-    address: z.string().trim().max(300),
-    city: z.string().trim().max(80),
+    address: z.string().trim().max(300, SETTINGS_MESSAGES.addressLength),
+    city: z.string().trim().max(80, SETTINGS_MESSAGES.cityLength),
+    addressUr: optionalText(300, SETTINGS_MESSAGES.addressLength),
+    cityUr: optionalText(80, SETTINGS_MESSAGES.cityLength),
     mapEmbedUrl: optional(validMapEmbedUrl, SETTINGS_MESSAGES.mapEmbed),
   }),
   social: socialSchema.extend({
@@ -398,4 +407,53 @@ export function settingsFieldErrors(section: SettingsSection, error: z.ZodError,
     if (!out[key]) out[key] = issue.message;
   }
   return out;
+}
+
+/* ---------- localized contact place ---------- */
+
+const URDU_SCRIPT = /[؀-ۿ]/;
+
+/**
+ * "address, city" without repeating the city when the address already names it ("Main Boulevard, Lahore" +
+ * "Lahore"). An Urdu address is joined with the Urdu comma.
+ */
+export function joinAddress(address: string | null | undefined, city: string | null | undefined): string {
+  const a = (address ?? "").trim().replace(/[,،\s]+$/, "");
+  const c = (city ?? "").trim();
+  if (!a) return c;
+  if (!c) return a;
+  const esc = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`(^|[\\s,،\\-])${esc}($|[\\s,،.۔\\-])`, "iu").test(a)) return a;
+  return URDU_SCRIPT.test(a) ? `${a}، ${c}` : `${a}, ${c}`;
+}
+
+export type ContactPlace = {
+  /** street address in the page language (the English one when no Urdu address was entered) */
+  address: string;
+  /** city in the page language (on Urdu pages: `cityUr`, else the Urdu name of a known city, else the English) */
+  city: string;
+  /** address + city in one script: an English-only address keeps the English city, so the line never mixes scripts */
+  full: string;
+  /** English address + city, for map searches (Google geocodes the Latin address best) and admin screens */
+  fullEn: string;
+};
+
+/**
+ * Address and city to show in `lang`. English pages use `address` / `city`. Urdu pages use `addressUr` /
+ * `cityUr` when the tenant filled them in; a missing Urdu city falls back to the Urdu name of a known
+ * Pakistani city ("Lahore" → "لاہور"), and a missing Urdu address to the English one.
+ */
+export function contactPlace(contact: Pick<TenantSettings["contact"], "address" | "city" | "addressUr" | "cityUr">, lang: Lang): ContactPlace {
+  const address = (contact.address ?? "").trim();
+  const city = (contact.city ?? "").trim();
+  const fullEn = joinAddress(address, city);
+  if (lang !== "ur") return { address, city, full: fullEn, fullEn };
+  const addressUr = contact.addressUr?.trim() ?? "";
+  const cityUr = contact.cityUr?.trim() || pkCityUr(city) || city;
+  return {
+    address: addressUr || address,
+    city: cityUr,
+    full: addressUr ? joinAddress(addressUr, cityUr) : address ? fullEn : cityUr,
+    fullEn,
+  };
 }

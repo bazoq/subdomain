@@ -94,7 +94,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const phone = ctx.settings.contact.phone;
   return (
     // overflow-x-clip: the closed mobile drawer sits translated off-canvas; `clip` keeps the sticky header working.
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
+    // data-page-hero="dark": inner-page heroes become the dark band with a gold title and hairline (not a solid gold slab).
+    <div data-page-hero="dark" className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}

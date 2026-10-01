@@ -3,13 +3,19 @@
 /** Slide-over listing cart lines with quantity controls and a link to checkout. */
 import * as React from "react";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { rs } from "../strings";
 import type { RestaurantCtx } from "../types";
 import { useOrder } from "./order-provider";
 import { useCartChromeSlot } from "./cart-bar";
 import { sizeLabel } from "./item-customizer";
+
+const labels = {
+  close: ls("Close order", "آرڈر بند کریں"),
+  decrease: ls("Decrease quantity", "تعداد کم کریں"),
+  increase: ls("Increase quantity", "تعداد بڑھائیں"),
+};
 
 /**
  * `fallback`: render only when no other (layout) CartDrawer is mounted. The shared /menu page passes it, so a layout
@@ -45,7 +51,7 @@ export function CartDrawer({ ctx, fallback = false }: { ctx: RestaurantCtx; fall
             {t(rs.yourOrder, lang)}
             {count ? <span className="rounded-full bg-t-muted px-2 py-0.5 text-xs font-semibold text-t-muted-fg">{count}</span> : null}
           </h2>
-          <button type="button" onClick={closeDrawer} aria-label="Close" className="rounded-full p-1.5 hover:bg-t-muted">
+          <button type="button" onClick={closeDrawer} aria-label={t(labels.close, lang)} className="rounded-full p-1.5 hover:bg-t-muted">
             <X className="size-5" />
           </button>
         </header>
@@ -81,18 +87,18 @@ export function CartDrawer({ ctx, fallback = false }: { ctx: RestaurantCtx; fall
                     {l.note ? <p className="mt-0.5 text-xs italic text-t-muted-fg">“{l.note}”</p> : null}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="flex items-center rounded-[var(--t-radius)] border border-t-border">
-                        <button type="button" onClick={() => updateQty(l.key, l.qty - 1)} className="flex size-8 items-center justify-center hover:bg-t-muted" aria-label="Decrease">
+                        <button type="button" onClick={() => updateQty(l.key, l.qty - 1)} className="flex size-8 items-center justify-center hover:bg-t-muted" aria-label={t(l.qty === 1 ? ui.remove : labels.decrease, lang)}>
                           {l.qty === 1 ? <Trash2 className="size-3.5 text-red-600" /> : <Minus className="size-3.5" />}
                         </button>
                         <span className="w-7 text-center text-sm font-semibold tabular-nums">{l.qty}</span>
-                        <button type="button" onClick={() => updateQty(l.key, l.qty + 1)} className="flex size-8 items-center justify-center hover:bg-t-muted" aria-label="Increase">
+                        <button type="button" onClick={() => updateQty(l.key, l.qty + 1)} className="flex size-8 items-center justify-center hover:bg-t-muted" aria-label={t(labels.increase, lang)}>
                           <Plus className="size-3.5" />
                         </button>
                       </div>
-                      <span className="text-sm font-semibold tabular-nums">{formatPKR(l.unitPrice * l.qty)}</span>
+                      <span className="text-sm font-semibold tabular-nums">{formatPKR(l.unitPrice * l.qty, { lang })}</span>
                     </div>
                   </div>
-                  <button type="button" onClick={() => remove(l.key)} className="self-start text-t-muted-fg hover:text-red-600" aria-label={t(ui.remove, lang)}>
+                  <button type="button" onClick={() => remove(l.key)} className="self-start text-t-muted-fg hover:text-red-600" aria-label={`${t(ui.remove, lang)} ${l.name}`}>
                     <X className="size-4" />
                   </button>
                 </li>
@@ -105,7 +111,7 @@ export function CartDrawer({ ctx, fallback = false }: { ctx: RestaurantCtx; fall
           <footer className="space-y-3 border-t border-t-border px-5 py-4">
             <div className="flex items-center justify-between text-sm">
               <span className="text-t-muted-fg">{t(ui.subtotal, lang)}</span>
-              <span className="text-lg font-bold tabular-nums">{formatPKR(subtotal)}</span>
+              <span className="text-lg font-bold tabular-nums">{formatPKR(subtotal, { lang })}</span>
             </div>
             <a href="/menu/checkout" className="t-btn t-btn-primary h-11 w-full text-sm">
               {t(rs.proceedToCheckout, lang)}

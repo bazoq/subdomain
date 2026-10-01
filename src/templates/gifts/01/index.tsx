@@ -78,9 +78,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          // backdrop-blur is dropped on purpose: a backdrop-filter makes the header the containing block of the
-          // fixed mobile drawer and clips the drawer to the header height.
-          className="bg-t-bg backdrop-blur-none [&_nav_a]:rounded-full [&_nav_a[aria-current=page]]:bg-t-primary/10"
+          className="bg-t-bg [&_nav_a]:rounded-full [&_nav_a[aria-current=page]]:bg-t-primary/10"
           rightSlot={
             <>
               <span className="hidden items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold text-t-primary-fg sm:inline-flex">

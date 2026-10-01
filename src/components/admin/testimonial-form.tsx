@@ -6,13 +6,13 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Textarea, Select, Switch } from "@/components/ui/input";
+import { Field, Textarea, Select, Switch } from "@/components/ui/input";
 import { ImageField } from "@/components/admin/uploader";
 import { LocalizedInput } from "@/components/admin/shared/localized-input";
 import { useToast } from "@/components/ui/toast";
 import { upsertTestimonial, type TestimonialInput } from "@/modules/shared/testimonials-actions";
 
-const empty: TestimonialInput = { name: "", role: { en: "" }, text: { en: "" }, rating: 5, imageUrl: "", isActive: true };
+const empty: TestimonialInput = { name: { en: "" }, role: { en: "" }, text: { en: "" }, rating: 5, imageUrl: "", isActive: true };
 
 export function TestimonialFormButton({
   initial,
@@ -71,9 +71,15 @@ export function TestimonialFormButton({
         }
       >
         <div className="space-y-4">
-          <Field label="Customer name" error={errors.name} required>
-            <Input value={value.name} onChange={(e) => setValue({ ...value, name: e.target.value })} />
-          </Field>
+          <LocalizedInput
+            label="Customer name"
+            value={value.name}
+            onChange={(v) => setValue({ ...value, name: v })}
+            urduEnabled={urduEnabled}
+            required
+            error={errors["name.en"] ?? errors["name.ur"] ?? errors.name}
+            help={urduEnabled ? "Add the Urdu spelling so Urdu pages show the name in Urdu script." : undefined}
+          />
           <LocalizedInput label="Role / city" value={value.role} onChange={(v) => setValue({ ...value, role: v })} urduEnabled={urduEnabled} error={errors.role ?? errors["role.en"]} placeholder="e.g. Lahore" />
           <Field label="Review text" error={errors["text.en"]} required>
             <Textarea value={value.text.en} onChange={(e) => setValue({ ...value, text: { ...value.text, en: e.target.value } })} />

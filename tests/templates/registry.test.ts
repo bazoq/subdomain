@@ -62,6 +62,13 @@ describe("template registry invariants", () => {
   });
 });
 
+/** `stats` defaults with plain-string values ("10,000+") as the schema stores them (`{ en }`); other sections as is. */
+function withLocalizedStatValues(key: string, defaults: unknown): unknown {
+  const d = defaults as { items?: { value: unknown }[] };
+  if (key !== "stats" || !d.items) return defaults;
+  return { ...d, items: d.items.map((it) => (typeof it.value === "string" ? { ...it, value: { en: it.value } } : it)) };
+}
+
 describe("template sections: defaults satisfy their own schema", () => {
   it("every section key is unique within its template and has fields", () => {
     for (const t of TEMPLATES) {
@@ -79,7 +86,8 @@ describe("template sections: defaults satisfy their own schema", () => {
       expect(r.success, `${t.id}/${s.key}: ${r.success ? "" : JSON.stringify(r.error.issues.slice(0, 3))}`).toBe(true);
       if (!r.success) continue;
       // Defaults must be complete (schema adds nothing) so the admin editor shows real content.
-      expect(r.data, `${t.id}/${s.key} defaults incomplete`).toEqual(s.defaults);
+      // The only allowed change: pure-number stat values ship as plain strings ("10,000+") and parse to { en }.
+      expect(r.data, `${t.id}/${s.key} defaults incomplete`).toEqual(withLocalizedStatValues(s.key, s.defaults));
       // Field keys are unique within a section.
       const keys = s.fields.map((f) => f.key);
       expect(new Set(keys).size, `${t.id}/${s.key} duplicate field keys`).toBe(keys.length);

@@ -8,7 +8,7 @@ import { ClassFormButton } from "@/modules/gym/admin/class-form";
 import { deleteClass, toggleClass, type ClassInput } from "@/modules/gym/actions";
 import { WEEKDAYS } from "@/modules/gym/constants";
 import { getClasses, getTrainers } from "@/modules/gym/queries";
-import { asLocalized } from "@/modules/shared/content-types";
+import { asLocalized, localizedText } from "@/modules/shared/content-types";
 import { cn } from "@/lib/utils";
 
 export default async function ClassesAdminPage() {
@@ -16,7 +16,7 @@ export default async function ClassesAdminPage() {
   if (!ctx.category.modules.includes("gym")) notFound();
   const urdu = ctx.settings.languages.urduEnabled;
   const [rows, trainers] = await Promise.all([getClasses(ctx.tenant.id, { includeInactive: true }), getTrainers(ctx.tenant.id)]);
-  const trainerOpts = trainers.map((t) => ({ id: t.id, name: t.name }));
+  const trainerOpts = trainers.map((t) => ({ id: t.id, name: localizedText(t.name) }));
   const add = <ClassFormButton urduEnabled={urdu} trainers={trainerOpts} />;
   const order = [1, 2, 3, 4, 5, 6, 0];
   return (
@@ -48,7 +48,7 @@ export default async function ClassesAdminPage() {
                               {r.startTime} – {r.endTime}
                             </p>
                             <p className="mt-0.5 flex flex-wrap gap-1 text-xs text-slate-500">
-                              {r.trainer ? <span>{r.trainer.name}</span> : null}
+                              {r.trainer ? <span>{localizedText(r.trainer.name)}</span> : null}
                               {r.level ? <Badge>{r.level}</Badge> : null}
                               {r.capacity ? <span>· {r.capacity} spots</span> : null}
                             </p>

@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFl
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -35,15 +35,13 @@ const L = {
 };
 
 /* Header fixes:
- * - backdrop-blur is dropped for an opaque bg: the blur made <header> the containing block of the fixed mobile
- *   drawer, which pushed its off-screen panel into a ~332px horizontal scroll (the Urdu phone view opened
- *   scrolled onto blank space next to a clipped drawer).
+ * - opaque bar;
  * - the unlayered `.t-btn{display:inline-flex}` beats the shared `hidden md:inline-flex`, so the CTA leaked onto
  *   phones and squeezed the brand to "Napoli Ve…"; it is re-hidden below md (the drawer keeps its own CTA).
  * - brand, nav links and the CTA never wrap or shrink.
  * - the closed drawer sits just off-screen and its shadow-2xl bled a grey band down the edge of phones/tablets. */
 const HEADER_CLS = cn(
-  "bg-t-bg backdrop-blur-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide",
+  "bg-t-bg [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
@@ -328,7 +326,7 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-              <bdi>{formatAddress(c.address, c.city)}</bdi>
+              <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
           {c.phone ? (

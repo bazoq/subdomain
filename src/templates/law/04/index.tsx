@@ -15,6 +15,7 @@ import { practiceAreasSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 import {
@@ -132,9 +133,9 @@ function Hero({ ctx }: TemplatePageProps) {
               {statItems.map((s, i) => (
                 <div key={i} className="flex flex-col-reverse justify-end bg-t-bg p-4">
                   <dt className="mt-1 text-xs text-t-muted-fg">{t(s.label, lang)}</dt>
-                  {/* dir="ltr": keeps "25 yrs" / "1,200+" in order on Urdu pages */}
+                  {/* StatValue: "1,200+" stays LTR on Urdu pages; a localized value ("25+ years") shows its Urdu side */}
                   <dd className="font-heading text-2xl font-semibold text-t-primary">
-                    <span dir="ltr">{s.value}</span>
+                    <StatValue value={s.value} lang={lang} />
                   </dd>
                 </div>
               ))}
@@ -276,7 +277,7 @@ function DataStats({ ctx }: TemplatePageProps) {
             <div key={i} className="flex flex-col-reverse justify-end border-s-4 border-t-primary bg-t-card p-6 shadow-sm">
               <dt className="mt-2 text-sm text-t-muted-fg">{t(it.label, ctx.lang)}</dt>
               <dd className="font-heading text-4xl font-semibold tracking-tight text-t-fg">
-                <span dir="ltr">{it.value}</span>
+                <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>
           ))}

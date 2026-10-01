@@ -13,7 +13,7 @@ import { LocalizedListEditor } from "@/components/admin/shared/list-editor";
 import { upsertTeamMember, type TeamMemberInput } from "@/modules/shared/team-actions";
 import { slugify } from "@/lib/utils";
 
-export const emptyMember: TeamMemberInput = { name: "", slug: "", role: { en: "" }, bio: { en: "" }, imageUrl: "", phone: "", email: "", socials: {}, specialties: [], isActive: true, sortOrder: 0 };
+export const emptyMember: TeamMemberInput = { name: { en: "" }, slug: "", role: { en: "" }, bio: { en: "" }, imageUrl: "", phone: "", email: "", socials: {}, specialties: [], isActive: true, sortOrder: 0 };
 
 export function TeamFormButton({
   initial,
@@ -86,14 +86,19 @@ export function TeamFormButton({
             </Field>
           </div>
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Full name" error={errors.name} required>
-                <Input value={value.name} onChange={(e) => set({ name: e.target.value, slug: id ? value.slug : slugify(e.target.value) })} placeholder="e.g. Adv. Ahmed Raza" />
-              </Field>
-              <Field label="URL slug" error={errors.slug} help={`/team/${value.slug || "…"}`}>
-                <Input value={value.slug ?? ""} onChange={(e) => set({ slug: slugify(e.target.value) })} />
-              </Field>
-            </div>
+            <LocalizedInput
+              label="Full name"
+              value={value.name}
+              onChange={(v) => set({ name: v, slug: id || v.en === value.name.en ? value.slug : slugify(v.en) })}
+              urduEnabled={urduEnabled}
+              required
+              error={errors["name.en"] ?? errors["name.ur"] ?? errors.name}
+              placeholder="e.g. Adv. Ahmed Raza"
+              help={urduEnabled ? "Add the Urdu spelling so Urdu pages show the name in Urdu script." : undefined}
+            />
+            <Field label="URL slug" error={errors.slug} help={`/team/${value.slug || "…"} (made from the English name)`}>
+              <Input value={value.slug ?? ""} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+            </Field>
             <LocalizedInput label="Role / designation" value={value.role} onChange={(v) => set({ role: v })} urduEnabled={urduEnabled} error={errors["role.en"]} placeholder="e.g. Senior Partner, Head Trainer" />
             <LocalizedInput label="Bio" value={value.bio} onChange={(v) => set({ bio: v })} urduEnabled={urduEnabled} multiline rows={5} error={errors["bio.en"]} richHint />
           </div>

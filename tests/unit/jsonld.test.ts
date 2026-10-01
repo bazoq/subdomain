@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CATEGORY_MAP, type CategoryKey } from "@/lib/categories";
 import { parseSettings } from "@/lib/tenant-settings";
 import type { TenantContext } from "@/server/tenant";
-import type { Job, Property } from "@/generated/prisma/client";
+import type { Job, Property, TeamMember } from "@/generated/prisma/client";
 
 /**
  * schema.org builders for module detail pages (src/modules/shared/jsonld.ts). They are pure, but the module
@@ -199,5 +199,24 @@ describe("faqPageJsonLd", () => {
       { "@type": "Question", name: "کیا آپ ڈیلیوری کرتے ہیں؟", acceptedAnswer: { "@type": "Answer", text: "جی ہاں۔" } },
       { "@type": "Question", name: "Plain string question", acceptedAnswer: { "@type": "Answer", text: "Plain answer" } },
     ]);
+  });
+});
+
+describe("personJsonLd", () => {
+  const member = (name: unknown) =>
+    ({ id: "m_1", tenantId: "t_1", slug: "sadia-nawaz", name, role: { en: "Partner", ur: "پارٹنر" }, bio: {}, imageUrl: null, phone: null, email: null, socials: {}, specialties: [], isActive: true, sortOrder: 0 }) as unknown as TeamMember;
+
+  it("names the person in the page language, with the English spelling as alternateName on Urdu pages", () => {
+    const m = member({ en: "Advocate Sadia Nawaz", ur: "ایڈووکیٹ سعدیہ نواز" });
+    const en = jsonld.personJsonLd(ctx("law"), m, "en");
+    expect(en.name).toBe("Advocate Sadia Nawaz");
+    expect(en.alternateName).toBeUndefined();
+    const ur = jsonld.personJsonLd(ctx("law"), m, "ur");
+    expect(ur).toMatchObject({ name: "ایڈووکیٹ سعدیہ نواز", alternateName: "Advocate Sadia Nawaz", jobTitle: "پارٹنر", url: "https://acme.pk/team/sadia-nawaz" });
+  });
+
+  it("an English-only (or legacy plain-string) name has no alternateName", () => {
+    expect(jsonld.personJsonLd(ctx("law"), member({ en: "Hamza Butt" }), "ur")).toMatchObject({ name: "Hamza Butt" });
+    expect(jsonld.personJsonLd(ctx("law"), member("Hamza Butt"), "ur").alternateName).toBeUndefined();
   });
 });

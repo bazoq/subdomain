@@ -62,14 +62,12 @@ const BTN = "px-6 text-sm font-medium uppercase tracking-[0.14em] rtl:text-base 
 
 /**
  * Header: transparent over the hero, white once scrolled.
- * - no backdrop-blur: a filtered <header> becomes the containing block of the fixed mobile drawer, so after
- *   scrolling the open menu collapsed into the 64px header strip (links unreachable);
  * - once scrolled (the header then carries `shadow-sm`) it is `fixed` instead of `sticky`: as sticky it
  *   re-entered the flow below the spacer band and pushed the page down 64/80px on the first scroll;
  * - over the hero the active link is white and underlined; sage text on the photo was unreadable.
  */
 const HEADER_CLS = [
-  "backdrop-blur-none [&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
+  "[&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
   "[&_nav_a]:text-xs [&_nav_a]:font-medium [&_nav_a]:uppercase [&_nav_a]:tracking-[0.18em] rtl:[&_nav_a]:text-sm rtl:[&_nav_a]:tracking-normal",
   "[&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8",
   "[&:not(.shadow-sm)_nav_a[aria-current=page]]:text-white",

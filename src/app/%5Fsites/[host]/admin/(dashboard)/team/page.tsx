@@ -21,7 +21,7 @@ export default async function TeamAdminPage() {
   const ctx = await requireTenantAdmin();
   const l = labels(ctx.category.key);
   const urdu = ctx.settings.languages.urduEnabled;
-  const rows = await db.teamMember.findMany({ where: { tenantId: ctx.tenant.id }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  const rows = await db.teamMember.findMany({ where: { tenantId: ctx.tenant.id }, orderBy: [{ sortOrder: "asc" }, { slug: "asc" }] });
   const add = <TeamFormButton urduEnabled={urdu} entityLabel={l.singular} specialtySuggestions={l.suggestions} />;
   return (
     <>
@@ -42,7 +42,7 @@ export default async function TeamAdminPage() {
           <TBody>
             {rows.map((r) => {
               const initial: TeamMemberInput = {
-                name: r.name,
+                name: asLocalized(r.name),
                 slug: r.slug,
                 role: asLocalized(r.role),
                 bio: asLocalized(r.bio),
@@ -62,12 +62,17 @@ export default async function TeamAdminPage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" />
                       ) : (
-                        <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-500">{r.name.charAt(0)}</span>
+                        <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-500">{initial.name.en.charAt(0)}</span>
                       )}
                       <div>
                         <Link href={`/team/${r.slug}`} target="_blank" className="font-medium text-slate-900 hover:underline">
-                          {r.name}
+                          {initial.name.en}
                         </Link>
+                        {initial.name.ur ? (
+                          <bdi lang="ur" className="font-urdu ms-2 text-sm text-slate-500">
+                            {initial.name.ur}
+                          </bdi>
+                        ) : null}
                         <p className="text-xs text-slate-500">{initial.role.en}</p>
                       </div>
                     </div>
@@ -93,7 +98,7 @@ export default async function TeamAdminPage() {
                         {r.isActive ? "Hide" : "Show"}
                       </ActionButton>
                       <TeamFormButton id={r.id} initial={initial} urduEnabled={urdu} entityLabel={l.singular} specialtySuggestions={l.suggestions} variant="outline" />
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Remove ${r.name}?`} action={() => deleteTeamMember(r.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Remove ${initial.name.en}?`} action={() => deleteTeamMember(r.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

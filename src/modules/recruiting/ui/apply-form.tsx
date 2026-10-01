@@ -57,8 +57,8 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
 
   if (done) {
     return (
-      <div className={cn("rounded-[var(--t-radius)] bg-emerald-50 p-6 text-center text-emerald-900", className)} role="status">
-        <CheckCircle2 className="mx-auto size-10 text-emerald-600" aria-hidden="true" />
+      <div className={cn("rounded-[var(--t-radius)] border border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg", className)} role="status">
+        <CheckCircle2 className="mx-auto size-10 text-emerald-500" aria-hidden="true" />
         <p className="mt-3 font-heading text-lg font-semibold">{message}</p>
         <Link href="/jobs" className="t-btn t-btn-outline mt-5 text-sm">
           {t(rs.applyAnother, lang)}
@@ -71,7 +71,7 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteC
     <form onSubmit={onSubmit} className={cn("space-y-4", className)} noValidate>
       <input ref={websiteRef} type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {message ? (
-        <div className="rounded-[var(--t-radius)] bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <div className="rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-t-fg" role="alert">
           {message}
         </div>
       ) : null}

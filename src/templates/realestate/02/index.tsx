@@ -15,6 +15,7 @@ import { areasSection, featuredPropertiesSection, servicesSection } from "@/temp
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
+import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -34,6 +35,7 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
 import { PropertySearch, propertyPrice, purposeLabel, realestateStrings as rs, typeLabel } from "@/modules/realestate/ui";
+import { foundLabel } from "@/modules/realestate/strings";
 import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modules/realestate/queries";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 
@@ -70,15 +72,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     // overflow-x-clip: the closed mobile drawer sits off-canvas and otherwise widens the page on phones
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      {/* Below lg: no backdrop-filter (it made the header the containing block of the fixed mobile drawer)
-          and no drawer shadow while closed (it bled in from the right edge). Tight wordmark tracking is
-          for the Latin font only; in Urdu it ran the brand words together. */}
+      {/* Below lg: an opaque bar and no drawer shadow while closed (it bled in from the right edge). Tight
+          wordmark tracking is for the Latin font only; in Urdu it ran the brand words together. */}
       <SiteHeader
         ctx={ctx}
         variant="light"
         cta={null}
         rightSlot={toggle}
-        className="border-b-0 max-lg:bg-t-bg max-lg:backdrop-blur-none [&>div>a>span]:tracking-tighter rtl:[&>div>a>span]:tracking-normal [&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none"
+        className="border-b-0 max-lg:bg-t-bg [&>div>a>span]:tracking-tighter rtl:[&>div>a>span]:tracking-normal [&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
@@ -116,7 +117,7 @@ async function Hero({ ctx }: TemplatePageProps) {
                 <dt className="mt-1 text-xs font-medium uppercase tracking-wider text-t-muted-fg rtl:tracking-normal">{t(s.label, lang)}</dt>
                 <dd className="font-heading text-2xl font-extrabold tracking-tight text-t-fg sm:text-3xl">
                   {/* "1,500+" would flip to "+1,500" in RTL */}
-                  <span dir="ltr" className="inline-block">{s.value}</span>
+                  <StatValue value={s.value} lang={lang} className="inline-block" />
                 </dd>
               </div>
             ))}
@@ -220,9 +221,9 @@ async function AreaList({ ctx }: TemplatePageProps) {
                   <span className="font-heading flex-1 text-xl font-bold">{a.name}</span>
                   {t(a.note, ctx.lang) ? <span className="hidden text-sm text-t-muted-fg sm:block">{t(a.note, ctx.lang)}</span> : null}
                   {n ? (
-                    <span className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg" title={`${n} ${t(rs.found, ctx.lang)}`}>
+                    <span className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg" title={`${n} ${foundLabel(n, ctx.lang)}`}>
                       {n}
-                      <span className="sr-only"> {t(rs.found, ctx.lang)}</span>
+                      <span className="sr-only"> {foundLabel(n, ctx.lang)}</span>
                     </span>
                   ) : null}
                   <ArrowUpRight className="size-5 shrink-0 text-t-muted-fg transition group-hover:text-t-accent rtl:-scale-x-100" aria-hidden="true" />

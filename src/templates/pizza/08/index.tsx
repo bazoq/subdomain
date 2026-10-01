@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFl
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -26,7 +26,6 @@ import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
-import { CartBarGate } from "./cart-bar-gate";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -129,16 +128,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           }
         />
         <TruckArt />
-        {/* the /menu page renders its own CartBar (a direct child of main) under this layout's bar: two overlapping
-            "View order" bars, the lower one poking out beside the WhatsApp float. The layout's bar is kept. */}
-        <main id="main" className="flex-1 [&>.pointer-events-none.fixed.bottom-0]:hidden">
+        <main id="main" className="flex-1">
           {children}
         </main>
         <TruckArt thick />
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBarGate>
-          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
-        </CartBarGate>
+        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -355,7 +350,7 @@ function Hours({ ctx }: TemplatePageProps) {
               {c.address ? (
                 <p className="mt-3 flex items-start gap-2 text-sm text-t-muted-fg">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-                  <bdi>{formatAddress(c.address, c.city)}</bdi>
+                  <bdi>{sitePlace(ctx).full}</bdi>
                 </p>
               ) : null}
             </div>

@@ -251,9 +251,9 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                 <span className="absolute -bottom-3 start-8 size-6 rotate-45 rounded-br-[6px] bg-inherit" aria-hidden="true" />
               </div>
               <div className="mt-5 flex items-center gap-3 ps-6">
-                {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary" aria-hidden="true">{r.name.charAt(0)}</span>}
+                {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary" aria-hidden="true">{localizedText(r.name, ctx.lang).charAt(0)}</span>}
                 <span>
-                  <span className="block text-sm font-bold">{r.name}</span>
+                  <span className="block text-sm font-bold">{localizedText(r.name, ctx.lang)}</span>
                   {localizedText(r.role, ctx.lang) ? <span className="block text-xs text-t-muted-fg">{localizedText(r.role, ctx.lang)}</span> : null}
                 </span>
               </div>

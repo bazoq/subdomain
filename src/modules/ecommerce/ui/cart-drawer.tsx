@@ -3,12 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { ShoppingBag, X } from "lucide-react";
-import { t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { ls, t, ui } from "@/lib/i18n";
+import { cn, formatNumber, formatPKR } from "@/lib/utils";
 import { cartKey, type LangCtx } from "../types";
 import { CartLine } from "./cart-line";
 import { useCart } from "./cart-provider";
 import { sui } from "./strings";
+
+const closeLabel = ls("Close cart", "کارٹ بند کریں");
 
 /**
  * Optional slide-over cart. Mount once inside the provider (e.g. in a template layout) and open it with
@@ -38,9 +40,9 @@ export function CartDrawer({ ctx }: { ctx?: LangCtx }) {
       <aside className={cn("absolute inset-y-0 flex w-full max-w-md flex-col bg-t-bg text-t-fg shadow-2xl", "right-0 rtl:left-0 rtl:right-auto")}>
         <header className="flex items-center justify-between border-b border-t-border px-5 py-4">
           <h2 className="font-heading text-lg font-semibold">
-            {t(sui.cartTitle, lang)} <span className="text-sm font-normal text-t-muted-fg">({cart.count})</span>
+            {t(sui.cartTitle, lang)} <span className="text-sm font-normal text-t-muted-fg">({formatNumber(cart.count, lang)})</span>
           </h2>
-          <button type="button" onClick={closeDrawer} aria-label="Close" className="rounded-full p-1.5 hover:bg-t-muted">
+          <button type="button" onClick={closeDrawer} aria-label={t(closeLabel, lang)} className="rounded-full p-1.5 hover:bg-t-muted">
             <X className="size-5" />
           </button>
         </header>
@@ -61,7 +63,7 @@ export function CartDrawer({ ctx }: { ctx?: LangCtx }) {
           <footer className="border-t border-t-border px-5 py-4">
             <div className="flex justify-between text-sm">
               <span className="text-t-muted-fg">{t(ui.subtotal, lang)}</span>
-              <span className="font-bold">{formatPKR(cart.subtotal)}</span>
+              <span className="font-bold">{formatPKR(cart.subtotal, { lang })}</span>
             </div>
             <p className="mt-1 text-xs text-t-muted-fg">{t(sui.shippingAtCheckout, lang)}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">

@@ -47,12 +47,10 @@ const CONFIDENTIAL: LocalizedString = { en: "Confidential", ur: "خفیہ" };
  * - serif wordmark in terracotta (semibold). On phones it is slightly smaller so "Family Counsel Associates" is not cut to "Family Counsel …".
  * - the header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones (two-line
  *   button squeezing the wordmark); re-hide it below md (the drawer has its own CTA).
- * - backdrop-filter makes the header the containing block of the `fixed inset-0` mobile drawer, which then opened only
- *   header-tall; the header is 95% opaque, so drop the blur below lg where the drawer exists.
  */
 const HEADER_CLASS = [
   "[&>div>a>span]:font-semibold [&>div>a>span]:text-t-primary max-sm:[&>div>a>span]:text-lg",
-  "max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]",
+  "max-md:[&_.t-btn.hidden]:hidden!",
   // the closed drawer panel sits just off-canvas but its shadow-2xl bled into the viewport as a grey strip along the
   // right edge of every phone page; drop the shadow while the drawer is closed.
   "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",

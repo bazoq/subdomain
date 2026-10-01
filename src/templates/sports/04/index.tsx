@@ -13,9 +13,11 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
+import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 
@@ -26,31 +28,10 @@ import { getProducts } from "@/modules/ecommerce/queries";
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] rtl:text-sm rtl:tracking-normal";
 
 /**
- * Opaque sand header: the shared light header is translucent with backdrop-blur, which blurs content through it and
- * makes <header> the containing block of the fixed mobile drawer (horizontal overflow on phones).
+ * Opaque sand header (the shared light header is translucent, which let content show through it).
  */
 const HEADER_CLS =
-  "bg-t-muted backdrop-blur-none [&>div>a>span]:text-t-primary [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary";
-
-/** Urdu names of common cities for the info strip (settings.contact.city is a plain English string). */
-const CITY_UR: Record<string, string> = {
-  karachi: "کراچی",
-  lahore: "لاہور",
-  islamabad: "اسلام آباد",
-  rawalpindi: "راولپنڈی",
-  faisalabad: "فیصل آباد",
-  multan: "ملتان",
-  peshawar: "پشاور",
-  quetta: "کوئٹہ",
-  hyderabad: "حیدرآباد",
-  sialkot: "سیالکوٹ",
-  gujranwala: "گوجرانوالہ",
-  abbottabad: "ایبٹ آباد",
-  murree: "مری",
-  gilgit: "گلگت",
-  skardu: "سکردو",
-  swat: "سوات",
-};
+  "bg-t-muted [&>div>a>span]:text-t-primary [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -63,8 +44,8 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const rawCity = ctx.settings.contact.city;
-  const city = ctx.lang === "ur" ? (CITY_UR[rawCity?.trim().toLowerCase() ?? ""] ?? rawCity) : rawCity;
+  // Urdu pages: settings.contact.cityUr, else the Urdu name of a known city
+  const city = sitePlace(ctx).city;
   const phone = ctx.settings.contact.phone;
   return (
     <EcommerceProviders ctx={ctx}>
@@ -263,7 +244,7 @@ function TrailFeatures({ ctx }: TemplatePageProps) {
 
 /* ---------- Stats: dark band, accent numbers, thin dividers ---------- */
 function StatsRow({ ctx }: TemplatePageProps) {
-  const d = section(ctx, statsSection);
+  const d = sectionData<StatsData>(ctx, statsSection);
   if (!d || !d.items.length) return null;
   const four = d.items.length >= 4;
   return (
@@ -283,7 +264,7 @@ function StatsRow({ ctx }: TemplatePageProps) {
             >
               <dt className="mt-1 text-sm text-t-dark-fg/70 rtl:mt-2">{t(it.label, ctx.lang)}</dt>
               <dd className="font-heading text-3xl font-extrabold tracking-tight text-t-accent sm:text-4xl">
-                <bdi dir="ltr">{it.value}</bdi>
+                <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>
           ))}

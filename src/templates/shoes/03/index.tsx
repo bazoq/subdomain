@@ -15,6 +15,7 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
+import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
@@ -295,8 +296,8 @@ function StatTiles({ ctx }: TemplatePageProps) {
               <div className="flex h-full flex-col-reverse justify-end rounded-[calc(var(--t-radius)-1px)] bg-t-bg px-3 py-6 text-center sm:p-6">
                 <dt className="mt-2 text-sm font-semibold text-t-muted-fg">{t(it.label, ctx.lang)}</dt>
                 {/* gradient ends at a primary/cyan mix: pure cyan on white was 1.8:1 at the tail of "10,000+" */}
-                <dd dir="ltr" className="font-heading bg-gradient-to-br from-t-primary to-[color-mix(in_srgb,var(--t-primary)_60%,var(--t-accent))] bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
-                  {it.value}
+                <dd className="font-heading bg-gradient-to-br from-t-primary to-[color-mix(in_srgb,var(--t-primary)_60%,var(--t-accent))] bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+                  <StatValue value={it.value} lang={ctx.lang} />
                 </dd>
               </div>
             </div>

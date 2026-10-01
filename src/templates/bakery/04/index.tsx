@@ -14,6 +14,7 @@ import { Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat, badgeLabel }
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { getGallery } from "@/modules/shared/queries";
 import { getDeliveryZones } from "@/modules/restaurant/queries";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
@@ -23,7 +24,6 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { FeaturedItems } from "@/modules/restaurant/ui/featured-items";
-import { HideOnCheckout } from "./hide-on-checkout";
 
 const HEADER_CTA: LocalizedString = { en: "Order cake", ur: "کیک آرڈر کریں" };
 const BULK_EYEBROW: LocalizedString = { en: "Bulk & gift orders", ur: "بلک اور گفٹ آرڈرز" };
@@ -113,9 +113,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteFooter ctx={ctx} variant="dark" className="max-sm:pb-20 [&_h3]:font-normal [&_h3]:text-t-accent" />
         {/* the order bar sits beside the WhatsApp button (not stacked 80px above it, where it hid the footer's
             last lines), and is dropped on the checkout page, which shows its own summary */}
-        <HideOnCheckout>
-          <CartBar ctx={rc} className="pe-24 sm:pe-4" />
-        </HideOnCheckout>
+        <CartBar ctx={rc} className="pe-24 sm:pe-4" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -277,7 +275,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : (
-          <p className="mx-auto mt-8 max-w-xl border border-dashed border-t-accent/60 p-6 text-center text-sm text-t-muted-fg">{ctx.settings.contact.address || ctx.settings.contact.city}</p>
+          <p className="mx-auto mt-8 max-w-xl border border-dashed border-t-accent/60 p-6 text-center text-sm text-t-muted-fg">{sitePlace(ctx).address || sitePlace(ctx).city}</p>
         )}
       </Container>
     </section>

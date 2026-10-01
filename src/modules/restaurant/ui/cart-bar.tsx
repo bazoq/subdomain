@@ -110,6 +110,7 @@ export function CartBar({
       <button
         type="button"
         onClick={openDrawer}
+        data-fab-lift=""
         className="pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between gap-2 rounded-full bg-t-primary px-4 py-3 text-t-primary-fg shadow-2xl transition hover:brightness-110 sm:gap-3 sm:px-5"
       >
         <span className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold">
@@ -120,7 +121,7 @@ export function CartBar({
           <span className="max-[419px]:sr-only">{t(rs.viewOrder, lang)}</span>
           <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
         </span>
-        <bdi className="whitespace-nowrap text-sm font-bold tabular-nums">{formatPKR(subtotal)}</bdi>
+        <bdi className="whitespace-nowrap text-sm font-bold tabular-nums">{formatPKR(subtotal, { lang })}</bdi>
       </button>
     </div>
   );

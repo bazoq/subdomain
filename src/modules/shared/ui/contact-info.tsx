@@ -2,6 +2,7 @@ import * as React from "react";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { cn, formatPkPhone, normalizePkPhone, whatsappLink } from "@/lib/utils";
+import { contactPlace, joinAddress, type ContactPlace } from "@/lib/tenant-settings";
 
 type Item = {
   icon: React.ReactNode;
@@ -9,6 +10,8 @@ type Item = {
   value: string;
   href: string;
   external?: boolean;
+  /** text direction of the value: phone numbers / e-mail are always LTR; the address follows its script (Urdu address on Urdu pages) */
+  dir?: "ltr" | "auto";
   /** secondary icon link on the same row (WhatsApp on a merged phone row) */
   alt?: { icon: React.ReactNode; label: string; href: string };
 };
@@ -19,14 +22,14 @@ export function formatPhone(raw: string | null | undefined): string {
 }
 
 /** "address, city" without repeating the city when the address already names it ("Main Boulevard, Lahore" + "Lahore"). */
-export function formatAddress(address: string | null | undefined, city: string | null | undefined): string {
-  const a = (address ?? "").trim().replace(/[,،\s]+$/, "");
-  const c = (city ?? "").trim();
-  if (!a) return c;
-  if (!c) return a;
-  const esc = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  if (new RegExp(`(^|[\\s,،\\-])${esc}($|[\\s,،.\\-])`, "iu").test(a)) return a;
-  return `${a}, ${c}`;
+export const formatAddress = joinAddress;
+
+/**
+ * The tenant's address and city in the page language (`addressUr` / `cityUr` on Urdu pages, see `contactPlace`).
+ * Renderers show `full` (or `address` / `city`); map searches use `fullEn`.
+ */
+export function sitePlace(ctx: Pick<SiteContext, "settings" | "lang">): ContactPlace {
+  return contactPlace(ctx.settings.contact, ctx.lang);
 }
 
 const sameNumber = (a: string, b: string) => (normalizePkPhone(a) ?? a.replace(/\D/g, "")) === (normalizePkPhone(b) ?? b.replace(/\D/g, ""));
@@ -52,8 +55,8 @@ export function contactItems(ctx: SiteContext, { mergeWhatsapp = false }: { merg
   if (c.phone2) items.push({ icon: <Phone />, label: ur ? "فون ۲" : "Phone 2", value: formatPhone(c.phone2), href: `tel:${c.phone2.replace(/[^\d+]/g, "")}` });
   if (c.whatsapp && !merge) items.push({ icon: <MessageCircle />, label: waLabel, value: formatPhone(c.whatsapp), href: whatsappLink(c.whatsapp), external: true });
   if (c.email) items.push({ icon: <Mail />, label: ur ? "ای میل" : "Email", value: c.email, href: `mailto:${c.email}` });
-  const addr = formatAddress(c.address, c.city);
-  if (addr) items.push({ icon: <MapPin />, label: ur ? "پتہ" : "Address", value: addr, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`, external: true });
+  const place = sitePlace(ctx);
+  if (place.full) items.push({ icon: <MapPin />, label: ur ? "پتہ" : "Address", value: place.full, dir: "auto", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.fullEn || place.full)}`, external: true });
   return items;
 }
 
@@ -91,7 +94,7 @@ export function ContactInfo({
           <li key={it.label}>
             <a href={it.href} target={it.external ? "_blank" : undefined} rel="noreferrer" className={cn("inline-flex items-center gap-2 hover:underline", light ? "text-t-dark-fg/85" : "text-t-fg")}>
               <span className={cn("[&_svg]:size-4", light ? "text-t-dark-fg/70" : "text-t-primary")}>{it.icon}</span>
-              <span dir="ltr">{it.value}</span>
+              <bdi dir={it.dir ?? "ltr"}>{it.value}</bdi>
             </a>
           </li>
         ))}
@@ -107,9 +110,9 @@ export function ContactInfo({
               <span className={iconCls}>{it.icon}</span>
               <span className="min-w-0">
                 <span className="block text-xs font-semibold uppercase tracking-wide text-t-muted-fg">{it.label}</span>
-                {/* LTR value isolated inside a block that keeps the page direction, so Latin text aligns to the start in RTL */}
+                {/* value isolated inside a block that keeps the page direction, so Latin text aligns to the start in RTL */}
                 <span className="mt-0.5 block break-words font-medium text-t-fg">
-                  <bdi dir="ltr">{it.value}</bdi>
+                  <bdi dir={it.dir ?? "ltr"}>{it.value}</bdi>
                 </span>
               </span>
             </a>
@@ -127,7 +130,7 @@ export function ContactInfo({
             <span className="min-w-0">
               <span className={cn("block text-xs font-semibold uppercase tracking-wide", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{it.label}</span>
               <span className={cn("mt-0.5 block break-words font-medium group-hover:underline", light ? "text-t-dark-fg" : "text-t-fg")}>
-                <bdi dir="ltr">{it.value}</bdi>
+                <bdi dir={it.dir ?? "ltr"}>{it.value}</bdi>
               </span>
             </span>
           </a>

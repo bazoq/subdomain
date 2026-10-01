@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink,
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, FaqBlock, GalleryBlock, HoursTable, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -39,8 +39,7 @@ const BLOB_A: React.CSSProperties = { borderRadius: "62% 38% 55% 45% / 52% 58% 4
 const BLOB_B: React.CSSProperties = { borderRadius: "44% 56% 38% 62% / 46% 40% 60% 54%" };
 
 /* Header fixes:
- * - the shared light header has backdrop-blur, which makes <header> the containing block of the fixed mobile drawer
- *   (the off-screen drawer adds horizontal scroll on phones); the yellow header is opaque anyway, so the blur is dropped.
+ * - the header is opaque yellow;
  * - the unlayered `.t-btn-primary` beat the `[&_.t-btn-primary]:bg-t-accent` override, so the desktop "Order Now" was a
  *   yellow button on the yellow header (it read as plain text); the red pill is forced with `!`.
  * - the unlayered `.t-btn{display:inline-flex}` beat `hidden md:inline-flex`, so "Order Now" leaked onto phones, wrapped
@@ -49,7 +48,7 @@ const BLOB_B: React.CSSProperties = { borderRadius: "44% 56% 38% 62% / 46% 40% 6
  * - phones (<sm): the brand is text-lg and may wrap onto 2 tight lines instead of being shrink-0; a shrink-0 brand
  *   pushed the hamburger ~17px off-screen at 320-390px (horizontal scroll, half-hidden menu button). */
 const HEADER_CLS = cn(
-  "border-b-0 bg-t-primary text-t-fg backdrop-blur-none",
+  "border-b-0 bg-t-primary text-t-fg",
   "[&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg!",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "sm:[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg sm:[&_a>span.font-heading]:text-2xl xl:[&_a>span.font-heading]:text-3xl",
@@ -355,7 +354,7 @@ function Hours({ ctx }: TemplatePageProps) {
             {c.address ? (
               <p className="mt-3 flex items-start gap-2 text-sm text-t-muted-fg">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-t-accent" aria-hidden="true" />
-                <bdi>{formatAddress(c.address, c.city)}</bdi>
+                <bdi>{sitePlace(ctx).full}</bdi>
               </p>
             ) : null}
           </div>

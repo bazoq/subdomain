@@ -89,6 +89,11 @@ export interface TemplateMeta {
   nav: NavItem[];
   /** default settings overrides for freshly created tenants (e.g. dineIn true) */
   defaultSettings?: Partial<TenantSettings>;
+  /**
+   * Kind of business when the category name does not fit the template's niche (a chef-knife store in
+   * "Swords & Knives", a yoga studio in "Gym & Fitness"). Used in the default SEO title/description.
+   */
+  businessType?: LocalizedString;
   /** the demo tenant name/slug used when seeding */
   demo: { name: string; city: string };
 }

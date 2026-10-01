@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFl
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -365,7 +365,7 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="mt-4 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className={cn("mt-0.5 size-4 shrink-0", ACCENT_TEXT)} aria-hidden="true" />
-              <bdi>{formatAddress(c.address, c.city)}</bdi>
+              <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
         </div>

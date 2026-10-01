@@ -48,14 +48,12 @@ const KICKER = "text-[11px] font-bold uppercase tracking-[0.3em] rtl:text-sm rtl
  * Site-wide Layout rules:
  * - every section eyebrow uses the (darkened) rose accent, so the magazine kickers read as one system (only some
  *   sections set it before, the rest were black);
- * - rose buttons (Umrah CTA, CTA banner) get the same darkened fill, so their white 12-14px labels pass AA;
- * - Urdu form controls: Chrome clips Nastaliq inside <input>/<select> ("لوئی بھی م" in the packages search),
- *   so controls use a Naskh fallback stack (same fix as travel-01/08 until .t-input handles it globally).
+ * - rose buttons (Umrah CTA, CTA banner) get the same darkened fill, so their white 12-14px labels pass AA.
+ * (Urdu form controls get their Naskh stack from globals.css.)
  */
 const LAYOUT_FX = cn(
   "[&_.t-eyebrow]:text-[color-mix(in_srgb,var(--t-accent)_80%,black)]",
   "[&_.t-btn-accent]:bg-[color-mix(in_srgb,var(--t-accent)_80%,black)]!",
-  "rtl:[&_.t-input]:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif]",
 );
 
 /** Desktop columns that leave no half-empty last row for small counts (2 → 2 cols, 3/6/9 → 3 cols, else 4). */

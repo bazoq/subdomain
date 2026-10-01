@@ -25,28 +25,28 @@ const slugify = (s: string) =>
  * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
  * (catalogue, team, reviews, FAQ, gallery, posts, section rows and their seeded photos) and seeds it again.
  */
-export const DEMO_DATA_VERSION = 5; // 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
+export const DEMO_DATA_VERSION = 6; // 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
 
 /* ------------------------------------------------------------------ */
 /* cities (addresses, delivery zones)                                   */
 /* ------------------------------------------------------------------ */
 
-/** `road` + `area` form the street address; `at` is the map pin (lat,lng) of that area. */
-type CityInfo = { ur: string; road: string; area: string; at?: string; zones: [string, string][] };
+/** `road` + `area` form the street address (`roadUr` + `areaUr`: the Urdu one); `at` is the map pin (lat,lng) of that area. */
+type CityInfo = { ur: string; road: string; area: string; roadUr: string; areaUr: string; at?: string; zones: [string, string][] };
 const CITIES: Record<string, CityInfo> = {
-  Lahore: { ur: "لاہور", road: "Main Boulevard", area: "Gulberg III", at: "31.5127,74.3436", zones: [["DHA", "ڈی ایچ اے"], ["Gulberg", "گلبرگ"], ["Johar Town", "جوہر ٹاؤن"], ["Model Town", "ماڈل ٹاؤن"]] },
-  Karachi: { ur: "کراچی", road: "Khayaban-e-Ittehad", area: "DHA Phase 6", at: "24.7963,67.0612", zones: [["Clifton", "کلفٹن"], ["DHA", "ڈی ایچ اے"], ["Gulshan-e-Iqbal", "گلشنِ اقبال"], ["PECHS", "پی ای سی ایچ ایس"]] },
-  Islamabad: { ur: "اسلام آباد", road: "Jinnah Avenue", area: "Blue Area", at: "33.7104,73.0581", zones: [["Blue Area", "بلیو ایریا"], ["F-7", "ایف-7"], ["F-10", "ایف-10"], ["E-11", "ای-11"]] },
-  Rawalpindi: { ur: "راولپنڈی", road: "Murree Road", area: "Satellite Town", at: "33.6385,73.0712", zones: [["Saddar", "صدر"], ["Satellite Town", "سیٹلائٹ ٹاؤن"], ["Bahria Town", "بحریہ ٹاؤن"], ["Chaklala Scheme III", "چکلالہ اسکیم 3"]] },
-  Faisalabad: { ur: "فیصل آباد", road: "Kohinoor City", area: "Jaranwala Road", at: "31.4104,73.1124", zones: [["D Ground", "ڈی گراؤنڈ"], ["Madina Town", "مدینہ ٹاؤن"], ["Susan Road", "سوسن روڈ"], ["Peoples Colony", "پیپلز کالونی"]] },
-  Multan: { ur: "ملتان", road: "Bosan Road", area: "Gulgasht Colony", at: "30.2297,71.4794", zones: [["Gulgasht", "گلگشت"], ["Cantt", "کینٹ"], ["Bosan Road", "بوسن روڈ"], ["Shah Rukn-e-Alam", "شاہ رکنِ عالم"]] },
-  Peshawar: { ur: "پشاور", road: "University Road", area: "University Town", at: "34.0036,71.4896", zones: [["Hayatabad", "حیات آباد"], ["University Town", "یونیورسٹی ٹاؤن"], ["Saddar", "صدر"], ["Gulbahar", "گلبہار"]] },
-  Sialkot: { ur: "سیالکوٹ", road: "Paris Road", area: "Cantt", at: "32.5049,74.5406", zones: [["Cantt", "کینٹ"], ["Paris Road", "پیرس روڈ"], ["Model Town", "ماڈل ٹاؤن"], ["Defence Road", "ڈیفنس روڈ"]] },
-  Wazirabad: { ur: "وزیرآباد", road: "GT Road", area: "Nizamabad", at: "32.4312,74.1175", zones: [["Nizamabad", "نظام آباد"], ["GT Road", "جی ٹی روڈ"], ["Sohdra", "سوہدرہ"], ["City Centre", "سٹی سینٹر"]] },
-  Gujranwala: { ur: "گوجرانوالہ", road: "GT Road", area: "Satellite Town", at: "32.1781,74.1879", zones: [["Satellite Town", "سیٹلائٹ ٹاؤن"], ["Model Town", "ماڈل ٹاؤن"], ["Peoples Colony", "پیپلز کالونی"], ["DC Road", "ڈی سی روڈ"]] },
-  Gujrat: { ur: "گجرات", road: "Rehman Shaheed Road", area: "Shadman Colony", at: "32.5739,74.0789", zones: [["Shadman Colony", "شادمان کالونی"], ["Rehman Shaheed Road", "رحمان شہید روڈ"], ["Kutchery Chowk", "کچہری چوک"], ["Jalalpur Road", "جلالپور روڈ"]] },
+  Lahore: { ur: "لاہور", road: "Main Boulevard", area: "Gulberg III", roadUr: "مین بلیوارڈ", areaUr: "گلبرگ 3", at: "31.5127,74.3436", zones: [["DHA", "ڈی ایچ اے"], ["Gulberg", "گلبرگ"], ["Johar Town", "جوہر ٹاؤن"], ["Model Town", "ماڈل ٹاؤن"]] },
+  Karachi: { ur: "کراچی", road: "Khayaban-e-Ittehad", area: "DHA Phase 6", roadUr: "خیابانِ اتحاد", areaUr: "ڈی ایچ اے فیز 6", at: "24.7963,67.0612", zones: [["Clifton", "کلفٹن"], ["DHA", "ڈی ایچ اے"], ["Gulshan-e-Iqbal", "گلشنِ اقبال"], ["PECHS", "پی ای سی ایچ ایس"]] },
+  Islamabad: { ur: "اسلام آباد", road: "Jinnah Avenue", area: "Blue Area", roadUr: "جناح ایونیو", areaUr: "بلیو ایریا", at: "33.7104,73.0581", zones: [["Blue Area", "بلیو ایریا"], ["F-7", "ایف-7"], ["F-10", "ایف-10"], ["E-11", "ای-11"]] },
+  Rawalpindi: { ur: "راولپنڈی", road: "Murree Road", area: "Satellite Town", roadUr: "مری روڈ", areaUr: "سیٹلائٹ ٹاؤن", at: "33.6385,73.0712", zones: [["Saddar", "صدر"], ["Satellite Town", "سیٹلائٹ ٹاؤن"], ["Bahria Town", "بحریہ ٹاؤن"], ["Chaklala Scheme III", "چکلالہ اسکیم 3"]] },
+  Faisalabad: { ur: "فیصل آباد", road: "Kohinoor City", area: "Jaranwala Road", roadUr: "کوہِ نور سٹی", areaUr: "جڑانوالہ روڈ", at: "31.4104,73.1124", zones: [["D Ground", "ڈی گراؤنڈ"], ["Madina Town", "مدینہ ٹاؤن"], ["Susan Road", "سوسن روڈ"], ["Peoples Colony", "پیپلز کالونی"]] },
+  Multan: { ur: "ملتان", road: "Bosan Road", area: "Gulgasht Colony", roadUr: "بوسن روڈ", areaUr: "گلگشت کالونی", at: "30.2297,71.4794", zones: [["Gulgasht", "گلگشت"], ["Cantt", "کینٹ"], ["Bosan Road", "بوسن روڈ"], ["Shah Rukn-e-Alam", "شاہ رکنِ عالم"]] },
+  Peshawar: { ur: "پشاور", road: "University Road", area: "University Town", roadUr: "یونیورسٹی روڈ", areaUr: "یونیورسٹی ٹاؤن", at: "34.0036,71.4896", zones: [["Hayatabad", "حیات آباد"], ["University Town", "یونیورسٹی ٹاؤن"], ["Saddar", "صدر"], ["Gulbahar", "گلبہار"]] },
+  Sialkot: { ur: "سیالکوٹ", road: "Paris Road", area: "Cantt", roadUr: "پیرس روڈ", areaUr: "کینٹ", at: "32.5049,74.5406", zones: [["Cantt", "کینٹ"], ["Paris Road", "پیرس روڈ"], ["Model Town", "ماڈل ٹاؤن"], ["Defence Road", "ڈیفنس روڈ"]] },
+  Wazirabad: { ur: "وزیرآباد", road: "GT Road", area: "Nizamabad", roadUr: "جی ٹی روڈ", areaUr: "نظام آباد", at: "32.4312,74.1175", zones: [["Nizamabad", "نظام آباد"], ["GT Road", "جی ٹی روڈ"], ["Sohdra", "سوہدرہ"], ["City Centre", "سٹی سینٹر"]] },
+  Gujranwala: { ur: "گوجرانوالہ", road: "GT Road", area: "Satellite Town", roadUr: "جی ٹی روڈ", areaUr: "سیٹلائٹ ٹاؤن", at: "32.1781,74.1879", zones: [["Satellite Town", "سیٹلائٹ ٹاؤن"], ["Model Town", "ماڈل ٹاؤن"], ["Peoples Colony", "پیپلز کالونی"], ["DC Road", "ڈی سی روڈ"]] },
+  Gujrat: { ur: "گجرات", road: "Rehman Shaheed Road", area: "Shadman Colony", roadUr: "رحمان شہید روڈ", areaUr: "شادمان کالونی", at: "32.5739,74.0789", zones: [["Shadman Colony", "شادمان کالونی"], ["Rehman Shaheed Road", "رحمان شہید روڈ"], ["Kutchery Chowk", "کچہری چوک"], ["Jalalpur Road", "جلالپور روڈ"]] },
 };
-const cityInfo = (city: string): CityInfo => CITIES[city] ?? { ur: city, road: "Main Boulevard", area: "City Centre", zones: [["City Centre", "سٹی سینٹر"], ["Cantt", "کینٹ"], ["Model Town", "ماڈل ٹاؤن"], ["Satellite Town", "سیٹلائٹ ٹاؤن"]] };
+const cityInfo = (city: string): CityInfo => CITIES[city] ?? { ur: city, road: "Main Boulevard", area: "City Centre", roadUr: "مین بلیوارڈ", areaUr: "سٹی سینٹر", zones: [["City Centre", "سٹی سینٹر"], ["Cantt", "کینٹ"], ["Model Town", "ماڈل ٹاؤن"], ["Satellite Town", "سیٹلائٹ ٹاؤن"]] };
 
 /** Businesses that work from an office (chambers, agencies) rather than a shop front. */
 const OFFICE_CATEGORIES = new Set<string>(["law", "recruiting", "travel", "realestate"]);
@@ -58,6 +58,20 @@ export function demoAddress(city: string, category?: string): string {
   if (category && OFFICE_CATEGORIES.has(category)) return `Office 7, 2nd Floor, ${where}`;
   if (category === "gym") return `1st Floor, Plot 21, ${where}`;
   return `Shop 4, ${where}`;
+}
+
+/** Urdu street address WITHOUT the city, the same shape as `demoAddress` (settings.contact.addressUr). */
+export function demoAddressUr(city: string, category?: string): string {
+  const c = cityInfo(city);
+  const where = `${c.roadUr}، ${c.areaUr}`;
+  if (category && OFFICE_CATEGORIES.has(category)) return `آفس 7، دوسری منزل، ${where}`;
+  if (category === "gym") return `پہلی منزل، پلاٹ 21، ${where}`;
+  return `دکان 4، ${where}`;
+}
+
+/** Urdu name of a demo city (settings.contact.cityUr). */
+export function demoCityUr(city: string): string {
+  return cityInfo(city).ur;
 }
 
 /** Google Maps embed pinned on the demo's area (a text search for the area can land in the wrong city). */
@@ -912,7 +926,8 @@ async function seedServices(db: Db, tenantId: string, list: ServiceSeed[], closi
   }
 }
 
-type TeamSeed = { name: string; role: string; roleUr: string; bio: string; bioUr: string; specialties?: string[]; img: string; phone?: string };
+/** `nameUr`: the person's name in Urdu script (Urdu pages show it; the slug comes from the English name) */
+type TeamSeed = { name: string; nameUr: string; role: string; roleUr: string; bio: string; bioUr: string; specialties?: string[]; img: string; phone?: string };
 async function seedTeam(db: Db, tenantId: string, list: TeamSeed[]) {
   if ((await db.teamMember.count({ where: { tenantId } })) > 0) return [];
   const rows = [];
@@ -922,7 +937,7 @@ async function seedTeam(db: Db, tenantId: string, list: TeamSeed[]) {
         data: {
           tenantId,
           slug: slugify(m.name),
-          name: m.name,
+          name: J(ls(m.name, m.nameUr)),
           role: J(ls(m.role, m.roleUr)),
           bio: J(ls(m.bio, m.bioUr)),
           imageUrl: u(m.img, 600),
@@ -1057,9 +1072,9 @@ async function seedRecruiting(db: Db, tenantId: string, city: string, profile: P
           ];
   await seedServices(db, tenantId, services, "recruiting");
   await seedTeam(db, tenantId, [
-    { name: "Muhammad Asif Chaudhry", role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "20 years in overseas manpower with 12,000+ placements across the Gulf.", bioUr: "بیرون ملک افرادی قوت کے شعبے میں 20 سال، خلیجی ممالک میں 12,000 سے زائد تعیناتیاں۔", img: MEN[7] },
-    { name: "Sana Malik", role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for healthcare and corporate clients.", bioUr: "صحت اور کارپوریٹ کلائنٹس کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
-    { name: "Bilal Ahmed", role: "Visa & Documentation Officer", roleUr: "ویزا اور دستاویزات آفیسر", bio: "Handles protector, attestation and GAMCA medical coordination.", bioUr: "پروٹیکٹر، دستاویزات کی تصدیق اور گامکا میڈیکل کی ذمہ داری سنبھالتے ہیں۔", img: MEN[1] },
+    { name: "Muhammad Asif Chaudhry", nameUr: "محمد آصف چودھری", role: "Managing Director", roleUr: "منیجنگ ڈائریکٹر", bio: "20 years in overseas manpower with 12,000+ placements across the Gulf.", bioUr: "بیرون ملک افرادی قوت کے شعبے میں 20 سال، خلیجی ممالک میں 12,000 سے زائد تعیناتیاں۔", img: MEN[7] },
+    { name: "Sana Malik", nameUr: "ثنا ملک", role: "HR & Placement Manager", roleUr: "ایچ آر اور پلیسمنٹ منیجر", bio: "Screens and shortlists candidates for healthcare and corporate clients.", bioUr: "صحت اور کارپوریٹ کلائنٹس کے لیے امیدواروں کی جانچ اور شارٹ لسٹنگ کرتی ہیں۔", img: WOMEN[1] },
+    { name: "Bilal Ahmed", nameUr: "بلال احمد", role: "Visa & Documentation Officer", roleUr: "ویزا اور دستاویزات آفیسر", bio: "Handles protector, attestation and GAMCA medical coordination.", bioUr: "پروٹیکٹر، دستاویزات کی تصدیق اور گامکا میڈیکل کی ذمہ داری سنبھالتے ہیں۔", img: MEN[1] },
   ]);
 }
 
@@ -1150,8 +1165,8 @@ async function seedTravel(db: Db, tenantId: string) {
     },
   ], "travel");
   await seedTeam(db, tenantId, [
-    { name: "Hafiz Naveed Iqbal", role: "Umrah Group Leader", roleUr: "عمرہ گروپ لیڈر", bio: "Has led 60+ Umrah groups and guides pilgrims through every ritual.", bioUr: "60 سے زائد عمرہ گروپس کی قیادت کر چکے ہیں اور ہر رکن میں زائرین کی رہنمائی کرتے ہیں۔", img: MEN[2] },
-    { name: "Ayesha Rehman", role: "Tour Consultant", roleUr: "ٹور کنسلٹنٹ", bio: "Plans northern-areas and international holidays tailored to families.", bioUr: "خاندانوں کے لیے شمالی علاقوں اور بین الاقوامی چھٹیوں کی منصوبہ بندی کرتی ہیں۔", img: WOMEN[0] },
+    { name: "Hafiz Naveed Iqbal", nameUr: "حافظ نوید اقبال", role: "Umrah Group Leader", roleUr: "عمرہ گروپ لیڈر", bio: "Has led 60+ Umrah groups and guides pilgrims through every ritual.", bioUr: "60 سے زائد عمرہ گروپس کی قیادت کر چکے ہیں اور ہر رکن میں زائرین کی رہنمائی کرتے ہیں۔", img: MEN[2] },
+    { name: "Ayesha Rehman", nameUr: "عائشہ رحمان", role: "Tour Consultant", roleUr: "ٹور کنسلٹنٹ", bio: "Plans northern-areas and international holidays tailored to families.", bioUr: "خاندانوں کے لیے شمالی علاقوں اور بین الاقوامی چھٹیوں کی منصوبہ بندی کرتی ہیں۔", img: WOMEN[0] },
   ]);
 }
 
@@ -1168,9 +1183,9 @@ async function seedRealEstate(db: Db, tenantId: string, city: string) {
     { name: "Transfer & Legal Support", ur: "ٹرانسفر اور قانونی معاونت", summary: "Society transfer, FBR taxes, stamp duty and power of attorney handled end to end.", summaryUr: "سوسائٹی ٹرانسفر، ایف بی آر ٹیکس، اسٹامپ ڈیوٹی اور مختار نامہ شروع سے آخر تک۔", icon: "FileCheck", img: IMG.law[3] },
   ], "realestate");
   const agents = await seedTeam(db, tenantId, [
-    { name: "Raja Tanveer Ahmed", role: "Senior Property Consultant", roleUr: "سینئر پراپرٹی کنسلٹنٹ", bio: `Specialises in houses and plots in ${city}'s DHA and Bahria Town.`, bioUr: `${cu} کے ڈی ایچ اے اور بحریہ ٹاؤن میں گھروں اور پلاٹوں کے ماہر۔`, specialties: ["DHA", "Bahria Town", "Plots"], img: MEN[7], phone: "+923001234567" },
-    { name: "Farah Siddiqui", role: "Rental & Apartments Specialist", roleUr: "کرایہ اور اپارٹمنٹس اسپیشلسٹ", bio: "Helps families find apartments and rentals near schools and offices.", bioUr: "خاندانوں کو اسکولوں اور دفاتر کے قریب اپارٹمنٹس اور کرائے کے گھر تلاش کرنے میں مدد دیتی ہیں۔", specialties: ["Apartments", "Rentals"], img: WOMEN[5], phone: "+923011234567" },
-    { name: "Usman Khattak", role: "Commercial Property Advisor", roleUr: "کمرشل پراپرٹی ایڈوائزر", bio: "Offices, shops and plazas in prime commercial areas.", bioUr: "اہم کمرشل علاقوں میں دفاتر، دکانیں اور پلازے۔", specialties: ["Commercial", "Offices"], img: MEN[0], phone: "+923021234567" },
+    { name: "Raja Tanveer Ahmed", nameUr: "راجہ تنویر احمد", role: "Senior Property Consultant", roleUr: "سینئر پراپرٹی کنسلٹنٹ", bio: `Specialises in houses and plots in ${city}'s DHA and Bahria Town.`, bioUr: `${cu} کے ڈی ایچ اے اور بحریہ ٹاؤن میں گھروں اور پلاٹوں کے ماہر۔`, specialties: ["DHA", "Bahria Town", "Plots"], img: MEN[7], phone: "+923001234567" },
+    { name: "Farah Siddiqui", nameUr: "فرح صدیقی", role: "Rental & Apartments Specialist", roleUr: "کرایہ اور اپارٹمنٹس اسپیشلسٹ", bio: "Helps families find apartments and rentals near schools and offices.", bioUr: "خاندانوں کو اسکولوں اور دفاتر کے قریب اپارٹمنٹس اور کرائے کے گھر تلاش کرنے میں مدد دیتی ہیں۔", specialties: ["Apartments", "Rentals"], img: WOMEN[5], phone: "+923011234567" },
+    { name: "Usman Khattak", nameUr: "عثمان خٹک", role: "Commercial Property Advisor", roleUr: "کمرشل پراپرٹی ایڈوائزر", bio: "Offices, shops and plazas in prime commercial areas.", bioUr: "اہم کمرشل علاقوں میں دفاتر، دکانیں اور پلازے۔", specialties: ["Commercial", "Offices"], img: MEN[0], phone: "+923021234567" },
   ]);
   if ((await db.property.count({ where: { tenantId } })) > 0) return;
   const existingAgents = agents.length ? agents : await db.teamMember.findMany({ where: { tenantId } });
@@ -1247,27 +1262,27 @@ async function seedGym(db: Db, tenantId: string, profile: Profile) {
           ],
     });
   }
-  const nutritionist: TeamSeed = { name: "Dr. Maria Qureshi", role: "Nutritionist", roleUr: "نیوٹریشنسٹ", bio: "Clinical nutritionist designing desi diet plans that actually work.", bioUr: "کلینیکل نیوٹریشنسٹ جو ایسے دیسی ڈائٹ پلان بناتی ہیں جو واقعی کام کرتے ہیں۔", specialties: ["Nutrition", "Diet plans"], img: WOMEN[1] };
-  const hira: TeamSeed = { name: "Hira Baig", role: "Ladies Fitness & Zumba", roleUr: "لیڈیز فٹنس اور زومبا", bio: "Zumba and HIIT instructor with 6 years of experience in ladies-only sessions.", bioUr: "زومبا اور ہٹ انسٹرکٹر، خواتین کے سیشنز میں 6 سال کا تجربہ۔", specialties: ["Zumba", "HIIT", "Weight loss"], img: WOMEN[3] };
-  const sadia: TeamSeed = { name: "Sadia Rauf", role: yoga ? "Prenatal & Gentle Yoga" : "Yoga & Pilates", roleUr: yoga ? "پری نیٹل اور ہلکی یوگا" : "یوگا اور پیلاٹیز", bio: yoga ? "Leads prenatal and gentle yoga for beginners." : "Yoga Alliance certified teacher running the morning mobility classes.", bioUr: yoga ? "حاملہ خواتین اور نئے سیکھنے والوں کے لیے ہلکی یوگا کرواتی ہیں۔" : "یوگا الائنس سے سند یافتہ استاد، صبح کی موبلٹی کلاسز کرواتی ہیں۔", specialties: yoga ? ["Prenatal yoga", "Beginners"] : ["Yoga", "Pilates", "Mobility"], img: WOMEN[0] };
+  const nutritionist: TeamSeed = { name: "Dr. Maria Qureshi", nameUr: "ڈاکٹر ماریہ قریشی", role: "Nutritionist", roleUr: "نیوٹریشنسٹ", bio: "Clinical nutritionist designing desi diet plans that actually work.", bioUr: "کلینیکل نیوٹریشنسٹ جو ایسے دیسی ڈائٹ پلان بناتی ہیں جو واقعی کام کرتے ہیں۔", specialties: ["Nutrition", "Diet plans"], img: WOMEN[1] };
+  const hira: TeamSeed = { name: "Hira Baig", nameUr: "حرا بیگ", role: "Ladies Fitness & Zumba", roleUr: "لیڈیز فٹنس اور زومبا", bio: "Zumba and HIIT instructor with 6 years of experience in ladies-only sessions.", bioUr: "زومبا اور ہٹ انسٹرکٹر، خواتین کے سیشنز میں 6 سال کا تجربہ۔", specialties: ["Zumba", "HIIT", "Weight loss"], img: WOMEN[3] };
+  const sadia: TeamSeed = { name: "Sadia Rauf", nameUr: "سعدیہ رؤف", role: yoga ? "Prenatal & Gentle Yoga" : "Yoga & Pilates", roleUr: yoga ? "پری نیٹل اور ہلکی یوگا" : "یوگا اور پیلاٹیز", bio: yoga ? "Leads prenatal and gentle yoga for beginners." : "Yoga Alliance certified teacher running the morning mobility classes.", bioUr: yoga ? "حاملہ خواتین اور نئے سیکھنے والوں کے لیے ہلکی یوگا کرواتی ہیں۔" : "یوگا الائنس سے سند یافتہ استاد، صبح کی موبلٹی کلاسز کرواتی ہیں۔", specialties: yoga ? ["Prenatal yoga", "Beginners"] : ["Yoga", "Pilates", "Mobility"], img: WOMEN[0] };
   const team: TeamSeed[] = yoga
     ? [
-        { name: "Ayesha Siddiqui", role: "Lead Yoga Teacher", roleUr: "لیڈ یوگا ٹیچر", bio: "500-hour certified Hatha and Vinyasa teacher with 10 years of practice.", bioUr: "500 گھنٹے کی سند یافتہ ہٹھا اور وِنیاسا ٹیچر، 10 سال کی مشق۔", specialties: ["Hatha", "Vinyasa"], img: WOMEN[2] },
-        { name: "Omar Farooq", role: "Pilates & Mobility", roleUr: "پیلاٹیز اور موبلٹی", bio: "Physiotherapist-turned-Pilates coach focused on posture and back care.", bioUr: "فزیو تھراپسٹ سے پیلاٹیز کوچ بنے، پوسچر اور کمر کی دیکھ بھال پر توجہ۔", specialties: ["Pilates", "Back care"], img: MEN[1] },
+        { name: "Ayesha Siddiqui", nameUr: "عائشہ صدیقی", role: "Lead Yoga Teacher", roleUr: "لیڈ یوگا ٹیچر", bio: "500-hour certified Hatha and Vinyasa teacher with 10 years of practice.", bioUr: "500 گھنٹے کی سند یافتہ ہٹھا اور وِنیاسا ٹیچر، 10 سال کی مشق۔", specialties: ["Hatha", "Vinyasa"], img: WOMEN[2] },
+        { name: "Omar Farooq", nameUr: "عمر فاروق", role: "Pilates & Mobility", roleUr: "پیلاٹیز اور موبلٹی", bio: "Physiotherapist-turned-Pilates coach focused on posture and back care.", bioUr: "فزیو تھراپسٹ سے پیلاٹیز کوچ بنے، پوسچر اور کمر کی دیکھ بھال پر توجہ۔", specialties: ["Pilates", "Back care"], img: MEN[1] },
         sadia,
         nutritionist,
       ]
     : women
       ? [
-          { name: "Coach Amna Tariq", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified strength coach specialising in women's strength and post-natal fitness.", bioUr: "خواتین کی اسٹرینتھ اور زچگی کے بعد فٹنس کی ماہر سرٹیفائیڈ کوچ۔", specialties: ["Strength", "Post-natal"], img: WOMEN[4] },
+          { name: "Coach Amna Tariq", nameUr: "کوچ آمنہ طارق", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified strength coach specialising in women's strength and post-natal fitness.", bioUr: "خواتین کی اسٹرینتھ اور زچگی کے بعد فٹنس کی ماہر سرٹیفائیڈ کوچ۔", specialties: ["Strength", "Post-natal"], img: WOMEN[4] },
           hira,
           sadia,
           nutritionist,
         ]
       : [
-          { name: "Coach Shahzaib Khan", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified S&C coach, former national-level powerlifter.", bioUr: "سرٹیفائیڈ اسٹرینتھ اینڈ کنڈیشننگ کوچ، سابق قومی سطح کے پاور لفٹر۔", specialties: ["Powerlifting", "Hypertrophy"], img: MEN[2] },
+          { name: "Coach Shahzaib Khan", nameUr: "کوچ شاہ زیب خان", role: "Head Trainer – Strength", roleUr: "ہیڈ ٹرینر – اسٹرینتھ", bio: "Certified S&C coach, former national-level powerlifter.", bioUr: "سرٹیفائیڈ اسٹرینتھ اینڈ کنڈیشننگ کوچ، سابق قومی سطح کے پاور لفٹر۔", specialties: ["Powerlifting", "Hypertrophy"], img: MEN[2] },
           hira,
-          { name: "Danish Ali", role: "CrossFit & Conditioning", roleUr: "کراس فٹ اور کنڈیشننگ", bio: "CrossFit L2 trainer, runs the morning conditioning classes.", bioUr: "کراس فٹ لیول 2 ٹرینر، صبح کی کنڈیشننگ کلاسز کرواتے ہیں۔", specialties: ["CrossFit", "Conditioning"], img: MEN[0] },
+          { name: "Danish Ali", nameUr: "دانش علی", role: "CrossFit & Conditioning", roleUr: "کراس فٹ اور کنڈیشننگ", bio: "CrossFit L2 trainer, runs the morning conditioning classes.", bioUr: "کراس فٹ لیول 2 ٹرینر، صبح کی کنڈیشننگ کلاسز کرواتے ہیں۔", specialties: ["CrossFit", "Conditioning"], img: MEN[0] },
           nutritionist,
         ];
   const trainers = await seedTeam(db, tenantId, team);
@@ -1361,18 +1376,18 @@ async function seedLaw(db: Db, tenantId: string, profile: Profile) {
   if (profile.law === "solo") {
     // single-advocate practice (law-06): one lawyer, matching the "Advocate High Court" hero
     await seedTeam(db, tenantId, [
-      { name: "Adv. Ahmed Raza", role: "Advocate High Court", roleUr: "ایڈووکیٹ ہائی کورٹ", bio: "LLB (Punjab University), 15 years of practice in civil, family and criminal matters before the Lahore High Court and the Faisalabad district courts.", bioUr: "ایل ایل بی (پنجاب یونیورسٹی)، لاہور ہائی کورٹ اور فیصل آباد کی ضلعی عدالتوں میں دیوانی، خاندانی اور فوجداری مقدمات میں 15 سالہ پریکٹس۔", specialties: ["Civil", "Family", "Criminal", "Property"], img: MEN[1] },
+      { name: "Adv. Ahmed Raza", nameUr: "ایڈووکیٹ احمد رضا", role: "Advocate High Court", roleUr: "ایڈووکیٹ ہائی کورٹ", bio: "LLB (Punjab University), 15 years of practice in civil, family and criminal matters before the Lahore High Court and the Faisalabad district courts.", bioUr: "ایل ایل بی (پنجاب یونیورسٹی)، لاہور ہائی کورٹ اور فیصل آباد کی ضلعی عدالتوں میں دیوانی، خاندانی اور فوجداری مقدمات میں 15 سالہ پریکٹس۔", specialties: ["Civil", "Family", "Criminal", "Property"], img: MEN[1] },
     ]);
     return;
   }
   // six advocates, matching the "6 Advocates" stat of the law pack
   await seedTeam(db, tenantId, [
-    { name: "Barrister Ahmed Raza Kasuri", role: "Senior Partner, Advocate Supreme Court", roleUr: "سینئر پارٹنر، ایڈووکیٹ سپریم کورٹ", bio: "Barrister-at-Law (Lincoln's Inn), 25 years of constitutional and civil practice.", bioUr: "بیرسٹر ایٹ لاء (لنکنز اِن)، آئینی اور دیوانی مقدمات میں 25 سالہ تجربہ۔", specialties: ["Constitutional", "Civil", "Supreme Court"], img: MEN[7] },
-    { name: "Advocate Sadia Nawaz", role: "Partner – Family Law", roleUr: "پارٹنر – فیملی لاء", bio: "Leads the family law practice; known for sensitive handling of custody matters.", bioUr: "فیملی لاء شعبے کی سربراہ؛ حوالگی کے مقدمات میں حساس اور ہمدردانہ طریقہ کار کے لیے مشہور۔", specialties: ["Family law", "Custody", "Khula"], img: WOMEN[1] },
-    { name: "Advocate Kamran Sheikh", role: "Criminal Litigation", roleUr: "فوجداری مقدمات", bio: "Handles bail and trial matters in the High Court and sessions courts.", bioUr: "ہائی کورٹ اور سیشن عدالتوں میں ضمانت اور ٹرائل کے مقدمات دیکھتے ہیں۔", specialties: ["Criminal", "Bail", "Trial"], img: MEN[4] },
-    { name: "Advocate Zainab Mir", role: "Corporate & Tax", roleUr: "کارپوریٹ اور ٹیکس", bio: "LLM (Corporate Law), advises startups and SMEs on compliance and tax.", bioUr: "ایل ایل ایم (کارپوریٹ لاء)، اسٹارٹ اپس اور چھوٹے کاروباروں کو کمپلائنس اور ٹیکس پر مشورہ دیتی ہیں۔", specialties: ["Corporate", "SECP", "Tax"], img: WOMEN[3] },
-    { name: "Advocate Hamza Butt", role: "Associate – Property & Civil", roleUr: "ایسوسی ایٹ – پراپرٹی اور دیوانی", bio: "Drafts and argues partition, possession and injunction suits.", bioUr: "تقسیم، قبضے اور حکم امتناعی کے دعوے تیار کرتے اور ان کی پیروی کرتے ہیں۔", specialties: ["Property", "Civil"], img: MEN[1] },
-    { name: "Advocate Mehwish Anjum", role: "Associate – Overseas & Inheritance", roleUr: "ایسوسی ایٹ – اوورسیز اور وراثت", bio: "Handles succession certificates and powers of attorney for overseas clients.", bioUr: "بیرون ملک موکلین کے لیے وراثت سرٹیفکیٹ اور مختار نامے کے معاملات دیکھتی ہیں۔", specialties: ["Inheritance", "Overseas"], img: WOMEN[0] },
+    { name: "Barrister Ahmed Raza Kasuri", nameUr: "بیرسٹر احمد رضا قصوری", role: "Senior Partner, Advocate Supreme Court", roleUr: "سینئر پارٹنر، ایڈووکیٹ سپریم کورٹ", bio: "Barrister-at-Law (Lincoln's Inn), 25 years of constitutional and civil practice.", bioUr: "بیرسٹر ایٹ لاء (لنکنز اِن)، آئینی اور دیوانی مقدمات میں 25 سالہ تجربہ۔", specialties: ["Constitutional", "Civil", "Supreme Court"], img: MEN[7] },
+    { name: "Advocate Sadia Nawaz", nameUr: "ایڈووکیٹ سعدیہ نواز", role: "Partner – Family Law", roleUr: "پارٹنر – فیملی لاء", bio: "Leads the family law practice; known for sensitive handling of custody matters.", bioUr: "فیملی لاء شعبے کی سربراہ؛ حوالگی کے مقدمات میں حساس اور ہمدردانہ طریقہ کار کے لیے مشہور۔", specialties: ["Family law", "Custody", "Khula"], img: WOMEN[1] },
+    { name: "Advocate Kamran Sheikh", nameUr: "ایڈووکیٹ کامران شیخ", role: "Criminal Litigation", roleUr: "فوجداری مقدمات", bio: "Handles bail and trial matters in the High Court and sessions courts.", bioUr: "ہائی کورٹ اور سیشن عدالتوں میں ضمانت اور ٹرائل کے مقدمات دیکھتے ہیں۔", specialties: ["Criminal", "Bail", "Trial"], img: MEN[4] },
+    { name: "Advocate Zainab Mir", nameUr: "ایڈووکیٹ زینب میر", role: "Corporate & Tax", roleUr: "کارپوریٹ اور ٹیکس", bio: "LLM (Corporate Law), advises startups and SMEs on compliance and tax.", bioUr: "ایل ایل ایم (کارپوریٹ لاء)، اسٹارٹ اپس اور چھوٹے کاروباروں کو کمپلائنس اور ٹیکس پر مشورہ دیتی ہیں۔", specialties: ["Corporate", "SECP", "Tax"], img: WOMEN[3] },
+    { name: "Advocate Hamza Butt", nameUr: "ایڈووکیٹ حمزہ بٹ", role: "Associate – Property & Civil", roleUr: "ایسوسی ایٹ – پراپرٹی اور دیوانی", bio: "Drafts and argues partition, possession and injunction suits.", bioUr: "تقسیم، قبضے اور حکم امتناعی کے دعوے تیار کرتے اور ان کی پیروی کرتے ہیں۔", specialties: ["Property", "Civil"], img: MEN[1] },
+    { name: "Advocate Mehwish Anjum", nameUr: "ایڈووکیٹ مہوش انجم", role: "Associate – Overseas & Inheritance", roleUr: "ایسوسی ایٹ – اوورسیز اور وراثت", bio: "Handles succession certificates and powers of attorney for overseas clients.", bioUr: "بیرون ملک موکلین کے لیے وراثت سرٹیفکیٹ اور مختار نامے کے معاملات دیکھتی ہیں۔", specialties: ["Inheritance", "Overseas"], img: WOMEN[0] },
   ]);
 }
 
@@ -1407,9 +1422,9 @@ async function seedPrinting(db: Db, tenantId: string) {
  * seeds do not use (a customer should not wear a trainer's or a lawyer's face). The dark, wide W2 portrait is
  * not used: cropped to a small circle it read as a man next to "Fatima Noor".
  */
-const REVIEWERS: Record<Gender, { names: string[]; photos: string[] }> = {
-  m: { names: ["Bilal Hussain", "Usman Tariq", "Hamza Sheikh", "Imran Qureshi", "Ahmed Raza"], photos: ["1492562080023-ab3db95bfbce", MEN[3], MEN[8], "1633332755192-727a05c4013d", MEN[6]] },
-  f: { names: ["Fatima Noor", "Ayesha Khan", "Sana Javed", "Maryam Iqbal", "Hina Aslam"], photos: ["1488426862026-3ee34a7d66df", WOMEN[6], WOMEN[7], WOMEN[5], "1554151228-14d9def656e4"] },
+const REVIEWERS: Record<Gender, { names: LocalizedString[]; photos: string[] }> = {
+  m: { names: [ls("Bilal Hussain", "بلال حسین"), ls("Usman Tariq", "عثمان طارق"), ls("Hamza Sheikh", "حمزہ شیخ"), ls("Imran Qureshi", "عمران قریشی"), ls("Ahmed Raza", "احمد رضا")], photos: ["1492562080023-ab3db95bfbce", MEN[3], MEN[8], "1633332755192-727a05c4013d", MEN[6]] },
+  f: { names: [ls("Fatima Noor", "فاطمہ نور"), ls("Ayesha Khan", "عائشہ خان"), ls("Sana Javed", "ثنا جاوید"), ls("Maryam Iqbal", "مریم اقبال"), ls("Hina Aslam", "حنا اسلم")], photos: ["1488426862026-3ee34a7d66df", WOMEN[6], WOMEN[7], WOMEN[5], "1554151228-14d9def656e4"] },
 };
 /** Small square avatar cropped on the face (review cards show it at 40–64 px). */
 const avatar = (id: string) => `https://images.unsplash.com/photo-${id}?w=160&h=160&q=80&auto=format&fit=crop&crop=faces`;
@@ -1761,7 +1776,7 @@ async function seedShared(db: Db, tenantId: string, key: CategoryKey, city: stri
       data: (profile.reviews ?? REVIEWS[key]).map(([en, ur, g], i) => {
         const k = used[g]++;
         const reviewerCity = cities[i % cities.length];
-        return { tenantId, name: REVIEWERS[g].names[k % 5], role: J(ls(reviewerCity, cityInfo(reviewerCity).ur)), text: J(ls(en, ur)), rating: i === 3 ? 4 : 5, imageUrl: avatar(REVIEWERS[g].photos[k % 5]), sortOrder: i };
+        return { tenantId, name: J(REVIEWERS[g].names[k % 5]), role: J(ls(reviewerCity, cityInfo(reviewerCity).ur)), text: J(ls(en, ur)), rating: i === 3 ? 4 : 5, imageUrl: avatar(REVIEWERS[g].photos[k % 5]), sortOrder: i };
       }),
     });
   }

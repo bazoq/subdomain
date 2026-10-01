@@ -6,7 +6,7 @@ import { Container, Img, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTeam } from "@/modules/shared/queries";
-import { asSocials, localizedTexts } from "@/modules/shared/content-types";
+import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { primaryHoverText } from "@/modules/shared/ui/section-blocks";
 import { orphanFreeGrid } from "@/modules/shared/ui/services-block";
@@ -33,6 +33,7 @@ export function TeamCard({
   const href = `/team/${member.slug}`;
   // light primaries (yellow, lime) fail as hover text on a light card: primaryHoverText mixes them with the text colour
   const hover = primaryHoverText(ctx);
+  const name = localizedText(member.name, ctx.lang);
   const role = t(member.role as LocalizedString, ctx.lang);
   const bio = t(member.bio as LocalizedString, ctx.lang);
   const socials = asSocials(member.socials);
@@ -52,8 +53,8 @@ export function TeamCard({
     return (
       <div className={cn("text-center", className)}>
         <Link href={href} className="group block">
-          <Img src={member.imageUrl ?? ""} alt={member.name} className="mx-auto size-36 rounded-full object-cover ring-4 ring-t-primary/10 transition group-hover:ring-t-primary/40 sm:size-40" />
-          <h3 className={cn("font-heading mt-4 text-lg font-bold", light ? "text-t-dark-fg" : cn("text-t-fg", primaryHoverText(ctx, true)))}>{member.name}</h3>
+          <Img src={member.imageUrl ?? ""} alt={name} className="mx-auto size-36 rounded-full object-cover ring-4 ring-t-primary/10 transition group-hover:ring-t-primary/40 sm:size-40" />
+          <h3 className={cn("font-heading mt-4 text-lg font-bold", light ? "text-t-dark-fg" : cn("text-t-fg", primaryHoverText(ctx, true)))}>{name}</h3>
         </Link>
         {role ? (
           // Urdu: the tall Nastaliq role touched the name above it
@@ -69,13 +70,13 @@ export function TeamCard({
     return (
       <article className={cn("t-card flex flex-col gap-5 overflow-hidden sm:flex-row", light && "border-white/10 bg-white/5", className)}>
         <Link href={href} className="block sm:w-56 sm:shrink-0">
-          <Img src={member.imageUrl ?? ""} alt={member.name} className="aspect-[4/5] h-full w-full object-cover" />
+          <Img src={member.imageUrl ?? ""} alt={name} className="aspect-[4/5] h-full w-full object-cover" />
         </Link>
         {/* sm+: short content sits centred beside the photo instead of hugging its top edge. */}
         <div className="flex flex-1 flex-col p-5 sm:justify-center sm:ps-0">
           <h3 className={cn("font-heading text-xl font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
             <Link href={href} className={light ? "hover:text-t-primary" : hover}>
-              {member.name}
+              {name}
             </Link>
           </h3>
           {role ? (
@@ -113,12 +114,12 @@ export function TeamCard({
   return (
     <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
       <Link href={href} className="block overflow-hidden">
-        <Img src={member.imageUrl ?? ""} alt={member.name} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
+        <Img src={member.imageUrl ?? ""} alt={name} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
           <Link href={href} className={light ? "hover:text-t-primary" : hover}>
-            {member.name}
+            {name}
           </Link>
         </h3>
         {role ? (

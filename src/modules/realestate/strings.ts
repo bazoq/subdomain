@@ -1,4 +1,4 @@
-import { ls } from "@/lib/i18n";
+import { ls, t, type Lang } from "@/lib/i18n";
 
 /** Bilingual UI strings for the real-estate storefront kit. */
 export const rs = {
@@ -24,7 +24,9 @@ export const rs = {
   newest: ls("Newest first", "تازہ ترین"),
   priceLow: ls("Price: low to high", "قیمت: کم سے زیادہ"),
   priceHigh: ls("Price: high to low", "قیمت: زیادہ سے کم"),
+  /** plural count label; use `foundLabel(n, lang)` when the count is known */
   found: ls("properties found", "پراپرٹیز ملیں"),
+  foundOne: ls("property found", "پراپرٹی ملی"),
   noResults: ls("No properties match your search.", "آپ کی تلاش سے کوئی پراپرٹی نہیں ملی۔"),
   noResultsHint: ls("Try widening the price range or clearing filters.", "قیمت کی حد بڑھائیں یا فلٹرز ہٹائیں۔"),
   clearFilters: ls("Clear filters", "فلٹرز ہٹائیں"),
@@ -48,7 +50,7 @@ export const rs = {
   whatsappAgent: ls("WhatsApp", "واٹس ایپ"),
   inquire: ls("Interested? Send an inquiry", "دلچسپی ہے؟ رابطہ کریں"),
   inquiryPlaceholder: ls("I am interested in this property. Please share more details and arrange a visit.", "مجھے اس پراپرٹی میں دلچسپی ہے۔ براہ کرم مزید تفصیلات بتائیں اور وزٹ کا وقت طے کریں۔"),
-  sendInquiry: ls("Send Inquiry", "پیغام بھیجیں"),
+  sendInquiry: ls("Send inquiry", "انکوائری بھیجیں"),
   backToListings: ls("Back to all properties", "تمام پراپرٹیز پر واپس"),
   share: ls("Share on WhatsApp", "واٹس ایپ پر شیئر کریں"),
   yourName: ls("Full name", "پورا نام"),
@@ -56,3 +58,8 @@ export const rs = {
   yourEmail: ls("Email (optional)", "ای میل (اختیاری)"),
   message: ls("Message", "پیغام"),
 } as const;
+
+/** "1 property found" / "5 properties found" (Urdu: "پراپرٹی ملی" / "پراپرٹیز ملیں"); the number is rendered by the caller. */
+export function foundLabel(n: number, lang: Lang): string {
+  return t(n === 1 ? rs.foundOne : rs.found, lang);
+}

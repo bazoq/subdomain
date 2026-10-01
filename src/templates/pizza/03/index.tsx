@@ -16,11 +16,10 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFl
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
-import { CartBarGate } from "./cart-bar-gate";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
@@ -84,16 +83,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               {c.city ? (
                 // the chip needs room: hidden at lg (nav + CTA visible, less space) and shown again at xl
                 <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-t-primary-fg/15 px-3 py-1.5 text-xs font-semibold sm:inline-flex lg:hidden xl:inline-flex">
-                  <MapPin className="size-3.5" aria-hidden="true" /> {t(L.deliverTo, lang)}: <bdi>{c.city}</bdi>
+                  <MapPin className="size-3.5" aria-hidden="true" /> {t(L.deliverTo, lang)}: <bdi>{sitePlace(ctx).city}</bdi>
                 </span>
               ) : null}
               <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-full bg-t-primary-fg/15 px-3 py-1.5 text-sm font-semibold hover:bg-t-primary-fg/25" />
             </div>
           }
         />
-        {/* the /menu page renders its own CartBar (a direct child of main) at bottom-0, where it sat on this layout's
-            order bar while the layout's bar floated above it: two "View order" bars. The layout's bar is kept. */}
-        <main id="main" className="flex-1 pb-16 md:pb-0 [&>.pointer-events-none.fixed.bottom-0]:hidden">
+        <main id="main" className="flex-1 pb-16 md:pb-0">
           {children}
         </main>
         <SiteFooter ctx={ctx} variant="dark" showHours />
@@ -111,9 +108,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         </div>
         {/* above the mobile order bar; pe-20 clears the WhatsApp float (76px) without wrapping "View order" and the
             total onto two lines each (pe-24 did) */}
-        <CartBarGate>
-          <CartBar ctx={rc} className="pb-20 pe-20 sm:pe-4 md:pb-6 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap" />
-        </CartBarGate>
+        <CartBar ctx={rc} className="pb-20 pe-20 sm:pe-4 md:pb-6 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap" />
         <CartDrawer ctx={rc} />
         {/* lift the float above the mobile order bar: the unlayered `.t-fab` bottom beats `bottom-*` utilities,
             so use its --t-fab-offset hook (the float sat on top of the bar and hid the call button) */}
@@ -362,7 +357,7 @@ function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="flex items-start gap-2 text-sm opacity-90">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <bdi>{formatAddress(c.address, c.city)}</bdi>
+              <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
           <Link href="/menu" className="t-btn mt-auto whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary">

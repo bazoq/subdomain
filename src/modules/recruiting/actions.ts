@@ -9,7 +9,8 @@ import { notifyNewLead } from "@/server/notify";
 import { slugify } from "@/lib/utils";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
-import { publicFailure, publicFormGuard, publicMessages } from "@/modules/shared/public-form";
+import { publicFailure, publicFormGuard, publicMessages, publicZodFailure } from "@/modules/shared/public-form";
+import { currentLang } from "@/server/site";
 import { deleteTenantPrivateMedia, findPrivateUpload } from "@/modules/shared/media";
 import { cleanLocalizedLabel, normalizeContactPhone, sanitizeLocalized } from "@/modules/shared/validation";
 import { applySchema, applicationStatusSchema, jobSchema } from "./schema";
@@ -26,7 +27,11 @@ import { APPLICATION_DUPLICATE_HOURS, CV_FOLDER, CV_MIME_TYPES, allowedApplicati
  */
 export async function applyToJob(input: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = applySchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) {
+    // Validation still runs before the rate limiter; `currentLang` is request-cached, so the guard reuses it.
+    const vLang = await currentLang();
+    return publicZodFailure(parsed.error, vLang, { cvMediaId: t(rs.cvRequired, vLang), jobId: t(rs.jobUnavailable, vLang) });
+  }
   const d = parsed.data;
 
   const guard = await publicFormGuard({ bucket: "apply", honeypot: d.website, limit: 5, windowSec: 3600 });

@@ -14,6 +14,7 @@ import { areasSection, featuredPropertiesSection, servicesSection } from "@/temp
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -183,7 +184,7 @@ function BigStats({ ctx }: TemplatePageProps) {
               {/* amber lifted 25% toward white: plain accent on the dark green was 2.8:1 (large text needs 3:1) */}
               <dd className="font-heading text-4xl font-bold tracking-tight text-[color-mix(in_srgb,var(--t-accent)_75%,white)] sm:text-5xl">
                 {/* "1,500+" / "20 yrs" would flip to "+1,500" / "yrs 20" in RTL */}
-                <span dir="ltr" className="inline-block">{it.value}</span>
+                <StatValue value={it.value} lang={ctx.lang} className="inline-block" />
               </dd>
             </div>
           ))}

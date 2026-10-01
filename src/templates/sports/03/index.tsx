@@ -13,6 +13,8 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, Stars, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
+import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
+import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader } from "@/modules/shared/ui";
 import { getTestimonials } from "@/modules/shared/queries";
@@ -226,7 +228,7 @@ function BrandBubbles({ ctx }: TemplatePageProps) {
 
 /* ---------- Stats: white rounded cards on the blue band ---------- */
 function StatCards({ ctx }: TemplatePageProps) {
-  const d = section(ctx, statsSection);
+  const d = sectionData<StatsData>(ctx, statsSection);
   if (!d || !d.items.length) return null;
   return (
     <section id="stats" className="bg-t-primary py-12 sm:py-16">
@@ -236,7 +238,7 @@ function StatCards({ ctx }: TemplatePageProps) {
             <div key={i} className="flex flex-col-reverse rounded-[1.75rem] bg-t-card p-6 text-center shadow-sm">
               <dt className="mt-1 text-sm font-bold text-t-muted-fg rtl:mt-2">{t(it.label, ctx.lang)}</dt>
               <dd className="font-heading text-3xl font-extrabold tracking-tight text-t-primary sm:text-4xl">
-                <bdi dir="ltr">{it.value}</bdi>
+                <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>
           ))}
@@ -275,10 +277,10 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                   {r.imageUrl ? (
                     <Img src={r.imageUrl} alt="" className="size-11 rounded-full object-cover" />
                   ) : (
-                    <span className="flex size-11 items-center justify-center rounded-full bg-t-accent font-extrabold text-t-accent-fg">{r.name.charAt(0).toUpperCase()}</span>
+                    <span className="flex size-11 items-center justify-center rounded-full bg-t-accent font-extrabold text-t-accent-fg">{localizedText(r.name, ctx.lang).charAt(0).toUpperCase()}</span>
                   )}
                   <span>
-                    <span className="font-heading block font-extrabold">{r.name}</span>
+                    <span className="font-heading block font-extrabold">{localizedText(r.name, ctx.lang)}</span>
                     {localizedText(r.role, ctx.lang) ? <span className="block text-xs text-t-muted-fg">{localizedText(r.role, ctx.lang)}</span> : null}
                   </span>
                 </figcaption>

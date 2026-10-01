@@ -8,6 +8,7 @@ import { PageHero } from "@/modules/shared/ui/page-hero";
 import { ServiceCard, serviceGridClass, serviceGridItemClass } from "@/modules/shared/ui/services-block";
 import { CtaBlock } from "@/modules/shared/ui/section-blocks";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 
 function pageTitle(ctx: Awaited<ReturnType<typeof getSiteContext>>) {
   const k = ctx.category.key;
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const title = pageTitle(ctx);
   const name = ctx.tenant.name;
-  const city = ctx.settings.contact.city.trim();
+  const city = sitePlace(ctx).city;
   return tenantPageMetadata(tc, ctx.lang, {
     title,
     description:

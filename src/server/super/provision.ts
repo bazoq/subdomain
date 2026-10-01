@@ -85,6 +85,9 @@ export interface ContactInput {
   email?: string;
   address?: string;
   city?: string;
+  /** Urdu-script address / city for Urdu pages */
+  addressUr?: string;
+  cityUr?: string;
   mapEmbedUrl?: string;
 }
 

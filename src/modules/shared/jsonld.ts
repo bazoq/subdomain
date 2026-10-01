@@ -195,10 +195,14 @@ export function serviceJsonLd(tc: TenantContext, s: Service, lang: Lang): JsonLd
 
 /** Person for `/team/[slug]` (public profile fields only — no phone / e-mail). */
 export function personJsonLd(tc: TenantContext, m: TeamMember, lang: Lang): JsonLdObject {
+  // the name in the page language (like jobTitle/description); the English spelling as alternateName on Urdu pages
+  const name = plainText(localizedText(m.name, lang), lang, 200);
+  const nameEn = plainText(localizedText(m.name, "en"), "en", 200);
   return compactJsonLd({
     "@context": CONTEXT,
     "@type": "Person",
-    name: m.name,
+    name: name ?? nameEn,
+    alternateName: nameEn && nameEn !== name ? nameEn : undefined,
     jobTitle: plainText(m.role as LocalizedString, lang, 200),
     description: plainText(m.bio as LocalizedString, lang, 1000),
     image: absoluteImages([m.imageUrl]),

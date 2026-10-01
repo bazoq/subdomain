@@ -52,17 +52,15 @@ const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
 /* ---------- Layout: header + footer chrome ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the backdrop-blurred
-    // header, which otherwise widens the page so phones can scroll sideways. `clip` keeps sticky working.
+    // overflow-x-clip: the closed mobile drawer sits translated off-canvas, which otherwise widens the page so
+    // phones can scroll sideways. `clip` keeps sticky working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="dark" />
       {/* gold hairline signature */}
       <div className="h-0.5 w-full bg-t-accent" />
       {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones
-          (brand cut to "Lex Chamb…", button on two lines). Re-hide it below md; the drawer keeps its own CTA.
-          backdrop-filter makes the header the containing block of the "fixed inset-0" mobile drawer, which then
-          opened only 64px tall; the header is 95% opaque, so drop the blur below lg where the drawer exists. */}
-      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden! max-lg:[backdrop-filter:none]" cta={{ label: BOOK, href: "/consultation" }} />
+          (brand cut to "Lex Chamb…", button on two lines). Re-hide it below md; the drawer keeps its own CTA. */}
+      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden!" cta={{ label: BOOK, href: "/consultation" }} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />

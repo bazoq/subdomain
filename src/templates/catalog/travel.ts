@@ -21,6 +21,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Friendly grid, blue/orange, rounded cards.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Umrah", ur: "عمرہ" }, { en: "Tour", ur: "ٹور" }, { en: "Visa", ur: "ویزا" }, { en: "Tickets", ur: "ٹکٹ" }, { en: "Other", ur: "دیگر" }] },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
@@ -60,6 +63,9 @@ export const travelBlueprints: Blueprint[] = [
     // destinations / about / gallery were missing from the order, so they were appended after the contact form
     order: ["hero", "umrah", "featuredPackages", "destinations", "process", "features", "services", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact", "footer", "seo"],
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Umrah", ur: "عمرہ" }, { en: "Hajj", ur: "حج" }, { en: "Ziyarat", ur: "زیارات" }, { en: "Other", ur: "دیگر" }] },
       hero: { eyebrow: { en: "Ministry approved · Umrah · Hajj", ur: "وزارت سے منظور شدہ · عمرہ · حج" }, title: { en: "Umrah packages with comfort and care", ur: "آرام اور خیال کے ساتھ عمرہ پیکجز" }, primaryCta: { label: { en: "View Umrah packages", ur: "عمرہ پیکجز دیکھیں" }, href: "/packages?kind=UMRAH" } },
       // the featured grid mixes Umrah with tours (Hunza, Dubai, Skardu), so "Umrah & Hajj packages" was misleading
       featuredPackages: { title: { en: "Umrah packages & tours", ur: "عمرہ پیکجز اور ٹورز" } },
@@ -100,6 +106,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Photo-led, green CTAs, wide sections.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Hunza", ur: "ہنزہ" }, { en: "Skardu", ur: "سکردو" }, { en: "Swat", ur: "سوات" }, { en: "Naran", ur: "ناران" }, { en: "Custom tour", ur: "اپنی مرضی کا ٹور" }, { en: "Other", ur: "دیگر" }] },
       hero: { eyebrow: { en: "Hunza · Skardu · Swat · Naran", ur: "ہنزہ · سکردو · سوات · ناران" }, title: { en: "Discover the north with expert guides", ur: "ماہر گائیڈز کے ساتھ شمالی علاقوں کی سیر کریں" } },
       // Every tile links to a filter that has packages (the "Naran & Kaghan" tile opened "No packages match your
       // search") and its "from" price matches the cheapest starter package it leads to (they said 45k/65k/22k
@@ -163,6 +172,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Rounded-xl, gradients, ticket motifs.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Air ticket", ur: "ایئر ٹکٹ" }, { en: "Visa", ur: "ویزا" }, { en: "Umrah / Hajj package", ur: "عمرہ / حج پیکج" }, { en: "Tour booking", ur: "ٹور بکنگ" }, { en: "Hotel booking", ur: "ہوٹل بکنگ" }, { en: "Other", ur: "دیگر" }] },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -223,6 +235,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Dark luxury, square corners, gold rules.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Honeymoon", ur: "ہنی مون" }, { en: "Maldives", ur: "مالدیپ" }, { en: "Turkey", ur: "ترکی" }, { en: "Europe", ur: "یورپ" }, { en: "Tailor-made", ur: "حسبِ خواہش ٹور" }, { en: "Other", ur: "دیگر" }] },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -288,6 +303,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Rounded, pastel bands, friendly.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Family holiday", ur: "فیملی چھٹیاں" }, { en: "School trip", ur: "اسکول ٹرپ" }, { en: "Group tour", ur: "گروپ ٹور" }, { en: "Umrah", ur: "عمرہ" }, { en: "Other", ur: "دیگر" }] },
       // family-holiday hero (the pack hero was the generic "Umrah, tours and tickets"); the brief's kids badge
       hero: {
         eyebrow: { en: "Holidays for the whole family", ur: "پوری فیملی کے لیے چھٹیاں" },
@@ -361,6 +379,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Warm gradients, rounded-lg, postcard motifs.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Dubai", ur: "دبئی" }, { en: "Baku", ur: "باکو" }, { en: "Istanbul", ur: "استنبول" }, { en: "Desert safari", ur: "ڈیزرٹ سفاری" }, { en: "Umrah", ur: "عمرہ" }, { en: "Other", ur: "دیگر" }] },
       // the pack subtitle ("Umrah packages, northern-areas tours…") did not name the Gulf getaways this brand sells
       hero: {
         eyebrow: { en: "Dubai · Baku · Istanbul", ur: "دبئی · باکو · استنبول" },
@@ -435,6 +456,9 @@ export const travelBlueprints: Blueprint[] = [
     // (applies on next seed / new tenant: sortOrder is stored per tenant)
     order: ["hero", "services", "process", "featuredPackages", "destinations", "umrah", "features", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact", "footer", "seo"],
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Visit visa", ur: "وزٹ ویزا" }, { en: "Study visa", ur: "اسٹڈی ویزا" }, { en: "Work visa", ur: "ورک ویزا" }, { en: "Tickets", ur: "ٹکٹ" }, { en: "Package", ur: "پیکج" }, { en: "Other", ur: "دیگر" }] },
       hero: { eyebrow: { en: "Visit · Study · Work visas", ur: "وزٹ · اسٹڈی · ورک ویزا" }, title: { en: "Visa guidance you can trust", ur: "ویزا رہنمائی جس پر آپ بھروسہ کر سکیں" }, primaryCta: { label: { en: "Explore visa services", ur: "ویزا سروسز دیکھیں" }, href: "/services" } },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
@@ -496,6 +520,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Magazine grid, black/white with rose accent.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Group trip", ur: "گروپ ٹرپ" }, { en: "Custom trip", ur: "کسٹم ٹرپ" }, { en: "Collab", ur: "کولیب / اشتراک" }, { en: "Other", ur: "دیگر" }] },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -559,6 +586,9 @@ export const travelBlueprints: Blueprint[] = [
       layout: "Formal grid, restrained colour, sharp corners.",
     },
     overrides: {
+      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it)
+      contact: { subjects: [{ en: "Corporate account", ur: "کارپوریٹ اکاؤنٹ" }, { en: "Group booking", ur: "گروپ بکنگ" }, { en: "MICE / events", ur: "کانفرنس / ایونٹس" }, { en: "Ticketing", ur: "ٹکٹنگ" }, { en: "Hotels", ur: "ہوٹل" }, { en: "Other", ur: "دیگر" }] },
       hero: {
         eyebrow: { en: "Corporate travel management", ur: "کارپوریٹ ٹریول مینجمنٹ" },
         title: { en: "Travel logistics for growing companies", ur: "بڑھتی ہوئی کمپنیوں کے لیے سفری انتظامات" },

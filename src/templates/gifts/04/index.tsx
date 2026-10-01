@@ -46,13 +46,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <div className="relative flex flex-1 flex-col">
           {/* The shared transparent header is absolute over the hero and turns sticky (in flow) on scroll, which pushed
               the whole page down by the header height. Once scrolled it is made fixed instead (out of flow, like the
-              absolute state) and opaque without backdrop-blur: a filtered header becomes the containing block of the
-              fixed mobile drawer (clipped drawer + horizontal overflow on phones). Active link gets a thin gold underline. */}
+              absolute state) and opaque. Active link gets a thin gold underline. */}
           <SiteHeader
             ctx={ctx}
             variant="transparent"
             cta={null}
-            className="inset-x-0 backdrop-blur-none [&:not(.absolute)]:fixed [&:not(.absolute)]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8 [&_nav_a[aria-current=page]]:bg-transparent"
+            className="inset-x-0 [&:not(.absolute)]:fixed [&:not(.absolute)]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8 [&_nav_a[aria-current=page]]:bg-transparent"
             rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-primary/10" />}
           />
           {/* pages get room for the header; the hero pulls itself back under it */}

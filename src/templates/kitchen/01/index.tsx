@@ -63,10 +63,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="primary" />
-        {/* backdrop-blur is dropped on purpose: a backdrop-filter makes the header the containing block of the
-            fixed mobile drawer, which then got clipped to the 64px header strip (links invisible) and widened the
-            page to 722px on phones. The logotype is absolutely centred on desktop, so the language/cart icons on
-            one side no longer push it off-centre. */}
+        {/* The logotype is absolutely centred on desktop, so the language/cart icons on one side no longer push
+            it off-centre. */}
         {/* The logotype bar and the desktop nav row stick together: before, only the logotype bar was sticky, so
             after scrolling a desktop visitor had no navigation at all (the nav links live only in this row).
             Phones: a long shop name wraps to two tighter lines instead of being cut to "Copper & Clay Kitc…". */}
@@ -76,7 +74,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             variant="light"
             cta={null}
             sticky={false}
-            className="bg-t-bg backdrop-blur-none [&>div>nav]:hidden max-lg:[&>div>a>span]:line-clamp-2! max-lg:[&>div>a>span]:text-lg! max-lg:[&>div>a>span]:leading-[1.1]! max-lg:[&>div>a>span]:whitespace-normal! lg:[&>div]:relative lg:[&>div]:justify-end lg:[&>div>a]:absolute lg:[&>div>a]:left-1/2 lg:[&>div>a]:max-w-[40%] lg:[&>div>a]:-translate-x-1/2"
+            className="bg-t-bg [&>div>nav]:hidden max-lg:[&>div>a>span]:line-clamp-2! max-lg:[&>div>a>span]:text-lg! max-lg:[&>div>a>span]:leading-[1.1]! max-lg:[&>div>a>span]:whitespace-normal! lg:[&>div]:relative lg:[&>div]:justify-end lg:[&>div>a]:absolute lg:[&>div>a]:left-1/2 lg:[&>div>a]:max-w-[40%] lg:[&>div>a]:-translate-x-1/2"
             rightSlot={<CartButton ctx={lc} mode="drawer" />}
           />
           <div className="hidden border-b border-t-border bg-t-bg lg:block">

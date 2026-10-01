@@ -290,6 +290,36 @@ describe("describeTenant / defaultTitle / tenantMetadata", () => {
     expect(desc.length).toBe(302); // truncate(s, 300) keeps 299 chars + ellipsis
   });
 
+  it("Urdu titles use the Urdu city (cityUr, else the known-city name) and the template's niche label", () => {
+    const withCity = ctx({ settings: { contact: { city: "Karachi" } } });
+    expect(seo.defaultTitle(withCity, "ur")).toBe("Karachi Pizza Co. — پیزا شاپ، کراچی");
+    const typed = ctx({ settings: { contact: { city: "Wazirabad", cityUr: "وزیرآباد" } } });
+    expect(seo.defaultTitle(typed, "ur")).toBe("Karachi Pizza Co. — پیزا شاپ، وزیرآباد");
+    expect(seo.defaultTitle(typed, "en")).toBe("Karachi Pizza Co. — Pizza Shop, Wazirabad");
+    // unknown city without an Urdu name: the stored text
+    expect(seo.defaultTitle(ctx({ settings: { contact: { city: "Kotli Loharan" } } }), "ur")).toBe("Karachi Pizza Co. — پیزا شاپ، Kotli Loharan");
+
+    // blades-04 is a chef-knife store and gym-03 a yoga studio: their niche label replaces the category name
+    const asTemplate = (category: CategoryKey, templateId: string) => {
+      const tc = ctx({ category, name: "Demo", settings: { contact: { city: "Islamabad" } } });
+      return { ...tc, tenant: { ...tc.tenant, templateId } };
+    };
+    expect(seo.defaultTitle(asTemplate("blades", "blades-04"), "en")).toBe("Demo — Chef Knives, Islamabad");
+    expect(seo.defaultTitle(asTemplate("blades", "blades-04"), "ur")).toBe("Demo — شیف چاقو، اسلام آباد");
+    expect(seo.defaultTitle(asTemplate("gym", "gym-03"), "en")).toBe("Demo — Yoga & Pilates Studio, Islamabad");
+    expect(seo.describeTenant(asTemplate("gym", "gym-03"), "ur")).toContain("یوگا اور پیلاٹیز اسٹوڈیو");
+    expect(seo.defaultTitle(asTemplate("blades", "blades-01"), "en")).toBe("Demo — Swords & Knives, Islamabad");
+  });
+
+  it("LocalBusiness JSON-LD carries the Urdu address on Urdu pages, in one script", () => {
+    const both = ctx({ settings: { contact: { phone: "03001234567", address: "Shop 4, Main Boulevard, Gulberg III", city: "Lahore", addressUr: "دکان 4، مین بلیوارڈ، گلبرگ 3", cityUr: "لاہور" } } });
+    expect(seo.localBusinessJsonLd(both, { lang: "en" }).address).toMatchObject({ streetAddress: "Shop 4, Main Boulevard, Gulberg III", addressLocality: "Lahore" });
+    expect(seo.localBusinessJsonLd(both, { lang: "ur" }).address).toMatchObject({ streetAddress: "دکان 4، مین بلیوارڈ، گلبرگ 3", addressLocality: "لاہور" });
+    // no Urdu address: the English street keeps the English city
+    const enOnly = ctx({ settings: { contact: { phone: "03001234567", address: "Shop 4, Main Boulevard", city: "Lahore" } } });
+    expect(seo.localBusinessJsonLd(enOnly, { lang: "ur" }).address).toMatchObject({ streetAddress: "Shop 4, Main Boulevard", addressLocality: "Lahore" });
+  });
+
   it("base metadata: metadataBase on the tenant origin, title template, indexable → index, draft → noindex", () => {
     const live = seo.tenantMetadata(ctx(), "en");
     expect(String(live.metadataBase)).toBe("https://karachipizza.pk/");

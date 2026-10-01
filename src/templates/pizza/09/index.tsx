@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFl
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
-import { formatAddress, formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { TimeRange } from "@/modules/shared/ui/hours-table";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
@@ -27,7 +27,6 @@ import { MenuItemCard } from "@/modules/restaurant/ui/menu-item-card";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
-import { CartBarGate } from "./cart-bar-gate";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -46,13 +45,12 @@ const L = {
 };
 
 /* Header fixes:
- * - the shared light header has backdrop-blur, which makes <header> the containing block of the fixed mobile drawer:
- *   the off-screen drawer added ~330px of horizontal scroll on phones. The header is opaque instead.
+ * - the header is opaque;
  * - the unlayered `.t-btn{display:inline-flex}` beat the shared `hidden md:inline-flex`, so "Order Now" leaked onto
  *   phones, wrapped onto 2 lines and cut the brand to "Slice Rep…"; it is re-hidden below md (the drawer keeps it).
  * - brand, nav links and the CTA never shrink or wrap; the closed drawer's shadow no longer bleeds onto the edge. */
 const HEADER_CLS = cn(
-  "bg-t-bg backdrop-blur-none [&_nav_a]:text-sm [&_nav_a]:font-semibold [&>div>nav_a]:whitespace-nowrap [&>div>a:first-child]:shrink-0",
+  "bg-t-bg [&_nav_a]:text-sm [&_nav_a]:font-semibold [&>div>nav_a]:whitespace-nowrap [&>div>a:first-child]:shrink-0",
   "[&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wide rtl:[&>div>nav_a]:normal-case rtl:[&>div>nav_a]:tracking-normal",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
@@ -104,7 +102,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               ) : null}
               {c.city ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{c.city}</bdi>
+                  <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{sitePlace(ctx).city}</bdi>
                 </span>
               ) : null}
             </span>
@@ -136,19 +134,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             />
           }
         />
-        {/* the shared /menu page renders its own CartBar directly inside <main>: with the layout's bar that stacked two
-            "View order" bars, and the page's one sat under the WhatsApp button. It is hidden, so one bar shows. */}
-        <main id="main" className="flex-1 [&>.pointer-events-none.fixed.bottom-0]:hidden">{children}</main>
+        <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" showHours />
-        <CartBarGate>
-          {/* one line always: beside the WhatsApp button the bar was ~280px wide at 390, so "View order" and the total
-              wrapped onto 2 lines; below 420px the middle label is dropped (the whole bar still opens the order).
-              Corners follow the template radius instead of a pill. */}
-          <CartBar
-            ctx={rc}
-            className="pe-20 sm:pe-4 [&>button]:whitespace-nowrap [&>button]:rounded-[var(--t-radius)] max-[420px]:[&>button>span:nth-child(2)]:hidden"
-          />
-        </CartBarGate>
+        {/* one line always: beside the WhatsApp button the bar was ~280px wide at 390, so "View order" and the total
+            wrapped onto 2 lines; below 420px the middle label is dropped (the whole bar still opens the order).
+            Corners follow the template radius instead of a pill. */}
+        <CartBar
+          ctx={rc}
+          className="pe-20 sm:pe-4 [&>button]:whitespace-nowrap [&>button]:rounded-[var(--t-radius)] max-[420px]:[&>button>span:nth-child(2)]:hidden"
+        />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -444,7 +438,7 @@ async function Hours({ ctx }: TemplatePageProps) {
           {c.address ? (
             <p className="flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-              <bdi>{formatAddress(c.address, c.city)}</bdi>
+              <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
           {c.phone ? (

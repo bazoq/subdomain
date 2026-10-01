@@ -10,6 +10,7 @@ import { ogLocale, otherLang } from "@/lib/i18n";
 import { log, errorFields } from "@/lib/log";
 import { normalizePkPhone, safeExternalUrl, safeImageSrc, truncate } from "@/lib/utils";
 import { getTemplateMeta } from "@/templates/registry";
+import { contactPlace } from "@/lib/tenant-settings";
 import { safeHex, themePrimary } from "@/templates/theme";
 
 /**
@@ -246,8 +247,19 @@ export function buildTenantManifest(tc: TenantContext, lang: Lang = "en"): Metad
 
 /* ───────────────────────── metadata ───────────────────────── */
 
+/**
+ * Kind of business for default titles/descriptions in `lang`: the template's niche label when it has one (a chef-knife
+ * store is not "Swords & Knives", a yoga studio not "Gym & Fitness"), else the category name.
+ */
 function categoryName(tc: TenantContext, lang: Lang): string {
+  const niche = getTemplateMeta(tc.tenant.templateId)?.businessType;
+  if (niche) return (lang === "ur" && niche.ur?.trim()) || niche.en;
   return lang === "ur" ? tc.category.nameUr : tc.category.name;
+}
+
+/** The tenant's city in `lang` (Urdu pages: `cityUr`, else the Urdu name of a known city). */
+function cityName(tc: TenantContext, lang: Lang): string {
+  return contactPlace(tc.settings.contact, lang).city;
 }
 
 /**
@@ -265,7 +277,7 @@ function customSeoText(value: string | undefined, lang: Lang): string | undefine
 export function describeTenant(tc: TenantContext, lang: Lang): string {
   const custom = customSeoText(tc.settings.seo.description, lang);
   if (custom) return truncate(custom, 300);
-  const city = tc.settings.contact.city.trim();
+  const city = cityName(tc, lang);
   const name = tc.tenant.name;
   const cat = categoryName(tc, lang);
   if (lang === "ur") return city ? `${name} — ${city} میں ${cat}۔ رابطہ، اوقات کار اور تفصیلات۔` : `${name} — ${cat}، پاکستان۔`;
@@ -276,7 +288,7 @@ export function describeTenant(tc: TenantContext, lang: Lang): string {
 export function defaultTitle(tc: TenantContext, lang: Lang): string {
   const custom = customSeoText(tc.settings.seo.title, lang);
   if (custom) return truncate(custom, 120);
-  const city = tc.settings.contact.city.trim();
+  const city = cityName(tc, lang);
   const cat = categoryName(tc, lang);
   return city ? `${tc.tenant.name} — ${cat}${lang === "ur" ? "،" : ","} ${city}` : `${tc.tenant.name} — ${cat}`;
 }
@@ -466,8 +478,11 @@ export function localBusinessJsonLd(tc: TenantContext, opts: { lang?: Lang; host
   const sameAs = Object.values(tc.settings.social)
     .map((u) => safeExternalUrl(u))
     .filter((u): u is string => Boolean(u));
-  const street = c.address.trim();
-  const city = c.city.trim();
+  // Urdu pages carry the Urdu address when the tenant entered one; street and city then stay in the same script.
+  const place = contactPlace(c, lang);
+  const urduStreet = lang === "ur" && !!c.addressUr?.trim();
+  const street = urduStreet ? place.address : c.address.trim();
+  const city = urduStreet || !street ? place.city : c.city.trim();
   const address = street || city ? compact({ "@type": "PostalAddress", streetAddress: street || undefined, addressLocality: city || undefined, addressCountry: "PK" }) : undefined;
   const sells = hasModule(tc, "ecommerce") || hasModule(tc, "restaurant");
   return compact({

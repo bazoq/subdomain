@@ -3,7 +3,7 @@ import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
-import { ContactInfo, formatAddress } from "@/modules/shared/ui/contact-info";
+import { ContactInfo, sitePlace } from "@/modules/shared/ui/contact-info";
 import { MapEmbed } from "@/modules/shared/ui/map-embed";
 import { HoursTable } from "@/modules/shared/ui/hours-table";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
@@ -67,7 +67,7 @@ export function ContactBlock({
       <ContactForm lang={ctx.lang} formKey={formKey} subjectOptions={subjects} />
     </div>
   ) : null;
-  const address = formatAddress(ctx.settings.contact.address, ctx.settings.contact.city);
+  const place = sitePlace(ctx);
   // Split layout: the right column is a flex column, so the map takes only the height left under the form
   // (never the full column height, which overflowed into the next section).
   const ur = ctx.lang === "ur";
@@ -76,7 +76,8 @@ export function ContactBlock({
       url={mapUrl}
       title={ur ? `${ctx.tenant.name} کا نقشہ` : `${ctx.tenant.name} map`}
       aspect={layout === "split" ? "aspect-[4/3] lg:aspect-auto lg:min-h-64 lg:flex-1" : "aspect-[21/9]"}
-      fallbackQuery={address || null}
+      fallbackQuery={place.fullEn || place.full || null}
+      fallbackText={place.full || null}
       fallbackLabel={ctx.lang === "ur" ? "گوگل میپس پر دیکھیں" : "View on Google Maps"}
     />
   ) : null;

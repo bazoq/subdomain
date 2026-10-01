@@ -38,15 +38,14 @@ import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
 
 /**
  * Header overrides (the shared light header is kept, grey with the blue logo):
- * - the header's `backdrop-blur` makes it the containing block of the fixed mobile drawer, which added 332px
- *   of horizontal overflow on phones (scrollWidth 722 at 390); the header is opaque grey with no blur instead;
+ * - the header is opaque grey;
  * - the unlayered `.t-btn` beats `hidden md:inline-flex`, so "Request corporate account" leaked onto phones,
  *   wrapped onto 2 lines and cut the brand to "Corporate Tr…"; it is hidden below md (the drawer has its own CTA);
  * - the brand is its own bidi paragraph, so Urdu shows "Corporate Travel Co." and not ".Corporate Travel Co";
  * - CTA and nav links never wrap.
  */
 const HEADER_CLS =
-  "bg-t-muted backdrop-blur-none [&_a>span.font-heading]:text-t-primary [&_a>span.font-heading]:[unicode-bidi:plaintext] [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+  "bg-t-muted [&_a>span.font-heading]:text-t-primary [&_a>span.font-heading]:[unicode-bidi:plaintext] [&_nav>a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
 
 /** Same bidi fix for the footer brand (".Corporate Travel Co" in Urdu). */
 const FOOTER_CLS = "[&_a>span.font-heading]:[unicode-bidi:plaintext]";

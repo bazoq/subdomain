@@ -43,7 +43,6 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
 };
 
 /** Urdu form controls site-wide (package search, contact and booking forms); textareas too, so a form reads as one face. */
-const RTL_CONTROLS = "rtl:[&_.t-input]:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif]";
 
 /* Literal class map so Tailwind sees every class it has to generate. */
 const LG_SPAN = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
@@ -80,9 +79,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const wa = c.whatsapp || c.phone;
   return (
     // overflow-x-clip: safety net against sideways scroll on phones (`clip` keeps the sticky header working).
-    // RTL inputs/selects: Chrome clips Nastaliq inside form controls ("کوئی" drew as "لوئی", "موضوع منتخب کریں" came
-    // apart), so Urdu controls use the Latin body font, then a Naskh face (same stack as the shared PropertySearch).
-    <div className={cn("flex min-h-screen flex-col overflow-x-clip bg-t-bg", RTL_CONTROLS)}>
+    // Urdu form controls get their Naskh stack from globals.css (`[dir=rtl] :where(select, .t-input)`).
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       {/* blue top bar: trust badges + phone */}
       <div className="bg-t-primary text-t-primary-fg">

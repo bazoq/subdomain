@@ -16,6 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink,
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
+import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 
@@ -55,13 +56,12 @@ function SearchForm({ ctx, id, className, compact }: { ctx: SiteContext; id: str
 /* ---------- Layout: compact, search-first ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const city = ctx.settings.contact.city;
+  const city = sitePlace(ctx).city;
   return (
     <EcommerceProviders ctx={ctx}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
         <AnnouncementBar ctx={ctx} variant="primary" />
-        {/* solid bg, no backdrop-filter: a filter here becomes the containing block of the header's fixed mobile drawer,
-            which then overflowed the page sideways (horizontal scroll). The header overrides target only the bar row
+        {/* solid bg (on this sticky wrapper). The header overrides target only the bar row
             (div.t-container): a bare `[&>div]` also matched the fixed #mobile-nav drawer and cut it to the 56px bar height. */}
         <div className="sticky top-0 z-50 bg-t-bg">
           <SiteHeader
@@ -69,7 +69,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             variant="light"
             sticky={false}
             cta={null}
-            className="border-b-0 bg-transparent backdrop-blur-none [&>div.t-container]:h-14 lg:[&>div.t-container]:h-16 [&>div.t-container_nav_a]:rounded-full [&>div.t-container_nav_a]:text-sm [&>div.t-container_nav_a]:font-semibold"
+            className="border-b-0 bg-transparent [&>div.t-container]:h-14 lg:[&>div.t-container]:h-16 [&>div.t-container_nav_a]:rounded-full [&>div.t-container_nav_a]:text-sm [&>div.t-container_nav_a]:font-semibold"
             rightSlot={
               <>
                 {city ? (

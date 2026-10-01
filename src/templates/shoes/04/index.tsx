@@ -86,7 +86,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             // Opaque ivory header, no blur layer. At lg+ the row is a 1fr|auto|1fr grid, so the logotype sits truly
             // centred whatever the width of the language switch and cart.
             className={cn(
-              "border-b border-t-accent bg-t-bg backdrop-blur-none before:hidden [&>div>nav]:hidden [&>div>a_span]:font-normal [&>div>a_span]:tracking-[0.3em]",
+              "border-b border-t-accent bg-t-bg before:hidden [&>div>nav]:hidden [&>div>a_span]:font-normal [&>div>a_span]:tracking-[0.3em]",
               "lg:[&>.t-container]:grid lg:[&>.t-container]:grid-cols-[1fr_auto_1fr] lg:[&>.t-container>a]:col-start-2 lg:[&>.t-container>div]:col-start-3 lg:[&>.t-container>div]:justify-self-end",
             )}
             rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-muted" />}

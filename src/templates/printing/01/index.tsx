@@ -81,9 +81,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         ctx={ctx}
         variant="light"
         cta={null}
-        // backdrop-blur is dropped on purpose: a backdrop-filter makes the header the containing block of the
-        // fixed mobile drawer, which clips the drawer and (in RTL) widens the page to 722px on phones.
-        className="bg-t-bg backdrop-blur-none [&>div>a>span]:tracking-tight"
+        // Opaque bar (the shared light header keeps its blur on a pseudo-element, so the drawer is not clipped).
+        // The quote button sits beside the desktop nav at every width (icon-only on phones), so the nav's own
+        // "Get a quote" item is dropped there, as on printing-02/03; the phone drawer keeps it.
+        className="bg-t-bg [&>div>a>span]:tracking-tight [&>div>nav>a[href='/quote']]:hidden"
         rightSlot={
           <Link href={q.href} aria-label={qLabel} className="t-btn t-btn-accent shrink-0 whitespace-nowrap px-3 py-2 text-sm sm:px-4">
             <Upload className="size-4" aria-hidden="true" />

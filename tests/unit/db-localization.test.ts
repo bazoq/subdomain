@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { localizedText, localizedTexts } from "@/modules/shared/content-types";
-import { cleanLocalizedLabel, cleanLocalizedLabels, zLocalizedLabel } from "@/modules/shared/validation";
+import { cleanLocalizedLabel, cleanLocalizedLabels, zLocalizedLabel, zLocalizedName } from "@/modules/shared/validation";
+import { contactPlace, joinAddress, parseSettings, tenantSettingsWriteSchema } from "@/lib/tenant-settings";
+import { pkCityUr } from "@/lib/pk-cities";
+import { demoAddress, demoAddressUr, demoCityUr } from "../../prisma/seed/demo-data";
 import { knownDestinationUrdu, packageDestination } from "@/modules/travel/helpers";
 import { packageSchema } from "@/modules/travel/schema";
 import { experienceLabel, jobCountryLabel, jobExperience, jobSalary, jobTypeLabel } from "@/modules/recruiting/helpers";
@@ -169,5 +172,76 @@ describe("seed Urdu labels", () => {
       warranty: { en: "1 year", ur: "1 سال" },
       specs: { ram: "8 GB" },
     });
+  });
+});
+
+describe("person names (TeamMember.name / Testimonial.name)", () => {
+  const name = zLocalizedName(2, 80);
+
+  it("render in the page language; legacy plain-string rows (pre-migration) still render", () => {
+    expect(localizedText({ en: "Advocate Sadia Nawaz", ur: "ایڈووکیٹ سعدیہ نواز" }, "ur")).toBe("ایڈووکیٹ سعدیہ نواز");
+    expect(localizedText({ en: "Advocate Sadia Nawaz", ur: "ایڈووکیٹ سعدیہ نواز" }, "en")).toBe("Advocate Sadia Nawaz");
+    expect(localizedText({ en: "Bilal Hussain" }, "ur")).toBe("Bilal Hussain");
+    expect(localizedText("Bilal Hussain", "ur")).toBe("Bilal Hussain");
+  });
+
+  it("the writer accepts a plain string as English and trims both languages", () => {
+    expect(name.parse("  Hira Baig ")).toEqual({ en: "Hira Baig" });
+    expect(name.parse({ en: " Hira Baig ", ur: " حرا بیگ " })).toEqual({ en: "Hira Baig", ur: "حرا بیگ" });
+    expect(cleanLocalizedLabel(name.parse({ en: "Hira Baig", ur: " " }))).toEqual({ en: "Hira Baig" });
+  });
+
+  it("requires the English name (it seeds the /team slug) and limits both languages", () => {
+    const missing = name.safeParse({ en: " ", ur: "حرا بیگ" });
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues[0]?.path).toEqual(["en"]);
+    expect(name.safeParse(null).success).toBe(false);
+    expect(name.safeParse({ en: "Ali", ur: "ی".repeat(81) }).success).toBe(false);
+    expect(zLocalizedName(1, 80).safeParse("A").success).toBe(true);
+  });
+});
+
+describe("contact address / city in Urdu (settings.contact.addressUr / cityUr)", () => {
+  const contact = { address: "Shop 4, Main Boulevard, Gulberg III", city: "Lahore", addressUr: "دکان 4، مین بلیوارڈ، گلبرگ 3", cityUr: "لاہور" };
+
+  it("English pages keep the English address; Urdu pages use the Urdu one", () => {
+    expect(contactPlace(contact, "en")).toEqual({ address: contact.address, city: "Lahore", full: "Shop 4, Main Boulevard, Gulberg III, Lahore", fullEn: "Shop 4, Main Boulevard, Gulberg III, Lahore" });
+    expect(contactPlace(contact, "ur")).toEqual({ address: contact.addressUr, city: "لاہور", full: "دکان 4، مین بلیوارڈ، گلبرگ 3، لاہور", fullEn: "Shop 4, Main Boulevard, Gulberg III, Lahore" });
+  });
+
+  it("falls back to the Urdu name of a known city, and never mixes scripts in the full line", () => {
+    const enOnly = { address: "Shop 4, Main Boulevard", city: "Karachi" };
+    expect(contactPlace(enOnly, "ur")).toMatchObject({ address: "Shop 4, Main Boulevard", city: "کراچی", full: "Shop 4, Main Boulevard, Karachi" });
+    expect(contactPlace({ address: "", city: "Multan" }, "ur")).toMatchObject({ city: "ملتان", full: "ملتان" });
+    expect(contactPlace({ address: "", city: "Kotli Loharan" }, "ur").city).toBe("Kotli Loharan");
+    expect(contactPlace({ address: "", city: "" }, "ur")).toEqual({ address: "", city: "", full: "", fullEn: "" });
+  });
+
+  it("joinAddress does not repeat the city and joins Urdu with the Urdu comma", () => {
+    expect(joinAddress("Plot 21, Main Boulevard, Lahore", "Lahore")).toBe("Plot 21, Main Boulevard, Lahore");
+    expect(joinAddress("دکان 4، گلبرگ، لاہور", "لاہور")).toBe("دکان 4، گلبرگ، لاہور");
+    expect(joinAddress("دکان 4، گلبرگ", "لاہور")).toBe("دکان 4، گلبرگ، لاہور");
+    expect(pkCityUr(" rahim  yar khan ")).toBe("رحیم یار خان");
+    expect(pkCityUr("لاہور")).toBeUndefined();
+  });
+
+  it("settings: legacy documents without the Urdu fields still parse; the writer trims and drops blanks", () => {
+    expect(parseSettings({ contact: { phone: "+923001234567", address: "Shop 4", city: "Lahore" } }).contact.addressUr).toBeUndefined();
+    expect(parseSettings({ contact: { address: "Shop 4", city: "Lahore", addressUr: "دکان 4", cityUr: "لاہور" } }).contact).toMatchObject({ addressUr: "دکان 4", cityUr: "لاہور" });
+    const write = tenantSettingsWriteSchema.shape.contact;
+    const ok = write.parse({ phone: "0300 1234567", whatsapp: "", email: "", address: "Shop 4", city: "Lahore", addressUr: "  دکان 4 ", cityUr: " " });
+    expect(ok.addressUr).toBe("دکان 4");
+    expect(ok.cityUr).toBeUndefined();
+    const long = write.safeParse({ phone: "0300 1234567", whatsapp: "", email: "", address: "", city: "", addressUr: "ی".repeat(301) });
+    expect(long.success).toBe(false);
+    expect(long.error?.issues[0]?.path).toEqual(["addressUr"]);
+  });
+
+  it("demo seed: Urdu address of the same shape as the English one, and the Urdu city", () => {
+    expect(demoAddress("Lahore", "law")).toBe("Office 7, 2nd Floor, Main Boulevard, Gulberg III");
+    expect(demoAddressUr("Lahore", "law")).toBe("آفس 7، دوسری منزل، مین بلیوارڈ، گلبرگ 3");
+    expect(demoAddressUr("Rawalpindi", "gym")).toBe("پہلی منزل، پلاٹ 21، مری روڈ، سیٹلائٹ ٹاؤن");
+    expect(demoAddressUr("Karachi", "pizza")).toBe("دکان 4، خیابانِ اتحاد، ڈی ایچ اے فیز 6");
+    expect(demoCityUr("Wazirabad")).toBe("وزیرآباد");
   });
 });

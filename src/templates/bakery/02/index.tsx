@@ -22,9 +22,8 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { OpenBadge } from "@/modules/restaurant/ui/open-badge";
-import { formatPhone } from "@/modules/shared/ui/contact-info";
+import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
-import { HideOnCheckout } from "./hide-on-checkout";
 
 /* ---------- signature: kraft paper hatch + wheat rule ---------- */
 function Kraft({ className }: { className?: string }) {
@@ -94,9 +93,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
         {/* the checkout already shows the order; the floating bar would cover its fields on phones */}
-        <HideOnCheckout>
-          <CartBar ctx={rc} className="pb-20 sm:pb-6" />
-        </HideOnCheckout>
+        <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -273,7 +270,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <div className="flex items-center gap-3 border-2 border-dashed border-t-border p-8 text-sm text-t-muted-fg">
-            <MapPin className="size-5 shrink-0 opacity-60" /> {ctx.settings.contact.address || ctx.settings.contact.city}
+            <MapPin className="size-5 shrink-0 opacity-60" /> {sitePlace(ctx).address || sitePlace(ctx).city}
           </div>
         )}
       </Container>
@@ -292,9 +289,9 @@ function Hours({ ctx }: TemplatePageProps) {
         <WheatRule className="mx-auto mb-10 max-w-md" />
         <div className="mx-auto max-w-2xl border-2 border-t-border bg-t-card p-6 shadow-sm sm:p-10">
           <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:text-xl" />
-          {ctx.settings.contact.address ? (
+          {sitePlace(ctx).address ? (
             <p className="mt-6 flex items-start justify-center gap-2 text-center text-sm text-t-muted-fg">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" /> {ctx.settings.contact.address}
+              <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" /> {sitePlace(ctx).address}
             </p>
           ) : null}
         </div>

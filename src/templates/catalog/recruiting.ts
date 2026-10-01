@@ -252,7 +252,7 @@ export const recruitingBlueprints: Blueprint[] = [
       signature: "Process section covers licensing steps; industries replaced by specialities chips.",
       layout: "Clean clinical, teal CTAs, rounded-lg.",
     },
-    overrides: { hero: { eyebrow: { en: "Nurses · Doctors · Technicians", ur: "نرسیں · ڈاکٹرز · ٹیکنیشنز" }, title: { en: "Healthcare careers abroad, handled end to end", ur: "بیرونِ ملک ہیلتھ کیئر کیریئر، شروع سے آخر تک ہماری ذمہ داری" }, subtitle: { en: "Verified hospital vacancies in Saudi Arabia, the UAE, Qatar and the UK. We guide you through DataFlow, Prometric and NMC licensing, free of charge.", ur: "سعودی عرب، یو اے ای، قطر اور برطانیہ کے اسپتالوں میں تصدیق شدہ آسامیاں۔ ڈیٹا فلو، پرومیٹرک اور NMC لائسنسنگ میں مفت رہنمائی۔" }, primaryCta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" }, secondaryCta: { label: { en: "Nursing jobs", ur: "نرسنگ کی نوکریاں" }, href: "/jobs?q=nurse" }, badges: [{ text: { en: "DataFlow verified", ur: "ڈیٹا فلو تصدیق" }, icon: "ShieldCheck" }, { text: { en: "Prometric prep", ur: "پرومیٹرک کی تیاری" }, icon: "ClipboardCheck" }, { text: { en: "NMC (UK) support", ur: "این ایم سی (یو کے) سپورٹ" }, icon: "BadgeCheck" }] }, industries: { eyebrow: { en: "Specialities", ur: "شعبے" }, title: { en: "Specialities we place", ur: "ہم جن شعبوں میں تعینات کرتے ہیں" }, items: [{ icon: "Stethoscope", title: { en: "Registered nurses", ur: "رجسٹرڈ نرسیں" }, href: "/jobs?q=nurse" }, { icon: "HeartPulse", title: { en: "Doctors & specialists", ur: "ڈاکٹرز اور اسپیشلسٹس" }, href: "/jobs?q=doctor" }, { icon: "Microscope", title: { en: "Lab technicians", ur: "لیب ٹیکنیشنز" }, href: "/jobs?q=lab" }, { icon: "Pill", title: { en: "Pharmacists", ur: "فارماسسٹس" }, href: "/jobs?q=pharmacist" }, { icon: "Activity", title: { en: "Physiotherapists", ur: "فزیوتھراپسٹس" }, href: "/jobs?q=physio" }, { icon: "Syringe", title: { en: "Paramedics", ur: "پیرامیڈیکس" }, href: "/jobs?q=paramedic" }] },
+    overrides: { hero: { eyebrow: { en: "Nurses · Doctors · Technicians", ur: "نرسیں · ڈاکٹرز · ٹیکنیشنز" }, title: { en: "Healthcare careers abroad, handled end to end", ur: "بیرونِ ملک ہیلتھ کیئر کیریئر، شروع سے آخر تک ہماری ذمہ داری" }, subtitle: { en: "Verified hospital vacancies in Saudi Arabia, the UAE, Qatar and the UK. We guide you through DataFlow, Prometric and NMC licensing, free of charge.", ur: "سعودی عرب، یو اے ای، قطر اور برطانیہ کے اسپتالوں میں تصدیق شدہ آسامیاں۔ ڈیٹا فلو، پرومیٹرک اور NMC لائسنسنگ میں مفت رہنمائی۔" }, primaryCta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" }, secondaryCta: { label: { en: "Nursing jobs", ur: "نرسنگ کی نوکریاں" }, href: "/jobs?q=nurse" }, badges: [{ text: { en: "DataFlow verified", ur: "ڈیٹا فلو تصدیق" }, icon: "ShieldCheck" }, { text: { en: "Prometric prep", ur: "پرومیٹرک کی تیاری" }, icon: "ClipboardCheck" }, { text: { en: "NMC (UK) support", ur: "این ایم سی (یو کے) سپورٹ" }, icon: "BadgeCheck" }] }, industries: { eyebrow: { en: "Clinical roles", ur: "طبی عملہ" }, title: { en: "Specialities we place", ur: "ہم جن شعبوں میں تعینات کرتے ہیں" }, items: [{ icon: "Stethoscope", title: { en: "Registered nurses", ur: "رجسٹرڈ نرسیں" }, href: "/jobs?q=nurse" }, { icon: "HeartPulse", title: { en: "Doctors & specialists", ur: "ڈاکٹرز اور اسپیشلسٹس" }, href: "/jobs?q=doctor" }, { icon: "Microscope", title: { en: "Lab technicians", ur: "لیب ٹیکنیشنز" }, href: "/jobs?q=lab" }, { icon: "Pill", title: { en: "Pharmacists", ur: "فارماسسٹس" }, href: "/jobs?q=pharmacist" }, { icon: "Activity", title: { en: "Physiotherapists", ur: "فزیوتھراپسٹس" }, href: "/jobs?q=physio" }, { icon: "Syringe", title: { en: "Paramedics", ur: "پیرامیڈیکس" }, href: "/jobs?q=paramedic" }] },
       // healthcare stats: "hospital partners" and "healthcare staff placed" instead of generic employer counts
       stats: {
         items: [
@@ -539,7 +539,7 @@ export const recruitingBlueprints: Blueprint[] = [
       // IT specialisms instead of the generic construction / healthcare / security sectors;
       // each link searches the job board (slug match) for the matching roles
       industries: {
-        eyebrow: { en: "Stacks", ur: "شعبے" },
+        eyebrow: { en: "Stacks", ur: "ٹیکنالوجیز" },
         title: { en: "Roles we recruit for", ur: "جن شعبوں کے لیے ہم بھرتی کرتے ہیں" },
         items: [
           { icon: "CodeXml", title: { en: "Web & backend developers", ur: "ویب اور بیک اینڈ ڈویلپرز" }, href: "/jobs?q=developer" },
@@ -551,7 +551,7 @@ export const recruitingBlueprints: Blueprint[] = [
         ],
       },
       services: {
-        title: { en: "Our services", ur: "ہماری خدمات" },
+        title: { en: "Career support", ur: "کیریئر میں مدد" },
         subtitle: { en: "CV and LinkedIn reviews, technical interview prep, and placement with software houses and remote teams.", ur: "سی وی اور لنکڈ اِن کا جائزہ، تکنیکی انٹرویو کی تیاری، اور سافٹ ویئر ہاؤسز و ریموٹ ٹیموں میں تعیناتی۔" },
       },
       // a tech hiring pipeline instead of the overseas "Visa & medical" / "Fly" steps
@@ -627,7 +627,7 @@ export const recruitingBlueprints: Blueprint[] = [
       // the signature section is "family stories", not generic "What our customers say" reviews. The heading
       // covers workers and employers alike, because the demo stories include an employer ("We hire all our site staff…").
       testimonials: {
-        eyebrow: { en: "Stories", ur: "کہانیاں" },
+        eyebrow: { en: "In their words", ur: "ان کی زبانی" },
         title: { en: "Real stories from our workers and employers", ur: "ہمارے کارکنوں اور آجروں کی سچی کہانیاں" },
       },
       // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults

@@ -31,6 +31,7 @@ import {
   sectionData,
 } from "@/modules/shared/ui";
 import { formatPhone } from "@/modules/shared/ui/contact-info";
+import { localizedText } from "@/modules/shared/content-types";
 import type { AboutData, HeadingData } from "@/modules/shared/ui/section-types";
 
 /** Contact subject options, per language (they were English in Urdu mode). */
@@ -55,12 +56,11 @@ function localizeNav(nav: NavItem[]): NavItem[] {
 const CALL_LABEL: LocalizedString = { en: "Call", ur: "کال کریں" };
 
 /*
- * Header: the shared light header has `backdrop-blur`, which makes it the containing block of the fixed mobile drawer
- * (the off-canvas panel added ~330px of horizontal scroll on phones). Opaque background, no blur; the closed drawer's
- * shadow is removed so it does not bleed in at the screen edge. Brand and nav links never wrap.
+ * Header: opaque background; the closed drawer's shadow is removed so it does not bleed in at the screen edge.
+ * Brand and nav links never wrap.
  */
 const HEADER_CLS = [
-  "bg-t-bg backdrop-blur-none",
+  "bg-t-bg",
   "[&>div>a>span]:font-medium [&>div>a>span]:text-t-primary",
   // the brand keeps its full width next to the desktop nav; on phones it may truncate (its span has `truncate`) so
   // the call icon and the menu button always fit, even at 320px
@@ -104,7 +104,7 @@ async function advocateFor(tenantId: string) {
 /* ---------- Layout: advocate's name as logo, nav, phone ---------- */
 async function Layout({ ctx, children }: TemplateLayoutProps) {
   const adv = await advocateFor(ctx.tenant.id);
-  const name = adv?.name ?? ctx.tenant.name;
+  const name = (adv && localizedText(adv.name, ctx.lang)) || ctx.tenant.name;
   const phone = adv?.phone || ctx.settings.contact.phone;
   // shown as "0312 1234567" (the raw "+92…" read as unformatted); the tel: link keeps the digits only
   const tel = phone ? phone.replace(/[^\d+]/g, "") : "";
@@ -147,6 +147,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   const adv = await advocateFor(ctx.tenant.id);
   // The brief is a personal brand: the advocate's own portrait leads, the generic hero image is the fallback.
   const portrait = adv?.imageUrl || h.image || "";
+  const advName = adv ? localizedText(adv.name, lang) : "";
   const eyebrow = t(h.eyebrow, lang);
   // the eyebrow already names the enrolment ("Advocate High Court"); a role that only repeats it is not shown twice
   const rawRole = t(adv?.role as LocalizedString | undefined, lang);
@@ -158,7 +159,7 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
           <div className="absolute -start-2 -top-2 h-full w-full sm:-start-3 sm:-top-3 rounded-[var(--t-radius)] border-2 border-t-primary/40" aria-hidden="true" />
-          <Img src={portrait} alt={adv?.name ?? ""} className="relative aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<UserRound className="size-20 opacity-30" aria-hidden="true" />} />
+          <Img src={portrait} alt={advName} className="relative aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<UserRound className="size-20 opacity-30" aria-hidden="true" />} />
         </div>
         <div className="t-fade-up">
           {eyebrow ? <span className="inline-block rounded-[var(--t-radius)] bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">{eyebrow}</span> : null}
@@ -167,7 +168,7 @@ async function Hero({ ctx }: TemplatePageProps) {
             <p className="mt-5">
               {/* inline <bdi> inside a block: the Latin name keeps its order but follows the page alignment in Urdu */}
               <span className="font-heading block text-2xl text-t-fg sm:text-3xl">
-                <bdi>{adv.name}</bdi>
+                <bdi>{advName}</bdi>
               </span>
               {role ? <span className="mt-1 block text-sm font-medium text-t-primary sm:text-base">{role}</span> : null}
             </p>

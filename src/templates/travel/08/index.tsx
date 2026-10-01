@@ -126,16 +126,10 @@ function fullRows(n: number): { take: number; columns: 2 | 3 } {
   return { take: n - (n % 3), columns: 3 };
 }
 
-/**
- * Urdu form controls site-wide (hero country select, contact and booking forms): Chrome clips Nastaliq inside
- * `<select>`/`<input>` ("ملک منتخب کریں" came apart in the hero card), so controls use a Naskh stack.
- */
-const RTL_CONTROLS = "rtl:[&_.t-input]:[font-family:var(--t-font-body-latin,ui-sans-serif),'Noto_Naskh_Arabic','Segoe_UI',Tahoma,sans-serif]";
-
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className={cn("flex min-h-screen flex-col bg-t-bg", RTL_CONTROLS)}>
+    <div className="flex min-h-screen flex-col bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <VisaHeader ctx={ctx} />
       <main id="main" className="flex-1">{children}</main>

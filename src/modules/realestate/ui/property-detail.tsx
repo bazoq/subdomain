@@ -7,6 +7,7 @@ import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
 import { areaText, cityLabel, featureLabel, mapEmbedUrl, propertyPrice, purposeLabel, safeExternalUrl, typeLabel, videoEmbedUrl } from "../helpers";
 import { getAgent } from "../queries";
+import { localizedText } from "@/modules/shared/content-types";
 import { rs } from "../strings";
 import { PropertyGallery } from "./gallery";
 import { InquiryForm } from "./inquiry-form";
@@ -144,9 +145,9 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
           <div className="t-card p-5">
             <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(rs.agent, lang)}</p>
             <div className="mt-2 flex items-center gap-3">
-              <Img src={resolvedAgent.imageUrl ?? undefined} alt={resolvedAgent.name} className="size-14 shrink-0 rounded-full object-cover" />
+              <Img src={resolvedAgent.imageUrl ?? undefined} alt={localizedText(resolvedAgent.name, lang)} className="size-14 shrink-0 rounded-full object-cover" />
               <div className="min-w-0">
-                <p className="font-heading font-semibold">{resolvedAgent.name}</p>
+                <p className="font-heading font-semibold">{localizedText(resolvedAgent.name, lang)}</p>
                 <p className="truncate text-sm text-t-muted-fg">{t(resolvedAgent.role as LocalizedString, lang)}</p>
               </div>
             </div>
