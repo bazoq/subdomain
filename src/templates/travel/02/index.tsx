@@ -158,7 +158,7 @@ async function Hero({ ctx }: TemplatePageProps) {
         {t(h.eyebrow, lang) ? (
           <span className={cn("inline-block text-balance border-y border-t-accent/60 px-4 py-1 font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span>
         ) : null}
-        <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-tight text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+        <h1 className="font-heading mx-auto mt-6 max-w-4xl text-balance text-4xl font-bold leading-tight text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
         {/* tier chips */}
         {tiers.length ? (
@@ -222,7 +222,7 @@ function Umrah({ ctx, className }: TemplatePageProps & { className?: string }) {
         <div className="grid items-center gap-10 border border-t-accent/40 p-6 sm:p-10 lg:grid-cols-2">
           <div>
             <span className={cn("font-bold text-t-primary", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.3em]")}>{t(UMRAH_HAJJ, lang)}</span>
-            <h2 className="font-heading mt-3 text-3xl font-bold sm:text-4xl">{t(u.title, lang)}</h2>
+            <h2 className="font-heading mt-3 text-balance text-3xl font-bold sm:text-4xl">{t(u.title, lang)}</h2>
             <p className="mt-4 text-t-muted-fg">{t(u.text, lang)}</p>
             {u.points?.length ? (
               <ul className="mt-6 divide-y divide-t-border border-y border-t-border">
@@ -240,9 +240,11 @@ function Umrah({ ctx, className }: TemplatePageProps & { className?: string }) {
               <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
+          {/* Square only beside the text (lg). Stacked below it, a full-width square was ~640px of mostly sky at 768,
+              so the stacked frame is landscape and keeps the lower part of the photo (domes and minarets). */}
           <div className="relative p-3">
             <div className="absolute inset-0 border-2 border-t-accent" aria-hidden="true" />
-            <Img src={u.image} alt="" className="relative aspect-square w-full object-cover" fallback={<Moon className="size-16 opacity-30" aria-hidden="true" />} />
+            <Img src={u.image} alt="" className="relative aspect-[4/3] w-full object-cover object-[center_70%] sm:aspect-[16/10] lg:aspect-square lg:object-center" fallback={<Moon className="size-16 opacity-30" aria-hidden="true" />} />
           </div>
         </div>
       </Container>

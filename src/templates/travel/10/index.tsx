@@ -34,7 +34,7 @@ import {
   TestimonialsBlock,
   servicePriceLabel,
 } from "@/modules/shared/ui";
-import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
+import { FeaturedPackages, UmrahHighlights, travelStrings } from "@/modules/travel/ui";
 import { clientsSection } from "./meta";
 
 /**
@@ -86,7 +86,10 @@ function displayPhone(raw: string): string {
 /* ---------- Layout: grey header, blue logo ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg">
+    // data-page-hero="muted": the shared inner pages (/services, /gallery, /contact, details) hard-code a saturated
+    // primary-gradient band, which broke the brief's restrained grey-and-blue palette and differed from /packages (no
+    // band); the PageHero hook turns it into the quiet grey band with a hairline, like the header.
+    <div data-page-hero="muted" className="flex min-h-screen flex-col bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader
         ctx={ctx}
@@ -260,6 +263,31 @@ async function Services({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Featured packages: start-aligned listing heading with the "view all" link beside it ---------- */
+/**
+ * The shared block centres its heading and puts "View all packages" under the grid, while the listing sections that
+ * follow it (destinations, Umrah, services) are start-aligned; this uses the shared grid (`bare`) under a start-aligned
+ * heading row, the formal "title | view all" listing pattern.
+ */
+function Packages({ ctx }: TemplatePageProps) {
+  const fp = section(ctx, featuredPackagesSection);
+  if (!fp) return null;
+  return (
+    <section id="packages" className="bg-t-muted py-16 sm:py-20">
+      <Container>
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <SectionHeading eyebrow={t(fp.eyebrow, ctx.lang) || t(travelStrings.packages, ctx.lang)} title={fp.title ?? travelStrings.featuredPackages} align="left" lang={ctx.lang} className="mb-0" />
+          <Link href="/packages" className="group inline-flex shrink-0 items-center gap-2 border-b-2 border-t-primary pb-1 text-sm font-semibold text-t-primary hover:text-t-fg">
+            {t(travelStrings.viewAll, ctx.lang)}
+            <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
+          </Link>
+        </div>
+        <FeaturedPackages ctx={ctx} take={fp.count || 6} bare />
+      </Container>
+    </section>
+  );
+}
+
 /* ---------- Destinations: compact grid ---------- */
 function Destinations({ ctx }: TemplatePageProps) {
   const d = section(ctx, destinationsSection);
@@ -268,10 +296,11 @@ function Destinations({ ctx }: TemplatePageProps) {
     <section id="destinations" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} />
-        <ul className="grid gap-px border border-t-border bg-t-border sm:grid-cols-2 lg:grid-cols-4">
+        {/* 2 columns from phones up (one tile per row made four 290px-tall tiles at 390) */}
+        <ul className="grid grid-cols-2 gap-px border border-t-border bg-t-border lg:grid-cols-4">
           {d.items.map((it, i) => (
             <li key={i} className="bg-t-card">
-              <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block p-4 transition hover:bg-t-muted">
+              <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block h-full p-3 transition hover:bg-t-muted sm:p-4">
                 <Img src={it.image} alt="" className="aspect-[16/10] w-full object-cover" />
                 <p className="font-heading mt-3 font-semibold group-hover:text-t-primary">{t(it.name, ctx.lang)}</p>
                 {t(it.note, ctx.lang) ? <p className="text-xs text-t-muted-fg">{t(it.note, ctx.lang)}</p> : null}
@@ -328,7 +357,6 @@ function Umrah({ ctx }: TemplatePageProps) {
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
-  const fp = section(ctx, featuredPackagesSection);
   return (
     <>
       <Hero ctx={ctx} />
@@ -338,7 +366,7 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         brands: () => <Clients ctx={ctx} />,
         // Bands alternate grey / white (packages + destinations and process + about ran together before).
-        featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className="bg-t-muted" /> : null),
+        featuredPackages: () => <Packages ctx={ctx} />,
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
         services: () => <Services ctx={ctx} />,

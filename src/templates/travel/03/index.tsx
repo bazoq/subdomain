@@ -100,7 +100,8 @@ async function Hero({ ctx }: TemplatePageProps) {
               lang === "ur" ? "text-4xl rtl:leading-[1.75] rtl:tracking-normal sm:text-5xl lg:text-7xl" : "text-5xl leading-[0.95] sm:text-6xl lg:text-8xl",
             )}
           >{t(h.title, lang)}</h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
+          {/* Urdu: the Nastaliq headline's descenders reach ~20px below its line box, so the subtitle sits a step lower */}
+          <p className="mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/85 rtl:mt-9">{t(h.subtitle, lang)}</p>
           {/* phones: the two CTAs do not fit one row at 390, so they stack at equal full width instead of a ragged pair */}
           <div className="mt-8 flex flex-wrap items-center gap-3 max-sm:[&>a]:w-full max-sm:[&>a]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -108,7 +109,8 @@ async function Hero({ ctx }: TemplatePageProps) {
           </div>
           {next.length ? (
             <div className="mt-10 inline-flex flex-wrap items-center gap-3 rounded-3xl border sm:rounded-full border-t-dark-fg/20 bg-t-dark-fg/10 px-4 py-2 text-sm backdrop-blur">
-              <span className="flex items-center gap-2 font-semibold text-t-accent">
+              {/* phones: the label takes its own row, so the dates share one row instead of leaving the last date alone */}
+              <span className="flex items-center gap-2 font-semibold text-t-accent max-sm:w-full">
                 <CalendarDays className="size-4" aria-hidden="true" /> {lang === "ur" ? "اگلی روانگیاں" : "Next departures"}
               </span>
               {next.map((d) => (
@@ -132,16 +134,22 @@ function TallCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: TemplatePa
   // keep the dash with the word before it, so a wrapped title never starts a line with "– 10 Days (5★)"
   const shownTitle = title.replace(/ ([–—-]) /g, " $1 ");
   return (
-    <article className={cn("group relative aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-md", className)}>
+    // keyboard focus rings the whole card (the title link is stretched over it) instead of only the title text
+    <article
+      className={cn(
+        "group relative aspect-[3/4] overflow-hidden rounded-[var(--t-radius)] bg-t-dark text-t-dark-fg shadow-md has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-t-primary has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-t-bg",
+        className,
+      )}
+    >
       <Img src={pkg.images[0]} alt={title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Mountain className="size-12 opacity-30" />} />
       <div className="absolute inset-0 bg-gradient-to-t from-t-dark/95 via-t-dark/30 to-transparent" aria-hidden="true" />
-      <span className="absolute start-4 top-4 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:tracking-normal">
+      <span className="absolute start-4 top-4 rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:text-sm rtl:tracking-normal">
         {pkg.days} {lang === "ur" ? "دن" : `Day${pkg.days === 1 ? "" : "s"}`}
       </span>
       <div className="absolute inset-x-0 bottom-0 p-5">
         <p className="text-xs font-semibold uppercase tracking-widest text-t-accent rtl:text-sm rtl:tracking-normal">{kindLabel(pkg.kind, lang)} · <bdi>{packageDestination(pkg, lang)}</bdi></p>
         <h3 className="font-heading mt-1 text-balance text-2xl font-bold leading-tight">
-          <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0">
+          <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none!">
             {shownTitle}
           </Link>
         </h3>
@@ -192,11 +200,12 @@ function Destinations({ ctx }: TemplatePageProps) {
       {/* scroll-padding equals the inline padding: with snap-mandatory the browser otherwise snapped the first
           card flush to the viewport edge (x = 0, or the right edge in Urdu) instead of the container line.
           lg: 4 cards fill the container width exactly (before, the 4th card was cut 12px short at 1440 and the
-          strip scrolled by a few pixels only); more items peek past the container edge. A thin scrollbar stays
+          strip scrolled by a few pixels only); more items peek past the container edge. pt-1.5 (offset by -mt-1.5) leaves room for the tiles' focus outline, which
+          the scroll container otherwise clipped along the top edge. A thin scrollbar stays
           wherever the strip actually scrolls, so mouse users without a trackpad can still reach every card. */}
       <div
         className={cn(
-          "flex snap-x snap-mandatory gap-5 overflow-x-auto px-(--strip-pad) pb-4 scroll-px-(--strip-pad) [scrollbar-width:thin] [--strip-pad:1rem] sm:[--strip-pad:1.5rem] lg:[--strip-pad:max(2rem,calc((100vw-80rem)/2+2rem))]",
+          "-mt-1.5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-(--strip-pad) pb-4 pt-1.5 scroll-px-(--strip-pad) [scrollbar-width:thin] [--strip-pad:1rem] sm:[--strip-pad:1.5rem] lg:[--strip-pad:max(2rem,calc((100vw-80rem)/2+2rem))]",
           d.items.length <= 4 && "lg:[scrollbar-width:none]",
         )}
       >
@@ -228,7 +237,7 @@ function Umrah({ ctx }: TemplatePageProps) {
           <h2 className="font-heading text-3xl font-bold sm:text-5xl">{t(u.title, lang)}</h2>
           <p className="mt-4 text-lg text-t-dark-fg/85">{t(u.text, lang)}</p>
           {u.points?.length ? (
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm rtl:text-base">
               {u.points.map((p, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <Check className="size-4 shrink-0 text-t-accent" aria-hidden="true" /> {t(p.text, lang)}

@@ -89,7 +89,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sun className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.05] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* Urdu: Nastaliq at 6xl with the global 1.9 RTL leading broke the title into 3 lines with a lone last word, so the
+              RTL sizes step down and the lines are balanced */}
+          <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.05] text-t-fg sm:text-5xl lg:text-6xl rtl:text-3xl rtl:sm:text-4xl rtl:lg:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -109,7 +111,8 @@ function Hero({ ctx }: TemplatePageProps) {
           <Img src={pics[0]} alt="" className="col-span-2 aspect-[5/4] w-full object-cover [border-radius:45%_55%_50%_50%/55%_45%_55%_45%]" fallback={<Smile className="size-14 opacity-30" aria-hidden="true" />} />
           <Img src={pics[1]} alt="" className="aspect-square w-full object-cover [border-radius:60%_40%_50%_50%/50%_60%_40%_50%]" fallback={<Sun className="size-10 opacity-30" aria-hidden="true" />} />
           <Img src={pics[2]} alt="" className="aspect-square w-full object-cover [border-radius:40%_60%_60%_40%/55%_45%_55%_45%]" fallback={<Smile className="size-10 opacity-30" aria-hidden="true" />} />
-          <span className="absolute -end-3 top-6 flex size-16 rotate-12 items-center justify-center rounded-full bg-t-accent text-t-accent-fg shadow-lg" aria-hidden="true">
+          {/* inset on phones: -end-3 left the badge 4px from the screen edge */}
+          <span className="absolute end-0 top-6 flex size-16 rotate-12 sm:-end-3 items-center justify-center rounded-full bg-t-accent text-t-accent-fg shadow-lg" aria-hidden="true">
             <Smile className="size-8" aria-hidden="true" />
           </span>
         </div>
@@ -189,7 +192,9 @@ function Umrah({ ctx }: TemplatePageProps) {
     <>
       {/* The band and the highlight cards are sibling sections. The band carries id="umrah" (so #umrah lands on the
           heading, not on the cards below it) and the cards get id={null} to avoid a duplicate id. */}
-      <section id="umrah" className="pt-16 sm:pt-20">
+      {/* same lighter top padding as the process card: the full band padding stacked on the destinations padding left
+          about 160px of empty cream above the rounded band */}
+      <section id="umrah" className="pt-10 sm:pt-12">
         <Container>
           <div className="grid items-center gap-10 rounded-[calc(var(--t-radius)*2)] bg-t-primary p-8 text-t-primary-fg sm:p-12 lg:grid-cols-2">
             <div>

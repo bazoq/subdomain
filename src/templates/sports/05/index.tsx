@@ -124,8 +124,9 @@ function Hero({ ctx }: TemplatePageProps) {
           <div className="absolute -end-6 -top-6 size-48 rounded-full bg-t-accent" aria-hidden="true" />
           <div className="absolute -bottom-6 -start-6 h-32 w-32 rounded-[var(--t-radius)] bg-t-primary/10" aria-hidden="true" />
           {/* 4:5 portrait on phones; 4:3 landscape on tablets, where the stacked portrait made a ~1100px tall hero;
-              square on desktop so the split hero fits the first screen */}
-          <Img src={h.image} alt="" priority className="relative aspect-[4/5] w-full rounded-[2rem] object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Users className="size-16 text-t-primary/30" aria-hidden="true" />} />
+              square on desktop so the split hero fits the first screen. bg-t-muted fills the frame while the photo is
+              still downloading (on a slow connection the hero was a white hole next to the neon shapes). */}
+          <Img src={h.image} alt="" priority className="relative aspect-[4/5] w-full rounded-[2rem] bg-t-muted object-cover sm:aspect-[4/3] lg:aspect-square" fallback={<Users className="size-16 text-t-primary/30" aria-hidden="true" />} />
         </div>
       </Container>
     </section>
@@ -141,7 +142,8 @@ function Collections({ ctx }: TemplatePageProps) {
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        <ul className={cn("grid gap-6 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {/* exactly 3 tiles go 3-up from sm: in 2 columns the third tile sat alone on a second row on tablets */}
+        <ul className={cn("grid gap-6", d.items.length === 3 ? "sm:grid-cols-3" : cn("sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"))}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
@@ -215,7 +217,7 @@ function TeamKitsBanner({ ctx }: TemplatePageProps) {
           </div>
           <div className="relative">
             {/* 16:9 while the banner is stacked on tablets (a full-width 4:3 photo dwarfed the copy); 4:3 in the desktop split */}
-            <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[1.5rem] object-cover sm:aspect-[16/9] lg:aspect-[4/3]" fallback={<Shirt className="size-14 opacity-40" aria-hidden="true" />} />
+            <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[1.5rem] bg-t-secondary-fg/10 object-cover sm:aspect-[16/9] lg:aspect-[4/3]" fallback={<Shirt className="size-14 opacity-40" aria-hidden="true" />} />
           </div>
         </div>
       </Container>
@@ -264,8 +266,9 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted" />,
         /* navy wash over a desaturated photo keeps the band on brand: a plain 90% navy wash still let the red seed photo
-           tint the band maroon-purple, so the overlay also greyscales what is behind it */
-        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/85 backdrop-grayscale" />,
+           tint the band maroon-purple, so the overlay also greyscales what is behind it. The band itself is navy too
+           ([&>div>div] = the split card), so it does not read as washed-out slate while the photo loads or if it fails. */
+        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/85 backdrop-grayscale" className="[&>div>div]:bg-t-secondary" />,
       })}
     </>
   );

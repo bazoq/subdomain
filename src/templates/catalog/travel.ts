@@ -13,7 +13,12 @@ export const travelBlueprints: Blueprint[] = [
     tagline: "Classic sky-blue agency",
     description: "Trusted sky-blue and sunny orange layout with package search hero, destinations grid and Umrah highlight for full-service agencies.",
     style: ["classic", "trust", "blue"],
-    theme: theme({ primary: "#0284c7", primaryFg: "#fff", secondary: "#0c4a6e", accent: "#f97316", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#f0f9ff", mutedFg: "#64748b", heading: "Poppins", body: "Inter", radius: "lg", dark: "#0c4a6e" }),
+    // AA contrast. primary: sky-600 #0284c7 was 4.1:1 both as white button text (header CTA, search, top bar) and as
+    // small text on white ("View package", service links); sky-700 #0369a1 is 5.9:1 and still reads sky blue.
+    // accentFg: white on the sunny orange was 2.8:1 (hero eyebrow, "Explore packages", destination price pills,
+    // CTA button); a deep burnt-brown ink keeps the orange and reads 5.6:1.
+    // mutedFg: slate-500 was 4.46:1 on the pale-sky muted bands (FAQ answers, process steps); #5f6f86 is 4.8:1.
+    theme: theme({ primary: "#0369a1", primaryFg: "#fff", secondary: "#0c4a6e", accent: "#f97316", accentFg: "#431407", bg: "#ffffff", fg: "#0f172a", muted: "#f0f9ff", mutedFg: "#5f6f86", heading: "Poppins", body: "Inter", radius: "lg", dark: "#0c4a6e" }),
     brief: {
       header: "White header with blue top bar (IATA, phone), logo, nav, WhatsApp button.",
       hero: "Beach/mountain photo with PackageSearch card (destination + kind), badges.",
@@ -24,8 +29,10 @@ export const travelBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Umrah", ur: "عمرہ" }, { en: "Tour", ur: "ٹور" }, { en: "Visa", ur: "ویزا" }, { en: "Tickets", ur: "ٹکٹ" }, { en: "Other", ur: "دیگر" }] },
-      // real starter copy instead of the generic "Tell your story…" instruction
+      // real starter copy instead of the generic "Tell your story…" instruction. The pinned photo (trip planning on
+      // a map) replaces the seed pick, which repeated the Hunza package cover two sections up.
       about: {
+        image: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "We arrange Umrah journeys, northern-areas tours, visas and air tickets for Pakistani families and groups, with honest prices, clear itineraries and a real person to call at every step of the trip.",
           ur: "ہم پاکستانی خاندانوں اور گروپس کے لیے عمرہ، شمالی علاقوں کے ٹور، ویزا اور ایئر ٹکٹ کا انتظام کرتے ہیں، مناسب قیمتوں، واضح سفری پروگرام اور سفر کے ہر مرحلے پر رابطے کے لیے ایک ذمہ دار نمائندے کے ساتھ۔",
@@ -33,6 +40,8 @@ export const travelBlueprints: Blueprint[] = [
       },
       // the hero "Get a quote" button read "کوٹ حاصل کریں" while the header CTA (ui.getQuote) says "قیمت معلوم کریں"
       hero: { secondaryCta: { label: { en: "Get a quote", ur: "قیمت معلوم کریں" }, href: "/contact" } },
+      // "Planning a trip?" band: a plane wing above the clouds instead of the seed pick (the Dubai package cover)
+      cta: { image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80&auto=format&fit=crop" },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
@@ -65,9 +74,6 @@ export const travelBlueprints: Blueprint[] = [
     // destinations / about / gallery were missing from the order, so they were appended after the contact form
     order: ["hero", "umrah", "featuredPackages", "destinations", "process", "features", "services", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact", "footer", "seo"],
     overrides: {
-      // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
-      // same list in the template is only the fallback for a tenant who empties it)
-      contact: { subjects: [{ en: "Umrah", ur: "عمرہ" }, { en: "Hajj", ur: "حج" }, { en: "Ziyarat", ur: "زیارات" }, { en: "Other", ur: "دیگر" }] },
       hero: { eyebrow: { en: "Ministry approved · Umrah · Hajj", ur: "وزارت سے منظور شدہ · عمرہ · حج" }, title: { en: "Umrah packages with comfort and care", ur: "آرام اور خیال کے ساتھ عمرہ پیکجز" }, primaryCta: { label: { en: "View Umrah packages", ur: "عمرہ پیکجز دیکھیں" }, href: "/packages?kind=UMRAH" } },
       // the featured grid mixes Umrah with tours (Hunza, Dubai, Skardu), so "Umrah & Hajj packages" was misleading
       featuredPackages: { title: { en: "Umrah packages & tours", ur: "عمرہ پیکجز اور ٹورز" } },
@@ -84,6 +90,26 @@ export const travelBlueprints: Blueprint[] = [
           en: "We are an Umrah and Hajj specialist serving Pakistani families and groups: Nusuk visas, direct flights, hotels near the Haram, Makkah–Madinah transport and guided ziyarat, with a named contact before, during and after the journey.",
           ur: "ہم عمرہ اور حج کے ماہر ہیں اور پاکستانی خاندانوں اور گروپس کی خدمت کرتے ہیں: نسک ویزا، براہ راست پروازیں، حرم کے قریب ہوٹل، مکہ–مدینہ ٹرانسپورٹ اور رہنمائی کے ساتھ زیارات، سفر سے پہلے، دوران اور بعد میں ایک ذمہ دار نمائندے کے ساتھ۔",
         },
+        // pilgrims at the Kaaba (an Umrah-pool photo not used elsewhere on the home); the seed gave a generic
+        // map/camera flat-lay that did not fit an Umrah specialist
+        image: "https://images.unsplash.com/photo-1589827577276-65d717348780?w=1200&q=80&auto=format&fit=crop",
+      },
+      // The pack's "Planning a trip?" banner over a Hunza valley photo read like a tour operator; this agency's
+      // main enquiry is Umrah, so the banner names it and shows Masjid an-Nabawi.
+      cta: {
+        title: { en: "Planning your Umrah?", ur: "عمرے کی تیاری کر رہے ہیں؟" },
+        text: {
+          en: "Tell us your month, city and group size. We will send hotel, flight and visa options within an hour.",
+          ur: "مہینہ، شہر اور افراد کی تعداد بتائیں۔ ہم ایک گھنٹے میں ہوٹل، فلائٹ اور ویزا کے آپشن بھیجیں گے۔",
+        },
+        image: "https://images.unsplash.com/photo-1575101261474-5cb5653bb416?w=1600&q=80&auto=format&fit=crop",
+      },
+      // Contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // same list in the template is only the fallback for a tenant who empties it). The generic subtitle "We'd love
+      // to hear from you." said nothing about what to ask.
+      contact: {
+        subjects: [{ en: "Umrah", ur: "عمرہ" }, { en: "Hajj", ur: "حج" }, { en: "Ziyarat", ur: "زیارات" }, { en: "Other", ur: "دیگر" }],
+        subtitle: { en: "Ask about Umrah dates, visas or group bookings. We reply the same day.", ur: "عمرہ کی تاریخوں، ویزا یا گروپ بکنگ کے بارے میں پوچھیں۔ ہم اسی دن جواب دیتے ہیں۔" },
       },
       // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
       // search") and its "from" price matches the cheapest starter package it leads to.
@@ -367,12 +393,14 @@ export const travelBlueprints: Blueprint[] = [
       testimonials: { title: { en: "What families say about us", ur: "فیملیز ہمارے بارے میں کیا کہتی ہیں" } },
       // Every tile links to a filter that has packages (the pack's "Turkey" tile opened "No packages match your
       // search") and its "from" price matches the cheapest starter package it leads to (185k/45k/120k before).
+      // Swat & Kalam gets a pinned Kalam river photo: from the pool it showed the Skardu lake, the same photo as the
+      // Skardu package card a few rows above it.
       destinations: {
         items: [
           { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
           { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
           { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
-          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "https://images.unsplash.com/photo-1649279585660-b29ab13b93a8?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
         ],
       },
       // a Trips column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
@@ -442,12 +470,13 @@ export const travelBlueprints: Blueprint[] = [
       // The brand's own destinations (hero eyebrow "Dubai · Baku · Istanbul") plus Umrah. Every tile links to a filter
       // that returns packages and its "from" price is the cheapest starter package it leads to (checked on the demo:
       // Dubai 145k/4 days, Baku 172k/5 days, Istanbul 265k/7 days, Umrah 245k).
+      // Pinned photos: seeded tiles showed a Hunza river under "Baku" and repeated the postcard photos right above.
       destinations: {
         items: [
-          { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
-          { name: { en: "Baku", ur: "باکو" }, image: "", href: "/packages?destination=Baku", note: fromPrice("5 days", "5 دن", 172_000) },
-          { name: { en: "Istanbul", ur: "استنبول" }, image: "", href: "/packages?destination=Istanbul", note: fromPrice("7 days", "7 دن", 265_000) },
-          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
+          { name: { en: "Dubai", ur: "دبئی" }, image: "https://images.unsplash.com/photo-1651467606797-e1c660cf3fda?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
+          { name: { en: "Baku", ur: "باکو" }, image: "https://images.unsplash.com/photo-1596306499300-0b7b1689b9f6?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Baku", note: fromPrice("5 days", "5 دن", 172_000) },
+          { name: { en: "Istanbul", ur: "استنبول" }, image: "https://images.unsplash.com/photo-1564407727371-3eece6c58961?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Istanbul", note: fromPrice("7 days", "7 دن", 265_000) },
+          { name: { en: "Makkah & Madinah", ur: "مکہ اور مدینہ" }, image: "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=900&q=80&auto=format&fit=crop", href: "/packages?kind=UMRAH", note: fromPrice("Umrah", "عمرہ", 245_000) },
         ],
       },
       // a Getaways column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
@@ -531,9 +560,31 @@ export const travelBlueprints: Blueprint[] = [
           { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
         ],
       },
+      // Visa steps (the pack's "Book in three steps: Choose a package → Confirm details → Travel" is a tour flow, and it
+      // also fills the "how it works" block on /services/visa-consultancy)
+      process: {
+        title: { en: "Your visa in three steps", ur: "تین مراحل میں آپ کا ویزا" },
+        steps: [
+          { title: { en: "Share your documents", ur: "دستاویزات بھیجیں" }, text: { en: "Send your passport and papers on WhatsApp or bring them to our office.", ur: "پاسپورٹ اور کاغذات واٹس ایپ پر بھیجیں یا دفتر لے آئیں۔" }, icon: "FileText" },
+          { title: { en: "We check and file", ur: "جانچ اور درخواست" }, text: { en: "Every document is checked against the embassy list before we apply.", ur: "درخواست سے پہلے ہر دستاویز سفارت خانے کی فہرست سے ملائی جاتی ہے۔" }, icon: "ClipboardCheck" },
+          { title: { en: "Visa, tickets, travel", ur: "ویزا، ٹکٹ، سفر" }, text: { en: "Once the visa is stamped, we book the matching flights and hotel.", ur: "ویزا لگتے ہی ہم اسی کے مطابق فلائٹ اور ہوٹل بک کرتے ہیں۔" }, icon: "Stamp" },
+        ],
+      },
+      // the pack's "Moments from our tours" read like a tour operator; the photos are clients' destinations
+      gallery: { title: { en: "Where our clients have travelled", ur: "جہاں ہمارے کلائنٹس نے سفر کیا" } },
+      // visa-first banner (the pack's "Planning a trip?" quote nudge also closes /services and /contact)
+      cta: {
+        title: { en: "Not sure which documents you need?", ur: "معلوم نہیں کون سی دستاویزات درکار ہیں؟" },
+        text: { en: "Tell us the country and your travel dates. A consultant replies on WhatsApp with the exact checklist.", ur: "ملک اور سفر کی تاریخیں بتائیں۔ ہمارا کنسلٹنٹ واٹس ایپ پر مکمل چیک لسٹ بھیجے گا۔" },
+        cta: { label: { en: "WhatsApp us", ur: "واٹس ایپ کریں" }, href: "whatsapp" },
+      },
       // a Visa & travel column (the lone Quick links column left a wide gap next to it) and "/#about" so the About
-      // link also works from inner pages (it was "#about")
+      // link also works from inner pages (it was "#about"); a visa-first footer blurb (the pack's led with Umrah and tours)
       footer: {
+        about: {
+          en: "Visit, study and work visas from Islamabad, with the matching tickets, hotels and Umrah packages.",
+          ur: "اسلام آباد سے وزٹ، اسٹڈی اور ورک ویزا، ساتھ میں ٹکٹ، ہوٹل اور عمرہ پیکجز۔",
+        },
         columns: [
           {
             title: { en: "Visa & travel", ur: "ویزا اور سفر" },
@@ -593,6 +644,16 @@ export const travelBlueprints: Blueprint[] = [
         ],
       },
       testimonials: { title: { en: "What our travellers say", ur: "ہمارے مسافر کیا کہتے ہیں" } },
+      // Figures that fit a young small-group crew (the pack's "25,000+ travellers / 1,200+ Umrah groups / 40+
+      // destinations" read like a large Umrah operator and contradicted the four destination tiles).
+      stats: {
+        items: [
+          { value: "6,500+", label: { en: "Travellers", ur: "مسافر" } },
+          { value: "380+", label: { en: "Group trips", ur: "گروپ ٹرپس" } },
+          { value: "12", label: { en: "Destinations", ur: "مقامات" } },
+          { value: "4.9", label: { en: "Google rating", ur: "گوگل ریٹنگ" } },
+        ],
+      },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -611,14 +672,22 @@ export const travelBlueprints: Blueprint[] = [
         items: [
           // Karimabad (Hunza) photo: from the pool the tile showed the Skardu lake of the Skardu package card
           { name: { en: "Hunza Valley", ur: "وادیٔ ہنزہ" }, image: "https://images.unsplash.com/photo-1626440847069-d8073e1a0cca?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Hunza", note: fromPrice("5 days", "5 دن", 38_000) },
-          { name: { en: "Skardu & Deosai", ur: "اسکردو اور دیوسائی" }, image: "", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
-          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
+          // Pinned photos (round 4): from the seed pool the Skardu tile showed the Hunza river photo of the Hunza
+          // package card, and the Swat tile the Kachura lake of the Skardu package card. Now a northern mirror lake
+          // and Kalam town on the Swat river; neither is used elsewhere on the home page.
+          { name: { en: "Skardu & Deosai", ur: "اسکردو اور دیوسائی" }, image: "https://images.unsplash.com/photo-1614703185698-5bb9810638af?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Skardu", note: fromPrice("7 days", "7 دن", 62_000) },
+          { name: { en: "Swat & Kalam", ur: "سوات اور کالام" }, image: "https://images.unsplash.com/photo-1649279585660-b29ab13b93a8?w=900&q=80&auto=format&fit=crop", href: "/packages?destination=Swat", note: fromPrice("3 days", "3 دن", 18_500) },
           { name: { en: "Dubai", ur: "دبئی" }, image: "", href: "/packages?destination=Dubai", note: fromPrice("4 days", "4 دن", 145_000) },
         ],
       },
       // a Trips column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
-      // also works from inner pages (it was "#about")
+      // also works from inner pages (it was "#about"). The tagline is the brand's own line instead of the pack's
+      // generic "Umrah, tours, visas and tickets, trusted by travellers across Pakistan."
       footer: {
+        about: {
+          en: "Small-group road trips, city breaks and group Umrah from Lahore, shared daily on WhatsApp and Instagram.",
+          ur: "لاہور سے چھوٹے گروپس کے روڈ ٹرپس، شہروں کے سفر اور گروپ عمرہ، ہر دن کی اپڈیٹ واٹس ایپ اور انسٹاگرام پر۔",
+        },
         columns: [
           {
             title: { en: "Trips", ur: "ٹرپس" },
@@ -662,7 +731,24 @@ export const travelBlueprints: Blueprint[] = [
     overrides: {
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
-      contact: { subjects: [{ en: "Corporate account", ur: "کارپوریٹ اکاؤنٹ" }, { en: "Group booking", ur: "گروپ بکنگ" }, { en: "MICE / events", ur: "کانفرنس / ایونٹس" }, { en: "Ticketing", ur: "ٹکٹنگ" }, { en: "Hotels", ur: "ہوٹل" }, { en: "Other", ur: "دیگر" }] },
+      // and a corporate heading (the generic "Get in touch / We'd love to hear from you." read like a consumer site)
+      contact: {
+        title: { en: "Talk to our corporate desk", ur: "ہمارے کارپوریٹ ڈیسک سے بات کریں" },
+        subtitle: {
+          en: "Tell us how your team travels and an account manager will call you back within one working day.",
+          ur: "بتائیں آپ کی ٹیم کیسے سفر کرتی ہے، ایک اکاؤنٹ مینیجر ایک کاروباری دن کے اندر آپ کو کال کرے گا۔",
+        },
+        subjects: [{ en: "Corporate account", ur: "کارپوریٹ اکاؤنٹ" }, { en: "Group booking", ur: "گروپ بکنگ" }, { en: "MICE / events", ur: "کانفرنس / ایونٹس" }, { en: "Ticketing", ur: "ٹکٹنگ" }, { en: "Hotels", ur: "ہوٹل" }, { en: "Other", ur: "دیگر" }],
+      },
+      // hero stats row: the pack's "Happy travellers / Umrah groups" spoke to families, not companies
+      stats: {
+        items: [
+          { value: "150+", label: { en: "Corporate clients", ur: "کارپوریٹ کلائنٹس" } },
+          { value: "25,000+", label: { en: "Tickets issued", ur: "جاری کردہ ٹکٹ" } },
+          { value: "1,200+", label: { en: "Group trips managed", ur: "گروپ سفر کا انتظام" } },
+          { value: "4.9", label: { en: "Google rating", ur: "گوگل ریٹنگ" } },
+        ],
+      },
       hero: {
         eyebrow: { en: "Corporate travel management", ur: "کارپوریٹ ٹریول مینجمنٹ" },
         title: { en: "Travel logistics for growing companies", ur: "بڑھتی ہوئی کمپنیوں کے لیے سفری انتظامات" },
@@ -675,8 +761,19 @@ export const travelBlueprints: Blueprint[] = [
       },
       // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
       umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
-      // real starter copy instead of the generic "Tell your story…" instruction
+      // real starter copy instead of the generic "Tell your story…" instruction; a corporate title and highlights (the
+      // pack's "Your journey, our responsibility" / "24/7 WhatsApp support on tour" were tour-operator copy, and 3
+      // highlights left one alone in the 2-column list); a pinned stamped-passport photo (the seed gave the about block
+      // the same Hunza photo as the Hunza package card above it)
       about: {
+        title: { en: "One desk for all your company travel", ur: "آپ کی کمپنی کے ہر سفر کے لیے ایک ڈیسک" },
+        image: "https://images.unsplash.com/photo-1581553673739-c4906b5d0de8?w=1200&q=80&auto=format&fit=crop",
+        highlights: [
+          { text: { en: "IATA-accredited agency", ur: "آئی اے ٹی اے سے منظور شدہ ایجنسی" }, icon: "BadgeCheck" },
+          { text: { en: "Dedicated account manager", ur: "مخصوص اکاؤنٹ مینیجر" }, icon: "UserCheck" },
+          { text: { en: "Monthly invoice with GST receipts", ur: "جی ایس ٹی رسیدوں کے ساتھ ماہانہ انوائس" }, icon: "Receipt" },
+          { text: { en: "24/7 support for travelling staff", ur: "سفر کرنے والے عملے کے لیے 24/7 سپورٹ" }, icon: "Headset" },
+        ],
         body: {
           en: "We are a Karachi corporate travel desk. Companies use us for staff flights on every major airline, business visas with a clear document checklist, hotel bookings, group travel for conferences and Umrah for their teams, with one account manager, one monthly invoice and support around the clock.",
           ur: "ہم کراچی کا کارپوریٹ ٹریول ڈیسک ہیں۔ کمپنیاں ہمارے ذریعے ہر بڑی ایئر لائن پر عملے کی پروازیں، واضح دستاویزی چیک لسٹ کے ساتھ بزنس ویزا، ہوٹل بکنگ، کانفرنسوں کے لیے گروپ سفر اور اپنی ٹیموں کے لیے عمرہ کا انتظام کرتی ہیں، ایک اکاؤنٹ مینیجر، ایک ماہانہ انوائس اور چوبیس گھنٹے سپورٹ کے ساتھ۔",

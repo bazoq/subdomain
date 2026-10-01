@@ -245,8 +245,11 @@ async function Packages({ ctx }: TemplatePageProps) {
           nextLabel={ctx.lang === "ur" ? "اگلے پیکجز" : "Next packages"}
           rtl={ctx.lang === "ur"}
         >
+          {/* The price line never breaks and the footer row may wrap: on the narrow carousel cards (82% of a phone) the
+              fixed-width "View package" squeezed the price into "Rs / 245,000" at 320 and "245,000 روپے / سے شروع" at
+              390 Urdu. Now the link drops under the price instead when both do not fit. */}
           {items.map((p) => (
-            <PackageCard key={p.id} pkg={p} ctx={ctx} className="w-[82%] shrink-0 snap-start sm:w-80" />
+            <PackageCard key={p.id} pkg={p} ctx={ctx} className="w-[82%] shrink-0 snap-start sm:w-80 [&_.justify-between]:flex-wrap [&_.justify-between]:gap-y-1 [&_p.font-heading]:whitespace-nowrap" />
           ))}
         </SnapRow>
       </Container>
@@ -308,7 +311,12 @@ function Umrah({ ctx }: TemplatePageProps) {
               <CtaButton value={u.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full" />
             </div>
           </div>
-          <Img src={u.image} alt="" className="h-full min-h-64 w-full object-cover" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
+          {/* The photo fills its cell instead of sizing it: a portrait photo at its natural ratio made the band ~810px
+              tall at 1440 (~440px of empty gradient under the copy) and ~480px tall under the copy on phones. Phones and
+              tablets get a fixed landscape box; from lg the row height follows the copy. */}
+          <div className="relative aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto lg:min-h-80">
+            <Img src={u.image} alt="" className="absolute inset-0 size-full object-cover object-[50%_60%]" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
+          </div>
         </div>
       </Container>
       {/* id={null}: nested inside this section's own #umrah, a second id="umrah" would duplicate it.

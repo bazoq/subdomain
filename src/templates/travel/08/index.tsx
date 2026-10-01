@@ -169,8 +169,9 @@ async function Hero({ ctx }: TemplatePageProps) {
               <Stamp className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* balanced lines: at 768 the Urdu title left a lone "سکیں" on its second line */}
+          <h1 className="font-heading mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <p className="mt-5 max-w-xl text-pretty text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           {/* country select card → the visa service */}
           <form action={action} method="get" className="t-card mt-8 flex max-w-lg flex-col gap-2 p-2 shadow-lg sm:flex-row">
             <label className="flex-1">
@@ -208,7 +209,8 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="relative mx-auto w-full max-w-md">
           {/* the frame sat 16px outside the photo, flush with (and clipped at) the screen edge on phones */}
           <div className="absolute -end-2 -top-2 h-full w-full rounded-[var(--t-radius)] border-2 border-dashed border-t-primary/40 sm:-end-4 sm:-top-4" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Stamp className="size-16 opacity-30" />} />
+          {/* 4:3 while stacked under the copy (phones/tablets): the 4:5 portrait made the hero ~1300px tall at 390 and 768 */}
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/3] w-full lg:aspect-[4/5] rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Stamp className="size-16 opacity-30" />} />
           <span className={cn("absolute -bottom-5 start-6 flex -rotate-6 items-center gap-2 rounded-[var(--t-radius)] border-2 border-t-accent bg-t-bg px-4 py-2 text-xs font-extrabold text-t-primary shadow-md", smallCaps)}>
             <Check className="size-4 text-t-accent" aria-hidden="true" /> {t(APPROVED, lang)}
           </span>

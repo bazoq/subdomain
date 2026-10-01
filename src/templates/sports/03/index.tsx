@@ -175,7 +175,19 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className={cn("sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.75rem] [&_article]:border-2 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start", tabletGrid(products.length))} />
+        {/* The list is topped up with non-featured products, so a "Featured" badge on only some cards is noise.
+            Action row: price above the button everywhere (template look). Phones keep the shared full-width button,
+            with tighter padding so "Choose options" stays on one line (it wrapped to two at 360-390px and made
+            that card's button taller than its neighbours); below 400px its icon is dropped too. From sm the
+            button hugs its label. */}
+        <ProductGrid
+          products={products}
+          ctx={ctx}
+          showQuickAdd
+          columns={4}
+          hideFeaturedBadge={d.mode !== "newest"}
+          className={cn("sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.75rem] [&_article]:border-2 [&_.mt-auto]:flex-col sm:[&_.mt-auto]:items-start max-sm:[&_.mt-auto_.t-btn]:gap-1.5 max-sm:[&_.mt-auto_.t-btn]:px-2 max-[399px]:[&_.mt-auto_a.t-btn>svg]:hidden", tabletGrid(products.length))}
+        />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
@@ -323,7 +335,8 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatCards ctx={ctx} />,
         testimonials: () => <Bubbles ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted [&>div>div]:rounded-[2.5rem]" />,
+        // pill button and extra-bold title, like every other CTA on the page
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted [&>div>div]:rounded-[2.5rem] [&_h2]:font-extrabold" buttonClassName="t-btn t-btn-accent rounded-full font-extrabold" />,
       })}
     </>
   );

@@ -34,11 +34,17 @@ const HEADER_CLS =
   "bg-t-muted [&>div>a>span]:text-t-primary [&_nav_a]:font-semibold [&_nav_a:hover]:bg-t-primary/10 [&_nav_a:hover]:text-t-primary";
 
 /**
- * Featured grid: price and button stack on every card. "Add" and "Choose options" share one height (the outline's
- * 2px border made it 4px taller, so the prices sat out of line) and the outline button takes the green CTA colour.
+ * Featured grid: price and button stack on every card, and "Add" / "Choose options" share one height so the prices
+ * line up across a row.
  */
-const PRODUCT_GRID_CLS =
-  "sm:grid-cols-2 lg:grid-cols-4 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start [&_.mt-auto_.t-btn]:h-9 [&_.mt-auto_.t-btn-outline]:text-t-primary";
+const PRODUCT_GRID_CLS = "sm:grid-cols-2 lg:grid-cols-4 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start [&_.mt-auto_.t-btn]:h-9";
+
+/**
+ * Brands strip: the marquee track runs left-to-right. In RTL the w-max track is pinned to the right edge, so the
+ * shared translateX(-50%) loop slid every name out of view (empty strip at 390 UR). The brand names are Latin, so the
+ * scroller is laid out LTR in both languages.
+ */
+const BRANDS_CLS = "bg-t-bg [&_.overflow-hidden]:[direction:ltr]";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -184,7 +190,10 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className={PRODUCT_GRID_CLS} />
+        {/* "featured" mode tops the list up with non-featured products, so the default (hide only when every product is
+            featured) left the badge on 3 of the 8 cards of a section already titled "Featured products". In "newest"
+            mode the badge still tells the featured items apart. */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} hideFeaturedBadge={d.mode !== "newest"} className={PRODUCT_GRID_CLS} />
       </Container>
     </section>
   );
@@ -203,7 +212,7 @@ function Banner({ ctx }: TemplatePageProps) {
         <div className={cn("grid items-center gap-0 overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="p-8 sm:p-12">
             {t(d.eyebrow, lang) ? <span className={cn("inline-block rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-t-accent-fg rtl:leading-7", EYEBROW)}>{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-8 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
+            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl text-balance rtl:mt-8 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg rtl:leading-8">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rtl:leading-8" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -293,7 +302,7 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <TrailFeatures ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="border-y border-t-border bg-t-muted" />,
-        brands: () => <BrandsMarquee ctx={ctx} speed="slow" className="bg-t-bg" />,
+        brands: () => <BrandsMarquee ctx={ctx} speed="slow" className={BRANDS_CLS} />,
         stats: () => <StatsRow ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-y border-t-border bg-t-muted" />,

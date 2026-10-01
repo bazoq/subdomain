@@ -42,18 +42,25 @@ import { WanderlyHeader } from "./header";
 const ACCENT_TEXT = "text-[color-mix(in_srgb,var(--t-accent)_80%,black)]";
 
 /** Small uppercase kicker; Urdu drops the letter-spacing (it pulls Nastaliq glyphs apart) and gets a readable size. */
-const KICKER = "text-[11px] font-bold uppercase tracking-[0.3em] rtl:text-base rtl:font-normal rtl:tracking-normal";
+// Phones use 0.2em: at 0.3em the hero kicker "ROAD TRIPS · GROUP TOURS · UMRAH" left "UMRAH" alone on a second line.
+const KICKER = "text-[11px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.3em] rtl:text-base rtl:font-normal rtl:tracking-normal";
 
 /**
  * Site-wide Layout rules:
  * - every section eyebrow uses the (darkened) rose accent, so the magazine kickers read as one system (only some
  *   sections set it before, the rest were black);
- * - rose buttons (Umrah CTA, CTA banner) get the same darkened fill, so their white 12-14px labels pass AA.
+ * - rose buttons (Umrah CTA, CTA banner) get the same darkened fill, so their white 12-14px labels pass AA;
+ * - the rose "Featured" pills of the shared package/service cards get it too (white 11-12px text on the raw
+ *   #f43f5e is ~3.7:1);
+ * - the footer wordmark matches the header's uppercase, letter-spaced WANDERLY (it was a mixed-case "Wanderly");
+ *   Urdu names keep normal tracking.
  * (Urdu form controls get their Naskh stack from globals.css.)
  */
 const LAYOUT_FX = cn(
   "[&_.t-eyebrow]:text-[color-mix(in_srgb,var(--t-accent)_80%,black)]",
   "[&_.t-btn-accent]:bg-[color-mix(in_srgb,var(--t-accent)_80%,black)]!",
+  "[&_main_span.bg-t-accent]:bg-[color-mix(in_srgb,var(--t-accent)_80%,black)]",
+  "[&_footer_span.font-heading]:text-xl [&_footer_span.font-heading]:uppercase [&_footer_span.font-heading]:tracking-[0.2em] rtl:[&_footer_span.font-heading]:tracking-normal",
 );
 
 /** Desktop columns that leave no half-empty last row for small counts (2 → 2 cols, 3/6/9 → 3 cols, else 4). */
@@ -95,22 +102,24 @@ async function Hero({ ctx }: TemplatePageProps) {
   // no photo twice in the mosaic
   pics = Array.from(new Set(pics)).slice(0, 5);
   while (pics.length < 5) pics.push("");
-  const cell = "h-full w-full object-cover";
+  const cell = "h-full min-h-0 w-full object-cover";
   const small = <Camera className="size-8 opacity-30" aria-hidden="true" />;
   return (
     <section className="relative">
       {/* Below lg the mosaic stays visible and the card overlaps its bottom edge: as an overlay it covered ~80% of
           the photos on phones and ~70% at 768px. From lg up it is the overlay card over the big tile. Phones show
           the big tile and two photos (2fr / 1fr rows): with all five, the card left only ~30px slivers of the
-          bottom pair. */}
-      <div className="grid h-[62vh] min-h-[26rem] grid-cols-2 grid-rows-[2fr_1fr] gap-1 md:grid-cols-4 md:grid-rows-2 lg:h-[80vh] lg:min-h-[35rem]">
+          bottom pair. The rows are minmax(0, …) and the photos min-h-0: with plain 2fr/1fr tracks the big photo's
+          intrinsic height overflowed the grid (585px in a 523px box at 390) and pushed the pair under the card. */}
+      <div className="grid h-[62vh] min-h-[26rem] grid-cols-2 grid-rows-[minmax(0,2fr)_minmax(0,1fr)] gap-1 md:grid-cols-4 md:grid-rows-2 lg:h-[80vh] lg:min-h-[35rem]">
         <Img src={pics[0]} alt="" priority className={`${cell} col-span-2 md:row-span-2`} fallback={<Camera className="size-12 opacity-30" aria-hidden="true" />} />
         <Img src={pics[1]} alt="" className={cell} fallback={small} />
         <Img src={pics[2]} alt="" className={cell} fallback={small} />
         <Img src={pics[3]} alt="" className={`${cell} hidden md:block`} fallback={small} />
         <Img src={pics[4]} alt="" className={`${cell} hidden md:block`} fallback={small} />
       </div>
-      <div className="relative -mt-24 px-4 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:mt-0 lg:flex lg:items-center lg:justify-start lg:p-10">
+      {/* phones overlap the mosaic by 48px only, so the bottom photo pair stays visible above the card */}
+      <div className="relative -mt-12 px-4 sm:-mt-24 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:mt-0 lg:flex lg:items-center lg:justify-start lg:p-10">
         <div className="max-w-lg bg-t-bg p-6 shadow-2xl sm:p-10 lg:pointer-events-auto t-fade-up">
           {t(h.eyebrow, lang) ? <span className={cn(KICKER, ACCENT_TEXT)}>{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-3 text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">{t(h.title, lang)}</h1>
@@ -202,7 +211,7 @@ function Destinations({ ctx }: TemplatePageProps) {
                   <Img src={it.image} alt="" className="aspect-square w-full object-cover grayscale transition duration-700 group-hover:scale-105 group-hover:grayscale-0" fallback={<Camera className="size-10 opacity-30" aria-hidden="true" />} />
                 </div>
                 <p className="font-heading mt-3 text-lg font-bold leading-snug">{t(it.name, ctx.lang)}</p>
-                {t(it.note, ctx.lang) ? <p className="mt-1 text-xs uppercase tracking-widest text-t-muted-fg rtl:text-sm rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
+                {t(it.note, ctx.lang) ? <p className="mt-1 text-xs uppercase tracking-wider text-t-muted-fg sm:tracking-widest rtl:text-sm rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
               </SmartLink>
             </li>
           ))}
@@ -227,13 +236,18 @@ function Umrah({ ctx }: TemplatePageProps) {
       <div className="flex flex-col justify-center bg-t-dark p-8 text-t-dark-fg sm:p-16 lg:p-12 xl:p-16">
         <span className={cn(KICKER, "text-t-accent")}>{lang === "ur" ? "عمرہ" : "Umrah"}</span>
         {/* Urdu: the tall Nastaliq ascenders of the heading reach ~30px above its line box and covered the kicker.
-            At lg the half-width column is ~380px wide: one step smaller there (the wide Syne title ran to 6 lines). */}
-        <h2 className="font-heading mt-3 text-3xl font-extrabold sm:text-4xl lg:text-3xl xl:text-4xl rtl:mt-10">{t(u.title, lang)}</h2>
+            At lg the half-width column is ~380px wide: one step smaller there (the wide Syne title ran to 6 lines),
+            and on phones too (6 lines at 390). */}
+        <h2 className="font-heading mt-3 text-2xl font-extrabold min-[360px]:text-[1.625rem] sm:text-4xl lg:text-3xl xl:text-4xl rtl:mt-10">{t(u.title, lang)}</h2>
         <p className="mt-4 text-t-dark-fg/75">{t(u.text, lang)}</p>
         {u.points?.length ? (
-          <ul className="mt-6 space-y-1 text-sm uppercase tracking-widest text-t-dark-fg/80 rtl:text-base rtl:tracking-normal">
+          <ul className="mt-6 space-y-1 text-sm uppercase tracking-wider text-t-dark-fg/80 sm:tracking-widest rtl:text-base rtl:tracking-normal">
+            {/* hanging dash: a wrapped point ("…WALKING DISTANCE / OF HARAM") lines up under its text, not the dash */}
             {u.points.map((p, i) => (
-              <li key={i}>— {t(p.text, lang)}</li>
+              <li key={i} className="flex gap-2">
+                <span aria-hidden="true">—</span>
+                <span>{t(p.text, lang)}</span>
+              </li>
             ))}
           </ul>
         ) : null}
@@ -280,9 +294,11 @@ function Home({ ctx }: TemplatePageProps) {
           />
         ),
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-fg bg-t-bg" />,
-        // square-cornered photo like every other image of the magazine grid (it was the only rounded one with gallery)
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="[&_img]:rounded-none" />,
+        // phones: one step smaller values (the extended Syne "25,000+" filled its whole ~180px column)
+        stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-fg bg-t-bg max-sm:[&_dd]:text-[1.625rem]" />,
+        // square-cornered, flat photo like every other image of the magazine grid (it was the only rounded and
+        // shadowed one)
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="[&_img]:rounded-none [&_img]:shadow-none" />,
         gallery: () => <Gallery ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,

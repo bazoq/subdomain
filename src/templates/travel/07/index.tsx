@@ -138,12 +138,14 @@ function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ct
           <span>{stamp[0]}</span>
           <span>{stamp[1]}</span>
         </span>
-        <span className="absolute bottom-3 start-3 end-3 flex items-center gap-1 text-xs font-semibold text-t-primary-fg">
+        {/* Urdu: 12px Nastaliq place names were hard to read on the photo */}
+        <span className={cn("absolute bottom-3 start-3 end-3 flex items-center gap-1 font-semibold text-t-primary-fg", lang === "ur" ? "text-sm" : "text-xs")}>
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" /> <bdi className="truncate">{packageDestination(pkg, lang)}</bdi>
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-4">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-t-primary">{kindLabel(pkg.kind, lang)}</p>
+        {/* Urdu: no uppercase/letter-spacing (it breaks Nastaliq joining) and a readable size */}
+        <p className={cn("font-bold text-t-primary", lang === "ur" ? "text-sm" : "text-[11px] uppercase tracking-widest")}>{kindLabel(pkg.kind, lang)}</p>
         <h3 className="font-heading text-xl leading-snug">
           <Link href={`/packages/${pkg.slug}`} className="after:absolute after:inset-0 hover:text-t-primary">
             {title}
@@ -228,9 +230,10 @@ function Umrah({ ctx }: TemplatePageProps) {
           <h2 className="font-heading mt-2 text-3xl sm:text-4xl">{t(u.title, lang)}</h2>
           <p className="mt-4 text-lg text-t-muted-fg">{t(u.text, lang)}</p>
           {u.points?.length ? (
+            // an odd last point spans both columns (3 points left a lone half-width pill under the pair)
             <ul className="mt-6 grid gap-2 sm:grid-cols-2">
               {u.points.map((p, i) => (
-                <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-sm font-medium">
+                <li key={i} className="flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-sm font-medium sm:last:odd:col-span-2">
                   <Check className="size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(p.text, lang)}
                 </li>
               ))}
@@ -262,8 +265,8 @@ async function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => <Packages ctx={ctx} />,
         destinations: () => <Destinations ctx={ctx} />,
         umrah: () => <Umrah ctx={ctx} />,
-        // Urdu: the 14px Nastaliq summaries kept a 20px line height and their lines touched
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted rtl:[&_p.line-clamp-3]:leading-7" />,
+        // (the Urdu summary leading is now handled by ServicesBlock itself)
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
         // the alternating rows ran the full 1,216px container with the text hugging one side and the rest of
         // the card empty; a narrower column keeps the zig-zag readable
         features: () => <FeaturesBlock ctx={ctx} variant="alternating" className="[&_ol]:mx-auto [&_ol]:max-w-3xl" />,

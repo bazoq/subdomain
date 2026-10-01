@@ -43,8 +43,9 @@ const SUBJECTS = {
 };
 
 /**
- * The shared blocks' buttons (About "Contact us", CTA "WhatsApp us", the contact form's "Send") were sentence-case
- * Jost next to this template's spaced uppercase CTAs; this gives them the same small-caps luxury skin.
+ * The shared blocks' and shared pages' buttons (About "Contact us", CTA "WhatsApp us", the contact form's "Send",
+ * /packages "Search packages", the booking form's "Request booking") were sentence-case Jost next to this template's
+ * spaced uppercase CTAs; set on <main>, this gives every .t-btn the same small-caps luxury skin on every page.
  * Urdu has no case and letter-spacing breaks Nastaliq joins, so RTL keeps a readable size and normal tracking.
  */
 const BTN_SKIN = "[&_.t-btn]:text-xs [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.25em] rtl:[&_.t-btn]:text-sm rtl:[&_.t-btn]:tracking-normal";
@@ -57,8 +58,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div data-page-hero="dark" className="flex min-h-screen flex-col bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <LuxuryHeader ctx={ctx} />
-      {/* one light serif weight for every section title: the shared blocks default to font-bold, the signature sections are font-medium */}
-      <main id="main" className="flex-1 [&_section_h2]:font-medium">{children}</main>
+      {/* one light serif weight for every section title: the shared blocks default to font-bold, the signature sections are font-medium.
+          lining-nums: Cormorant's old-style figures made "14 Days" read "I4 Days" and sat low next to Urdu digits */}
+      <main id="main" className={`flex-1 [font-variant-numeric:lining-nums] [&_section_h2]:font-medium ${BTN_SKIN}`}>{children}</main>
       <div className="h-px w-full bg-t-primary/60" aria-hidden="true" />
       <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
       <WhatsAppFloat ctx={ctx} />
@@ -77,7 +79,8 @@ function Hero({ ctx }: TemplatePageProps) {
       {/* darker scrim: the 12px gold eyebrow sat at ~3.8:1 on the turquoise lagoon photo; 60–75% keeps it AA */}
       <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/75 to-t-bg/60" aria-hidden="true" />
       <Container className="relative py-24 text-center">
-        {t(h.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.4em] text-t-primary rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
+        {/* 0.2em on phones: at 0.4em "TAILOR-MADE" split at its hyphen onto a second line at 390 */}
+        {t(h.eyebrow, lang) ? <p className="text-xs font-semibold uppercase tracking-[0.2em] text-t-primary text-balance sm:tracking-[0.4em] rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</p> : null}
         <div className="mx-auto mt-6 h-px w-16 bg-t-primary" aria-hidden="true" />
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-5xl font-medium leading-[1.05] text-balance sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
         {/* Urdu: leading-8 at text-lg made the Nastaliq lines collide */}
@@ -104,6 +107,8 @@ function Hero({ ctx }: TemplatePageProps) {
 function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePageProps["ctx"]; flip?: boolean }) {
   const lang = ctx.lang;
   const title = t(pkg.title as LocalizedString, lang);
+  // the dash stays with the word before it: balanced lines started with "– 14 Days" on phones and tablets
+  const displayTitle = title.replace(/ ([–—-]) /g, " $1 ");
   return (
     <article className={`group grid gap-0 border border-t-border md:grid-cols-2 ${flip ? "md:[&>*:first-child]:order-2" : ""}`}>
       {/* the image fills the row instead of setting its height: a portrait photo at lg:aspect-auto made
@@ -119,7 +124,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
         {/* text-balance: "Umrah Economy – 14 / Days" left a one-word last line on phones */}
         <h3 className="font-heading mt-4 text-3xl font-medium leading-tight text-balance sm:text-4xl md:text-3xl lg:text-4xl">
           <Link href={`/packages/${pkg.slug}`} className="hover:text-t-primary">
-            {title}
+            {displayTitle}
           </Link>
         </h3>
         <div className="my-6 h-px w-12 bg-t-primary" aria-hidden="true" />
@@ -215,8 +220,9 @@ function Umrah({ ctx }: TemplatePageProps) {
           {u.points?.length ? (
             <ul className="mt-6 space-y-3">
               {u.points.map((p, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm">
-                  <Check className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(p.text, lang)}
+                <li key={i} className="flex items-start gap-3 text-sm rtl:leading-7">
+                  {/* Urdu: a 28px line box for Nastaliq, the check moved down to its first line */}
+                  <Check className="mt-0.5 size-4 shrink-0 text-t-primary rtl:mt-1.5" aria-hidden="true" /> {t(p.text, lang)}
                 </li>
               ))}
             </ul>
@@ -243,12 +249,13 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted [&_li]:border-t-primary/30" />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-primary/30 bg-t-bg [&_dd]:font-medium" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className={BTN_SKIN} />,
+        about: () => <AboutBlock ctx={ctx} variant="split" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         // a neutral black wash framed by gold rules: the default dark+gold mix tinted the skyline photo olive
-        cta: () => <CtaBlock ctx={ctx} variant="banner" overlayClassName="bg-black/75" className={`border-y border-t-primary/40 ${BTN_SKIN}`} />,
+        // text-balance: the Urdu title left "ہیں؟" alone on the second line at 390
+        cta: () => <CtaBlock ctx={ctx} variant="banner" overlayClassName="bg-black/75" className="border-y border-t-primary/40 [&_h2]:text-balance" />,
         // the split layout's map is lg:h-full and stretched down to the footer; keep it a 16:9 box
         contact: () => (
           <ContactBlock
@@ -256,7 +263,7 @@ function Home({ ctx }: TemplatePageProps) {
             layout="split"
             formKey="contact"
             subjectOptions={SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]}
-            className={`lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto! ${BTN_SKIN}`}
+            className="lg:[&_div:has(>iframe)]:aspect-video! lg:[&_div:has(>iframe)]:h-auto!"
           />
         ),
       })}

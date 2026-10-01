@@ -1799,6 +1799,28 @@ export const ecommerceBlueprints: Blueprint[] = [
         title: { en: "Sports gear for little champions", ur: "ننھے چیمپئنز کے لیے کھیلوں کا سامان" },
         subtitle: { en: "School sports kits, kids' sportswear and junior bats, balls and rackets in sizes for ages 4 to 14, delivered with cash on delivery.", ur: "اسکول اسپورٹس کٹس، بچوں کے اسپورٹس ویئر اور جونیئر بیٹ، گیندیں اور ریکٹس، 4 سے 14 سال کی عمر کے سائز میں، کیش آن ڈیلیوری کے ساتھ۔" },
       },
+      // the store's own categories under "Shop by sport" instead of the generic New arrivals / Best sellers / Sale tiles
+      // (whose "Up to 40% off" promised a sale the store does not run); four tiles fill a desktop row and a 2x2 on phones.
+      // Images stay empty so the demo filler picks kids' photos (its kids' cricket topic matches the Cricket tile).
+      collections: {
+        eyebrow: { en: "Browse", ur: "دیکھیں" },
+        title: { en: "Shop by sport", ur: "کھیل کے لحاظ سے خریداری" },
+        items: [
+          { title: { en: "Cricket", ur: "کرکٹ" }, subtitle: { en: "Junior bats & tape balls", ur: "جونیئر بیٹ اور ٹیپ بال" }, image: "", href: "/shop/c/cricket" },
+          { title: { en: "Football & Games", ur: "فٹبال اور کھیل" }, subtitle: { en: "Balls in kids' sizes", ur: "بچوں کے سائز کی گیندیں" }, image: "", href: "/shop/c/games" },
+          { title: { en: "School Sports", ur: "اسکول اسپورٹس" }, subtitle: { en: "PE kits, rackets & swim sets", ur: "پی ای کٹس، ریکٹس اور سوئمنگ سیٹ" }, image: "", href: "/shop/c/school" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+        ],
+      },
+      // kids' store numbers instead of the generic "500+ Products / Cities served" (the demo stocks a focused range)
+      stats: {
+        items: [
+          { value: "8,000+", label: { en: "Happy families", ur: "خوش گھرانے" } },
+          { value: "60+", label: { en: "Schools & academies", ur: "اسکول اور اکیڈمیاں" } },
+          { value: "100+", label: { en: "Cities delivered to", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
       // back-to-school sports copy instead of the fashion default ("Eid collection is here")
       banner: {
         eyebrow: { en: "Back to school", ur: "اسکول کی تیاری" },
@@ -1882,6 +1904,14 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
         // the brief's "Gear checklist" CTA; the trekking-season banner offers the free packing checklist
         secondaryCta: { label: { en: "Gear checklist", ur: "سامان کی چیک لسٹ" }, href: "/#banner" },
+        // the hero's gear tick-list: trekking promises in sentence case instead of the Title Case "Cash on Delivery /
+        // Nationwide Delivery" defaults (a 2 x 2 list fills the column the two generic ticks left half empty)
+        badges: [
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+          { text: { en: "Delivery up to Gilgit & Skardu", ur: "گلگت اور اسکردو تک ڈیلیوری" }, icon: "Truck" },
+          { text: { en: "Trail-tested gear", ur: "راستوں پر آزمودہ سامان" }, icon: "Mountain" },
+          { text: { en: "Free packing checklist", ur: "مفت پیکنگ چیک لسٹ" }, icon: "ClipboardList" },
+        ],
       },
       // trekking-season copy instead of the fashion default ("Eid collection is here")
       banner: {
@@ -1892,6 +1922,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "ہنزہ، ناران اور فیری میڈوز کے سفر کے لیے خیمے، سلیپنگ بیگ، بیگ اور ٹریکنگ پولز۔ مفت پیکنگ چیک لسٹ کے لیے ہمیں واٹس ایپ کریں۔",
         },
         cta: { label: { en: "Shop trekking gear", ur: "ٹریکنگ کا سامان دیکھیں" }, href: "/shop" },
+        // pinned Hunza valley road: the seed gave the banner the dome-tent product photo, shown twice on the home page
+        image: "https://images.unsplash.com/photo-1514558427911-8e293bebf18c?w=1200&q=80&auto=format&fit=crop",
       },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
@@ -1919,11 +1951,27 @@ export const ecommerceBlueprints: Blueprint[] = [
       cta: {
         title: { en: "Planning a trip up north?", ur: "شمال کے سفر کا ارادہ ہے؟" },
         text: { en: "Tell us your route and dates on WhatsApp and we will suggest the right tent, bag and layers.", ur: "اپنا راستہ اور تاریخیں واٹس ایپ پر بتائیں، ہم صحیح خیمہ، بیگ اور کپڑے تجویز کریں گے۔" },
+        // pinned northern-valley camp: the sports photo pool gave this trip-planning band a cricket ball on grass
+        image: "https://images.unsplash.com/photo-1624087267589-41ea77e28b1a?w=1600&q=80&auto=format&fit=crop",
+      },
+      // outdoor-store figures instead of the generic "500+ Products / Cities served"
+      stats: {
+        items: [
+          { value: "8,000+", label: { en: "Trekkers outfitted", ur: "ٹریکرز کو سامان دیا" } },
+          { value: "25+", label: { en: "Outdoor brands", ur: "آؤٹ ڈور برانڈز" } },
+          { value: "120+", label: { en: "Cities delivered to", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
       },
       // the default brand list is empty, so the marquee never rendered; names show as text until logos are uploaded
       brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Quechua", image: "" }, { name: "Coleman", image: "" }, { name: "Columbia", image: "" }, { name: "Deuter", image: "" }, { name: "Salomon", image: "" }, { name: "Naturehike", image: "" }] },
       // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages
       footer: {
+        // the sports pack tagline ("Match-quality gear from Sialkot makers") contradicted this Islamabad trekking store
+        about: {
+          en: "Trekking, camping and outdoor gear from Islamabad, delivered across Pakistan with cash on delivery.",
+          ur: "اسلام آباد سے ٹریکنگ، کیمپنگ اور آؤٹ ڈور سامان، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
@@ -1971,6 +2019,13 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "بیڈمنٹن، ٹینس اور پیڈل ریکٹس، کورٹ شوز اور کسٹم ٹیم کٹس، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
         },
         secondaryCta: { label: { en: "Custom team kits", ur: "کسٹم ٹیم کٹس" }, href: "/#banner" },
+        // racket-store promises in sentence case instead of the Title Case "Cash on Delivery / Nationwide Delivery"
+        // defaults (the subtitle right above already says nationwide cash on delivery)
+        badges: [
+          { text: { en: "Same-day stringing", ur: "اسی دن اسٹرنگنگ" }, icon: "Wrench" },
+          { text: { en: "Bulk team kits", ur: "بلک ٹیم کٹس" }, icon: "Shirt" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
       },
       // the store's own categories instead of the generic New arrivals / Best sellers / Sale tiles (clothing photos)
       collections: {

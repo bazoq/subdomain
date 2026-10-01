@@ -42,6 +42,9 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
   ur: ["عمرہ", "ٹور", "ویزا", "ٹکٹ", "دیگر"],
 };
 
+/** How many hero badges the blue top bar shows (from sm). */
+const TOP_BAR_BADGES = 2;
+
 /* Literal class map so Tailwind sees every class it has to generate. */
 const LG_SPAN = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
 
@@ -84,7 +87,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="bg-t-primary text-t-primary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
           <ul className="flex min-w-0 items-center gap-4">
-            {hero?.badges?.slice(0, 2).map((b, i) => (
+            {hero?.badges?.slice(0, TOP_BAR_BADGES).map((b, i) => (
               <li key={i} className="hidden items-center gap-1.5 font-semibold sm:flex">
                 <Icon name={b.icon} className="size-3.5" /> <bdi>{badgeLabel(b.text, ctx.lang)}</bdi>
               </li>
@@ -114,7 +117,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               href={whatsappLink(wa)}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1.5 rounded-full border border-t-border px-3 py-2 text-sm font-semibold text-t-fg transition hover:border-t-primary hover:text-t-primary sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full border border-t-border px-3 py-2 text-sm font-semibold text-t-fg transition hover:border-t-primary hover:text-t-primary-ink sm:inline-flex"
             >
               <span className="size-2 rounded-full bg-[#25D366]" aria-hidden="true" /> {t(ui.whatsapp, ctx.lang)}
             </a>
@@ -151,14 +154,18 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="mt-8 text-t-fg">
           <PackageSearch ctx={ctx} destinations={dests} variant="card" className="rounded-[var(--t-radius)]" />
         </div>
+        {/* max-sm:grow: at 390 the English pair wraps; each button then fills its row instead of leaving two
+            ragged widths (the shorter Urdu pair still shares one row) */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-dark-fg" />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent max-sm:grow" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-dark-fg max-sm:grow" />
         </div>
+        {/* From sm the blue top bar already shows the first two badges, so they are not repeated here (the home
+            page read "IATA accredited · 24/7 support" twice in one screen); phones hide the top-bar badges. */}
         {h.badges?.length ? (
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+          <ul className={cn("mt-8 flex flex-wrap gap-x-6 gap-y-2", h.badges.length <= TOP_BAR_BADGES && "sm:hidden")}>
             {h.badges.map((b, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-dark-fg/90">
+              <li key={i} className={cn("flex items-center gap-2 text-sm font-medium text-t-dark-fg/90", i < TOP_BAR_BADGES && "sm:hidden")}>
                 <span className="flex size-7 items-center justify-center rounded-full bg-t-dark-fg/15 [&_svg]:size-3.5" aria-hidden="true">
                   <Icon name={b.icon} />
                 </span>
