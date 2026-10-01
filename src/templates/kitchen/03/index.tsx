@@ -87,7 +87,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* small uppercase tracked labels for every .t-btn, the shared cart, contact and 404 buttons included */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-tracking:0.14em] [--t-btn-weight:500]">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <div className="relative flex flex-1 flex-col">
           {/* neutral band behind the transparent header on inner pages; the home hero slides under it */}

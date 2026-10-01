@@ -36,7 +36,7 @@ import { FeaturedProperties } from "@/modules/realestate/ui";
 import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
-type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
+type AreasData = HeadingData & { items: { name: LocalizedString | string; image: string; href: string; note: LocalizedString }[] };
 type ServicesHeading = HeadingData & { count?: number };
 
 /** Hero chip label: the areas section titled "Browse by area" follows right below, so the chips get their own label. */
@@ -105,7 +105,7 @@ function Hero({ ctx }: TemplatePageProps) {
                 {areas.items.map((a, i) => (
                   <li key={i}>
                     <SmartLink href={a.href || "/properties"} ctx={ctx} className="inline-flex items-center gap-1.5 rounded-[var(--t-radius)] border border-t-border bg-t-card px-3 py-1.5 text-sm font-medium text-t-fg transition hover:border-t-primary hover:text-t-primary">
-                      <LandPlot className="size-3.5 text-t-primary" aria-hidden="true" /> {a.name}
+                      <LandPlot className="size-3.5 text-t-primary" aria-hidden="true" /> {t(a.name, lang)}
                     </SmartLink>
                   </li>
                 ))}
@@ -150,11 +150,11 @@ function SocietyCards({ ctx }: TemplatePageProps) {
             <li key={i}>
               <SmartLink href={a.href || "/properties"} ctx={ctx} className="t-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
                 <div className={cn("relative", !a.image && GRID_BG)}>
-                  <Img src={a.image} alt={a.name} className="aspect-[3/2] w-full object-cover" fallback={<LandPlot aria-hidden="true" className="size-10 text-t-primary/40" />} />
+                  <Img src={a.image} alt="" className="aspect-[3/2] w-full object-cover" fallback={<LandPlot aria-hidden="true" className="size-10 text-t-primary/40" />} />
                   <span aria-hidden="true" className="absolute start-3 top-3 flex size-8 items-center justify-center bg-t-dark text-xs font-bold text-t-dark-fg">{String(i + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
-                  <h3 className="font-heading text-lg font-bold text-t-fg group-hover:text-t-primary">{a.name}</h3>
+                  <h3 className="font-heading text-lg font-bold text-t-fg group-hover:text-t-primary">{t(a.name, ctx.lang)}</h3>
                   {t(a.note, ctx.lang) ? (
                     <p className="mt-2 inline-flex w-fit items-center gap-1.5 bg-t-accent/15 px-2 py-1 text-xs font-bold text-[color-mix(in_srgb,var(--t-accent)_65%,black)]">
                       <TrendingUp className="size-3.5" aria-hidden="true" /> {t(a.note, ctx.lang)}

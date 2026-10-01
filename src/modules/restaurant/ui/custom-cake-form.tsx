@@ -14,6 +14,7 @@ import { FileField } from "@/components/admin/uploader";
 import { idle } from "@/lib/action-result";
 import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { localizedValidityProps } from "@/lib/form-validity";
 import { rs } from "../strings";
 import type { RestaurantCtx } from "../types";
 import { sizeLabel } from "./item-customizer";
@@ -103,7 +104,7 @@ export function CustomCakeForm({ ctx, className }: { ctx: RestaurantCtx; classNa
   const minDate = new Date(today.getTime() + 86_400_000).toISOString().slice(0, 10);
 
   return (
-    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-5", className)} dir={ctx.dir}>
+    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-5", className)} dir={ctx.dir} {...localizedValidityProps(lang)}>
       <input type="hidden" name="formKey" value="custom_cake" />
       <input type="hidden" name="extra" value="" />
       <input type="hidden" name="subject" value="Custom cake request" />

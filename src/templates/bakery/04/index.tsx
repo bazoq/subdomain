@@ -306,7 +306,7 @@ function Hours({ ctx }: TemplatePageProps) {
       <Container>
         <GoldFrame className="mx-auto max-w-xl">
           <div className="bg-t-card p-6 sm:p-9">
-            <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:font-normal [&_h3]:text-xl" />
+            <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, ctx.lang)} className="[&_h2]:font-normal [&_h2]:text-xl" />
           </div>
         </GoldFrame>
       </Container>

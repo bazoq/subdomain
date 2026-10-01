@@ -45,6 +45,8 @@ export const getProperties = cache(async (tenantId: string, opts: PropertyListOp
         { title: { path: ["en"], string_contains: q } },
         ...(qs ? [{ slug: { contains: qs } }] : []),
         { location: { contains: q, mode: "insensitive" } },
+        // Urdu searches ("ڈی ایچ اے") match the listing's Urdu location label
+        { locationLabel: { path: ["ur"], string_contains: q } },
         { city: { contains: q, mode: "insensitive" } },
       ],
     });

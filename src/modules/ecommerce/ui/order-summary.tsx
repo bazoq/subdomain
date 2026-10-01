@@ -194,8 +194,8 @@ export function OrderSummary({
 }
 
 /**
- * "01 اکتوبر 2026، 03:38 AM": the clock part is its own LTR run, so Urdu pages do not show "AM 03:38".
- * (formatDate keeps the date words in reading order; only the Latin time needs isolating.)
+ * The clock part is its own isolated run that never wraps: "01 Oct 2026, 03:38 am" (LTR) and
+ * "01 اکتوبر 2026، دوپہر 1:46" (RTL; formatDate already isolates the Urdu time, the bdi keeps it on one line).
  */
 function DateTime({ value, lang }: { value: string | Date; lang: LangCtx["lang"] }) {
   const text = formatDate(value, true, lang);
@@ -204,7 +204,7 @@ function DateTime({ value, lang }: { value: string | Date; lang: LangCtx["lang"]
   return (
     <>
       {text.slice(0, cut + 2)}
-      <bdi dir="ltr" className="whitespace-nowrap">
+      <bdi dir={lang === "ur" ? "rtl" : "ltr"} className="whitespace-nowrap">
         {text.slice(cut + 2)}
       </bdi>
     </>

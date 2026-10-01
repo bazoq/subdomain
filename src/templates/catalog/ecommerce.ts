@@ -347,6 +347,16 @@ export const ecommerceBlueprints: Blueprint[] = [
           { title: { en: "Womenswear", ur: "خواتین" }, subtitle: { en: "Lawn & everyday fits", ur: "لان اور روزمرہ ملبوسات" }, image: "", href: "/shop/c/womens-lawn" },
         ],
       },
+      // streetwear drop instead of the section default "Eid collection is here… fresh styles" (lawn/pret copy)
+      banner: {
+        eyebrow: { en: "Friday drop", ur: "جمعہ کا ڈراپ" },
+        title: { en: "Heavyweight hoodies just dropped", ur: "ہیوی ویٹ ہوڈیز آ گئیں" },
+        text: {
+          en: "Heavyweight hoodies, oversized tees and cargos in small runs. When a drop sells out, it is gone.",
+          ur: "ہیوی ویٹ ہوڈیز، اوور سائز ٹی شرٹس اور کارگوز کے محدود ڈراپس۔ ایک بار ختم ہو جائیں تو دوبارہ نہیں آتے۔",
+        },
+        cta: { label: { en: "Shop the drop", ur: "ڈراپ دیکھیں" }, href: "/shop?sort=newest" },
+      },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
@@ -1217,6 +1227,15 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Full-tang builds", ur: "فل ٹینگ ساخت" }, icon: "Layers" },
           { text: { en: "Leather sheath included", ur: "چمڑے کا غلاف شامل" }, icon: "Shield" },
           { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
+      // numbers an outdoor-knife workshop can stand behind (the section default claimed "500+ Products" on a small range)
+      stats: {
+        items: [
+          { value: "3,000+", label: { en: "Hunters & trekkers served", ur: "شکاری اور ٹریکرز" } },
+          { value: "15", label: { en: "Years in Sialkot", ur: "سال سیالکوٹ میں" } },
+          { value: "100%", label: { en: "Field-tested blades", ur: "آزمودہ بلیڈ" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
         ],
       },
       // outdoor copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")

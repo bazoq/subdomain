@@ -181,7 +181,8 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
         <span className="inline-flex min-w-0 items-start gap-1.5 text-sm font-semibold text-t-primary @max-[20rem]:basis-full">
           <Banknote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> <bdi>{keepAmounts(jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang))}</bdi>
         </span>
-        <span className="ms-auto shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
+        {/* data-fab-avoid: a span inside the card link, so the WhatsApp float fades out over it like over a button */}
+        <span data-fab-avoid className="ms-auto shrink-0 whitespace-nowrap rounded-full bg-t-primary/10 px-3 py-1 text-xs font-bold text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">{t(rs.applyNow, lang)}</span>
       </div>
     </article>
   );

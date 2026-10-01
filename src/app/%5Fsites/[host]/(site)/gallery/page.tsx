@@ -33,7 +33,8 @@ export default async function GalleryPage({ searchParams }: Props) {
       key={name}
       href={name === "all" ? "/gallery" : `/gallery?album=${encodeURIComponent(name)}`}
       aria-current={current === name ? "page" : undefined}
-      className={cn("inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition", current === name ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border hover:bg-t-muted")}
+      // pill on rounded themes, square on radius-none ones (the OpenBadge rule: the radius scaled up, clamped to a pill)
+      className={cn("inline-flex items-center gap-1.5 rounded-[calc(var(--t-radius,9999px)*1000)] border px-4 py-2 text-sm font-medium transition", current === name ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border hover:bg-t-muted")}
     >
       {label} <span className="text-xs opacity-70">{count}</span>
     </Link>

@@ -10,7 +10,7 @@ import { PropertyForm } from "@/components/admin/realestate/property-form";
 import type { PropertyFormValue } from "@/modules/realestate/schema";
 import { isAreaUnit, isPropertyType, isPurpose } from "@/modules/realestate/helpers";
 import type { LocalizedString } from "@/lib/i18n";
-import { localizedText } from "@/modules/shared/content-types";
+import { asLocalized, localizedText } from "@/modules/shared/content-types";
 
 export default async function EditPropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,6 +36,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
     bathrooms: p.bathrooms,
     city: p.city,
     location: p.location,
+    locationUr: asLocalized(p.locationLabel).ur ?? "",
     description: (p.description as LocalizedString | null) ?? { en: "" },
     features: p.features,
     images: p.images,

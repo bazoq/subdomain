@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { Bike, Clock, Store, UtensilsCrossed } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { localizedValidityProps } from "@/lib/form-validity";
 import { placeFoodOrder } from "../actions";
 import { rs } from "../strings";
 import { orderTypeLabel, type DeliveryZoneDto, type OrderType, type RestaurantCtx } from "../types";
@@ -157,7 +158,7 @@ export function CheckoutForm({
   };
 
   return (
-    <form onSubmit={submit} className={cn("grid gap-8 lg:grid-cols-5", className)} dir={ctx.dir}>
+    <form onSubmit={submit} className={cn("grid gap-8 lg:grid-cols-5", className)} dir={ctx.dir} {...localizedValidityProps(lang)}>
       <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
       <div className="space-y-6 lg:col-span-3">

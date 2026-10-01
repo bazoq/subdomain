@@ -127,7 +127,7 @@ function HoursAndCheckIn({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
       <Container className={hasHours ? "grid gap-10 lg:grid-cols-2" : "max-w-2xl"}>
         {hasHours ? (
           <div className={`rounded-[var(--t-radius)] p-7 sm:p-9 ${card}`}>
-            <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:font-normal [&_h3]:text-xl" />
+            <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, lang)} className="[&_h2]:font-normal [&_h2]:text-xl" />
             {address ? (
               <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" /> <bdi className="rtl:text-right">{address}</bdi>
@@ -275,4 +275,19 @@ async function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Inner pages (/plans, /classes, /team …): the home page's serif plans and sage split CTA ---------- */
+function PlansPage({ ctx }: TemplatePageProps) {
+  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className={`pt-10 ${SERIF} [&_.t-card]:shadow-none [&_h3]:font-normal`} />;
+}
+function PageCta({ ctx }: TemplatePageProps) {
+  return (
+    <CtaBlock
+      ctx={ctx}
+      variant="split"
+      overlayClassName="bg-linear-to-r from-t-secondary/90 via-t-secondary/75 to-t-primary/75 rtl:bg-linear-to-l max-sm:via-t-secondary/80 max-sm:to-t-primary/80"
+      className={`${SERIF} [&_img]:object-[center_30%]`}
+    />
+  );
+}
+
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta };

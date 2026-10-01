@@ -4,7 +4,7 @@
  * Client: PropertySearch, PropertyGallery, InquiryForm.
  * PropertyDetail / FeaturedProperties fetch data (server-only) — import this barrel from server components only.
  */
-export { PropertyCard } from "./property-card";
+export { PropertyCard, propertyLocation } from "./property-card";
 export { PropertyGrid, PropertiesPagination } from "./property-grid";
 export { PropertySearch, type PropertySearchValues } from "./property-search";
 export { PropertyGallery } from "./gallery";

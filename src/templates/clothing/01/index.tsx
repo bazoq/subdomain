@@ -19,7 +19,7 @@ import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
-import { CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
+import { CartDrawer, EcommerceProviders, ProductCard, ProductGrid, type ProductCardProps } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
@@ -66,7 +66,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <EcommerceProviders ctx={ctx}>
       {/* Cormorant defaults to old-style figures ("IO,OOO+", descending 3/4/9 in prices): use lining figures site-wide */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
+      {/* the editorial label style (uppercase, tracked) for every .t-btn, the shared shop/contact/404 buttons included */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums [--t-btn-case:uppercase] [--t-btn-tracking:0.16em]">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <EditorialHeader ctx={ctx} />
         <main id="main" className="flex-1">{children}</main>
@@ -171,7 +172,7 @@ async function Products({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="mb-12 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
         {/* portrait 3:4 crops suit full-length outfits; names keep two lines (a one-line clamp cut "… – Gulbahar") with a
             two-line minimum so prices stay level across a row (not in Urdu: names are short and a 2lh Nastaliq box left a gap); the price is bumped from 14px Cormorant, which read tiny */}
-        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 [&_article>a_img]:aspect-[3/4] [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-[2lh] [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:tracking-[0.12em] rtl:[&_h3]:min-h-0 rtl:[&_h3]:tracking-normal [&_article_bdi:first-of-type]:text-base [&_article_bdi:first-of-type]:font-semibold" />
+        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" />
         <div className="mt-14 text-center">
           <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-outline px-8 text-t-fg", LABEL)} />
         </div>
@@ -239,4 +240,15 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The editorial card (portrait 3:4 crop, two-line uppercase names, larger price) on the home grid, /shop, category
+ * pages and "You may also like" alike: ProductGrid renders the template's ProductCard everywhere. The list layout
+ * keeps the shared row card.
+ */
+const CARD_CLS = "[&>a_img]:aspect-[3/4] [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-[2lh] [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:tracking-[0.12em] rtl:[&_h3]:min-h-0 rtl:[&_h3]:tracking-normal [&_bdi:first-of-type]:text-base [&_bdi:first-of-type]:font-semibold";
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <ProductCard {...props} layout="minimal" className={cn(CARD_CLS, props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

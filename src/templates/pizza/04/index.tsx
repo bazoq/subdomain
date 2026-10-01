@@ -48,12 +48,12 @@ const HEADER_CLS = cn(
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
 
+/* The dark footer is this theme's deep basil green (#1b5e20): the shared muted footer text (80% white since
+ * round 3; 65%/60% measured 4.2:1 and 3.8:1 here) is lifted to 85% (~6.5:1). */
+const FOOTER_CLS = "[&_[class*='dark-fg/80']]:text-t-dark-fg/85";
+
 /* With the default section order the gallery and delivery bands are both bg-t-muted and ran into one block;
  * a hairline separates any two adjacent muted bands (the order is tenant-editable, so it is not hard-coded). */
-/* The dark footer is this theme's deep basil green (#1b5e20): the shared 65%/60% white secondary text measured
- * 4.2:1 and 3.8:1 there (WCAG AA needs 4.5:1); lifted to 85% (~6.5:1). */
-const FOOTER_CLS = "[&_[class*='dark-fg/65']]:text-t-dark-fg/85 [&_[class*='dark-fg/60']]:text-t-dark-fg/85";
-
 const MAIN_CLS = "flex-1 [&>section.bg-t-muted+section.bg-t-muted]:border-t [&>section.bg-t-muted+section.bg-t-muted]:border-t-border";
 
 /* ---------- signature: tricolour hairline ---------- */
@@ -327,7 +327,7 @@ function Hours({ ctx }: TemplatePageProps) {
           <Tricolore />
           <div className="p-6 sm:p-8">
             {/* no status pill here: the card next to it opens with the OpenBadge ("Open Now" was shown twice) */}
-            <HoursTable ctx={ctx} title={t(hs.title, lang)} showStatus={false} className="[&_h3]:font-heading [&_h3]:font-normal" />
+            <HoursTable ctx={ctx} headingLevel="h2" title={t(hs.title, lang)} showStatus={false} className="[&_h2]:font-heading [&_h2]:font-normal" />
           </div>
         </div>
         <div className="flex flex-col gap-5 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">

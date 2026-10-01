@@ -201,7 +201,7 @@ function Hours({ ctx, bg }: TemplatePageProps & { bg: string }) {
         <div className="mx-auto max-w-2xl border-4 border-t-secondary bg-t-card">
           <Hazard />
           <div className="p-6 sm:p-9">
-            <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-2xl [&_h3]:uppercase ltr:[&_h3]:tracking-[0.08em]" />
+            <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, ctx.lang)} className="[&_h2]:text-2xl [&_h2]:uppercase ltr:[&_h2]:tracking-[0.08em]" />
             {phone ? (
               <a href={`tel:${phone}`} className="mt-6 inline-flex items-center gap-2 bg-t-secondary px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary! hover:brightness-125">
                 <Phone className="size-3.5" aria-hidden="true" /> <span dir="ltr">{formatPhone(phone)}</span>
@@ -368,4 +368,12 @@ async function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Inner pages (/plans, /classes, /team …): stencil plan names and the home CTA's primary button ---------- */
+function PlansPage({ ctx }: TemplatePageProps) {
+  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10 [&_h3]:uppercase" />;
+}
+function PageCta({ ctx }: TemplatePageProps) {
+  return <CtaBlock ctx={ctx} variant="banner" buttonClassName="t-btn t-btn-primary" />;
+}
+
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta };

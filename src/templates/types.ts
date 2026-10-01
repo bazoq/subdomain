@@ -145,6 +145,16 @@ export interface TemplateComponents {
    * shared `ProductCard` with a className.
    */
   ProductCard?: (props: ProductCardProps) => ReactNode | Promise<ReactNode>;
+  /**
+   * Optional CTA band in the template's own style. The shared inner pages (/plans, /classes, /services, /team, /faq,
+   * blog posts) render it in place of the stock `CtaBlock` banner, so they end like the home page.
+   */
+  Cta?: (props: TemplatePageProps) => ReactNode | Promise<ReactNode>;
+  /**
+   * Optional membership-plans grid for the gym /plans page, in the template's own style (e.g. the dark band with light
+   * cards, or a signature pill above the grid). Render it without a heading: the page hero already names the page.
+   */
+  Plans?: (props: TemplatePageProps) => ReactNode | Promise<ReactNode>;
 }
 
 export interface TemplateModule {

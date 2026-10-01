@@ -21,6 +21,7 @@ const ALL_TABS: { key: TabKey; label: string }[] = [
   { key: "contact", label: "Contact" },
   { key: "social", label: "Social" },
   { key: "languages", label: "Languages" },
+  { key: "business", label: "Business name" },
   { key: "commerce", label: "Store" },
   { key: "restaurant", label: "Restaurant" },
   { key: "hours", label: "Opening hours" },
@@ -122,6 +123,12 @@ export function validateSection(tab: TabKey, s: TenantSettings): Errors {
       break;
     case "languages":
       break;
+    case "business": {
+      const ur = (s.business?.nameUr ?? "").trim();
+      if (ur.length > 120) set("nameUr", "Keep the name under 120 characters");
+      else if (ur && !/[؀-ۿ]/.test(ur)) set("nameUr", "Write the name in Urdu script (e.g. شوگر اینڈ فلار), or leave blank");
+      break;
+    }
   }
   return e;
 }
@@ -242,6 +249,7 @@ export function SettingsForm({ initial, modules, initialTab }: { initial: Tenant
   const c = s.contact;
   const so = s.social;
   const l = s.languages;
+  const biz = s.business ?? {};
   const cm = s.commerce;
   const r = s.restaurant;
   const seo = s.seo;
@@ -478,6 +486,29 @@ export function SettingsForm({ initial, modules, initialTab }: { initial: Tenant
                   <option value="en">English</option>
                   <option value="ur">اردو (Urdu)</option>
                 </Select>
+              </Field>
+            </div>
+          ) : null}
+
+          {tab === "business" ? (
+            <div className="space-y-5">
+              <Field
+                label="Business name in Urdu (اردو)"
+                error={e("nameUr")}
+                help={l.urduEnabled ? "Shown instead of the English name on Urdu pages: header, footer, page titles and Google results. Leave blank to keep the English name." : "Used on Urdu pages. Enable Urdu under Languages first."}
+              >
+                <Input
+                  dir="rtl"
+                  className="font-urdu max-w-md"
+                  value={biz.nameUr ?? ""}
+                  maxLength={120}
+                  aria-invalid={e("nameUr") ? true : undefined}
+                  onChange={(ev) => {
+                    patch("business", { nameUr: ev.target.value });
+                    clearError("nameUr");
+                  }}
+                  placeholder="مثلاً: شوگر اینڈ فلار"
+                />
               </Field>
             </div>
           ) : null}

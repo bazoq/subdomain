@@ -122,7 +122,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary shadow-sm rtl:text-sm rtl:tracking-normal">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-t-primary-ink shadow-sm rtl:text-sm rtl:tracking-normal">
               <Sparkles className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -260,7 +260,7 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                 <span className="absolute -bottom-3 start-8 size-6 rotate-45 rounded-br-[6px] bg-inherit" aria-hidden="true" />
               </div>
               <div className="mt-5 flex items-center gap-3 ps-6">
-                {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary" aria-hidden="true">{localizedText(r.name, ctx.lang).charAt(0)}</span>}
+                {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary-ink" aria-hidden="true">{localizedText(r.name, ctx.lang).charAt(0)}</span>}
                 <span>
                   {/* Nastaliq needs taller lines: the city line touched the name's descenders */}
                   <span className="block text-sm font-bold rtl:leading-loose">{localizedText(r.name, ctx.lang)}</span>

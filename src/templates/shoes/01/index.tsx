@@ -14,13 +14,13 @@ import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, type ProductCardProps } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
-import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
+import { effectivePrice, isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { DropsRow } from "./drops-row";
 
@@ -72,12 +72,14 @@ function sizesOf(product: ProductDTO): string[] {
   return out.slice(0, 7);
 }
 
-function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: SiteContext; className?: string }) {
+function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: { lang: Lang }; className?: string }) {
   const name = t(product.name, ctx.lang);
   const href = `/shop/${product.slug}`;
   const sizes = sizesOf(product);
-  const pct = salePercent(product.price, product.comparePrice);
-  const hasVariants = product.variants.length > 0;
+  // the shared card's rule: a compare price (and its "-13%") only when every size sells at the base price, and then
+  // it is shown struck through; a variant with its own price makes the product-level compare price meaningless
+  const comparePrice = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
+  const pct = salePercent(product.price, comparePrice);
   return (
     <article className={cn("group relative overflow-hidden border-2 border-t-secondary bg-t-card", className)}>
       {/* the photo repeats the title link: keep it out of the tab order so each card is one tab stop */}
@@ -107,7 +109,8 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: Si
           </Link>
         </h3>
         {/* minPrice skips variants saved with a 0 price, so a sized shoe never reads "Rs 0" */}
-        <PriceTag price={minPrice(product)} comparePrice={hasVariants ? null : product.comparePrice} className="mt-1.5" />
+        {/* the corner badge already shows the "-13%": no second percent pill beside the price */}
+        <PriceTag price={minPrice(product)} comparePrice={comparePrice} showPercent={false} className="mt-1.5" />
       </div>
     </article>
   );
@@ -300,4 +303,13 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The square sneaker card on /shop, category pages and "You may also like" too (ProductGrid renders the template's
+ * ProductCard), so the inner pages match the home rail. The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <SneakerCard product={props.product} ctx={props.ctx} className={cn("h-full", props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

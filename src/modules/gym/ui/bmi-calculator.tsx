@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { localizedValidityProps } from "@/lib/form-validity";
 
 const L = {
   en: { title: "BMI calculator", height: "Height (cm)", weight: "Weight (kg)", calc: "Calculate", result: "Your BMI", under: "Underweight", normal: "Normal", over: "Overweight", obese: "Obese", hint: "BMI is a rough guide only. Talk to our team for a proper assessment.", cta: "Book a free trial" },
@@ -38,7 +39,7 @@ export function BmiCalculator({ lang = "en", className, ctaHref = "/join", light
   const pct = bmi != null ? Math.min(100, Math.max(0, ((bmi - 10) / 30) * 100)) : 0;
 
   return (
-    <form onSubmit={calc} className={cn("t-card p-6 sm:p-8", light && "border-white/10 bg-white/5 text-t-dark-fg", className)} aria-labelledby={`${id}-title`}>
+    <form onSubmit={calc} className={cn("t-card p-6 sm:p-8", light && "border-white/10 bg-white/5 text-t-dark-fg", className)} aria-labelledby={`${id}-title`} {...localizedValidityProps(lang)}>
       <h3 id={`${id}-title`} className="font-heading text-xl font-bold">
         {s.title}
       </h3>

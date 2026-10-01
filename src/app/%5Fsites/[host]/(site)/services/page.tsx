@@ -6,7 +6,7 @@ import { t, ui } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { ServiceCard, serviceGridClass, serviceGridItemClass } from "@/modules/shared/ui/services-block";
-import { CtaBlock } from "@/modules/shared/ui/section-blocks";
+import { PageCta } from "@/modules/shared/ui/template-slots";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
 import { sitePlace } from "@/modules/shared/ui/contact-info";
 
@@ -58,7 +58,7 @@ export default async function ServicesPage() {
         </Container>
       </section>
       <FaqBlock ctx={ctx} take={6} />
-      <CtaBlock ctx={ctx} />
+      <PageCta ctx={ctx} />
     </>
   );
 }

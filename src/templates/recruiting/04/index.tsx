@@ -46,7 +46,8 @@ const HEADER_CLS =
 /* ---------- Layout: charcoal header, condensed uppercase nav ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col">
+    // the condensed uppercase CTA style for every .t-btn, the shared /jobs, /employers and 404 buttons included
+    <div className="flex min-h-screen flex-col [--t-btn-case:uppercase] [--t-btn-tracking:0.04em]">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader
         ctx={ctx}

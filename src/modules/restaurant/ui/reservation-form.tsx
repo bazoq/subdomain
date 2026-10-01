@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { localizedValidityProps } from "@/lib/form-validity";
 import { createReservation } from "../actions";
 import { rs } from "../strings";
 import type { RestaurantCtx } from "../types";
@@ -62,7 +63,7 @@ export function ReservationForm({ ctx, className }: { ctx: RestaurantCtx; classN
   );
 
   return (
-    <form ref={formRef} onSubmit={submit} className={cn("space-y-4", className)} dir={ctx.dir}>
+    <form ref={formRef} onSubmit={submit} className={cn("space-y-4", className)} dir={ctx.dir} {...localizedValidityProps(lang)}>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {msg ? <div role={msg.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", msg.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>{msg.text}</div> : null}
       <div className="grid gap-4 sm:grid-cols-2">

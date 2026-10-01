@@ -413,9 +413,10 @@ async function Gallery({ ctx }: TemplatePageProps) {
   // same (cached) query GalleryBlock runs with its default take
   const n = (await getGallery(ctx.tenant.id, album, 12)).length;
   // even square rows when the count allows it (8 → 2 rows of 4); masonry left a ragged, half-empty last column
-  if (n % 4 === 0) return <GalleryBlock ctx={ctx} variant="grid" columns={4} />;
-  if (n % 3 === 0) return <GalleryBlock ctx={ctx} variant="grid" columns={3} />;
-  return <GalleryBlock ctx={ctx} variant="masonry" columns={3} />;
+  // square tiles, like the rest of the template's cards (the theme radius would round only the gallery)
+  if (n % 4 === 0) return <GalleryBlock ctx={ctx} variant="grid" columns={4} square />;
+  if (n % 3 === 0) return <GalleryBlock ctx={ctx} variant="grid" columns={3} square />;
+  return <GalleryBlock ctx={ctx} variant="masonry" columns={3} square />;
 }
 
 async function Reviews({ ctx }: TemplatePageProps) {

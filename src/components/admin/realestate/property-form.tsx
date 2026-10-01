@@ -179,6 +179,11 @@ export function PropertyForm({ id, initial, urduEnabled, agents }: { id?: string
                 <Field label="Location / society" error={errors.location} required help="Shown on the card, e.g. DHA Phase 6, Block K">
                   <Input value={value.location} onChange={(e) => set("location", e.target.value)} placeholder="DHA Phase 6, Block K" />
                 </Field>
+                {urduEnabled ? (
+                  <Field label="Location (اردو)" error={errors.locationUr} help={value.locationUr ? "Shown on Urdu pages, with the city in Urdu." : "Shown on Urdu pages; blank shows the English location."}>
+                    <Input dir="rtl" className="font-urdu" value={value.locationUr} onChange={(e) => set("locationUr", e.target.value)} placeholder="ڈی ایچ اے فیز 6، بلاک K" />
+                  </Field>
+                ) : null}
               </div>
             </CardContent>
           </Card>

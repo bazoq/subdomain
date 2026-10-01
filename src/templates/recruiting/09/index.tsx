@@ -88,7 +88,8 @@ const Chip = ({ children }: { children: React.ReactNode }) => (
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="tt-root flex min-h-screen flex-col bg-t-bg text-t-fg">
+    // data-page-hero="muted": a bright green gradient band was heavy on this dark template
+    <div data-page-hero="muted" className="tt-root flex min-h-screen flex-col bg-t-bg text-t-fg">
       <style>{TT_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="primary" className="font-mono text-sm" />
       <TerminalHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "سی وی جمع کریں" : "submit_cv()", href: "/jobs" }} />

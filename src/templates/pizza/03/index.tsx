@@ -339,7 +339,7 @@ function Hours({ ctx }: TemplatePageProps) {
       <Container className="grid gap-6 lg:grid-cols-3">
         <div className="rounded-[var(--t-radius)] bg-t-card p-6 shadow-sm lg:col-span-2">
           {/* no table status pill: the orange card's OpenBadge already shows it ("Open now" appeared twice) */}
-          <HoursTable ctx={ctx} title={t(hs.title, lang)} showStatus={false} />
+          <HoursTable ctx={ctx} headingLevel="h2" title={t(hs.title, lang)} showStatus={false} />
         </div>
         <div className="flex flex-col gap-4 rounded-[var(--t-radius)] bg-t-primary p-6 text-t-primary-fg">
           {/* the shared closed notice is text-t-muted-fg (grey on orange, unreadable); the table already lists the times.

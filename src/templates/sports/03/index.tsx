@@ -107,7 +107,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full text-base font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary-ink" />
           </div>
           {badges.length ? (
             <ul className="mt-9 flex flex-wrap gap-3">

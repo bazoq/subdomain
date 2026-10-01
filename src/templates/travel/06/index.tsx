@@ -52,7 +52,8 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
 /* ---------- Layout: teal rounded header, coral CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-t-bg">
+    // inner-page heroes become the muted band with a gap under the floating teal header (a teal band merged with it)
+    <div data-page-hero="muted" data-page-hero-gap className="flex min-h-screen flex-col bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <div className="sticky top-0 z-50 px-2 pt-2 sm:px-4">
         <SiteHeader

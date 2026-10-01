@@ -176,10 +176,35 @@ const OPTION_LABELS: Record<string, ReturnType<typeof ls>> = {
   "name + date": ls("Name + Date", "نام + تاریخ"),
 };
 
+/** LTR isolate (U+2066 … U+2069) so "4–5" and "7.5" keep their order inside an Urdu line. */
+const ltr = (s: string) => `⁦${s}⁩`;
+/**
+ * Pattern rules for values that carry a number: "Size 3" → "سائز 3", "4-5Y" → "4–5 سال", "5 kg" → "5 کلو". Stored
+ * values stay plain strings (variant matching and `asOptions` compare them); only the label is localized.
+ */
+const OPTION_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^size\s+(\S+)$/i, (m) => `سائز ${ltr(m[1])}`],
+  [/^stitched\s+(\S+)$/i, (m) => `سلا ہوا ${ltr(m[1])}`],
+  [/^(\d+)\s*[-–]\s*(\d+)\s*(?:y|yr|yrs|years?)$/i, (m) => `${ltr(`${m[1]}–${m[2]}`)} سال`],
+  [/^(\d+)\s*(?:y|yr|yrs|years?)$/i, (m) => `${ltr(m[1])} سال`],
+  [/^(\d+)\s*[-–]\s*(\d+)\s*(?:m|mo|months?)$/i, (m) => `${ltr(`${m[1]}–${m[2]}`)} ماہ`],
+  [/^(\d+(?:\.\d+)?)\s*kgs?$/i, (m) => `${ltr(m[1])} کلو`],
+  [/^(\d+(?:\.\d+)?)\s*(?:g|gm|gms|grams?)$/i, (m) => `${ltr(m[1])} گرام`],
+  [/^(\d+(?:\.\d+)?)\s*ml$/i, (m) => `${ltr(m[1])} ملی لیٹر`],
+  [/^(\d+(?:\.\d+)?)\s*(?:l|ltr|litres?|liters?)$/i, (m) => `${ltr(m[1])} لیٹر`],
+  [/^pack\s+of\s+(\d+)$/i, (m) => `${ltr(m[1])} کا پیک`],
+];
+
 export function optionLabel(value: string, lang: Lang): string {
   if (lang === "en") return value;
-  const known = OPTION_LABELS[value.trim().toLowerCase()];
-  return known ? t(known, lang) : value;
+  const v = value.trim();
+  const known = OPTION_LABELS[v.toLowerCase()];
+  if (known) return t(known, lang);
+  for (const [re, render] of OPTION_PATTERNS) {
+    const m = v.match(re);
+    if (m) return render(m);
+  }
+  return value;
 }
 
 /** Urdu names for the well-known cities (shipping zones store them in English); other cities render as stored. */

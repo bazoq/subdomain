@@ -10,7 +10,7 @@ import { fail, success, type ActionResult } from "@/lib/action-result";
 
 export type { SettingsSection };
 
-const SECTIONS: SettingsSection[] = ["branding", "contact", "social", "languages", "commerce", "restaurant", "hours", "seo", "notifications", "announcement"];
+const SECTIONS: SettingsSection[] = ["business", "branding", "contact", "social", "languages", "commerce", "restaurant", "hours", "seo", "notifications", "announcement"];
 
 /**
  * Merge a partial update for one settings section into Tenant.settings.

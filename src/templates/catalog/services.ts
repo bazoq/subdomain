@@ -29,10 +29,10 @@ export const serviceBlueprints: Blueprint[] = [
       // Islamabad and Karachi homes) and "Johar Town", which had no listings, is replaced by Bedian Road farmhouses
       areas: {
         items: [
-          { name: "DHA Lahore", image: "", href: "/properties?city=Lahore&q=DHA", note: { en: "Plots, houses, commercial", ur: "پلاٹ، گھر، کمرشل" } },
-          { name: "Bahria Town Lahore", image: "", href: "/properties?city=Lahore&q=Bahria", note: { en: "Ready houses & plots", ur: "تیار گھر اور پلاٹ" } },
-          { name: "Gulberg", image: "", href: "/properties?city=Lahore&q=Gulberg", note: { en: "Apartments & offices", ur: "اپارٹمنٹ اور دفاتر" } },
-          { name: "Bedian Road", image: "", href: "/properties?city=Lahore&q=Bedian", note: { en: "Farmhouses", ur: "فارم ہاؤسز" } },
+          { name: { en: "DHA Lahore", ur: "ڈی ایچ اے لاہور" }, image: "", href: "/properties?city=Lahore&q=DHA", note: { en: "Plots, houses, commercial", ur: "پلاٹ، گھر، کمرشل" } },
+          { name: { en: "Bahria Town Lahore", ur: "بحریہ ٹاؤن لاہور" }, image: "", href: "/properties?city=Lahore&q=Bahria", note: { en: "Ready houses & plots", ur: "تیار گھر اور پلاٹ" } },
+          { name: { en: "Gulberg", ur: "گلبرگ" }, image: "", href: "/properties?city=Lahore&q=Gulberg", note: { en: "Apartments & offices", ur: "اپارٹمنٹ اور دفاتر" } },
+          { name: { en: "Bedian Road", ur: "بیدیاں روڈ" }, image: "", href: "/properties?city=Lahore&q=Bedian", note: { en: "Farmhouses", ur: "فارم ہاؤسز" } },
         ],
       },
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects), so the
@@ -94,9 +94,9 @@ export const serviceBlueprints: Blueprint[] = [
       // the demo city is Karachi: the pack's Lahore areas listed nothing local and showed no counts
       areas: {
         items: [
-          { name: "DHA Karachi", image: "", href: "/properties?city=Karachi&q=DHA", note: { en: "Apartments & houses", ur: "اپارٹمنٹ اور گھر" } },
-          { name: "Clifton", image: "", href: "/properties?q=Clifton", note: { en: "Sea-side bungalows", ur: "سمندر کے قریب بنگلے" } },
-          { name: "Bahria Town Karachi", image: "", href: "/properties?q=Bahria%20Town%20Karachi", note: { en: "Plots & ready homes", ur: "پلاٹ اور تیار گھر" } },
+          { name: { en: "DHA Karachi", ur: "ڈی ایچ اے کراچی" }, image: "", href: "/properties?city=Karachi&q=DHA", note: { en: "Apartments & houses", ur: "اپارٹمنٹ اور گھر" } },
+          { name: { en: "Clifton", ur: "کلفٹن" }, image: "", href: "/properties?q=Clifton", note: { en: "Sea-side bungalows", ur: "سمندر کے قریب بنگلے" } },
+          { name: { en: "Bahria Town Karachi", ur: "بحریہ ٹاؤن کراچی" }, image: "", href: "/properties?q=Bahria%20Town%20Karachi", note: { en: "Plots & ready homes", ur: "پلاٹ اور تیار گھر" } },
         ],
       },
     },
@@ -139,10 +139,10 @@ export const serviceBlueprints: Blueprint[] = [
       // the demo city is Islamabad (the pack's areas are Lahore societies); notes follow the brief's "from Rs" style
       areas: {
         items: [
-          { name: "DHA Islamabad", image: "", href: "/properties?city=Islamabad&q=DHA", note: { en: "Houses from Rs 5.2 crore", ur: "گھر 5.2 کروڑ روپے سے" } },
-          { name: "Bahria Enclave", image: "", href: "/properties?q=Bahria%20Enclave", note: { en: "Plots from Rs 2.1 crore", ur: "پلاٹ 2.1 کروڑ روپے سے" } },
-          { name: "Gulberg Greens", image: "", href: "/properties?q=Gulberg%20Greens", note: { en: "Rentals from Rs 95,000/month", ur: "کرایہ 95,000 روپے ماہانہ سے" } },
-          { name: "Blue Area", image: "", href: "/properties?q=Blue%20Area", note: { en: "Offices & commercial", ur: "دفاتر اور کمرشل" } },
+          { name: { en: "DHA Islamabad", ur: "ڈی ایچ اے اسلام آباد" }, image: "", href: "/properties?city=Islamabad&q=DHA", note: { en: "Houses from Rs 5.2 crore", ur: "گھر 5.2 کروڑ روپے سے" } },
+          { name: { en: "Bahria Enclave", ur: "بحریہ انکلیو" }, image: "", href: "/properties?q=Bahria%20Enclave", note: { en: "Plots from Rs 2.1 crore", ur: "پلاٹ 2.1 کروڑ روپے سے" } },
+          { name: { en: "Gulberg Greens", ur: "گلبرگ گرینز" }, image: "", href: "/properties?q=Gulberg%20Greens", note: { en: "Rentals from Rs 95,000/month", ur: "کرایہ 95,000 روپے ماہانہ سے" } },
+          { name: { en: "Blue Area", ur: "بلیو ایریا" }, image: "", href: "/properties?q=Blue%20Area", note: { en: "Offices & commercial", ur: "دفاتر اور کمرشل" } },
         ],
       },
       // the brief asks for a transfer process rather than the generic viewing steps
@@ -168,6 +168,17 @@ export const serviceBlueprints: Blueprint[] = [
               { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
             ],
           },
+        ],
+      },
+      // plot-dealer subjects on the home block and /contact alike (ContactBlock reads contact.data.subjects; the
+      // template's own list is only the fallback for a tenant who empties it)
+      contact: {
+        subjects: [
+          { en: "Plot", ur: "پلاٹ" },
+          { en: "File", ur: "فائل" },
+          { en: "Investment advice", ur: "سرمایہ کاری کا مشورہ" },
+          { en: "Sell my plot", ur: "اپنا پلاٹ بیچیں" },
+          { en: "Other", ur: "دیگر" },
         ],
       },
     },
@@ -274,6 +285,14 @@ export const serviceBlueprints: Blueprint[] = [
     },
     demo: { name: "Zen Studio", city: "Islamabad" },
     businessType: { en: "Yoga & Pilates Studio", ur: "یوگا اور پیلاٹیز اسٹوڈیو" },
+    // a studio has teachers, not gym "Trainers": the same label /team uses for the wellness style (teamPageTitle)
+    nav: [
+      { label: { en: "Home", ur: "ہوم" }, href: "/" },
+      { label: { en: "Plans", ur: "پلانز" }, href: "/plans" },
+      { label: { en: "Classes", ur: "کلاسز" }, href: "/classes" },
+      { label: { en: "Teachers", ur: "اساتذہ" }, href: "/team" },
+      { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+    ],
   },
   {
     id: "gym-04",

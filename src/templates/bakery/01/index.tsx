@@ -295,7 +295,7 @@ function Hours({ ctx }: TemplatePageProps) {
       <Scallop token="bg" />
       <Container className="py-14 sm:py-20">
         <div className="mx-auto max-w-xl rounded-[2.5rem] bg-t-card p-6 shadow-sm sm:p-10">
-          <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:font-heading [&_h3]:text-2xl [&_h3]:font-normal [&_h3]:text-t-primary" />
+          <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, ctx.lang)} className="[&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-normal [&_h2]:text-t-primary" />
         </div>
       </Container>
       <Scallop token="bg" flip />

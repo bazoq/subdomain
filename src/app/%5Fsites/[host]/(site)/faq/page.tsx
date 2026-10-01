@@ -7,7 +7,7 @@ import { getFaqs } from "@/modules/shared/queries";
 import { faqPageJsonLd } from "@/modules/shared/jsonld";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
-import { CtaBlock } from "@/modules/shared/ui/section-blocks";
+import { PageCta } from "@/modules/shared/ui/template-slots";
 import { Container } from "@/templates/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +29,7 @@ export default async function FaqPage() {
           <FaqBlock ctx={ctx} bare />
         </Container>
       </section>
-      <CtaBlock ctx={ctx} />
+      <PageCta ctx={ctx} />
     </>
   );
 }

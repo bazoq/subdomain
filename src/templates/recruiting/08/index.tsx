@@ -94,7 +94,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-muted px-4 py-1.5 text-sm font-bold text-t-primary">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-muted px-4 py-1.5 text-sm font-bold text-t-primary-ink">
               <Sparkles className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}

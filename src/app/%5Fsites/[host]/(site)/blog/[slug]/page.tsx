@@ -13,7 +13,7 @@ import { formatDate } from "@/lib/utils";
 import { getPost, publicPostsWhere } from "@/modules/shared/queries";
 import { Breadcrumbs } from "@/modules/shared/ui/breadcrumbs";
 import { PostCard } from "@/modules/shared/ui/posts-block";
-import { CtaBlock } from "@/modules/shared/ui/section-blocks";
+import { PageCta } from "@/modules/shared/ui/template-slots";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -89,7 +89,7 @@ export default async function BlogPostPage({ params }: Props) {
           </Container>
         </section>
       ) : null}
-      <CtaBlock ctx={ctx} />
+      <PageCta ctx={ctx} />
     </>
   );
 }

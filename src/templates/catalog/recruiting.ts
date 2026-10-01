@@ -72,6 +72,17 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Formal, gold hairlines, green sections.",
     },
     overrides: {
+      // /employers copy for this agency (hiring steps, request-form examples)
+      employersCta: {
+        steps: [
+          { icon: "FileText", title: { en: "Send the demand letter", ur: "ڈیمانڈ لیٹر بھیجیں" }, text: { en: "Trades, headcount, salary and contract length.", ur: "شعبے، تعداد، تنخواہ اور معاہدے کی مدت۔" } },
+          { icon: "HardHat", title: { en: "Trade tests & selection", ur: "ٹریڈ ٹیسٹ اور انتخاب" }, text: { en: "Candidates are tested in Pakistan; you interview the shortlist.", ur: "امیدواروں کا پاکستان میں ٹیسٹ ہوتا ہے؛ آپ منتخب فہرست کا انٹرویو کرتے ہیں۔" } },
+          { icon: "Stethoscope", title: { en: "Medical, visa & protector", ur: "میڈیکل، ویزا اور پروٹیکٹر" }, text: { en: "GAMCA medical, visa stamping and Protector of Emigrants clearance.", ur: "گیمکا میڈیکل، ویزا اسٹیمپنگ اور پروٹیکٹر آف امیگرنٹس کی منظوری۔" } },
+          { icon: "Plane", title: { en: "Deployment", ur: "روانگی" }, text: { en: "Tickets and departure, with follow-up after arrival.", ur: "ٹکٹ اور روانگی، اور پہنچنے کے بعد فالو اپ۔" } },
+        ],
+        positionsExample: { en: "e.g. Drivers, Electricians, Masons", ur: "مثلاً ڈرائیور، الیکٹریشن، مستری" },
+        locationExample: { en: "e.g. Riyadh, Dubai or Doha", ur: "مثلاً ریاض، دبئی یا دوحہ" },
+      },
       // secondary CTA: the pack's "Submit your CV" went to /jobs like "Browse jobs" beside it (two buttons, one
       // destination); CVs without a vacancy go to WhatsApp, as the CTA band "WhatsApp us your CV" says
       hero: {
@@ -146,7 +157,11 @@ export const recruitingBlueprints: Blueprint[] = [
       // CV writing / interview coaching / hiring services this brand lists
       services: { subtitle: { en: "CV writing, interview coaching and shortlists for employers, all from one team.", ur: "سی وی رائٹنگ، انٹرویو کوچنگ اور آجروں کے لیے امیدواروں کی فہرست، سب ایک ہی ٹیم سے۔" } },
       // the pack text promised "medical and document processing, and full visa support" (labour export)
-      employersCta: { text: { en: "Pre-screened shortlists for office, sales, finance and tech roles within a week, with a free replacement in the first 90 days.", ur: "دفتری، سیلز، فنانس اور ٹیک عہدوں کے لیے جانچے گئے امیدواروں کی فہرست ایک ہفتے میں، اور پہلے 90 دن میں مفت متبادل۔" } },
+      employersCta: {
+        text: { en: "Pre-screened shortlists for office, sales, finance and tech roles within a week, with a free replacement in the first 90 days.", ur: "دفتری، سیلز، فنانس اور ٹیک عہدوں کے لیے جانچے گئے امیدواروں کی فہرست ایک ہفتے میں، اور پہلے 90 دن میں مفت متبادل۔" },
+        positionsExample: { en: "e.g. Accountants, Sales executives, Software engineers", ur: "مثلاً اکاؤنٹنٹ، سیلز ایگزیکٹو، سافٹ ویئر انجینئر" },
+        locationExample: { en: "e.g. Karachi, Lahore or remote", ur: "مثلاً کراچی، لاہور یا ریموٹ" },
+      },
       // white-collar sectors for this brand; every chip links to a search that returns jobs on the demo
       // (the pack's Construction / Hospitality / IT chips opened "No jobs match your search")
       industries: {
@@ -224,6 +239,11 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Large touch targets, high contrast, minimal text.",
     },
     overrides: {
+      // /employers copy for this agency (hiring steps, request-form examples)
+      employersCta: {
+        positionsExample: { en: "e.g. Drivers, Welders, Electricians", ur: "مثلاً ڈرائیور، ویلڈر، الیکٹریشن" },
+        locationExample: { en: "e.g. Lahore, Karachi or a Gulf city", ur: "مثلاً لاہور، کراچی یا کوئی خلیجی شہر" },
+      },
       // agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
         body: {
@@ -308,6 +328,14 @@ export const recruitingBlueprints: Blueprint[] = [
         title: { en: "Hospitals: licensed staff, ready to deploy", ur: "اسپتالوں کے لیے: لائسنس یافتہ عملہ، تعیناتی کے لیے تیار" },
         text: { en: "Pre-screened nurses, doctors and allied health staff with DataFlow, Prometric and NMC paperwork handled, for Gulf and UK hospitals.", ur: "خلیج اور برطانیہ کے اسپتالوں کے لیے جانچی ہوئی نرسیں، ڈاکٹرز اور الائیڈ ہیلتھ اسٹاف، ڈیٹا فلو، پرومیٹرک اور NMC کے کاغذات مکمل۔" },
         cta: { label: { en: "Request staff", ur: "عملہ درکار ہے" }, href: "/employers" },
+        steps: [
+          { icon: "ClipboardList", title: { en: "Share the vacancies", ur: "آسامیاں بتائیں" }, text: { en: "Specialty, grade, headcount and the licence you need.", ur: "شعبہ، گریڈ، تعداد اور درکار لائسنس۔" } },
+          { icon: "BadgeCheck", title: { en: "Licence & credential checks", ur: "لائسنس اور اسناد کی جانچ" }, text: { en: "PMDC/PNC registration, DataFlow and Prometric or NMC status checked.", ur: "پی ایم ڈی سی/پی این سی رجسٹریشن، ڈیٹا فلو اور پرومیٹرک یا NMC کی جانچ۔" } },
+          { icon: "Video", title: { en: "Clinical interviews", ur: "کلینیکل انٹرویو" }, text: { en: "You interview the shortlist online; we arrange the panel.", ur: "آپ منتخب امیدواروں کا آن لائن انٹرویو کرتے ہیں؛ پینل کا انتظام ہم کرتے ہیں۔" } },
+          { icon: "Plane", title: { en: "Visa & joining", ur: "ویزا اور جوائننگ" }, text: { en: "Medical, visa and travel handled until the first shift.", ur: "پہلی شفٹ تک میڈیکل، ویزا اور سفر کی ذمہ داری ہماری۔" } },
+        ],
+        positionsExample: { en: "e.g. Staff nurses, Lab technicians, Pharmacists", ur: "مثلاً اسٹاف نرسیں، لیب ٹیکنیشن، فارماسسٹ" },
+        locationExample: { en: "e.g. Lahore, Riyadh or London", ur: "مثلاً لاہور، ریاض یا لندن" },
       },
       // reviews come from placed staff and a hospital, not "customers"
       testimonials: {
@@ -404,6 +432,14 @@ export const recruitingBlueprints: Blueprint[] = [
         title: { en: "Hiring a senior leader?", ur: "کسی سینئر عہدے کے لیے بھرتی؟" },
         text: { en: "Confidential search for managers, directors and specialists, with a reference-checked shortlist in two to three weeks.", ur: "مینیجرز، ڈائریکٹرز اور ماہرین کی رازدارانہ تلاش، اور دو سے تین ہفتوں میں تصدیق شدہ امیدواروں کی مختصر فہرست۔" },
         image: "https://images.unsplash.com/photo-1686771416282-3888ddaf249b?w=1600&q=80&auto=format&fit=crop",
+        steps: [
+          { icon: "ClipboardList", title: { en: "Brief & mandate", ur: "بریف اور مینڈیٹ" }, text: { en: "The role, reporting line, package and what success looks like.", ur: "عہدہ، رپورٹنگ لائن، پیکج اور کامیابی کا معیار۔" } },
+          { icon: "Search", title: { en: "Market mapping", ur: "مارکیٹ میپنگ" }, text: { en: "We map the leaders in your sector, not only active job-seekers.", ur: "ہم آپ کے شعبے کے نمایاں لوگوں کی نشاندہی کرتے ہیں، صرف نوکری ڈھونڈنے والوں کی نہیں۔" } },
+          { icon: "ShieldCheck", title: { en: "Confidential approach", ur: "رازدارانہ رابطہ" }, text: { en: "Discreet conversations and reference-checked shortlists.", ur: "محتاط گفتگو اور حوالہ جات سے تصدیق شدہ مختصر فہرست۔" } },
+          { icon: "Handshake", title: { en: "Offer & onboarding", ur: "آفر اور آغاز" }, text: { en: "We support the offer, the notice period and the first months.", ur: "آفر، نوٹس پیریڈ اور ابتدائی مہینوں میں ہم ساتھ رہتے ہیں۔" } },
+        ],
+        positionsExample: { en: "e.g. CFO, Head of Sales, Plant manager", ur: "مثلاً سی ایف او، ہیڈ آف سیلز، پلانٹ مینیجر" },
+        locationExample: { en: "e.g. Karachi, Lahore or Dubai", ur: "مثلاً کراچی، لاہور یا دبئی" },
       },
       // reviews come from placed candidates and client companies, not shop "customers"
       testimonials: { title: { en: "What candidates and clients say", ur: "امیدوار اور کلائنٹس کیا کہتے ہیں" } },
@@ -508,6 +544,11 @@ export const recruitingBlueprints: Blueprint[] = [
       layout: "Rounded, lively, photo-rich.",
     },
     overrides: {
+      // /employers copy for this agency (hiring steps, request-form examples)
+      employersCta: {
+        positionsExample: { en: "e.g. Chefs, Waiters, Housekeeping, Cabin crew", ur: "مثلاً شیف، ویٹر، ہاؤس کیپنگ، کیبن کریو" },
+        locationExample: { en: "e.g. Dubai, Doha or cruise ships", ur: "مثلاً دبئی، دوحہ یا کروز شپ" },
+      },
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
       seo: { title: { en: "" }, description: { en: "Crew Connect, Lahore: hotel, restaurant, cruise-ship and airline jobs in Pakistan and the Gulf. Free registration for chefs, waiters and cabin crew.", ur: "کریو کنیکٹ، لاہور: پاکستان اور خلیجی ممالک میں ہوٹل، ریسٹورنٹ، کروز شپ اور ایئر لائن کی نوکریاں۔ شیف، ویٹرز اور کیبن کریو کے لیے مفت رجسٹریشن۔" } },
       // hospitality & cruise staffing copy instead of the generic "Your next job starts here" hero
@@ -640,6 +681,14 @@ export const recruitingBlueprints: Blueprint[] = [
         title: { en: "Hiring engineers? Get a pre-screened shortlist.", ur: "انجینئرز درکار ہیں؟ جانچ شدہ امیدواروں کی فہرست لیں۔" },
         text: { en: "Developers, QA, DevOps and IT support engineers who have already passed a practical technical interview, for on-site or remote teams.", ur: "ڈویلپرز، کیو اے، ڈیو اوپس اور آئی ٹی سپورٹ انجینئرز جو پہلے ہی عملی تکنیکی انٹرویو پاس کر چکے ہیں، دفتر یا ریموٹ ٹیموں کے لیے۔" },
         cta: { label: { en: "Hire tech talent", ur: "ٹیک ٹیلنٹ حاصل کریں" }, href: "/employers" },
+        steps: [
+          { icon: "Code", title: { en: "Share the stack & role", ur: "اسٹیک اور عہدہ بتائیں" }, text: { en: "Languages, seniority, on-site or remote, and the budget.", ur: "زبانیں، سینیارٹی، دفتر یا ریموٹ، اور بجٹ۔" } },
+          { icon: "TerminalSquare", title: { en: "Technical screening", ur: "تکنیکی جانچ" }, text: { en: "Every candidate passes a practical technical interview first.", ur: "ہر امیدوار پہلے عملی تکنیکی انٹرویو پاس کرتا ہے۔" } },
+          { icon: "Users", title: { en: "Your interviews", ur: "آپ کے انٹرویو" }, text: { en: "You meet a shortlist of three to five engineers.", ur: "آپ تین سے پانچ انجینئرز کی مختصر فہرست سے ملتے ہیں۔" } },
+          { icon: "Rocket", title: { en: "Offer & onboarding", ur: "آفر اور آغاز" }, text: { en: "Offer, notice period and a check-in after the first month.", ur: "آفر، نوٹس پیریڈ اور پہلے مہینے کے بعد رابطہ۔" } },
+        ],
+        positionsExample: { en: "e.g. React developers, DevOps engineers, QA", ur: "مثلاً ری ایکٹ ڈویلپر، ڈیو اوپس انجینئر، کیو اے" },
+        locationExample: { en: "e.g. Lahore, Islamabad or remote", ur: "مثلاً لاہور، اسلام آباد یا ریموٹ" },
       },
       cta: {
         title: { en: "Ready for your next tech role?", ur: "اگلی ٹیک نوکری کے لیے تیار ہیں؟" },

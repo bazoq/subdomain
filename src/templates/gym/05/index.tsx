@@ -179,7 +179,7 @@ function Hours({ ctx, bg }: TemplatePageProps & { bg: string }) {
     <section id="hours" className={cn("py-16 sm:py-20", bg)}>
       <Container>
         <div className="mx-auto max-w-xl rounded-[2.5rem] bg-t-card p-6 shadow-sm sm:p-9">
-          <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-t-primary" />
+          <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, ctx.lang)} className="[&_h2]:text-t-primary" />
         </div>
       </Container>
     </section>
@@ -312,4 +312,12 @@ async function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Inner pages (/plans, /classes, /team …): the women-only pill over the plans and the rounded CTA card ---------- */
+function PlansPage({ ctx }: TemplatePageProps) {
+  return <Plans ctx={ctx} heading={{}} bg="" />;
+}
+function PageCta({ ctx }: TemplatePageProps) {
+  return <CtaBlock ctx={ctx} variant="card" className="[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />;
+}
+
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta };

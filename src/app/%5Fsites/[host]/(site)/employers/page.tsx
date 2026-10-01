@@ -8,6 +8,7 @@ import { employersCtaSection } from "@/templates/shared/packs";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/utils";
 import { EmployerRequestForm, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { PageHero } from "@/modules/shared/ui/page-hero";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
@@ -63,51 +64,60 @@ export default async function EmployersPage() {
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   const copy = employersCopy(ctx);
   const replyNote = lang === "ur" ? "فارم بھریں اور ہماری ٹیم ایک کاروباری دن میں آپ سے رابطہ کرے گی۔" : "Send us your requirement and our team will get back within one working day.";
+  const title = t(rs.employerTitle, lang);
+  const intro = copy.intro
+    ? `${t(copy.intro, lang)} ${replyNote}`
+    : lang === "ur"
+      ? `${ctx.tenant.name} پاکستان اور بیرونِ ملک کے آجروں کو ایک ماہر سے لے کر پوری ٹیم تک، موزوں عملہ تلاش کرنے میں مدد دیتا ہے۔ ${replyNote}`
+      : `${ctx.tenant.name} helps employers in Pakistan and abroad hire the right people, from a single specialist to a full team. ${replyNote}`;
+  // the same PageHero band as /services and /contact (templates switch it with data-page-hero on their layout);
+  // Urdu phones get a 26px h1 with a small inline inset: 30px Nastaliq overhung the 16px gutter at 390
   return (
-    <Container className="py-10 sm:py-14">
-      <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
-        <div>
-          <span className="t-eyebrow">{lang === "ur" ? "آجروں کے لیے" : "For employers"}</span>
-          {/* Urdu: 26px on phones (30px Nastaliq overhung the gutter at 390) and a small inline inset for the kaf/gaf strokes */}
-          <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight rtl:px-1 rtl:text-[1.625rem] rtl:leading-[1.9] rtl:tracking-normal sm:text-4xl sm:rtl:text-4xl">{t(rs.employerTitle, lang)}</h1>
-          <p className="mt-4 text-t-muted-fg rtl:leading-loose">
-            {copy.intro
-              ? `${t(copy.intro, lang)} ${replyNote}`
-              : lang === "ur"
-                ? `${ctx.tenant.name} پاکستان اور بیرونِ ملک کے آجروں کو ایک ماہر سے لے کر پوری ٹیم تک، موزوں عملہ تلاش کرنے میں مدد دیتا ہے۔ ${replyNote}`
-                : `${ctx.tenant.name} helps employers in Pakistan and abroad hire the right people, from a single specialist to a full team. ${replyNote}`}
-          </p>
-          <ol className="mt-8 space-y-5">
-            {copy.steps.map((s, i) => (
-              <li key={i} className="flex gap-4">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary">
-                  <Icon name={s.icon} fallback="CircleCheck" className="size-5" />
-                </span>
-                <div>
-                  <p className="font-heading font-semibold">
-                    {i + 1}. {t(s.title, lang)}
-                  </p>
-                  {s.text ? <p className="text-sm text-t-muted-fg rtl:leading-7">{t(s.text, lang)}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-          {wa ? (
-            <a href={whatsappLink(wa, `Assalam o Alaikum ${ctx.tenant.name}, we need staff for our company.`)} target="_blank" rel="noreferrer" className="t-btn t-btn-outline mt-8 text-sm">
-              {lang === "ur" ? "واٹس ایپ پر بات کریں" : "Talk to us on WhatsApp"}
-            </a>
-          ) : null}
+    <>
+      <PageHero
+        ctx={ctx}
+        title={title}
+        subtitle={intro}
+        breadcrumbs={[{ label: lang === "ur" ? "آجروں کے لیے" : "For employers" }]}
+        variant="gradient"
+        className="rtl:[&_h1]:px-1 max-sm:rtl:[&_h1]:text-[1.625rem]"
+      />
+      <Container className="py-10 sm:py-14">
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+          <div>
+            <h2 className="font-heading text-xl font-bold">{lang === "ur" ? "بھرتی کیسے ہوتی ہے" : "How hiring works"}</h2>
+            <ol className="mt-6 space-y-5">
+              {copy.steps.map((s, i) => (
+                <li key={i} className="flex gap-4">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary">
+                    <Icon name={s.icon} fallback="CircleCheck" className="size-5" />
+                  </span>
+                  <div>
+                    <p className="font-heading font-semibold">
+                      {i + 1}. {t(s.title, lang)}
+                    </p>
+                    {s.text ? <p className="text-sm text-t-muted-fg rtl:leading-7">{t(s.text, lang)}</p> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {wa ? (
+              <a href={whatsappLink(wa, `Assalam o Alaikum ${ctx.tenant.name}, we need staff for our company.`)} target="_blank" rel="noreferrer" className="t-btn t-btn-outline mt-8 text-sm">
+                {lang === "ur" ? "واٹس ایپ پر بات کریں" : "Talk to us on WhatsApp"}
+              </a>
+            ) : null}
+          </div>
+          <div className="t-card p-5 sm:p-8">
+            <h2 className="font-heading text-xl font-bold">{lang === "ur" ? "عملے کی درخواست بھیجیں" : "Send a manpower request"}</h2>
+            <EmployerRequestForm
+              ctx={ctx}
+              className="mt-5"
+              positionsExample={copy.positionsExample ? t(copy.positionsExample, lang) : undefined}
+              locationExample={copy.locationExample ? t(copy.locationExample, lang) : undefined}
+            />
+          </div>
         </div>
-        <div className="t-card p-5 sm:p-8">
-          <h2 className="font-heading text-xl font-bold">{lang === "ur" ? "عملے کی درخواست بھیجیں" : "Send a manpower request"}</h2>
-          <EmployerRequestForm
-            ctx={ctx}
-            className="mt-5"
-            positionsExample={copy.positionsExample ? t(copy.positionsExample, lang) : undefined}
-            locationExample={copy.locationExample ? t(copy.locationExample, lang) : undefined}
-          />
-        </div>
-      </div>
-    </Container>
+      </Container>
+    </>
   );
 }

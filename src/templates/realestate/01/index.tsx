@@ -36,7 +36,7 @@ import { getPropertyCities } from "@/modules/realestate/queries";
 import { getServices, getTeam, getTestimonials } from "@/modules/shared/queries";
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
-type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
+type AreasData = HeadingData & { items: { name: LocalizedString | string; image: string; href: string; note: LocalizedString }[] };
 type ServicesHeading = HeadingData & { count?: number };
 
 /* ---------- Layout: white header, gold list-your-property, dark footer ---------- */
@@ -140,7 +140,7 @@ function AreaTiles({ ctx }: TemplatePageProps) {
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark/90 via-t-dark/30 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
                   <div>
-                    <h3 className="font-heading text-xl font-bold">{a.name}</h3>
+                    <h3 className="font-heading text-xl font-bold">{t(a.name, ctx.lang)}</h3>
                     {t(a.note, ctx.lang) ? (
                       <p className="mt-1 flex items-center gap-1 text-sm text-t-dark-fg/75">
                         <MapPin className="size-3.5 shrink-0 text-t-accent" aria-hidden="true" /> {t(a.note, ctx.lang)}

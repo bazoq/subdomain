@@ -135,7 +135,7 @@ function Hours({ ctx, tone }: TemplatePageProps & { tone: Tone }) {
     <section id="hours" className={`${toneBg[tone]} py-16 sm:py-20`}>
       <Container>
         <div className={`mx-auto max-w-xl rounded-[2rem] p-6 shadow-sm sm:p-9 ${tone === "alt" ? "bg-t-card" : "border border-t-border bg-t-muted"}`}>
-          <HoursTable ctx={ctx} title={t(d.title, ctx.lang)} className="[&_h3]:text-t-primary" />
+          <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, ctx.lang)} className="[&_h2]:text-t-primary" />
         </div>
       </Container>
     </section>
@@ -237,4 +237,12 @@ async function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Inner pages (/plans, /classes, /team …): the home page's rounded plan cards and CTA card ---------- */
+function PlansPage({ ctx }: TemplatePageProps) {
+  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10 [&_.t-btn]:rounded-full [&_.t-card]:rounded-[2rem]" />;
+}
+function PageCta({ ctx }: TemplatePageProps) {
+  return <CtaBlock ctx={ctx} variant="card" className="[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />;
+}
+
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta };

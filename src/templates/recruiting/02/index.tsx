@@ -133,7 +133,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   return (
     // overflow-x-clip: the closed mobile drawer sits off-canvas inside the header; `clip` keeps sticky working.
-    <div className="flex min-h-screen flex-col overflow-x-clip">
+    // data-page-hero="muted": inner-page heroes (/services, /contact, /jobs …) are the quiet muted band; the primary
+    // gradient read as a lighter green than the header
+    <div data-page-hero="muted" className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
       {/* Header styling:
           - gold logotype only on the header brand, not on the white mobile drawer's title;

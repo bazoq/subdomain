@@ -6,7 +6,8 @@ import { t, ui } from "@/lib/i18n";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
-import { CtaBlock, FeaturesBlock } from "@/modules/shared/ui/section-blocks";
+import { FeaturesBlock } from "@/modules/shared/ui/section-blocks";
+import { PageCta, templateSlots } from "@/modules/shared/ui/template-slots";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
@@ -17,13 +18,15 @@ export default async function PlansPage() {
   const ctx = await getSiteContext();
   if (!ctx.category.modules.includes("gym")) notFound();
   const title = t(ui.plans, ctx.lang);
+  // the template's own plans grid when it has one (dark band, signature pill …), so /plans matches the home section
+  const { Plans } = await templateSlots(ctx);
   return (
     <>
       <PageHero ctx={ctx} title={title} subtitle={ctx.lang === "ur" ? "کوئی چھپی ہوئی فیس نہیں۔ کسی بھی وقت اپ گریڈ کریں۔" : "No hidden charges. Upgrade or pause any time."} breadcrumbs={[{ label: title }]} variant="gradient" />
-      <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10" />
+      {Plans ? <Plans ctx={ctx} /> : <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10" />}
       <FeaturesBlock ctx={ctx} variant="grid" className="bg-t-muted" />
       <FaqBlock ctx={ctx} take={6} />
-      <CtaBlock ctx={ctx} />
+      <PageCta ctx={ctx} />
     </>
   );
 }

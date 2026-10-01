@@ -217,12 +217,27 @@ export const industriesSection = defineSection({
 export const employersCtaSection = defineSection({
   key: "employersCta",
   label: "For employers",
-  fields: [f.localized("title", "Title"), f.localized("text", "Text", { multiline: true }), f.link("cta", "Button"), f.image("image", "Image")],
+  // The band on the home page, plus the /employers page copy: its intro (blank: the band text, unless that is still
+  // this pack default), its hiring steps (none: neutral employer-side steps) and the request-form examples.
+  fields: [
+    f.localized("title", "Title"),
+    f.localized("text", "Text", { multiline: true }),
+    f.link("cta", "Button"),
+    f.image("image", "Image"),
+    f.localized("pageIntro", "Employers page: intro", { multiline: true, help: "Shown under the /employers title. Leave blank to use the text above." }),
+    f.repeater("steps", "Employers page: hiring steps", [f.icon("icon", "Icon"), f.localized("title", "Step"), f.localized("text", "Text")], { max: 6, help: "Leave empty for the standard four steps." }),
+    f.localized("positionsExample", "Request form: positions example", { help: "Placeholder of the positions field, e.g. “e.g. Drivers, Electricians”." }),
+    f.localized("locationExample", "Request form: location example", { help: "Placeholder of the location field, e.g. “e.g. Lahore, Dubai or remote”." }),
+  ],
   defaults: {
     title: ls("Hiring? We find you the right people, fast.", "بھرتی کرنی ہے؟ ہم آپ کو صحیح لوگ جلد فراہم کرتے ہیں۔"),
     text: ls("Pre-screened candidates, medical and document processing, and full visa support for Gulf and local employers.", "پہلے سے جانچے گئے امیدوار، میڈیکل اور دستاویزات کی پروسیسنگ، اور خلیجی و مقامی آجروں کے لیے مکمل ویزا سپورٹ۔"),
     cta: { label: ls("Request staff", "عملہ درکار ہے"), href: "/employers" },
     image: "",
+    pageIntro: ls(""),
+    steps: [] as { icon: string; title: LocalizedString; text: LocalizedString }[],
+    positionsExample: ls(""),
+    locationExample: ls(""),
   },
 });
 
@@ -273,17 +288,16 @@ export const featuredPropertiesSection = defineSection({
 export const areasSection = defineSection({
   key: "areas",
   label: "Popular areas",
-  fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.repeater("items", "Areas", [f.text("name", "Area"), f.image("image", "Image"), f.text("href", "Link"), f.localized("note", "Note")], { max: 8 })],
-  // `name` stays f.text: the realestate templates render it raw ({a.name}, alt={a.name}); making it f.localized needs
-  // those templates to switch to t(a.name, lang) first (see round3 _shared-fixes.md)
+  fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.repeater("items", "Areas", [f.localized("name", "Area"), f.image("image", "Image"), f.text("href", "Link"), f.localized("note", "Note")], { max: 8 })],
+  // `name` is localized (Urdu area names on Urdu pages); rows saved when it was plain text coerce to { en } on read
   defaults: {
     eyebrow: ls("Locations", "مقامات"),
     title: ls("Browse by area", "علاقے کے لحاظ سے دیکھیں"),
     items: [
-      { name: "DHA Lahore", image: "", href: "/properties?city=Lahore&q=DHA", note: ls("Plots, houses, commercial", "پلاٹ، گھر، کمرشل") },
-      { name: "Bahria Town", image: "", href: "/properties?q=Bahria", note: ls("Ready houses & plots", "تیار گھر اور پلاٹ") },
-      { name: "Gulberg", image: "", href: "/properties?q=Gulberg", note: ls("Apartments & offices", "اپارٹمنٹ اور دفاتر") },
-      { name: "Johar Town", image: "", href: "/properties?q=Johar", note: ls("Family homes", "فیملی گھر") },
+      { name: ls("DHA Lahore", "ڈی ایچ اے لاہور"), image: "", href: "/properties?city=Lahore&q=DHA", note: ls("Plots, houses, commercial", "پلاٹ، گھر، کمرشل") },
+      { name: ls("Bahria Town", "بحریہ ٹاؤن"), image: "", href: "/properties?q=Bahria", note: ls("Ready houses & plots", "تیار گھر اور پلاٹ") },
+      { name: ls("Gulberg", "گلبرگ"), image: "", href: "/properties?q=Gulberg", note: ls("Apartments & offices", "اپارٹمنٹ اور دفاتر") },
+      { name: ls("Johar Town", "جوہر ٹاؤن"), image: "", href: "/properties?q=Johar", note: ls("Family homes", "فیملی گھر") },
     ],
   },
 });

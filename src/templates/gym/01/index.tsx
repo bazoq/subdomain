@@ -143,7 +143,7 @@ function Hours({ ctx }: TemplatePageProps) {
     <section id="hours" className="border-y-2 border-t-primary bg-t-muted py-14 sm:py-16">
       <Container className="grid gap-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
         <div className="border border-t-border bg-t-card p-6 sm:p-8">
-          <HoursTable ctx={ctx} title={t(d.title, lang)} className="[&_h3]:uppercase [&_h3]:tracking-wide" />
+          <HoursTable ctx={ctx} headingLevel="h2" title={t(d.title, lang)} className="[&_h2]:uppercase ltr:[&_h2]:tracking-wide!" />
         </div>
         <div className="flex flex-col gap-4">
           <Dumbbell className="size-9 text-t-primary" aria-hidden="true" />
@@ -197,4 +197,9 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Inner pages: /plans uses the home page's dark band with light plan cards ---------- */
+function PlansPage({ ctx }: TemplatePageProps) {
+  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} light className="pt-12 sm:pt-14" />;
+}
+
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage };

@@ -55,7 +55,8 @@ const EYEBROW_GAP_CLS = "rtl:[&_.t-eyebrow+h2]:mt-4 rtl:[&_.t-eyebrow+h1]:mt-4";
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
+    // data-page-hero="muted": inner-page heroes are the quiet muted band rather than a full primary gradient
+    <div data-page-hero="muted" className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
       <main id="main" className={cn("flex-1", EYEBROW_GAP_CLS)}>{children}</main>

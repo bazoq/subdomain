@@ -16,7 +16,7 @@ import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFlo
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, attributeValue, effectivePrice, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 
 /** Neon orbs built from theme tokens only. */
@@ -202,7 +202,7 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card: gradient edge + monospace spec chips ---------- */
-function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
+function NeonCard({ product, ctx }: { product: ProductDTO; ctx: { lang: Lang } }) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -252,7 +252,7 @@ function NeonCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           {/* Price above a full-width Add button: the side-by-side row pushed the button out of narrow (mobile)
               cards, wrapped the Urdu label, and sat at different heights depending on the compare price. */}
           <div className="mt-auto flex flex-col gap-3 pt-4">
-            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+            <PriceTag price={lowest} comparePrice={product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
             {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap" /> : null}
           </div>
         </div>
@@ -401,4 +401,13 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The neon card on /shop, category pages and the product page's "You may also like" too (ProductGrid renders the
+ * template's ProductCard), so the inner pages match the home grid. The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <NeonCard product={props.product} ctx={props.ctx} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

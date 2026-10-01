@@ -116,7 +116,8 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
         <span className="text-xs text-t-muted-fg">
           {t(rs.posted, lang)} <bdi>{formatDate(job.createdAt, false, lang)}</bdi>
         </span>
-        <span className="inline-flex items-center gap-1 font-semibold text-t-primary group-hover:underline">
+        {/* data-fab-avoid: the CTA is a span inside the whole-card link, so the WhatsApp float cannot detect it as a control */}
+        <span data-fab-avoid className="inline-flex items-center gap-1 font-semibold text-t-primary group-hover:underline">
           {expired ? t(ui.viewDetails, lang) : t(rs.applyNow, lang)}
           <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
         </span>

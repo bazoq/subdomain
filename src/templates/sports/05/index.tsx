@@ -177,7 +177,9 @@ async function Products({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
         {/* 2 columns on tablets instead of the grid's default 3, so the rows trimmed to multiples of 4 never leave an orphan row */}
-        <ProductGrid products={products} ctx={ctx} layout="minimal" showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4" />
+        {/* the "featured" list is topped up with other products, so the default all-featured check would leave a
+            "Featured" badge on most cards of a section that is itself the featured list */}
+        <ProductGrid products={products} ctx={ctx} layout="minimal" showQuickAdd columns={4} hideFeaturedBadge={d.mode !== "newest"} className="sm:grid-cols-2 lg:grid-cols-4" />
       </Container>
     </section>
   );

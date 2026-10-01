@@ -226,7 +226,8 @@ export const promoSection = defineSection({
   label: "Promo / offer strip",
   fields: [f.localized("text", "Text"), f.text("code", "Coupon code"), f.link("cta", "Button"), f.color("bg", "Background colour")],
   // the percentage is bidi-isolated (U+2066…U+2069) so RTL does not flip "10%" into "%10"
-  defaults: { text: ls("Flat 10% off your first order", `پہلے آرڈر پر ${ltr("10%")} رعایت`), code: "WELCOME10", cta: { label: ls("Shop now", "ابھی خریدیں"), href: "/shop" }, bg: "" },
+  // the minimum matches the seeded WELCOME10 coupon (minOrder 1,500), so the strip does not promise more than checkout gives
+  defaults: { text: ls("10% off your first order of Rs 1,500 or more", `${ltr("1,500")} روپے یا زیادہ کے پہلے آرڈر پر ${ltr("10%")} رعایت`), code: "WELCOME10", cta: { label: ls("Shop now", "ابھی خریدیں"), href: "/shop" }, bg: "" },
 });
 
 export const brandsSection = defineSection({

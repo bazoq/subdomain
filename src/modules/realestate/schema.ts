@@ -21,6 +21,8 @@ export const propertySchema = z.object({
   bathrooms: z.number().int().min(0).max(50).nullable().default(null),
   city: z.string().trim().min(2, "City is required").max(60),
   location: z.string().trim().min(2, "Location is required").max(160),
+  /** Urdu display name of the location (Property.locationLabel.ur); blank shows the English text on Urdu pages */
+  locationUr: z.string().trim().max(160).default(""),
   description: localizedString.default({ en: "" }),
   features: z.array(z.string().trim().min(1).max(60)).max(40).default([]),
   images: zImageUrlList(20),
@@ -45,6 +47,7 @@ export const emptyProperty: PropertyFormValue = {
   bathrooms: null,
   city: "",
   location: "",
+  locationUr: "",
   description: { en: "" },
   features: [],
   images: [],

@@ -34,7 +34,7 @@ import {
   sectionData,
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
-import { PropertySearch, propertyPrice, purposeLabel, realestateStrings as rs, typeLabel } from "@/modules/realestate/ui";
+import { PropertySearch, propertyLocation, propertyPrice, purposeLabel, realestateStrings as rs, typeLabel } from "@/modules/realestate/ui";
 import { foundLabel } from "@/modules/realestate/strings";
 import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modules/realestate/queries";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
@@ -47,7 +47,7 @@ const SUBJECTS = {
 };
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
-type AreasData = HeadingData & { items: { name: string; image: string; href: string; note: LocalizedString }[] };
+type AreasData = HeadingData & { items: { name: LocalizedString | string; image: string; href: string; note: LocalizedString }[] };
 type ServicesHeading = HeadingData & { count?: number };
 
 /* ---------- Layout: minimal header with Rent / Buy toggle + search icon ---------- */
@@ -146,8 +146,8 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
         <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((p) => {
             const title = t(p.title as LocalizedString, lang);
-            // seed/admin locations often already end with the city ("DHA Phase 6, Lahore"): do not repeat it
-            const place = p.city && !p.location.toLowerCase().includes(p.city.toLowerCase()) ? `${p.location}, ${p.city}` : p.location;
+            // the shared label: Urdu location on Urdu pages, and the city is not repeated when the location names it
+            const place = propertyLocation(p, lang);
             return (
               // min-w-0: without it the single-column grid item grows to the untruncated title and the card
               // (and its price) ran off the right edge on phones
@@ -214,7 +214,7 @@ async function AreaList({ ctx }: TemplatePageProps) {
               <li key={i}>
                 <SmartLink href={a.href || "/properties"} ctx={ctx} className="group flex items-center gap-4 py-4 transition hover:text-t-accent">
                   <span className="font-heading w-8 text-sm font-bold text-t-muted-fg">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="font-heading flex-1 text-xl font-bold">{a.name}</span>
+                  <span className="font-heading flex-1 text-xl font-bold">{t(a.name, ctx.lang)}</span>
                   {t(a.note, ctx.lang) ? <span className="hidden text-sm text-t-muted-fg sm:block">{t(a.note, ctx.lang)}</span> : null}
                   {n ? (
                     <span className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg" title={`${n} ${foundLabel(n, ctx.lang)}`}>

@@ -5,7 +5,7 @@ import { Container } from "@/templates/ui";
 import { getTeam } from "@/modules/shared/queries";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
-import { CtaBlock } from "@/modules/shared/ui/section-blocks";
+import { PageCta } from "@/modules/shared/ui/template-slots";
 
 /** Columns follow the member count so the last row is never left with empty slots (3 agents in 4 columns did). */
 function gridClass(variant: "wide" | "card", n: number) {
@@ -44,7 +44,7 @@ export default async function TeamPage() {
           )}
         </Container>
       </section>
-      <CtaBlock ctx={ctx} />
+      <PageCta ctx={ctx} />
     </>
   );
 }

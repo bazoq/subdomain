@@ -50,6 +50,8 @@ export async function upsertProperty(id: string | null, input: unknown): Promise
       bathrooms: v.type === "PLOT" ? null : v.bathrooms,
       city: v.city,
       location: v.location,
+      // the English `location` stays the search key; the Urdu text is display-only (propertyLocation)
+      locationLabel: json(v.locationUr ? { en: v.location, ur: v.locationUr } : {}),
       description: json(sanitizeLocalized(v.description)),
       features: Array.from(new Set(v.features.map((x) => x.trim()).filter(Boolean))),
       images: v.images.map((x) => x.trim()).filter(Boolean),

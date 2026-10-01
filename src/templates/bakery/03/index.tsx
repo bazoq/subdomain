@@ -242,7 +242,7 @@ function Hours({ ctx }: TemplatePageProps) {
         {/* `max-w-3xl` on Container lost to the unlayered `.t-container` max-width, so the table ran the full
             1216px with days and times far apart; the width cap now sits on the table itself. */}
         {/* the open/closed pill uses red-600 / emerald-600 text, about 2.5:1 on this black panel; lighter shades pass AA */}
-        <HoursTable ctx={ctx} light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h3]:font-black [&_h3]:uppercase [&_h3]:tracking-tight [&_.text-red-600]:text-red-300 [&_.text-emerald-600]:text-emerald-300" />
+        <HoursTable ctx={ctx} headingLevel="h2" light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tight" />
       </Container>
     </section>
   );
