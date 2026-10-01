@@ -98,7 +98,9 @@ function Hero({ ctx }: TemplatePageProps) {
   const ur = lang === "ur";
   return (
     <section className="bg-t-bg">
-      <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:py-24">
+      {/* Tablets (md) get the split layout too: stacked, the 3:4 image sat centred under left-aligned copy with a
+          wide empty band beside it and pushed the promo strip ~1100px down. */}
+      <Container className="grid items-center gap-12 py-16 md:grid-cols-[1.1fr_0.9fr] md:gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className={cn("flex items-center gap-3 text-t-primary", label(ur, "text-xs font-semibold uppercase tracking-[0.3em]"))}>
@@ -109,8 +111,9 @@ function Hero({ ctx }: TemplatePageProps) {
             className={cn(
               // balanced lines: no lone last word ("ضرورت" alone on line 2 in Urdu at every width)
               "font-heading mt-6 font-semibold text-balance text-t-fg",
-              // Nastaliq has tall ascenders/descenders: the tight Latin leading made the Urdu lines collide
-              ur ? "text-4xl leading-[1.7] sm:text-5xl lg:text-6xl" : "text-[2.75rem] leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl",
+              // Nastaliq has tall ascenders/descenders: the tight Latin leading made the Urdu lines collide. Urdu stays a
+              // step smaller at lg (and below 360px) so the swash of "کی" does not overhang the column edge.
+              ur ? "text-3xl leading-[1.7] min-[360px]:text-4xl sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl" : "text-[2.75rem] leading-[1.02] tracking-tight sm:text-6xl md:text-5xl lg:text-6xl xl:text-7xl",
             )}
           >
             {t(h.title, lang)}
@@ -128,7 +131,7 @@ function Hero({ ctx }: TemplatePageProps) {
             />
           </div>
           {h.badges?.length ? (
-            <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6">
+            <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-t-border pt-6 md:mt-9 lg:mt-12">
               {h.badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-muted-fg">
                   <Icon name={b.icon} className="size-4 text-t-primary" /> {badgeLabel(b.text, lang)}
@@ -137,9 +140,9 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-          {/* offset accent block: smaller offset on phones so it stays inside the 16px page gutter */}
-          <div className="absolute -bottom-3 -end-3 top-8 w-2/3 rounded-[var(--t-radius)] bg-t-accent/50 lg:-bottom-6 lg:-end-6 lg:top-10" aria-hidden="true" />
+        <div className="relative mx-auto w-full max-w-sm md:max-w-none">
+          {/* offset accent block: smaller offset below xl so it stays inside the page gutter (16px phones, 32px at 1024) */}
+          <div className="absolute -bottom-3 -end-3 top-8 w-2/3 rounded-[var(--t-radius)] bg-t-accent/50 xl:-bottom-6 xl:-end-6 xl:top-10" aria-hidden="true" />
           <Img src={h.image} alt="" priority className="relative aspect-[3/4] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<CookingPot className="size-20 text-t-primary/30" />} />
         </div>
       </Container>
@@ -222,15 +225,16 @@ function Banner({ ctx }: TemplatePageProps) {
   if (!title) return null;
   return (
     <section id="banner" className="py-16 sm:py-24">
-      <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className={cn(d.align === "left" && "lg:order-2")}>
+      {/* side by side from md: stacked, the 4:3 photo ran full width (~540px tall) under the copy on tablets */}
+      <Container className="grid items-center gap-10 md:grid-cols-2 lg:gap-16">
+        <div className={cn(d.align === "left" && "md:order-2")}>
           {t(d.eyebrow, lang) ? (
             <span className={cn("flex items-center gap-3 text-t-primary", label(ur, "text-xs font-semibold uppercase tracking-[0.3em]"))}>
               <Rule className="w-10" /> {t(d.eyebrow, lang)}
             </span>
           ) : null}
           {/* text-balance: "Complete jahez kitchen / sets" left a lone word on desktop */}
-          <h2 className={cn("font-heading mt-5 text-balance text-3xl font-semibold sm:text-5xl", ur ? "leading-[1.7]" : "leading-tight tracking-tight")}>{title}</h2>
+          <h2 className={cn("font-heading mt-5 text-balance text-3xl font-semibold sm:text-5xl md:text-4xl lg:text-5xl",ur ? "leading-[1.7]" : "leading-tight tracking-tight")}>{title}</h2>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(d.text, lang)}</p>
           <div className="mt-8">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -247,7 +251,7 @@ async function Testimonials({ ctx }: TemplatePageProps) {
   // Same cached query (and arguments) as TestimonialsBlock, so this adds no extra DB round trip. An even count
   // stays in 2 masonry columns; an odd count (the usual 5) uses centred rows of 3 + 2 instead of 2 + 2 + 1.
   const count = (await getTestimonials(ctx.tenant.id, 12)).length;
-  return <TestimonialsBlock ctx={ctx} variant="masonry" columns={count % 2 === 0 ? 2 : 3} className="[&_.t-card]:border-0! [&_.t-card]:bg-t-muted! [&_.t-card]:p-7" />;
+  return <TestimonialsBlock ctx={ctx} variant="masonry" columns={count % 2 === 0 ? 2 : 3} className="[&_.t-card]:border-0! [&_.t-card]:bg-t-muted! [&_.t-card]:p-5 sm:[&_.t-card]:p-7" />;
 }
 
 /* ---------- Home ---------- */

@@ -55,6 +55,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
   }, [open]);
 
   const lang = ctx.lang;
+  const listing = pathname === "/shop" || pathname.startsWith("/shop/c/");
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const other = lang === "ur" ? "en" : "ur";
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
@@ -114,22 +115,26 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
       {/* tier 2 — logo, search, cart */}
       <div className="border-b-2 border-t-border">
         <div className="t-container flex h-16 items-center gap-4 lg:h-20 lg:gap-8">
-          <Link href="/" className="flex shrink-0 items-center" aria-label={ctx.tenant.name}>
+          {/* min-w-0 + truncate: a long shop name may shrink on the narrowest phones instead of pushing the menu button off-screen */}
+          <Link href="/" className="flex min-w-0 items-center md:shrink-0" aria-label={ctx.tenant.name}>
             {ctx.settings.branding.logoUrl ? (
               <Img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} loading="eager" className="h-9 w-auto max-w-36 object-contain lg:h-12" />
             ) : (
-              <span className="font-heading text-xl font-extrabold uppercase tracking-tight text-t-primary lg:text-2xl">{ctx.tenant.name}</span>
+              <span className="font-heading truncate text-xl font-extrabold uppercase tracking-tight text-t-primary max-[359px]:text-base lg:text-2xl">{ctx.tenant.name}</span>
             )}
           </Link>
           {searchForm("shop-q-desktop", "hidden flex-1 md:flex")}
-          <div className="ms-auto flex items-center gap-1 md:ms-0">
-            <CartButton ctx={{ lang }} mode="drawer" showLabel className="rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90" />
-            <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
+          {/* below 390px the cart shows only its icon and count badge (its aria-label still names it), so the shop name fits */}
+          <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
+            <CartButton ctx={{ lang }} mode="drawer" showLabel className="shrink-0 rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 max-[389px]:[&>span.text-sm]:hidden" />
+            <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
               <Menu className="size-6" />
             </button>
           </div>
         </div>
-        <div className="t-container pb-3 md:hidden">{searchForm("shop-q-mobile")}</div>
+        {/* the listing pages (/shop, /shop/c/...) already have their own search field under the title, so the phone
+            row is dropped there: two identical search boxes, and 56px less sticky header over the product grid */}
+        {listing ? null : <div className="t-container pb-3 md:hidden">{searchForm("shop-q-mobile")}</div>}
       </div>
 
       {/* tier 3 — category mega-strip */}

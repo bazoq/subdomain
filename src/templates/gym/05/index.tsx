@@ -38,6 +38,7 @@ import { TrialForm } from "@/modules/gym/ui/trial-form";
 
 /** Fixed template badge for the women-only positioning. */
 const WOMEN_ONLY: LocalizedString = { en: "Women only · privacy guaranteed", ur: "صرف خواتین · مکمل پرائیویسی" };
+const PLANS_SR_TITLE: LocalizedString = { en: "Plans and fees", ur: "پلانز اور فیس" };
 const TRIAL_TITLE: LocalizedString = { en: "Claim your free session", ur: "اپنا مفت سیشن بک کریں" };
 const TRIAL_TEXT: LocalizedString = {
   en: "Leave your details and our team will confirm your visit on WhatsApp.",
@@ -60,6 +61,9 @@ const MAIN_CLS = cn(
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:col-span-2",
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:mx-auto",
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
+  // The shared "Closed · opens tomorrow 7:00 AM" pill (red-600 on a red tint) measured 3.82:1 over the blush
+  // surfaces (home hours card, /contact, /join): one shade darker reads 5.3:1. Also darkens inline form errors.
+  "[&_.text-red-600]:text-red-700",
 );
 
 /* Phones: the footer stacked every link column into one long single-column list (brand, two short link lists,
@@ -144,10 +148,13 @@ function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Plans with ladies-only framing ---------- */
-function Plans({ ctx, heading, bg }: TemplatePageProps & { heading?: HeadingData; bg: string }) {
+function Plans({ ctx, heading, bg, srTitle }: TemplatePageProps & { heading?: HeadingData; bg: string; srTitle?: LocalizedString }) {
   return (
     <div className={bg}>
       <Container className="pt-16 text-center sm:pt-20">
+        {/* /plans has no visible section title (the page hero h1 already names it), so the plan names (h3) jumped
+            straight from the h1: a visually hidden h2 keeps the outline h1 > h2 > h3. */}
+        {srTitle ? <h2 className="sr-only">{t(srTitle, ctx.lang)}</h2> : null}
         {/* Less tracking on phones: at 320px the widely spaced caps broke into two ragged lines. */}
         <span className="inline-flex items-center gap-2 rounded-full bg-t-primary px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-t-primary-fg max-[359px]:tracking-normal sm:px-4 sm:text-xs rtl:tracking-normal ltr:sm:tracking-[0.2em]">
           <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" /> {t(WOMEN_ONLY, ctx.lang)}
@@ -314,7 +321,7 @@ async function Home({ ctx }: TemplatePageProps) {
 
 /* ---------- Inner pages (/plans, /classes, /team …): the women-only pill over the plans and the rounded CTA card ---------- */
 function PlansPage({ ctx }: TemplatePageProps) {
-  return <Plans ctx={ctx} heading={{}} bg="" />;
+  return <Plans ctx={ctx} heading={{}} bg="" srTitle={PLANS_SR_TITLE} />;
 }
 function PageCta({ ctx }: TemplatePageProps) {
   return <CtaBlock ctx={ctx} variant="card" className="[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />;

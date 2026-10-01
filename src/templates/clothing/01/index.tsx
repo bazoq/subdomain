@@ -17,7 +17,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
+import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryGrid, PromoStrip, SiteFooter, StatsBlock, TestimonialsBlock, sectionData, type GalleryImage } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartDrawer, EcommerceProviders, ProductCard, ProductGrid, type ProductCardProps } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
@@ -66,12 +66,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <EcommerceProviders ctx={ctx}>
       {/* Cormorant defaults to old-style figures ("IO,OOO+", descending 3/4/9 in prices): use lining figures site-wide */}
-      {/* the editorial label style (uppercase, tracked) for every .t-btn, the shared shop/contact/404 buttons included */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums [--t-btn-case:uppercase] [--t-btn-tracking:0.16em]">
+      {/* the editorial label style (uppercase, tracked, medium weight) for every .t-btn, the shared shop/contact/404
+          buttons included; 0.12em (was 0.16em) keeps "Proceed to checkout" on one line in the 390px cart */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums [--t-btn-case:uppercase] [--t-btn-tracking:0.12em] [--t-btn-weight:500]">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <EditorialHeader ctx={ctx} />
-        <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:tracking-[0.25em] [&_h3]:text-t-accent" />
+        {/* square social buttons (footer and /contact) like every other control here; the shared ones are circles.
+            Status dots are spans and the WhatsApp float sits outside main/footer, so both stay round */}
+        <main id="main" className="flex-1 [&_a.rounded-full]:rounded-none">{children}</main>
+        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:tracking-[0.25em] [&_h3]:text-t-accent [&_a.rounded-full]:rounded-none" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -95,14 +98,15 @@ function Hero({ ctx }: TemplatePageProps) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/25" aria-hidden="true" />
             {t(h.eyebrow, lang) ? (
               // physical side on purpose: logical insets resolve against the span's own vertical writing mode.
-              // Latin only: Nastaliq set vertically turns sideways and is unreadable, so Urdu gets a horizontal eyebrow instead
-              <span className={cn("absolute right-3 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl] text-t-accent sm:right-6 rtl:hidden", LABEL)} aria-hidden={i > 0}>
+              // Latin only: Nastaliq set vertically turns sideways and is unreadable, so Urdu gets a horizontal eyebrow instead.
+              // Not on phones either: the narrow slide is all model, and the label ran down her dress
+              <span className={cn("absolute right-6 top-1/2 hidden -translate-y-1/2 [writing-mode:vertical-rl] text-t-accent sm:block rtl:hidden", LABEL)} aria-hidden={i > 0}>
                 {t(h.eyebrow, lang)}
               </span>
             ) : null}
             <Container className="relative pb-16 sm:pb-24">
               <div className="max-w-2xl t-fade-up">
-                {t(h.eyebrow, lang) ? <p className={cn("mb-3 hidden text-t-accent [text-shadow:0_1px_10px_rgb(0_0_0/0.7)] rtl:block", LABEL, "rtl:text-[15px]")} aria-hidden={i > 0}>{t(h.eyebrow, lang)}</p> : null}
+                {t(h.eyebrow, lang) ? <p className={cn("mb-3 text-t-accent [text-shadow:0_1px_10px_rgb(0_0_0/0.7)] sm:hidden rtl:block", LABEL, "rtl:text-[15px]")} aria-hidden={i > 0}>{t(h.eyebrow, lang)}</p> : null}
                 {i === 0 ? (
                   <>
                     <h1 className="font-heading text-balance text-4xl font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
@@ -135,12 +139,13 @@ function Collections({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-10 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
         <ul className="grid gap-4 sm:grid-cols-2">
           {d.items.map((c, i, all) => {
-            // an odd last panel spans both columns as a wide banner instead of leaving half a row empty
+            // an odd last panel spans both columns as a wide banner instead of leaving half a row empty; its 21:9 crop
+            // of a portrait photo is pulled up so the face stays in frame (a centred crop showed a headless torso)
             const wide = all.length > 1 && all.length % 2 === 1 && i === all.length - 1;
             return (
             <li key={i} className={cn(wide && "sm:col-span-2")}>
               <Link href={c.href || "/shop"} className={cn("group relative block aspect-[3/4] overflow-hidden bg-t-muted", wide && "sm:aspect-[21/9]")}>
-                <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" fallback={<Shirt className="size-12 opacity-25" />} />
+                <Img src={c.image} alt="" className={cn("h-full w-full object-cover transition duration-700 group-hover:scale-110", wide && "sm:object-[center_20%]")} fallback={<Shirt className="size-12 opacity-25" />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" aria-hidden="true" />
                 <span className="absolute inset-x-0 bottom-0 p-7 text-white">
                   {t(c.subtitle, ctx.lang) ? <span className={cn("block text-t-accent", LABEL)}>{t(c.subtitle, ctx.lang)}</span> : null}
@@ -206,11 +211,24 @@ function Banner({ ctx }: TemplatePageProps) {
 
 /* ---------- Lookbook: masonry from the gallery ---------- */
 async function Lookbook({ ctx }: TemplatePageProps) {
-  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  const sec = (ctx.sections.gallery?.data as (HeadingData & { album?: string }) | undefined) ?? {};
+  const album = sec.album || "general";
   // the section's album may still be empty (photos uploaded to another album): fall back to every album
-  const own = await getGallery(ctx.tenant.id, album, 12);
+  let rows = await getGallery(ctx.tenant.id, album, 12);
+  if (!rows.length) rows = await getGallery(ctx.tenant.id, "all", 12);
+  // the same photo uploaded twice (or to two albums) showed up as repeated tiles side by side in the lookbook
+  const seen = new Set<string>();
+  const items: GalleryImage[] = rows
+    .filter((r) => r.imageUrl && !seen.has(r.imageUrl) && Boolean(seen.add(r.imageUrl)))
+    .map((r) => ({ id: r.id, src: r.imageUrl, caption: t(r.caption as LocalizedString, ctx.lang) }));
+  if (!items.length) return null;
   return (
-    <GalleryBlock ctx={ctx} album={own.length ? album : "all"} variant="masonry" columns={3} take={12} className="py-20 sm:py-28 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
+    <section id="gallery" className="py-20 sm:py-28">
+      <Container>
+        <SectionHeading eyebrow={sec.eyebrow} title={sec.title} lang={ctx.lang} className="[&_h2]:font-light [&_span]:tracking-[0.3em]" />
+        <GalleryGrid items={items} variant="masonry" columns={3} lang={ctx.lang} rounded={false} />
+      </Container>
+    </section>
   );
 }
 
@@ -243,9 +261,11 @@ function Home({ ctx }: TemplatePageProps) {
 /**
  * The editorial card (portrait 3:4 crop, two-line uppercase names, larger price) on the home grid, /shop, category
  * pages and "You may also like" alike: ProductGrid renders the template's ProductCard everywhere. The list layout
- * keeps the shared row card.
+ * keeps the shared row card. The price bump targets only the PriceTag's own first <bdi> (`>span>bdi`): a plain
+ * `bdi:first-of-type` also matched the Money <bdi> nested in the struck-through compare price, which then rendered
+ * larger and bolder than the selling price.
  */
-const CARD_CLS = "[&>a_img]:aspect-[3/4] [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-[2lh] [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:tracking-[0.12em] rtl:[&_h3]:min-h-0 rtl:[&_h3]:tracking-normal [&_bdi:first-of-type]:text-base [&_bdi:first-of-type]:font-semibold";
+const CARD_CLS = "[&>a_img]:aspect-[3/4] [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-[2lh] [&_h3]:uppercase [&_h3]:tracking-[0.06em] sm:[&_h3]:tracking-[0.12em] rtl:[&_h3]:min-h-0 rtl:[&_h3]:tracking-normal [&>span>bdi:first-of-type]:text-base [&>span>bdi:first-of-type]:font-semibold";
 function ShopCard(props: ProductCardProps) {
   if (props.layout === "list") return <ProductCard {...props} />;
   return <ProductCard {...props} layout="minimal" className={cn(CARD_CLS, props.className)} />;

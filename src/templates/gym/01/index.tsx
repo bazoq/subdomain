@@ -54,6 +54,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         "[&_main_h3.font-heading]:uppercase [&_main_h3.font-heading]:tracking-wide rtl:[&_main_h3.font-heading]:tracking-normal",
         "[&_.t-btn]:uppercase [&_.t-btn]:tracking-wider rtl:[&_.t-btn]:tracking-normal [&_main_.t-eyebrow]:text-t-primary",
         "sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&_#plans_.grid>*:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
+        // Trainer specialty chips use bg-t-muted, which is almost the card colour (#161616 on #121212) on the
+        // dark /team page; the border token gives them a visible pill like the home page's light variant.
+        "[&_main_article_li.bg-t-muted]:bg-t-border",
       )}
     >
       <AnnouncementBar ctx={ctx} variant="primary" />
@@ -163,6 +166,17 @@ function Hours({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
+/* Phones: the four 4:5 trainer cards stacked one per row took ~2,300px of scroll. Two compact cards per row
+ * (smaller padding and type) halve that. Passing a grid class turns off the shared orphan helper, so an odd
+ * last card is centred at half width here instead (phone gap 0.75rem, sm–lg gap 1.5rem). */
+const TEAM_PHONE_GRID = cn(
+  "max-sm:[&_.grid]:grid-cols-2 max-sm:[&_.grid]:gap-3",
+  "max-sm:[&_article>div]:p-3 max-sm:[&_article_h3]:text-base max-sm:[&_article_h3]:leading-tight max-sm:[&_article_h3+p]:mt-1 max-sm:[&_article_h3+p]:text-xs",
+  "max-sm:[&_article_ul]:mt-2 max-sm:[&_article_ul]:gap-1",
+  "max-lg:[&_.grid>*:last-child:nth-child(odd)]:col-span-2 max-lg:[&_.grid>*:last-child:nth-child(odd)]:mx-auto",
+  "max-sm:[&_.grid>*:last-child:nth-child(odd)]:w-[calc(50%-0.375rem)] sm:max-lg:[&_.grid>*:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
+);
+
 const contactSubjects = [
   ls("Membership", "ممبرشپ"),
   ls("Personal training", "پرسنل ٹریننگ"),
@@ -184,7 +198,7 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-bg" />,
         plans: () => <PlansGrid ctx={ctx} heading={plans ?? undefined} light />,
         classes: () => <ClassTimetable ctx={ctx} heading={classes ?? undefined} className="bg-t-muted" />,
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={4} showSpecialties light />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={4} showSpecialties light className={TEAM_PHONE_GRID} />,
         transformations: () => <TransformationsGallery ctx={ctx} variant="masonry" columns={3} heading={trans ?? undefined} className="bg-t-bg" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_img]:rounded-none" />,
         hours: () => <Hours ctx={ctx} />,

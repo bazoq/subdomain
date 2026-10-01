@@ -39,7 +39,8 @@ import { WhatsAppFloat } from "@/templates/ui";
 const BOOK: LocalizedString = { en: "Book a consultation", ur: "مشاورت بک کریں" };
 const BOOK_NOW: LocalizedString = { en: "Book a consultation", ur: "ابھی مشاورت بک کریں" };
 const CALL_CHAMBERS: LocalizedString = { en: "Call the chambers", ur: "چیمبرز کو کال کریں" };
-const CONFIDENTIAL: LocalizedString = { en: "All consultations are strictly confidential.", ur: "تمام مشاورت مکمل طور پر خفیہ رکھی جاتی ہے۔" };
+// Urdu uses "رازداری" (confidentiality), not "خفیہ" (secret/hidden), matching the hero badge "رازدارانہ مشاورت"
+const CONFIDENTIAL: LocalizedString = { en: "All consultations are strictly confidential.", ur: "تمام مشاورت مکمل رازداری میں رکھی جاتی ہے۔" };
 /**
  * Contact-form subject choices per language (the chosen label is what the firm receives). Same list as the /contact
  * page form for law sites, so both forms send the same subjects; the practice area itself is asked on /consultation.
@@ -104,7 +105,8 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
           {badges.length ? (
-            <ul className="mt-10 flex flex-wrap gap-6">
+            // gap-y-3: when the badges stack on phones, a 24px row gap made them read as unrelated items
+            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
               {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm font-medium text-t-fg">
                   <span className="flex size-8 items-center justify-center bg-t-primary/10 text-t-primary [&_svg]:size-4" aria-hidden="true">

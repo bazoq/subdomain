@@ -51,6 +51,9 @@ const INDIGO = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary
 /** every section eyebrow becomes a small mustard chip */
 /** (the unlayered .t-eyebrow colour beat the chip text colour, hence the `!`) */
 const CHIP = "rtl:[&_.t-eyebrow]:mb-3.5 [&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-accent [&_.t-eyebrow]:px-2.5 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:text-t-accent-fg!";
+/** shared product cards on phones: the 2-column grid leaves ~150px for the action, so "Choose options" wrapped to two
+    lines and stood taller than "+ Add" in the same row; drop the icon and keep the label on one line */
+const CARD_BTN = "max-sm:[&_article.t-card_.t-btn>svg]:hidden max-sm:[&_article.t-card_.t-btn]:whitespace-nowrap max-sm:[&_article.t-card_.t-btn]:px-2";
 /** the template's own chips (hero, collections, products, banner): like the shared .t-eyebrow, Urdu drops the
     letter-spacing (it breaks Nastaliq joining) and the uppercase, and gets a readable size */
 const LOCAL_CHIP = "inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg rtl:text-sm rtl:normal-case rtl:tracking-normal";
@@ -97,7 +100,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             }
           />
         </div>
-        <main id="main" className="flex-1">{children}</main>
+        {/* the brand carries onto inner pages too: indigo page titles and mustard eyebrow chips (contact FAQ, PDP
+            category), like the home sections */}
+        <main id="main" className={cn("flex-1 [&_h1]:text-t-primary", CHIP, CARD_BTN)}>
+          {children}
+        </main>
         <div className="contents" style={INDIGO}>
           {/* lightened mustard: the plain accent on indigo was ~3.5:1 for small heading text */}
           <SiteFooter ctx={ctx} variant="dark" className="border-t-4 border-t-accent [&_h3]:text-[color-mix(in_srgb,var(--t-accent)_70%,white)]" />
@@ -182,9 +189,9 @@ function Collections({ ctx }: TemplatePageProps) {
             <li key={i} className={tileSpan(i, items.length)}>
               <Link href={c.href || "/shop"} className="group relative flex h-full items-end overflow-hidden bg-t-primary p-4">
                 <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-90" fallback={<span />} />
-                <span className="absolute inset-0 bg-gradient-to-t from-t-secondary/85 via-t-secondary/20 to-transparent" aria-hidden="true" />
+                <span className="absolute inset-0 bg-gradient-to-t from-t-secondary/90 via-t-secondary/35 to-transparent" aria-hidden="true" />
                 <span className="relative text-t-secondary-fg">
-                  {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-t-accent rtl:text-xs rtl:normal-case rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
+                  {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--t-accent)_65%,white)] [text-shadow:0_1px_2px_rgb(0_0_0/0.6)] rtl:text-xs rtl:normal-case rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
                   <span className="font-heading mt-1 block text-lg leading-tight sm:text-2xl rtl:mt-3 rtl:leading-[1.6]">{t(c.title, ctx.lang)}</span>
                 </span>
               </Link>
@@ -212,7 +219,7 @@ async function Products({ ctx }: TemplatePageProps) {
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline px-5 py-2 text-sm text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:bg-t-card" />
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd hideFeaturedBadge={d.mode !== "newest"} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:bg-t-card" />
       </Container>
     </section>
   );
@@ -259,7 +266,7 @@ async function Lookbook({ ctx }: TemplatePageProps) {
   }
   if (!rows.length) return null;
   const take = rows.length >= 4 ? rows.length - (rows.length % 4) : rows.length;
-  return <GalleryBlock ctx={ctx} album={use} take={take} variant="grid" columns={4} className={cn(CHIP, "[&_h2]:text-t-primary [&_button[aria-haspopup]]:rounded-none")} />;
+  return <GalleryBlock ctx={ctx} album={use} take={take} variant="grid" columns={4} className="[&_h2]:text-t-primary [&_button[aria-haspopup]]:rounded-none" />;
 }
 
 /* ---------- Reviews: no orphan cards ---------- */
@@ -268,7 +275,7 @@ async function Reviews({ ctx }: TemplatePageProps) {
   if (!n) return null;
   // 6 = two rows of 3; 4-5 = one row of 4 (2x2 on tablets); fewer = as many as there are
   const take = n >= 6 ? 6 : n >= 4 ? 4 : n;
-  return <TestimonialsBlock ctx={ctx} variant="grid" take={take} columns={take === 4 ? 4 : 3} className={cn(CHIP, "bg-t-muted [&_.t-card]:rounded-none! [&_h2]:text-t-primary")} />;
+  return <TestimonialsBlock ctx={ctx} variant="grid" take={take} columns={take === 4 ? 4 : 3} className="bg-t-muted [&_.t-card]:rounded-none! [&_h2]:text-t-primary" />;
 }
 
 /* ---------- Home ---------- */
@@ -281,8 +288,8 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn(CHIP, "[&_li]:rounded-none! [&_span]:rounded-none [&_h2]:text-t-primary")} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className={cn(CHIP, "bg-t-muted [&_h2]:text-t-primary [&_img]:rounded-none")} />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-none! [&_span]:rounded-none [&_h2]:text-t-primary" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_h2]:text-t-primary [&_img]:rounded-none" />,
         gallery: () => <Lookbook ctx={ctx} />,
         stats: () => (
           <div className="contents" style={INDIGO}>
@@ -291,7 +298,7 @@ function Home({ ctx }: TemplatePageProps) {
           </div>
         ),
         testimonials: () => <Reviews ctx={ctx} />,
-        faq: () => <FaqBlock ctx={ctx} variant="two-column" className={cn(CHIP, "[&_h2]:text-t-primary")} />,
+        faq: () => <FaqBlock ctx={ctx} variant="two-column" className="[&_h2]:text-t-primary" />,
         cta: () => (
           <div className="contents" style={INDIGO}>
             {/* indigo wash instead of the neutral grey one, so the closing band matches the header, stats and footer */}

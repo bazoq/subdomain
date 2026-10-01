@@ -220,8 +220,10 @@ export const serviceBlueprints: Blueprint[] = [
     },
     // Copy that agrees with the rest of the page: the gym pack's stats claim "15 trainers" and "40+ weekly classes"
     // next to a 4-trainer team and a 12-class timetable, and its banner offers a "first week free" while the hero
-    // and FAQ promise a free first session. Reviews come from members, not customers.
+    // and FAQ promise a free first session. Reviews come from members, not customers. The plans subtitle matches
+    // /plans ("Upgrade or pause any time") instead of "Cancel anytime", which prepaid quarterly/annual plans contradict.
     overrides: {
+      plans: { subtitle: { en: "No hidden fees. Upgrade or pause any time.", ur: "کوئی پوشیدہ فیس نہیں۔ کسی بھی وقت اپ گریڈ یا روکیں۔" } },
       stats: { items: [{ value: "2,000+", label: { en: "Members", ur: "ممبرز" } }, { value: "7", label: { en: "Days open a week", ur: "ہفتے میں کھلے دن" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "12,000", label: { en: "Sq ft facility", ur: "مربع فٹ کی سہولت" } }] },
       testimonials: { title: { en: "What our members say", ur: "ہمارے ممبرز کیا کہتے ہیں" } },
       cta: { title: { en: "Your first session is free", ur: "پہلا سیشن مفت ہے" } },
@@ -254,7 +256,10 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // Numbers a small studio can stand behind: the demo has 4 teachers and ~10 classes a week, so no
       // "8 instructors / 30+ classes" claims that the team and timetable sections below contradict.
-      stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "12", label: { en: "Years of practice", ur: "سال کا تجربہ" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Studios", ur: "اسٹوڈیوز" } }] },
+      stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "12", label: { en: "Years of practice", ur: "سال کا تجربہ" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Practice rooms", ur: "پریکٹس رومز" } }] },
+      // "Cancel anytime" contradicts the prepaid quarterly/annual plans; /plans says "Upgrade or pause any time"
+      // and the annual plan offers a 30-day freeze.
+      plans: { subtitle: { en: "No hidden fees. Upgrade or pause any time.", ur: "کوئی پوشیدہ فیس نہیں۔ کسی بھی وقت اپ گریڈ یا روکیں۔" } },
       features: {
         eyebrow: { en: "The studio", ur: "اسٹوڈیو" },
         title: { en: "A quiet space to practise", ur: "مشق کے لیے ایک پُرسکون جگہ" },
@@ -281,7 +286,9 @@ export const serviceBlueprints: Blueprint[] = [
       testimonials: { title: { en: "What our members say", ur: "ہمارے ممبرز کیا کہتے ہیں" } },
       // Pack footer blurb is "Modern equipment, certified trainers…"; the link columns stay the pack's.
       footer: { about: { en: "Yoga, pilates and meditation in small, calm classes for every level.", ur: "ہر سطح کے لیے چھوٹی، پُرسکون کلاسوں میں یوگا، پیلاٹیز اور مراقبہ۔" } },
-      cta: { title: { en: "Your first class is on us", ur: "پہلی کلاس ہماری طرف سے" }, text: { en: "No commitment. Bring a mat or use ours.", ur: "کوئی پابندی نہیں۔ اپنا میٹ لائیں یا ہمارا استعمال کریں۔" }, cta: { label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" } },
+      // Pinned studio photo: the CTA copy names no yoga topic, so the seed filled the band from the gym pool (a
+      // dumbbell rack) once the yoga photos were taken by the hero, about and service cards.
+      cta: { title: { en: "Your first class is on us", ur: "پہلی کلاس ہماری طرف سے" }, text: { en: "No commitment. Bring a mat or use ours.", ur: "کوئی پابندی نہیں۔ اپنا میٹ لائیں یا ہمارا استعمال کریں۔" }, cta: { label: { en: "Book a class", ur: "کلاس بک کریں" }, href: "/join" }, image: "https://images.unsplash.com/photo-1667061481921-b31e615ae740?w=1600&q=80&auto=format&fit=crop" },
     },
     demo: { name: "Zen Studio", city: "Islamabad" },
     businessType: { en: "Yoga & Pilates Studio", ur: "یوگا اور پیلاٹیز اسٹوڈیو" },
@@ -385,9 +392,11 @@ export const serviceBlueprints: Blueprint[] = [
         eyebrow: { en: "Women-only gym", ur: "صرف خواتین کے لیے جم" },
         title: { en: "Your space. Your strength.", ur: "آپ کی جگہ۔ آپ کی طاقت۔" },
         subtitle: { en: "A private, women-only floor with modern equipment, certified trainers, Zumba, yoga and aerobics, and flexible plans. Your first session is free.", ur: "صرف خواتین کے لیے نجی فلور، جدید مشینیں، سرٹیفائیڈ ٹرینرز، زومبا، یوگا اور ایروبکس، اور لچکدار پلانز۔ پہلا سیشن مفت۔" },
+        // The hero already says "women-only" three times (eyebrow, subtitle, privacy pill) and "certified trainers"
+        // in the subtitle: the badges add facts that are not said yet.
         badges: [
-          { text: { en: "Certified trainers", ur: "سرٹیفائیڈ ٹرینرز" }, icon: "BadgeCheck" },
-          { text: { en: "Private women-only floor", ur: "خواتین کے لیے علیحدہ فلور" }, icon: "Lock" },
+          { text: { en: "Female trainers", ur: "خاتون ٹرینرز" }, icon: "UserCheck" },
+          { text: { en: "Morning & evening batches", ur: "صبح اور شام کے بیچ" }, icon: "Clock" },
         ],
       },
       features: {
@@ -501,12 +510,23 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // same CTA wording as the header and hero ("Book consultation" read as a typo next to them)
       cta: { cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" } },
-      // the generic "We'd love to hear from you." does not fit a chambers
+      // the generic "We'd love to hear from you." does not fit a chambers; the pack title is now "Speak to an
+      // advocate", so the subtitle must not open with the same words
       contact: {
         subtitle: {
-          en: "Speak to an advocate in confidence. We reply within one working day.",
-          ur: "کسی وکیل سے رازداری کے ساتھ بات کریں۔ ہم ایک ورکنگ دن کے اندر جواب دیتے ہیں۔",
+          en: "Tell us about your matter in confidence. We reply within one working day.",
+          ur: "اپنے معاملے کے بارے میں رازداری سے بتائیں۔ ہم ایک ورکنگ دن کے اندر جواب دیتے ہیں۔",
         },
+      },
+      // a "94% success rate" is an unverifiable outcome claim that bar-council advertising rules frown on; state the
+      // courts the chambers appear in instead (matches the hero copy and the Supreme Court advocate on the team)
+      stats: {
+        items: [
+          { value: "1,200+", label: { en: "Cases handled", ur: "مقدمات نمٹائے" } },
+          { value: "25+", label: { en: "Years of combined experience", ur: "سال کا مجموعی تجربہ" } },
+          { value: "3", label: { en: "Court tiers, district to Supreme", ur: "عدالتی درجے، ضلعی سے سپریم کورٹ تک" } },
+          { value: "6", label: { en: "Advocates", ur: "وکلاء" } },
+        ],
       },
     },
     demo: { name: "Lex Chambers", city: "Lahore" },

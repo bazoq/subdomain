@@ -49,6 +49,10 @@ const SCRIPT_EYEBROW =
   "[&_.t-eyebrow]:font-heading [&_.t-eyebrow]:text-lg [&_.t-eyebrow]:font-normal [&_.t-eyebrow]:normal-case [&_.t-eyebrow]:tracking-normal [&_.t-eyebrow]:text-t-primary";
 const SCRIPT_HEADINGS = `${SCRIPT_EYEBROW} [&_h2.font-heading]:font-normal [&_h3.font-heading]:font-normal`;
 
+/* the template's own section titles (custom cake, delivery) in the same script face as the shared blocks' headings,
+   so the home page does not alternate between script and bold sans section titles */
+const SCRIPT_H2 = "font-heading mt-2 text-3xl font-normal leading-snug tracking-tight text-balance sm:text-4xl rtl:mt-4";
+
 const ORDER_CAKE = { en: "Order cake", ur: "کیک آرڈر کریں" };
 const DELIVERY_EYEBROW = { en: "Delivery", ur: "ڈیلیوری" };
 
@@ -160,10 +164,12 @@ function CustomCake({ ctx }: TemplatePageProps) {
       <Container className="py-14 sm:py-20">
         <div className="grid items-center gap-10 rounded-[2.5rem] bg-t-card p-6 shadow-sm sm:p-10 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <span className="font-heading text-xl text-t-primary">{t(rs.customCake, lang)}</span>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(d.title, lang)}</h2>
-            <p className="mt-4 text-t-muted-fg">{t(d.text, lang)}</p>
-            <ul className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
+            <span className="block font-heading text-xl text-t-primary rtl:leading-8">{t(rs.customCake, lang)}</span>
+            <h2 className={SCRIPT_H2}>{t(d.title, lang)}</h2>
+            <p className="mt-4 text-pretty text-t-muted-fg">{t(d.text, lang)}</p>
+            {/* six tiles in one row except at lg, where the text column is too narrow and "Anniversary" touched the tile edges;
+                two per row on 320px phones for the same reason */}
+            <ul className="mt-6 grid grid-cols-3 gap-3 max-[359px]:grid-cols-2 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">
               {OCCASIONS.map((o) => (
                 <li key={o.en} className="flex flex-col items-center gap-2 rounded-[1.5rem] bg-t-muted px-2 py-3 text-center text-xs font-semibold text-t-fg">
                   <span className="flex size-10 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
@@ -221,12 +227,20 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                 </div>
                 <h3 className="mt-5 text-lg font-bold">{name}</h3>
                 {t(item.description, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(item.description, lang)}</p> : null}
-                {/* price row pinned to the card bottom: one- and two-line descriptions still align across a row */}
-                <div className="mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-4">
-                  {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
+                {/* price row pinned to the card bottom: one- and two-line descriptions still align across a row. The Urdu
+                    amount ("1,900 روپے سے شروع") is too wide to share a line with the button in the 4-up xl cards and
+                    on 320px phones, so there every card stacks price over button (otherwise some wrapped and some did not) */}
+                <div
+                  className={cn(
+                    "mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-4",
+                    lang === "ur" && "max-[359px]:flex-col",
+                    items.length === 4 && lang === "ur" && "xl:flex-col",
+                  )}
+                >
+                  {/* "From Rs 850" in English, "850 روپے سے شروع" in Urdu (rs.fromSuffix follows the amount), as on /menu */}
                   <span className="whitespace-nowrap font-semibold text-t-primary">
                     {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
-                    <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                    <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                     {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                   </span>
                   <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 whitespace-nowrap rounded-full px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
@@ -255,22 +269,27 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
     <section id="delivery" className="bg-t-bg py-16 sm:py-20">
       <Container className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
         <div>
-          <span className="font-heading text-xl text-t-primary">{t(DELIVERY_EYEBROW, lang)}</span>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(d.title, lang)}</h2>
-          <p className="mt-4 text-t-muted-fg">{t(d.text, lang)}</p>
+          <span className="block font-heading text-xl text-t-primary rtl:leading-8">{t(DELIVERY_EYEBROW, lang)}</span>
+          <h2 className={SCRIPT_H2}>{t(d.title, lang)}</h2>
+          <p className="mt-4 text-pretty text-t-muted-fg">{t(d.text, lang)}</p>
         </div>
         {zones.length ? (
-          <ul className="flex flex-wrap gap-3">
+          /* equal-width pills, two per row from sm (free-width pills left a ragged stack on phones) */
+          <ul className="grid gap-3 sm:grid-cols-2">
             {zones.map((z) => (
-              <li key={z.id} className="flex items-center gap-3 rounded-full border border-t-border bg-t-card py-2 pe-4 ps-2 text-sm shadow-sm">
-                <span className="flex size-8 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
+              <li key={z.id} className="flex min-w-0 items-center gap-3 rounded-full border border-t-border bg-t-card py-2 pe-4 ps-2 text-sm shadow-sm">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
                   <MapPin className="size-4" />
                 </span>
-                <span className="font-semibold">{t(z.name, ctx.lang)}</span>
-                <span className="text-t-muted-fg">{z.fee ? formatPKR(z.fee) : t({ en: "Free", ur: "مفت" }, lang)}</span>
+                <span className="min-w-0 truncate font-semibold">{t(z.name, lang)}</span>
+                {/* fee and ETA as isolated runs, so Urdu reads "100 روپے" and "35 منٹ" like the checkout zone list */}
+                <bdi className="ms-auto whitespace-nowrap text-t-muted-fg">{z.fee ? formatPKR(z.fee, { lang }) : t({ en: "Free", ur: "مفت" }, lang)}</bdi>
                 {z.etaMins ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-t-muted-fg">
-                    <Timer className="size-3" /> {z.etaMins} {t(rs.mins, lang)}
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-t-muted-fg">
+                    <Timer className="size-3" />
+                    <bdi>
+                      {z.etaMins} {t(rs.mins, lang)}
+                    </bdi>
                   </span>
                 ) : null}
               </li>

@@ -41,7 +41,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Cormorant Garamond defaults to old-style figures: "10,000+" read as "IO,000+" and prices as "Rs 3,2oo".
+          Lining figures for the whole site (prices, stats, promo, order totals); Manrope is unaffected. */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-feature-settings:'lnum']">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <div className="relative flex flex-1 flex-col">
           {/* The shared transparent header is absolute over the hero and turns sticky (in flow) on scroll, which pushed
@@ -187,7 +189,7 @@ function BloomCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
       {/* tablets (2 columns, sm–lg): square photos, 4:5 cards made the 8-product grid ~1,800px tall at 768.
           phones: details sit below the photo (an overlay covered the whole small card); sm+: the brief's overlay */}
       <div className="pointer-events-none flex flex-1 flex-col p-3 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/75 sm:to-transparent sm:p-5 sm:pt-24">
-        {product.category ? <span className="block text-[11px] uppercase leading-5 tracking-[0.2em] text-t-primary rtl:leading-7 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="block text-[11px] uppercase leading-5 tracking-[0.2em] text-t-primary rtl:text-[13px] rtl:leading-7 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 text-lg leading-snug text-t-fg sm:text-xl rtl:mt-1.5 rtl:pt-2 rtl:leading-[1.8]">
           <Link href={href} className="pointer-events-auto hover:text-t-primary">
             {name}

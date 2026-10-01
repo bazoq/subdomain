@@ -529,7 +529,9 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Rustic artisan bread bakery",
     description: "Wheat and walnut tones, kraft-paper textures and serif type for sourdough, bread and savoury bakeries.",
     style: ["rustic", "artisan", "bread"],
-    theme: theme({ primary: "#8b5e34", primaryFg: "#fff", secondary: "#3e2a1a", accent: "#d9a441", accentFg: "#3e2a1a", bg: "#f9f4ec", fg: "#3e2a1a", muted: "#f1e8da", mutedFg: "#7d6a55", border: "#e6d9c5", heading: "Lora", body: "Source Sans 3", radius: "sm", dark: "#3e2a1a" }),
+    // mutedFg was #7d6a55: 4.25:1 on the kraft muted bands (hero subtitle, delivery, process), below WCAG AA;
+    // #6b5845 is 5.6:1 there and 6.2:1 on the page background
+    theme: theme({ primary: "#8b5e34", primaryFg: "#fff", secondary: "#3e2a1a", accent: "#d9a441", accentFg: "#3e2a1a", bg: "#f9f4ec", fg: "#3e2a1a", muted: "#f1e8da", mutedFg: "#6b5845", border: "#e6d9c5", heading: "Lora", body: "Source Sans 3", radius: "sm", dark: "#3e2a1a" }),
     brief: {
       header: "Kraft-toned header, serif logo with wheat icon, nav.",
       hero: "Bread photo left, headline right, 'Baked at 6am daily' badge, opening hours chip.",
@@ -547,6 +549,14 @@ export const restaurantBlueprints: Blueprint[] = [
           ur: "سار ڈو، گندم کی ڈبل روٹی، مکھن والے کروسان اور کیک، ہر صبح شروع سے تیار۔ پک اپ یا ڈیلیوری کے لیے آن لائن آرڈر کریں۔",
         },
         badges: [{ text: { en: "Baked at 6am daily", ur: "روزانہ صبح 6 بجے تازہ بیک" }, icon: "Sunrise" }, { text: { en: "Halal certified", ur: "حلال سرٹیفائیڈ" }, icon: "BadgeCheck" }],
+      },
+      // step 1 of the pack ("Pick your treats", cake icon) is cake-led; this bakery leads with bread
+      process: {
+        steps: [
+          { title: { en: "Pick your bread & bakes", ur: "اپنی بریڈ اور بیکری آئٹمز چنیں" }, text: { en: "Browse loaves, savouries, pastries and cakes, then choose the size.", ur: "ڈبل روٹی، نمکین، پیسٹری اور کیک دیکھیں، پھر سائز چنیں۔" }, icon: "Wheat" },
+          { title: { en: "Choose delivery or pickup", ur: "ڈیلیوری یا پک اپ چنیں" }, text: { en: "Enter your area for delivery fee and time.", ur: "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔" }, icon: "MapPin" },
+          { title: { en: "Pay on delivery", ur: "ڈیلیوری پر ادائیگی" }, text: { en: "Cash on delivery or at the counter. Track your order live.", ur: "ڈیلیوری پر یا کاؤنٹر پر نقد ادائیگی۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
+        ],
       },
       // an artisan bread story instead of the generic family-bakery copy
       about: {
@@ -614,6 +624,9 @@ export const restaurantBlueprints: Blueprint[] = [
       customCake: { image: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=1600&q=80&auto=format&fit=crop" },
       // "Fresh from the oven" is a bread-bakery line; this gallery is a cake portfolio
       gallery: { eyebrow: { en: "Portfolio", ur: "پورٹ فولیو" }, title: { en: "Cakes we have made", ur: "ہمارے بنائے ہوئے کیک" } },
+      // the "Craving something sweet?" banner got a mithai-tray photo from the topic matcher; pin a dark cake shot
+      // (it reads well under the card's overlay and is not repeated elsewhere on the home page)
+      cta: { image: "https://images.unsplash.com/photo-1586985289906-406988974504?w=1600&q=80&auto=format&fit=crop" },
       footer: {
         about: { en: "Designer cakes, cupcakes and custom orders for birthdays, weddings and every celebration.", ur: "سالگرہ، شادی اور ہر خوشی کے لیے ڈیزائنر کیک، کپ کیکس اور کسٹم آرڈرز۔" },
       },
@@ -660,6 +673,8 @@ export const restaurantBlueprints: Blueprint[] = [
           ur: "تین نسلوں سے ہمارا خاندان ہاتھ سے مٹھائی بناتا آ رہا ہے: گلاب جامن، برفی، لڈو اور چم چم، ہر صبح خالص دیسی گھی میں تازہ تیار۔ آج ہم کیک اور بسکٹ بھی بناتے ہیں اور عید، شادیوں اور دفاتر کے لیے گفٹ باکس تیار کرتے ہیں۔",
         },
       },
+      // "Fresh from the oven" is a bread-bakery line; mithai is made in the karkhana, not baked
+      gallery: { title: { en: "Made fresh every morning", ur: "ہر صبح تازہ تیار" } },
       // the pack's "Hungry? Order now." banner reads as a fast-food line on a sweet shop
       cta: {
         title: { en: "Celebrating something? Make it sweet.", ur: "کوئی خوشی ہے؟ منہ میٹھا کریں۔" },
@@ -720,7 +735,7 @@ export const restaurantBlueprints: Blueprint[] = [
         title: { en: "A neighbourhood cafe-bakery", ur: "محلے کی کیفے بیکری" },
         body: {
           en: "We open early, bake small batches through the morning and brew every cup to order. Croissants, sourdough, cakes and a good flat white: the kind of place you stop at on the way to work, or stay a while on weekends.",
-          ur: "ہم صبح سویرے کھلتے ہیں، سارا دن تھوڑی تھوڑی مقدار میں تازہ بیک کرتے ہیں اور ہر کپ آرڈر پر بناتے ہیں۔ کروسان، سار ڈو، کیک اور اچھی کافی: ایسی جگہ جہاں کام پر جاتے ہوئے رکیں، یا ویک اینڈ پر کچھ دیر بیٹھیں۔",
+          ur: "ہم صبح سویرے کھلتے ہیں، صبح بھر تھوڑی تھوڑی مقدار میں تازہ بیک کرتے ہیں اور ہر کپ آرڈر پر بناتے ہیں۔ کروسان، سار ڈو، کیک اور اچھی کافی: ایسی جگہ جہاں کام پر جاتے ہوئے رکیں، یا ویک اینڈ پر کچھ دیر بیٹھیں۔",
         },
       },
       // the pack's "Hungry? … Delivery in 30-45 minutes" reads as fast food on a pickup-first cafe
@@ -728,6 +743,8 @@ export const restaurantBlueprints: Blueprint[] = [
         title: { en: "Coffee and a fresh bake, ready when you arrive", ur: "کافی اور تازہ بیکری، آپ کے پہنچنے پر تیار" },
         text: { en: "Order ahead online and skip the queue, or WhatsApp us your order.", ur: "پہلے سے آن لائن آرڈر کریں اور قطار سے بچیں، یا واٹس ایپ پر آرڈر بھیجیں۔" },
         cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu" },
+        // pinned: the topic fill gave this coffee banner a red-velvet slice; a latte among green plants matches the sage brand
+        image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=1600&q=80&auto=format&fit=crop",
       },
       // food footer: add Menu and Custom cakes, and "/#about" so the About link also works from /menu and /contact
       footer: {

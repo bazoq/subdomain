@@ -190,6 +190,8 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
   const items = await getFeaturedItems(ctx.tenant.id, d.count || 6);
   if (!items.length) return null;
   const lang = ctx.lang;
+  // when some cards carry tag badges, the others reserve the badge row (side-by-side layouts) so titles line up
+  const anyTags = items.some((item) => item.tags.length > 0);
   return (
     <section id="menu" className="bg-t-muted py-16 sm:py-20">
       <Container>
@@ -214,7 +216,11 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
                   <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover" fallback={<Croissant className="size-10 text-t-primary/40" aria-hidden="true" />} />
                 </a>
                 <div className="flex flex-1 flex-col p-5">
-                  <TagBadges tags={item.tags} lang={lang} className="mb-2" />
+                  {anyTags ? (
+                    <div className={cn("sm:mb-2 sm:min-h-6", item.tags.length > 0 && "mb-2")}>
+                      <TagBadges tags={item.tags} lang={lang} />
+                    </div>
+                  ) : null}
                   <h3 className="font-heading text-xl font-normal rtl:leading-[1.6]">{name}</h3>
                   {desc ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg rtl:leading-7">{desc}</p> : null}
                   <p className="mt-4 mb-5 inline-flex w-fit items-center gap-2 self-start rounded-full bg-t-accent/30 px-3 py-1.5 text-xs font-semibold text-t-fg">
@@ -224,9 +230,9 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
                   {/* mt-auto keeps the price row on the card bottom when descriptions differ in length */}
                   <div className="mt-auto flex items-center justify-between gap-3 border-t border-t-border pt-4">
                     <span className="font-semibold text-t-primary">
-                      {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
+                      {/* "From Rs 850" in English, "850 روپے سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                       {multi && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
-                      <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                      <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                       {multi && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                     </span>
                     <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 shrink-0 whitespace-nowrap px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
@@ -295,7 +301,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             {zones.map((z) => (
               <li key={z.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4">
                 <span className="font-heading text-lg font-normal">{t(z.name, ctx.lang)}</span>
-                <span className="ms-auto text-sm text-t-muted-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</span>
+                <span className="ms-auto text-sm text-t-muted-fg">{z.fee ? <bdi>{formatPKR(z.fee, { lang })}</bdi> : t(FREE, lang)}</span>
                 {z.etaMins ? (
                   <span className="inline-flex items-center gap-1 text-sm text-t-muted-fg">
                     <Timer className="size-3.5" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
@@ -378,11 +384,9 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => (
           <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li]:justify-center sm:[&_ul>li]:text-start" />
         ),
-        // 6 photos fill the 3 masonry columns evenly (8 left one column a whole tile short), and tall photos are
-        // capped on desktop so the columns end close together; tablets keep 2 columns (3 / 3) instead of a ragged 3
-        gallery: () => (
-          <GalleryBlock ctx={ctx} variant="masonry" columns={3} take={6} className="bg-t-bg [&_h2]:font-normal [&_button]:rounded-[1.5rem] md:[&_img]:max-h-[20rem] md:max-lg:[&_.columns-2]:columns-2" />
-        ),
+        // shared level-ended flex masonry (2 columns on phones, 3 from md): 6 photos give 3 + 3 and 2 + 2 + 2 tiles that
+        // end flush; no `_img` / `.columns-*` selectors here, or the block falls back to the ragged CSS-columns layout
+        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} take={6} className="bg-t-bg [&_h2]:font-normal [&_button]:rounded-[1.5rem]" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <CafeSign ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className={cn("bg-t-bg [&_h2]:font-normal", CENTER_ORPHAN)} />,

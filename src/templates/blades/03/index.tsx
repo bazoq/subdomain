@@ -62,7 +62,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-dark-fg/10" />}
         />
-        <main id="main" className="flex-1">{children}</main>
+        {/* inner-page titles (shop, product, checkout, 404) in the same condensed caps as the home headings */}
+        <main id="main" className="flex-1 [&_h1]:uppercase [&_h1]:tracking-tight rtl:[&_h1]:tracking-normal">
+          {children}
+        </main>
         {/* footer wordmark in the same condensed caps as the header logo */}
         <SiteFooter ctx={ctx} variant="dark" className="[&>div>div:first-child>a>span]:uppercase [&>div>div:first-child>a>span]:tracking-tight" />
         <CartDrawer ctx={lc} />
@@ -188,14 +191,15 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
         {micro.length ? (
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-y border-t-border py-2 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
             {micro.map((m, i) => (
-              <li key={i} className="inline-flex items-center gap-1">
-                <m.Icon className="size-3.5 shrink-0 text-t-primary" /> <span dir="auto">{m.v}</span>
+              // a value that wraps ("440C stainless steel" on a phone card) keeps its icon on the first line
+              <li key={i} className="inline-flex items-start gap-1">
+                <m.Icon className="mt-px size-3.5 shrink-0 text-t-primary" /> <span dir="auto">{m.v}</span>
               </li>
             ))}
           </ul>
         ) : null}
         {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
-        <div className="mt-auto flex flex-col gap-3 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-2">
+        <div className="mt-auto flex flex-col gap-3 pt-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
           {inStock && !hasVariants ? (
             <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto" />
@@ -247,9 +251,10 @@ function CraftNotes({ ctx }: TemplatePageProps) {
       <Container className="grid gap-10 lg:grid-cols-2 lg:items-center">
         <div className="relative">
           <div className="absolute -inset-3 opacity-40" style={TOPO} aria-hidden="true" />
+          {/* two portraits side by side; square below lg, where each half-width 3:4 photo stood ~470px tall on a tablet */}
           <div className={cn("relative grid gap-3", images.length === 2 && "grid-cols-2")}>
             {(images.length ? images : [""]).map((src, i) => (
-              <Img key={i} src={src} alt="" className={cn("w-full border-2 border-t-secondary object-cover", images.length === 2 ? cn("aspect-[3/4]", i === 1 ? "mt-8" : "mb-8") : "aspect-[4/3]")} fallback={<Mountain className="size-16 text-t-muted-fg/50" />} />
+              <Img key={i} src={src} alt="" className={cn("w-full border-2 border-t-secondary object-cover", images.length === 2 ? cn("aspect-square lg:aspect-[3/4]", i === 1 ? "mt-8" : "mb-8") : "aspect-[4/3]")} fallback={<Mountain className="size-16 text-t-muted-fg/50" />} />
             ))}
           </div>
         </div>

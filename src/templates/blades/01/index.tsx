@@ -16,7 +16,7 @@ import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, 
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 /* ember glow built from theme tokens */
@@ -71,7 +71,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* Site-wide forge type: every shared button (PDP, cart, checkout, contact, 404) gets the uppercase tracked label
+          of the home CTAs, and inner-page h1/h2 titles are uppercase Cinzel like the home section titles (product
+          names on cards keep Cinzel's small caps). Urdu ignores both (no case, and RTL resets the tracking). */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-tracking:0.06em] [&_main_h1]:uppercase [&_main_h1]:tracking-wide [&_main_h2]:uppercase [&_main_h2]:tracking-wide">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <SiteHeader
           ctx={ctx}
@@ -93,7 +96,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-dark-fg/10" />}
         />
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border" />
+        {/* footer brand engraved like the header brand (amber, uppercase, wide tracking) instead of plain white small caps */}
+        <SiteFooter
+          ctx={ctx}
+          variant="dark"
+          className="border-t border-t-border [&>div>div:first-child>a>span]:text-xl [&>div>div:first-child>a>span]:uppercase [&>div>div:first-child>a>span]:tracking-[0.16em] [&>div>div:first-child>a>span]:text-t-primary rtl:[&>div>div:first-child>a>span]:tracking-normal"
+        />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -150,7 +158,7 @@ function Collections({ ctx }: TemplatePageProps) {
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:text-t-secondary" />
         <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
@@ -175,7 +183,7 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card with steel chip + mini spec table ---------- */
-function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
+function ForgeCard({ product, ctx, quickAdd = true, className }: { product: ProductDTO; ctx: ProductCardProps["ctx"]; quickAdd?: boolean; className?: string }) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -195,7 +203,7 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
     })
     .slice(0, 2);
   return (
-    <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary/60">
+    <article className={cn("group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary/60", className)}>
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Swords className="size-12 text-t-primary/40" />} />
         {steel ? (
@@ -233,7 +241,7 @@ function ForgeCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
         {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
         <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-2">
           <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
-          {inStock && !hasVariants ? (
+          {!quickAdd ? null : inStock && !hasVariants ? (
             <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap sm:ms-auto sm:w-auto" />
           ) : inStock ? (
             <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm text-t-primary sm:ms-auto sm:w-auto">
@@ -254,7 +262,7 @@ async function Products({ ctx }: TemplatePageProps) {
   return (
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="[&_h2]:text-t-secondary" />
         {/* 2 → 4 columns (no 3-column step): 8 products would leave a 3+3+2 orphan row on tablets */}
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((p) => (
@@ -282,7 +290,7 @@ function CraftTimeline({ ctx }: TemplatePageProps) {
       <Container>
         <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div>
-            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="mb-5 [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />
+            <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="mb-5 [&_h2]:text-t-secondary" />
             <RichText value={d.body} lang={lang} className="text-t-muted-fg" />
           </div>
           {images.length ? (
@@ -362,12 +370,12 @@ function Home({ ctx }: TemplatePageProps) {
         craft: () => <CraftTimeline ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         // card titles uppercase like the other Cinzel titles; Urdu "گاہک ہمیں کیوں…" has a tall kaf under the eyebrow
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:mt-6 [&_h3]:uppercase [&_h3]:tracking-wide [&_h3]:text-t-secondary rtl:[&_h3]:tracking-normal" />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-y border-t-border bg-t-muted [&_h2]:text-t-secondary rtl:[&_h2]:mt-6 [&_h3]:uppercase [&_h3]:tracking-wide [&_h3]:text-t-secondary rtl:[&_h3]:tracking-normal" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:text-t-secondary [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-y border-t-border [&_dd]:text-t-primary" />,
         // "masonry" centres a short last row (5 reviews → 3 + 2) instead of leaving an empty grid cell
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="[&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} className="[&_h2]:text-t-secondary" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted [&_h2]:text-t-secondary" />,
         // forge-dark wash with an ember glow + amber button: the default primary-tinted wash turned muddy brown here and the red accent
         // button clashed with the amber CTAs used everywhere else on the page
         cta: () => (
@@ -376,7 +384,7 @@ function Home({ ctx }: TemplatePageProps) {
             variant="split"
             overlayClassName="bg-t-dark/85 bg-[radial-gradient(55%_140%_at_100%_100%,color-mix(in_srgb,var(--t-primary)_32%,transparent),transparent_70%)]"
             buttonClassName="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider"
-            className="[&>div>div]:border [&>div>div]:border-t-border [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-t-secondary rtl:[&_h2]:tracking-normal"
+            className="[&>div>div]:border [&>div>div]:border-t-border [&_h2]:text-t-secondary rtl:[&_h2]:tracking-normal"
           />
         ),
       })}
@@ -384,4 +392,13 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The forge card (steel chip + mini spec table) on /shop, category pages and the PDP's "You may also like" too, so the
+ * inner pages match the home grid. The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <ForgeCard product={props.product} ctx={props.ctx} quickAdd={props.showQuickAdd} className={props.className} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

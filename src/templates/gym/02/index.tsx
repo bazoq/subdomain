@@ -46,9 +46,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         className="border-b-0 bg-t-bg/95 shadow-sm max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:whitespace-nowrap [&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_a>span.font-heading]:text-t-primary [&_nav_a]:rounded-full"
       />
       {/* Inner pages render shared blocks with the theme's card radius; give every card the template's soft 2rem
-          radius so /plans, /team, /join etc. match the home page. Urdu: review quotes use leading-relaxed (1.63),
-          too tight for Nastaliq (wrapped lines touched), so they get 1.9 on every page. */}
-      <main id="main" className="flex-1 [&_.t-card]:rounded-[2rem] rtl:[&_blockquote]:leading-[1.9]">{children}</main>
+          radius so /plans, /team, /join etc. match the home page. The map box (home contact, /contact) is not a
+          .t-card, so its outer clipping box gets the same radius. */}
+      <main id="main" className="flex-1 [&_.t-card]:rounded-[2rem] [&_div:has(>div>iframe)]:rounded-[2rem]">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -70,7 +70,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-t-accent-fg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-t-accent-fg rtl:text-sm rtl:tracking-normal">
               <Sparkles className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -229,7 +229,7 @@ async function Home({ ctx }: TemplatePageProps) {
             showHours={!hoursShown}
             // lg: the shared split layout gives the map h-full of its column, which pushes it past the
             // section padding into the footer; give it a fixed ratio. The short info column stays in view.
-            className={`${bg("contact")} [&_.t-card]:rounded-[2rem] [&_.t-btn]:rounded-full lg:[&_div:has(>iframe)]:aspect-[16/9] lg:[&_div:has(>iframe)]:h-auto lg:[&_div:has(>iframe)]:rounded-[2rem] lg:[&>div>div.grid>div:first-child]:sticky lg:[&>div>div.grid>div:first-child]:top-28 lg:[&>div>div.grid>div:first-child]:self-start`}
+            className={`${bg("contact")} [&_.t-card]:rounded-[2rem] [&_.t-btn]:rounded-full lg:[&_div:has(>iframe)]:aspect-[16/9] lg:[&_div:has(>iframe)]:h-auto lg:[&>div>div.grid>div:first-child]:sticky lg:[&>div>div.grid>div:first-child]:top-28 lg:[&>div>div.grid>div:first-child]:self-start`}
           />
         ),
       })}

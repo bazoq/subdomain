@@ -75,11 +75,11 @@ const MAIN_CLS = cn(
   /* Round 3: the stencil titles were only set on the home blocks, so the page-hero h1 and the section h2 on
    * /plans, /classes, /join, /contact and trainer pages read as cramped Bebas. They are now template-wide. */
   STENCIL,
-  // Urdu: the shared headings carry tracking-tight (-0.025em), which squeezes joined Nastaliq.
-  "ltr:[&_h1]:tracking-[0.03em] rtl:[&_h1]:tracking-normal rtl:[&_h2]:tracking-normal",
-  // Timetable day tabs: stencil caps on every page (/classes had title case). The 11px Nastaliq class count
-  // under the Urdu day name was barely legible and touched the name above it.
-  "[&_[role=tab]]:uppercase ltr:[&_[role=tab]]:tracking-wider rtl:[&_[role=tab]]:gap-1 rtl:[&_[role=tab]>span:last-child]:text-xs",
+  // Stencil tracking on the h1 is LTR-only (globals.css resets RTL h1-h3 letter-spacing to normal).
+  "ltr:[&_h1]:tracking-[0.03em]",
+  // Timetable day tabs: stencil caps on every page (/classes had title case). The 12px Urdu class count and
+  // its gap now come from the shared timetable (rtl:text-xs rtl:mt-0.5).
+  "[&_[role=tab]]:uppercase ltr:[&_[role=tab]]:tracking-wider",
   // /join: the form card stretched to the height of the BMI + contact column, leaving a tall empty box.
   "lg:[&_.t-card:has(>form)]:self-start",
   // The map kept the 1px grey card edge next to the 2px black stencil frames.
@@ -87,6 +87,24 @@ const MAIN_CLS = cn(
   // The CTA banner's default wash mixes in the primary: with safety yellow it turned into a muddy olive band
   // on every page. A near-black wash keeps the industrial black/yellow look (white text stays above 7:1).
   "[&_#cta>div.absolute]:bg-t-dark/85!",
+  /* Round 4: the shared `.t-eyebrow` now reads `--t-primary-ink` (a darkened yellow, #7d660b) on light
+   * sections, which on the template's black tag measured 3.4:1. The tag is black, so the type is the raw
+   * safety yellow (~12:1); the dark-band rule above (yellow tag, black type) still wins on specificity. */
+  "[&_.t-eyebrow]:text-t-primary",
+  /* Round 4: square corners everywhere (brief: "square corners", theme radius none). The shared modules draw
+   * pills and icon discs with `rounded-full` regardless of the theme: the "Most popular" badge, plan check
+   * discs, trainer specialty chips, the hours "Open now"/"Today" pills, contact/about icon discs, social
+   * buttons and the /classes trainer portraits. Decorative glows (pointer-events-none) keep their shape. */
+  "[&_.rounded-full:not(.pointer-events-none)]:rounded-none",
+  /* Round 4: phones stacked the 4:5 trainer cards one per row (4 trainers ≈ 2,300px of scrolling on home and
+   * /team). An even count of cards goes two per row with a compact body; an odd count stays stacked so no
+   * half-width orphan is left. Matches team cards only (article.t-card > a > img). */
+  "max-sm:[&_.grid:has(>article.t-card>a>img):not(:has(>:last-child:nth-child(odd)))]:grid-cols-2 max-sm:[&_.grid:has(>article.t-card>a>img)]:gap-3",
+  "max-sm:[&_.grid>article.t-card:has(>a>img)>div]:p-3 max-sm:[&_.grid>article.t-card:has(>a>img)_h3]:text-base",
+  // /classes trainer portraits (now square): the faint 10% yellow ring becomes the 2px black stencil frame.
+  "[&_img.ring-4]:ring-2 [&_img.ring-4]:ring-t-secondary",
+  // The Urdu CTA title left a one-word last line ("سے") at phone width.
+  "[&_#cta_h2]:text-balance",
 );
 
 /* ---------- signature: hazard tape + concrete grid ---------- */
@@ -135,7 +153,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         {children}
       </main>
       <Hazard />
-      <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary" />
+      {/* Square social buttons, like every other control in the template (the status dot stays round). */}
+      <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:text-t-primary [&_a.rounded-full]:rounded-none" />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );

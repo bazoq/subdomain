@@ -217,19 +217,21 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
       <Container>
         {t(d.eyebrow, lang) ? <p className={cn(EYEBROW, "text-center text-t-primary")}>{t(d.eyebrow, lang)}</p> : null}
         <Ornament className="mt-5" />
-        <div className="mt-6 border border-t-accent/50 p-4 sm:p-8">
+        <div className="mt-6 border border-t-accent/50 p-3 min-[400px]:p-4 sm:p-8">
           {/* Inside the gold frame: drop the kit's own section padding and container gutter (it doubled the
               frame padding), and turn off its built-in "See full menu" links so only the editable section CTA
               below remains; the cards keep their Customize buttons. On phones the price row always stacks
               (button under the price): with free wrapping some cards had the button beside the price and others
-              under it, depending on the price's width. */}
+              under it, depending on the price's width. Below 400px the thumbnail and frame padding step down and the
+              button text stays on one line: the Urdu "اپنی پسند کے مطابق" wrapped to 2 lines inside the fixed-height
+              (h-9) button and spilled out of its border on 320px phones. */}
           <FeaturedItems
             ctx={ctx}
             take={d.count || 6}
             title={t(d.title, lang)}
             layout="list"
             showCta={false}
-            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! max-sm:[&_.t-card>div:last-child>div:last-child]:flex-col max-sm:[&_.t-card>div:last-child>div:last-child]:items-start"
+            className="py-0 sm:py-0 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&>.t-container]:px-0! max-sm:[&_.t-card>div:last-child>div:last-child]:flex-col max-sm:[&_.t-card>div:last-child>div:last-child]:items-start max-[399px]:[&_.t-card>:first-child]:size-20 [&_.t-card_.t-btn]:whitespace-nowrap"
           />
           <div className="mt-8 text-center">
             <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn border border-t-primary bg-transparent px-6 text-t-primary hover:bg-t-primary hover:text-t-primary-fg", OUTLINE_RTL)} />
@@ -278,8 +280,12 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 </span>
                 <h3 className="font-heading mt-3 text-base sm:text-lg">{t(z.name, ctx.lang)}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg">
-                  {/* the amount never splits ("Rs" / "100") in the narrow 2-column cards on 320px phones */}
-                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold whitespace-nowrap text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
+                  {/* the amount never splits ("Rs" / "100") in the narrow 2-column cards on 320px phones; Urdu pages
+                      use the Urdu amount ("100 روپے") like the checkout zone list, isolated so it keeps its order */}
+                  {t(ui.deliveryFee, lang)}:{" "}
+                  <strong className="font-semibold whitespace-nowrap text-t-fg">
+                    <bdi>{z.fee ? formatPKR(z.fee, { lang }) : t(FREE, lang)}</bdi>
+                  </strong>
                 </p>
                 {z.etaMins ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-sm text-t-muted-fg">

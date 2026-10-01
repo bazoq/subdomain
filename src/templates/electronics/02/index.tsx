@@ -85,7 +85,11 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <EcommerceProviders ctx={ctx}>
       {/* Urdu: Nastaliq ascenders overflow the 1.25 leading of `.t-btn` (text poked out of the button top) and touch the
           heading below an eyebrow; give buttons Urdu leading with less vertical padding (same height) and eyebrows a gap. */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg rtl:[&_.t-btn]:py-2 rtl:[&_.t-btn]:leading-[1.9] rtl:[&_.t-eyebrow]:mb-2">
+      {/* Violet as small text: the theme's primary is deep enough for white button labels (AA), so on this dark UI the
+          text shade is the primary lifted towards white (5.5:1 on the page, card and muted bands; it follows a branding
+          primary too). Shared blocks that colour text with raw `text-t-primary` (today's hours row, map link) use it as
+          well; they were 4.2:1. */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-primary-ink:color-mix(in_srgb,var(--t-primary)_82%,white)] [&_.text-t-primary]:text-t-primary-ink rtl:[&_.t-btn]:py-2 rtl:[&_.t-btn]:leading-[1.9] rtl:[&_.t-eyebrow]:mb-2">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <div className="sticky top-0 z-50">
           <SiteHeader
@@ -99,7 +103,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           <div className="h-px w-full bg-gradient-to-r from-t-primary via-t-accent to-t-primary" aria-hidden="true" />
         </div>
         <main id="main" className="flex-1">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border" />
+        {/* Footer wordmark in the header's uppercase, tracked Orbitron style (it was mixed case). No tracking on the Urdu
+            name, where it breaks the Nastaliq joins; text-xl on phones keeps "NIGHTSHIFT GAMING" on one line. */}
+        <SiteFooter
+          ctx={ctx}
+          variant="dark"
+          className="border-t border-t-border [&_a>span.font-heading]:text-xl [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.08em] rtl:[&_a>span.font-heading]:text-2xl rtl:[&_a>span.font-heading]:tracking-normal sm:[&_a>span.font-heading]:text-2xl"
+        />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -128,7 +138,8 @@ function Hero({ ctx }: TemplatePageProps) {
           {/* Phones: both CTAs full width instead of two ragged widths stacked on top of each other. */}
           <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
             <span className="relative flex sm:inline-flex">
-              <span className="absolute -inset-2 animate-pulse rounded-full bg-t-primary/40 blur-lg" aria-hidden="true" />
+              {/* The glow stops pulsing (stays lit) for visitors who ask for reduced motion. */}
+              <span className="absolute -inset-2 animate-pulse rounded-full bg-t-primary/40 blur-lg motion-reduce:animate-none" aria-hidden="true" />
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary relative w-full uppercase tracking-wider rtl:tracking-normal sm:w-auto" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </span>
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline w-full uppercase tracking-wider text-t-accent rtl:tracking-normal sm:w-auto" />

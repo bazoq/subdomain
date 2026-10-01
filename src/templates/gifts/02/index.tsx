@@ -31,14 +31,24 @@ const GOLD_TEXT = "[color:color-mix(in_srgb,var(--t-accent)_60%,black)]";
 const BLOCK_EYEBROW = "[&_.t-eyebrow]:[color:color-mix(in_srgb,var(--t-accent)_60%,black)]! [&_.t-eyebrow]:tracking-[0.3em] rtl:[&_.t-eyebrow]:tracking-normal";
 /*
  * Shared-block headings match the template's own FormalHeading: semibold, slightly tracked serif (normal spacing
- * in Urdu), and the centred ones get the gold rule-diamond-rule ornament underneath. It is an SVG mask filled with
- * the accent colour, so a tenant's custom accent still applies.
+ * in Urdu), and the centred ones get the gold rule-diamond-rule ornament underneath. They are targeted through
+ * SectionHeading's stable `t-section-title` hook. The ornament is an SVG mask filled with the accent colour, so a
+ * tenant's custom accent still applies. Class strings stay literal (no interpolation) so Tailwind can detect them.
  */
 const BLOCK_HEAD = cn(
   BLOCK_EYEBROW,
-  "[&_h2]:font-semibold [&_h2]:tracking-wide rtl:[&_h2]:tracking-normal",
-  "[&_.mx-auto.text-center>h2]:after:mx-auto [&_.mx-auto.text-center>h2]:after:mt-5 [&_.mx-auto.text-center>h2]:after:block [&_.mx-auto.text-center>h2]:after:h-3 [&_.mx-auto.text-center>h2]:after:w-40 [&_.mx-auto.text-center>h2]:after:bg-t-accent [&_.mx-auto.text-center>h2]:after:content-['']",
-  "[&_.mx-auto.text-center>h2]:after:[mask:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%2012%27%3E%3Cpath%20d=%27M0,5.5h64v1H0zM96,5.5h64v1H96zM80,0.5l5.5,5.5-5.5,5.5-5.5-5.5z%27/%3E%3C/svg%3E)_center/contain_no-repeat]",
+  "[&_.t-section-title]:font-semibold [&_.t-section-title]:tracking-wide rtl:[&_.t-section-title]:tracking-normal",
+  "[&_.mx-auto.text-center>.t-section-title]:after:mx-auto [&_.mx-auto.text-center>.t-section-title]:after:mt-5 [&_.mx-auto.text-center>.t-section-title]:after:block [&_.mx-auto.text-center>.t-section-title]:after:h-3 [&_.mx-auto.text-center>.t-section-title]:after:w-40 [&_.mx-auto.text-center>.t-section-title]:after:bg-t-accent [&_.mx-auto.text-center>.t-section-title]:after:content-['']",
+  "[&_.mx-auto.text-center>.t-section-title]:after:[mask:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%2012%27%3E%3Cpath%20d=%27M0,5.5h64v1H0zM96,5.5h64v1H96zM80,0.5l5.5,5.5-5.5,5.5-5.5-5.5z%27/%3E%3C/svg%3E)_center/contain_no-repeat]",
+);
+/*
+ * The closing CtaBlock renders its own h2 (no SectionHeading), which was bold and untracked with no ornament: give it
+ * the same formal heading and gold ornament as every other section heading.
+ */
+const CTA_HEAD = cn(
+  "[&_h2]:font-semibold [&_h2]:tracking-wide [&_h2]:text-balance rtl:[&_h2]:tracking-normal",
+  "[&_h2]:after:mx-auto [&_h2]:after:mt-5 [&_h2]:after:block [&_h2]:after:h-3 [&_h2]:after:w-40 [&_h2]:after:bg-t-accent [&_h2]:after:content-['']",
+  "[&_h2]:after:[mask:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%2012%27%3E%3Cpath%20d=%27M0,5.5h64v1H0zM96,5.5h64v1H96zM80,0.5l5.5,5.5-5.5,5.5-5.5-5.5z%27/%3E%3C/svg%3E)_center/contain_no-repeat]",
 );
 // Template-owned eyebrows: small caps in English, a readable size for Nastaliq in Urdu.
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal";
@@ -130,7 +140,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <span className="h-px w-8 bg-t-accent" aria-hidden="true" />
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.15] tracking-wide rtl:tracking-normal text-t-accent sm:text-5xl xl:text-6xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-4xl font-semibold leading-[1.15] text-balance tracking-wide rtl:tracking-normal text-t-accent sm:text-5xl xl:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-dark-fg/75 lg:mx-0">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -276,7 +286,7 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-heading [&_p]:tracking-wide" />,
+        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-heading [&_p]:tracking-wide rtl:[&_p]:tracking-normal" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <CorporateBanner ctx={ctx} />,
@@ -287,7 +297,7 @@ function Home({ ctx }: TemplatePageProps) {
         /* one full, symmetric row of three (five reviews left an orphan pair on a half-empty second row) */
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className={cn("bg-t-muted", BLOCK_HEAD)} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={BLOCK_HEAD} />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="border-t-2 border-t-accent" />,
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn("border-t-2 border-t-accent", CTA_HEAD)} />,
       })}
     </>
   );

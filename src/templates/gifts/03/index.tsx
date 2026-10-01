@@ -261,7 +261,9 @@ function Home({ ctx }: TemplatePageProps) {
         about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("[&_img]:aspect-[16/9] lg:[&_img]:aspect-[2/1]", ABOUT_HIGHLIGHTS, PILL_BTN, WAVY_H2)} />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className={cn("bg-t-muted", WAVY_H2)} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} take={3} className={cn("bg-t-muted", WAVY_H2)} />,
+        // grid, not masonry: 3 reviews in CSS columns left uneven card bottoms at lg and a 2 + 1 stack with an empty
+        // left cell at sm; the grid gives equal-height cards and centres the odd tablet card (orphanFreeGrid)
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className={cn("bg-t-muted", WAVY_H2)} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={WAVY_H2} />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className={PILL_BTN} />,
       })}

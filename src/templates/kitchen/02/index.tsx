@@ -58,12 +58,12 @@ function fullRows<T>(items: T[], perRow: number): T[] {
 
 /**
  * Retail product-card look for every ProductCard on the site (home grid, /shop, categories, related products), so
- * the brief's "red price tag + always-visible Add" is not limited to the home page: square 2px-bordered cards, red
- * price (the PriceTag amount is a <bdi>), the "Choose options" link kept visible, and on phones the price stacked
- * over a full-width button that keeps its "Add" label (the shared card shrinks it to a bare "+" icon there).
+ * the brief's "red price tag + always-visible Add" is not limited to the home page: square 2px-bordered cards and a
+ * red price (the PriceTag amount is a <bdi>). The shared card itself keeps the labelled Add / "Choose options"
+ * button and stacks the price over a full-width button on narrow cards, so no layout overrides are needed here.
  */
 const CARDS =
-  "[&_article.t-card]:rounded-none [&_article.t-card]:border-2 [&_article.t-card]:border-t-border [&_article.t-card_bdi.font-heading]:text-t-primary [&_article.t-card_a.t-btn]:inline-flex max-sm:[&_article.t-card_div.mt-auto]:flex-col max-sm:[&_article.t-card_div.mt-auto]:items-stretch max-sm:[&_article.t-card_button>span:not([aria-live])]:not-sr-only!";
+  "[&_article.t-card]:rounded-none [&_article.t-card]:border-2 [&_article.t-card]:border-t-border [&_article.t-card_bdi.font-heading]:text-t-primary";
 
 /** desktop column class for a short list: as many columns as items (max 4), so a row is never half empty */
 const COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
@@ -82,22 +82,22 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
         <main id="main" className={cn("flex-1", CARDS)}>{children}</main>
         {/* trust band above the dark footer */}
         {/* the divider sits on the full-width band (on the padded container it overshot the content edges);
-            phones get a 2 x 2 grid instead of three ragged centred lines */}
+            phones get a 2 x 2 grid instead of three ragged centred lines; wrapped Urdu labels get Nastaliq leading */}
         <div className="border-b border-t-dark-fg/10 bg-t-dark text-t-dark-fg">
-          <Container className={cn("items-center gap-x-8 gap-y-3 py-5 text-xs font-bold uppercase tracking-wide sm:flex sm:flex-wrap sm:justify-center rtl:text-sm rtl:tracking-normal", ctx.settings.commerce.codEnabled ? "grid grid-cols-2" : "flex flex-wrap justify-center")}>
+          <Container className={cn("items-center gap-x-8 gap-y-3 py-5 text-xs font-bold uppercase tracking-wide sm:flex sm:flex-wrap sm:justify-center rtl:text-sm rtl:leading-loose rtl:tracking-normal", ctx.settings.commerce.codEnabled ? "grid grid-cols-2" : "flex flex-wrap justify-center")}>
             {ctx.settings.commerce.codEnabled ? (
               <span className="inline-flex items-center gap-2">
-                <Banknote className="size-4 text-t-accent" /> {t(ui.cashOnDelivery, ctx.lang)}
+                <Banknote className="size-4 shrink-0 text-t-accent" /> {t(ui.cashOnDelivery, ctx.lang)}
               </span>
             ) : null}
             <span className="inline-flex items-center gap-2">
-              <Truck className="size-4 text-t-accent" /> {t(TRUST.delivery, ctx.lang)}
+              <Truck className="size-4 shrink-0 text-t-accent" /> {t(TRUST.delivery, ctx.lang)}
             </span>
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="size-4 text-t-accent" /> {t(TRUST.genuine, ctx.lang)}
+              <ShieldCheck className="size-4 shrink-0 text-t-accent" /> {t(TRUST.genuine, ctx.lang)}
             </span>
             <span className="inline-flex items-center gap-2">
-              <Zap className="size-4 text-t-accent" /> {t(TRUST.support, ctx.lang)}
+              <Zap className="size-4 shrink-0 text-t-accent" /> {t(TRUST.support, ctx.lang)}
             </span>
           </Container>
         </div>
@@ -147,7 +147,8 @@ function Hero({ ctx }: TemplatePageProps) {
                     ) : (
                       <p className="font-heading mt-4 max-w-xl text-2xl font-extrabold uppercase leading-tight sm:text-4xl rtl:leading-[1.6]">{promo ? t(promo.title, lang) : t(h.subtitle, lang)}</p>
                     )}
-                    <div className="mt-6 flex flex-wrap gap-2">
+                    {/* phones: the two CTAs wrap onto two lines, so both take the full width instead of two ragged lengths */}
+                    <div className="mt-6 flex flex-wrap gap-2 max-sm:[&>*]:w-full">
                       {promo ? (
                         <Link href={promo.href || "/shop"} className="t-btn t-btn-primary font-extrabold uppercase">
                           {t(SHOP_NOW, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
@@ -179,11 +180,12 @@ function Hero({ ctx }: TemplatePageProps) {
           {tiles.map((c, i) => (
             <Link key={i} href={c.href || "/shop"} className={cn("group relative flex min-h-36 flex-1 items-end overflow-hidden rounded-[var(--t-radius)] p-4", i === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-accent text-t-accent-fg")}>
               {/* multiply: the photo only darkens the tile colour. A plain 30% overlay of a bright kitchen photo washed the
-                  red tile out to ~#e06262, where its white 11-12px copy fell to 3.4:1 (now above 4.5:1) */}
-              <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
-              <div className="relative">
+                  red tile out to ~#e06262, where its white 11-12px copy fell to 3.4:1 (now above 4.5:1). Grayscale: a colour photo
+                  multiplied into the yellow tile turned it lime-green; a grey one only darkens the brand colour */}
+              <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply grayscale transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
+              <div className="relative rtl:leading-loose">
                 {t(c.subtitle, lang) ? <span className="text-[11px] font-bold uppercase tracking-widest rtl:text-xs rtl:tracking-normal">{t(c.subtitle, lang)}</span> : null}
-                <p className="font-heading text-xl font-extrabold uppercase leading-tight">{t(c.title, lang)}</p>
+                <p className="font-heading text-xl font-extrabold uppercase leading-tight rtl:leading-[1.7]">{t(c.title, lang)}</p>
                 <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold uppercase underline">
                   {t(ui.shop, lang)} <ChevronRight className="size-3.5 rtl:rotate-180" />
                 </span>
@@ -206,16 +208,16 @@ function CouponRibbon({ ctx }: TemplatePageProps) {
     <section id="promo" className="py-4">
       <Container>
         <div className="flex flex-col items-center justify-between gap-3 bg-t-accent px-5 py-4 text-t-accent-fg sm:flex-row" style={d.bg ? { backgroundColor: d.bg } : undefined}>
-          <p className="flex items-center gap-2 text-center font-heading text-base font-extrabold uppercase sm:text-lg">
+          <p className="flex items-center gap-2 text-center font-heading text-base font-extrabold uppercase sm:text-start sm:text-lg">
             <BadgePercent className="size-5" /> {text}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             {d.code ? (
               <span className="border-2 border-dashed border-current px-3 py-1 font-mono text-sm font-extrabold tracking-[0.2em]" aria-label={t(ui.couponCode, ctx.lang)}>
                 {d.code}
               </span>
             ) : null}
-            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-4 py-2 text-sm font-extrabold uppercase" />
+            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary whitespace-nowrap px-4 py-2 text-sm font-extrabold uppercase" />
           </div>
         </div>
       </Container>
@@ -266,13 +268,13 @@ async function Products({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-4 py-2 text-sm font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
         {/* card look comes from CARDS on <main>. 8 cards: 2 columns on phones, 4 from md (3 columns left a 3+3+2
-            orphan row at tablet width); the narrower cards below lg also stack price over the button so Urdu labels fit. */}
+            orphan row at tablet width); the shared card stacks price over a full-width button when the card is narrow. */}
         <ProductGrid
           products={products}
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-4 max-lg:[&_article_div.mt-auto]:flex-col max-lg:[&_article_div.mt-auto]:items-stretch"
+          className="gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-4"
         />
       </Container>
     </section>

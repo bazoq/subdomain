@@ -16,7 +16,7 @@ import { Container, CtaButton, Img, badgeLabel, RichText, SmartLink, WhatsAppFlo
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, effectivePrice, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
@@ -25,7 +25,11 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
   if (mode === "newest") return (await getProducts(ctx.tenant.id, { sort: "newest", take })).items;
   const featured = await getFeaturedProducts(ctx.tenant.id, take);
-  return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  if (featured.length >= take) return featured;
+  // fewer featured pieces than the section asks for (e.g. 3 of 8 left a lone centred card on phones): fill up with the
+  // rest of the catalogue, featured first, so the grid shows the requested count
+  const filled = (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
+  return filled.length > featured.length ? filled : featured;
 }
 
 /* catalogue-style heading: small caps eyebrow between rules, serif title */
@@ -52,7 +56,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* the shared inner pages (shop, product, contact, checkout) set bold heading weights; the catalogue look keeps the
+          EB Garamond titles at medium weight on every page, like the home sections */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [&_main_h1]:font-medium [&_main_h2]:font-medium">
         <AnnouncementBar ctx={ctx} variant="dark" />
         {/* masthead: centered crest + serif logotype (desktop) */}
         <div className="hidden border-b border-t-border bg-t-bg lg:block">
@@ -143,12 +149,29 @@ function Collections({ ctx }: TemplatePageProps) {
         <ul className="flex flex-wrap justify-center gap-3 sm:gap-6">
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
+            const n = d.items.length;
+            // an odd count on 2-up rows (phones, and tablets unless 3-up applies) gets a wide lead plate, so the rest fill
+            // whole rows instead of leaving one small centred orphan
+            const leadPhone = i === 0 && n % 2 === 1 && n > 1;
+            const leadTablet = leadPhone && n % 3 !== 0;
             return (
               // tablets: 3 across when the count is a multiple of 3 (2-up left a giant centred orphan)
-              <li key={i} className={cn("w-[calc(50%-0.375rem)]", d.items.length % 3 === 0 ? "sm:w-[calc(33.333%-1rem)]" : "sm:w-[calc(50%-0.75rem)]", d.items.length % 4 === 0 ? "lg:w-[calc(25%-1.125rem)]" : "lg:w-[calc(33.333%-1rem)]")}>
+              <li
+                key={i}
+                className={cn(
+                  leadPhone ? "w-full" : "w-[calc(50%-0.375rem)]",
+                  n % 3 === 0 ? "sm:w-[calc(33.333%-1rem)]" : leadTablet ? "sm:w-full" : "sm:w-[calc(50%-0.75rem)]",
+                  n % 4 === 0 ? "lg:w-[calc(25%-1.125rem)]" : "lg:w-[calc(33.333%-1rem)]",
+                )}
+              >
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block h-full border border-t-border bg-t-card p-2 transition hover:border-t-primary sm:p-3">
                   <div className="relative bg-t-muted">
-                    <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Swords className="size-10 text-t-primary/40" />} />
+                    <Img
+                      src={it.image}
+                      alt=""
+                      className={cn("w-full object-cover", leadPhone ? cn("aspect-[16/9] lg:aspect-[4/3]", !leadTablet && "sm:aspect-[4/3]") : "aspect-[4/3]")}
+                      fallback={<Swords className="size-10 text-t-primary/40" />}
+                    />
                     <span className="absolute start-2 top-2 bg-t-card px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-t-muted-fg">{ROMAN[i] ?? i + 1}</span>
                   </div>
                   <h3 className="font-heading mt-3 text-lg font-medium group-hover:text-t-primary sm:text-xl">{t(it.title, lang)}</h3>
@@ -164,23 +187,29 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Exhibit card with catalogue number ---------- */
-function ExhibitCard({ product, ctx, index }: { product: ProductDTO; ctx: SiteContext; index: number }) {
-  const lang = ctx.lang;
+function ExhibitCard({ product, lang, index, showQuickAdd = true, className }: { product: ProductDTO; lang: "en" | "ur"; index?: number; showQuickAdd?: boolean; className?: string }) {
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
-  const cat = product.sku || String(index + 1).padStart(3, "0");
+  // same rule as the shared card: a variant with its own price makes the product-level compare price meaningless
+  const comparePrice = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
+  // catalogue number: the SKU, else the position in the home grid (shop grids pass no index, so the number is left out)
+  const cat = product.sku || (index !== undefined ? String(index + 1).padStart(3, "0") : "");
   const noLabel = lang === "ur" ? "نمبر" : "No.";
   return (
-    <article className="group flex w-full flex-col border border-t-border bg-t-card transition hover:border-t-primary">
+    <article className={cn("group flex w-full flex-col border border-t-border bg-t-card transition hover:border-t-primary", className)}>
       {/* the image link duplicates the title link, so it stays out of the tab order and the a11y tree */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="block bg-t-muted p-2.5 sm:p-4">
         {/* catalogue label in normal flow: an absolute label overlapped the photo (worst with Nastaliq line height) */}
         <span className="mb-2 flex min-h-5 items-center justify-between gap-2 text-t-muted-fg">
           <span className="truncate font-mono text-[11px] uppercase tracking-widest rtl:tracking-normal">
-            {noLabel} <span dir="ltr">{cat}</span>
+            {cat ? (
+              <>
+                {noLabel} <span dir="ltr">{cat}</span>
+              </>
+            ) : null}
           </span>
           {!inStock ? <span className="shrink-0 bg-t-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rtl:tracking-normal text-t-dark-fg">{t(ui.outOfStock, lang)}</span> : null}
         </span>
@@ -198,19 +227,28 @@ function ExhibitCard({ product, ctx, index }: { product: ProductDTO; ctx: SiteCo
         <div className="mt-auto flex flex-col gap-3 border-t border-dashed border-t-border pt-3 lg:flex-row lg:items-end lg:justify-between lg:gap-2">
           {/* price may wrap its compare price / badge, the button keeps its size: one consistent row from lg up */}
           <div className="min-w-0">
-            <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+            <PriceTag price={lowest} comparePrice={comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
           </div>
-          {inStock && !hasVariants ? (
+          {!showQuickAdd || !inStock ? null : !hasVariants ? (
             <QuickAddButton product={product} lang={lang} className="w-full shrink-0 whitespace-nowrap lg:ms-auto lg:w-auto" />
-          ) : inStock ? (
+          ) : (
             <Link href={href} className="t-btn t-btn-outline w-full shrink-0 whitespace-nowrap px-3 py-2 text-sm lg:ms-auto lg:w-auto">
               {t(ui.viewDetails, lang)}
             </Link>
-          ) : null}
+          )}
         </div>
       </div>
     </article>
   );
+}
+
+/**
+ * The exhibit card on /shop, category pages and "You may also like" too (ProductGrid renders the template's
+ * ProductCard), so the catalogue look carries past the home page. The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <ExhibitCard product={props.product} lang={props.ctx.lang} showQuickAdd={props.showQuickAdd} className={cn("h-full", props.className)} />;
 }
 
 async function Products({ ctx }: TemplatePageProps) {
@@ -224,8 +262,8 @@ async function Products({ ctx }: TemplatePageProps) {
         <PlaqueHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         <div className="flex flex-wrap justify-center gap-3 sm:gap-5">
           {products.map((p, i) => (
-            <div key={p.id} className={cn("flex w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.834rem)]", products.length % 4 !== 0 && products.length % 3 === 0 ? "lg:w-[calc(33.333%-0.834rem)]" : "lg:w-[calc(25%-0.9375rem)]")}>
-              <ExhibitCard product={p} ctx={ctx} index={i} />
+            <div key={p.id} className={cn("flex w-[calc(50%-0.375rem)]", products.length % 3 !== 0 && products.length % 2 === 0 ? "sm:w-[calc(50%-0.625rem)]" : "sm:w-[calc(33.333%-0.834rem)]", products.length % 4 !== 0 && products.length % 3 === 0 ? "lg:w-[calc(33.333%-0.834rem)]" : "lg:w-[calc(25%-0.9375rem)]")}>
+              <ExhibitCard product={p} lang={ctx.lang} index={i} />
             </div>
           ))}
         </div>
@@ -307,7 +345,8 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-center gap-8 border-y border-t-border py-8 lg:grid-cols-2 lg:gap-12", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="px-2 sm:px-6">
+          {/* stacked below lg: text flush with the framed photo; side by side it gets breathing room from the rules */}
+          <div className="lg:px-6">
             {/* block eyebrow so the title margin applies (the inline Urdu eyebrow collided with the title) */}
             {t(d.eyebrow, lang) ? <span className="block text-xs font-semibold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
             <h2 className={cn("font-heading mt-3 text-3xl font-medium sm:text-4xl", lang === "ur" && "mt-6 leading-[1.7]")}>{title}</h2>
@@ -317,7 +356,8 @@ function Banner({ ctx }: TemplatePageProps) {
             </div>
           </div>
           <div className="border border-t-border bg-t-card p-2">
-            <Img src={d.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Swords className="size-16 text-t-primary/30" />} />
+            {/* a landscape plate while stacked (a 4:3 photo ran ~530px tall at tablet width) */}
+            <Img src={d.image} alt="" className="aspect-[16/9] w-full object-cover lg:aspect-[4/3]" fallback={<Swords className="size-16 text-t-primary/30" />} />
           </div>
         </div>
       </Container>
@@ -357,4 +397,4 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

@@ -249,15 +249,15 @@ async function Home({ ctx }: TemplatePageProps) {
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`${bg("faq")} ${SERIF}`} />,
         // The shared split banner puts white text straight on the photo (no wash), which read as a muddy grey
         // band. A deep-sage wash (strong behind the copy, lighter towards the button) keeps the text readable
-        // and the studio palette; the focal point sits above centre so the model's head is not cropped. The far
-        // end fades into the sage primary at 75%: a thinner deep-green wash turned the pale photo into a flat grey
+        // and the studio palette. The 55% focal point keeps the head of the pinned studio photo's (catalog) teacher
+        // and a pendant lamp inside the thin desktop band. The far end fades into the sage primary at 75%: a thinner deep-green wash turned the pale photo into a flat grey
         // block behind the button.
         cta: () => (
           <CtaBlock
             ctx={ctx}
             variant="split"
             overlayClassName="bg-linear-to-r from-t-secondary/90 via-t-secondary/75 to-t-primary/75 rtl:bg-linear-to-l max-sm:via-t-secondary/80 max-sm:to-t-primary/80"
-            className={`${bg("cta")} ${SERIF} [&_img]:object-[center_30%]`}
+            className={`${bg("cta")} ${SERIF} [&_img]:object-[center_55%]`}
           />
         ),
         contact: () => (
@@ -285,7 +285,7 @@ function PageCta({ ctx }: TemplatePageProps) {
       ctx={ctx}
       variant="split"
       overlayClassName="bg-linear-to-r from-t-secondary/90 via-t-secondary/75 to-t-primary/75 rtl:bg-linear-to-l max-sm:via-t-secondary/80 max-sm:to-t-primary/80"
-      className={`${SERIF} [&_img]:object-[center_30%]`}
+      className={`${SERIF} [&_img]:object-[center_55%]`}
     />
   );
 }

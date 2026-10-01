@@ -12,7 +12,7 @@ import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { ls, t, ui } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
@@ -20,6 +20,8 @@ import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 const SAME_DAY = ls("Same-day delivery", "اسی دن ڈیلیوری");
 const GIFT_MESSAGE = ls("Add a gift message", "تحفے کا پیغام شامل کریں");
+// The callout button says what to do next (pick the gift the card goes with), not the bare nav label "Shop".
+const CHOOSE_GIFT = ls("Choose a gift", "تحفہ منتخب کریں");
 
 /* confetti dots built only from theme tokens */
 const CONFETTI: React.CSSProperties = {
@@ -60,12 +62,12 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return [...featured, ...more].slice(0, take);
 }
 
-/* ribbon-like divider (eyebrow text) */
+/* ribbon-like divider (eyebrow text); Urdu gets a slightly larger size and loose leading so Nastaliq is not squeezed in the band */
 function Ribbon({ text }: { text?: string }) {
   if (!text) return null;
   return (
     <div className="flex justify-center">
-      <span className="inline-block bg-t-primary px-8 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg rtl:tracking-normal [clip-path:polygon(0_0,100%_0,calc(100%-12px)_50%,100%_100%,0_100%,12px_50%)]">{text}</span>
+      <span className="inline-block bg-t-primary px-8 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg rtl:py-1 rtl:text-[0.8125rem] rtl:leading-loose rtl:tracking-normal [clip-path:polygon(0_0,100%_0,calc(100%-12px)_50%,100%_100%,0_100%,12px_50%)]">{text}</span>
     </div>
   );
 }
@@ -123,7 +125,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.05] tracking-tight text-balance text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* On phones the two buttons wrap; growing them keeps the stacked pair the same width instead of ragged. */}
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary" />
           </div>
@@ -210,7 +213,7 @@ function Occasions({ ctx }: TemplatePageProps) {
             <p className="mt-1 text-sm leading-relaxed text-t-muted-fg rtl:mt-2 rtl:leading-loose">{t(sui.giftMessageHelp, lang)}</p>
           </div>
           <SmartLink href="/shop" ctx={ctx} className="t-btn t-btn-primary rounded-full">
-            {t(ui.shop, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
+            {t(CHOOSE_GIFT, lang)} <ArrowRight className="size-4 rtl:rotate-180" />
           </SmartLink>
         </div>
       </Container>

@@ -4,7 +4,7 @@
  * a chalkboard featured-menu list with dotted price leaders and a prominent hours card.
  */
 import * as React from "react";
-import { ArrowRight, Croissant, MapPin, Timer, Wheat } from "lucide-react";
+import { ArrowRight, Croissant, MapPin, Phone, Timer, Wheat } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
@@ -203,10 +203,10 @@ async function Chalkboard({ ctx }: TemplatePageProps) {
                       <span className="font-heading text-lg font-bold transition group-hover:text-t-accent">{t(item.name, lang)}</span>
                       {/* dotted leader; hidden on phones where a wrapped name would leave it dangling under the price */}
                       <span className="hidden min-w-6 flex-1 self-end border-b border-dashed border-t-dark-fg/35 pb-1.5 sm:block" aria-hidden="true" />
-                      {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
+                      {/* "From Rs 850" in English, "850 روپے سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                       <span className="font-heading whitespace-nowrap text-lg font-bold text-t-accent">
                         {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-dark-fg/60">{t(rs.fromSuffix, lang)}</span> : null}
-                        <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                        <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                         {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-dark-fg/60">{t(rs.fromSuffix, lang)}</span> : null}
                       </span>
                     </a>
@@ -255,11 +255,13 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                   <MapPin className="size-4 text-t-primary" /> {t(z.name, ctx.lang)}
                 </span>
                 <span className="ms-auto text-sm text-t-muted-fg">
-                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
+                  {t(ui.deliveryFee, lang)}: <strong className="font-semibold text-t-fg">{z.fee ? <bdi>{formatPKR(z.fee, { lang })}</bdi> : t(FREE, lang)}</strong>
                 </span>
                 {z.minOrder ? (
                   <span className="text-sm text-t-muted-fg">
-                    {t(rs.minOrder, lang)}: <strong className="font-semibold text-t-fg">{formatPKR(z.minOrder)}</strong>
+                    {t(rs.minOrder, lang)}: <strong className="font-semibold text-t-fg">
+                      <bdi>{formatPKR(z.minOrder, { lang })}</bdi>
+                    </strong>
                   </span>
                 ) : null}
                 {z.etaMins ? (
@@ -338,8 +340,9 @@ function Home({ ctx }: TemplatePageProps) {
       <section className="border-t-2 border-t-border bg-t-bg py-8">
         <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
           {ctx.settings.contact.phone || ctx.settings.contact.whatsapp ? (
-            <a href={`tel:${ctx.settings.contact.phone || ctx.settings.contact.whatsapp}`} className="inline-flex items-center gap-2 hover:text-t-primary">
-              <Wheat className="size-4 text-t-primary" /> {t(rs.callUs, ctx.lang)}: <span dir="ltr">{formatPhone(ctx.settings.contact.phone || ctx.settings.contact.whatsapp)}</span>
+            /* phone icon (not the wheat mark) so the row reads as a call link; tel: keeps digits and "+" only */
+            <a href={`tel:${(ctx.settings.contact.phone || ctx.settings.contact.whatsapp).replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 hover:text-t-primary">
+              <Phone className="size-4 text-t-primary" aria-hidden="true" /> {t(rs.callUs, ctx.lang)}: <span dir="ltr">{formatPhone(ctx.settings.contact.phone || ctx.settings.contact.whatsapp)}</span>
             </a>
           ) : (
             <span className="inline-flex items-center gap-2">

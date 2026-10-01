@@ -16,7 +16,7 @@ import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, 
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
@@ -153,7 +153,7 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card: minimal, quick-add on the image edge ---------- */
-function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
+function SteelCard({ product, ctx, quickAdd = true, className }: { product: ProductDTO; ctx: ProductCardProps["ctx"]; quickAdd?: boolean; className?: string }) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -163,7 +163,7 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const size = lengthOf(product, lang);
   return (
     // subgrid rows (image / name / price): prices line up across a row even when one name or one sale badge wraps
-    <article className="group relative row-span-3 grid grid-rows-subgrid gap-0">
+    <article className={cn("group relative row-span-3 grid grid-rows-subgrid gap-0", className)}>
       {/* image link duplicates the title link: kept out of the tab order so keyboard users get one stop per product */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-[1.04]" fallback={<Utensils className="size-10 text-t-accent" />} />
@@ -179,7 +179,7 @@ function SteelCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
           </span>
         ) : null}
       </Link>
-      {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-lg:p-2! max-lg:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
+      {quickAdd && inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-lg:p-2! max-lg:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
       <div className="pt-3">
         {product.category ? <span className="text-xs text-t-muted-fg rtl:text-sm rtl:leading-loose">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug rtl:text-base rtl:leading-loose">
@@ -339,4 +339,14 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The minimal steel card on /shop, category pages and the PDP's "You may also like" too, so the inner pages match the
+ * home grid instead of the shared boxed card. The shared grid's row gap is tighter than the home grid's gap-y-8, so the
+ * card adds its own bottom space. The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <SteelCard product={props.product} ctx={props.ctx} quickAdd={props.showQuickAdd ?? false} className={cn("pb-4 sm:pb-3", props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

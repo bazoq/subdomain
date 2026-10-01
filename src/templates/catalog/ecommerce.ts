@@ -78,6 +78,21 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Compact, retail energy, thick section dividers, dark footer with payment/COD badges.",
     },
     overrides: {
+      // the tiles are New arrivals / Best sellers / Sale (the first two also feed the hero deal tiles), not
+      // categories, so "Shop by category" did not describe them; the real categories sit in the header strip
+      collections: {
+        eyebrow: { en: "Quick picks", ur: "فوری انتخاب" },
+        title: { en: "New, popular and on sale", ur: "نئی، مقبول اور رعایتی اشیاء" },
+      },
+      // appliance-buying help instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Not sure which appliance to pick?", ur: "کون سا اپلائنس لیں، فیصلہ مشکل ہے؟" },
+        text: {
+          en: "Send us your budget and family size on WhatsApp and we will suggest the right kettle, blender or cooker, usually within minutes.",
+          ur: "اپنا بجٹ اور گھر کے افراد کی تعداد واٹس ایپ پر بھیجیں، ہم عموماً چند منٹوں میں مناسب کیتلی، بلینڈر یا ککر تجویز کر دیں گے۔",
+        },
+        cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
+      },
       // appliance copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
       banner: {
         eyebrow: { en: "Limited time", ur: "محدود وقت" },
@@ -280,6 +295,15 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "لاہور کے ایک چھوٹے سے اسٹوڈیو میں شروع ہونے والا ہمارا برانڈ لان، پریٹ اور برائیڈل ملبوسات محدود تعداد میں ڈیزائن کرتا ہے، کپڑا ہاتھ سے چنا جاتا ہے اور ہر پیس کی فنشنگ الگ سے جانچی جاتی ہے۔",
         },
       },
+      // bridal/formal styling closer instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Planning a bridal or formal look?", ur: "برائیڈل یا فارمل لباس کا سوچ رہی ہیں؟" },
+        text: {
+          en: "Share your event date, colours and measurements on WhatsApp and our stylist will suggest pieces and stitching options.",
+          ur: "اپنی تقریب کی تاریخ، پسندیدہ رنگ اور ناپ واٹس ایپ پر بھیجیں، ہماری اسٹائلسٹ آپ کو موزوں ڈیزائن اور سلائی کے آپشن بتائیں گی۔",
+        },
+        cta: { label: { en: "Talk to a stylist", ur: "اسٹائلسٹ سے بات کریں" }, href: "whatsapp" },
+      },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
         columns: [
@@ -339,13 +363,32 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "New drops every Friday", ur: "ہر جمعہ نئے ڈراپس" }, icon: "Sparkles" },
         ],
       },
-      // real category links: /shop ignores ?tags=, so the pack's "Sale" tile showed the whole catalogue
+      // real category links: /shop ignores ?tags=, so the pack's "Sale" tile showed the whole catalogue.
+      // Streetwear subtitles: "Kurtas…" / "Lawn…" contradicted the hoodie and cargo catalogue on the tiles.
       collections: {
         items: [
           { title: { en: "New drops", ur: "نئے ڈراپس" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
-          { title: { en: "Menswear", ur: "مردانہ" }, subtitle: { en: "Kurtas, tees & more", ur: "کرتے، ٹی شرٹس اور مزید" }, image: "", href: "/shop/c/mens" },
-          { title: { en: "Womenswear", ur: "خواتین" }, subtitle: { en: "Lawn & everyday fits", ur: "لان اور روزمرہ ملبوسات" }, image: "", href: "/shop/c/womens-lawn" },
+          { title: { en: "Menswear", ur: "مردانہ" }, subtitle: { en: "Hoodies, tees & cargos", ur: "ہوڈیز، ٹی شرٹس اور کارگوز" }, image: "", href: "/shop/c/mens" },
+          { title: { en: "Womenswear", ur: "خواتین" }, subtitle: { en: "Oversized fits & joggers", ur: "اوور سائز فٹس اور جوگرز" }, image: "", href: "/shop/c/womens-lawn" },
         ],
+      },
+      // drop-store numbers instead of the pack's "500+ Products" (the demo shop has about a dozen items)
+      stats: {
+        items: [
+          { value: "10,000+", label: { en: "Fits shipped", ur: "آرڈرز بھیجے" } },
+          { value: "52", label: { en: "Friday drops a year", ur: "سالانہ جمعہ ڈراپس" } },
+          { value: "120+", label: { en: "Cities served", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      // on-brand closing banner instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Don't miss the next drop", ur: "اگلا ڈراپ مس نہ کریں" },
+        text: {
+          en: "New pieces land every Friday in small runs. Message us on WhatsApp to hear first.",
+          ur: "ہر جمعہ نئے پیس محدود تعداد میں آتے ہیں۔ سب سے پہلے جاننے کے لیے واٹس ایپ پر پیغام بھیجیں۔",
+        },
+        cta: { label: { en: "WhatsApp us", ur: "واٹس ایپ کریں" }, href: "whatsapp" },
       },
       // streetwear drop instead of the section default "Eid collection is here… fresh styles" (lawn/pret copy)
       banner: {
@@ -490,6 +533,15 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Khaadi Lane started in a Lahore workshop where block printers still carve every stamp by hand. We turn those prints into lawn, kurtas and unstitched suits in small runs, and check every piece before it is packed.",
           ur: "کھادی لین کا آغاز لاہور کی ایک ورکشاپ سے ہوا جہاں بلاک پرنٹر آج بھی ہر ٹھپہ ہاتھ سے تراشتے ہیں۔ ہم انہی پرنٹس سے لان، کرتے اور ان سلے سوٹ کم تعداد میں تیار کرتے ہیں، اور ہر پیس پیک کرنے سے پہلے جانچتے ہیں۔",
         },
+      },
+      // unstitched/stitched help instead of the generic "Ready to get started?" closing banner
+      cta: {
+        title: { en: "Unstitched or ready to wear?", ur: "ان سلا یا سلا ہوا؟" },
+        text: {
+          en: "Send us the print you like and your size on WhatsApp. We will confirm stitching, fit and delivery to your city.",
+          ur: "پسندیدہ پرنٹ اور اپنا سائز واٹس ایپ پر بھیجیں۔ ہم سلائی، فٹنگ اور آپ کے شہر تک ڈیلیوری کی تصدیق کر دیں گے۔",
+        },
+        cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
       },
       // store footer: a Shop column (the lone Quick links column left a wide gap) and "/#about" so About works
       // from inner pages
@@ -887,7 +939,7 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Occasions grid (collections) as pastel tiles with emoji-style icons; 'Add a gift message' callout.",
       layout: "Playful pastels, extra-rounded cards, ribbon-like section dividers.",
     },
-    overrides: { collections: { title: { en: "Shop by occasion", ur: "موقع کے مطابق خریداری" }, items: [{ title: { en: "Birthday", ur: "سالگرہ" }, subtitle: { en: "Cakes, balloons, boxes", ur: "کیک، غبارے، گفٹ باکس" }, image: "", href: "/shop?q=birthday" }, { title: { en: "Eid", ur: "عید" }, subtitle: { en: "Eidi boxes & sweets", ur: "عیدی باکس اور مٹھائیاں" }, image: "", href: "/shop?q=eid" }, { title: { en: "Wedding", ur: "شادی" }, subtitle: { en: "Nikkah & valima gifts", ur: "نکاح اور ولیمہ کے تحائف" }, image: "", href: "/shop?q=wedding" }, { title: { en: "Anniversary", ur: "سالگرۂ شادی" }, subtitle: { en: "Flowers & personalised", ur: "پھول اور پرسنلائزڈ تحائف" }, image: "", href: "/shop?q=anniversary" }] }, banner: { eyebrow: { en: "Eid gifting", ur: "عید کے تحائف" }, title: { en: "Eidi boxes are here", ur: "عیدی باکس آ گئے" }, text: { en: "Hand-packed Eid hampers, sweets and Eidi envelopes, delivered the same day in the city with cash on delivery.", ur: "ہاتھ سے سجے عید ہیمپر، مٹھائیاں اور عیدی لفافے، شہر میں اسی دن ڈیلیوری اور کیش آن ڈیلیوری کے ساتھ۔" }, cta: { label: { en: "Shop Eid gifts", ur: "عید کے تحائف دیکھیں" }, href: "/shop?q=eid" } }, about: { body: { en: "We make gifting easy: hand-picked boxes, fresh flowers and personalised keepsakes, wrapped with care and delivered with your own message.", ur: "ہم تحفہ دینا آسان بناتے ہیں: چنے ہوئے گفٹ باکس، تازہ پھول اور پرسنلائزڈ تحائف، محبت سے پیک کیے اور آپ کے اپنے پیغام کے ساتھ پہنچائے گئے۔" } },
+    overrides: { collections: { title: { en: "Shop by occasion", ur: "موقع کے مطابق خریداری" }, items: [{ title: { en: "Birthday", ur: "سالگرہ" }, subtitle: { en: "Cakes, balloons, boxes", ur: "کیک، غبارے، گفٹ باکس" }, image: "", href: "/shop?q=birthday" }, { title: { en: "Eid", ur: "عید" }, subtitle: { en: "Eidi boxes & sweets", ur: "عیدی باکس اور مٹھائیاں" }, image: "", href: "/shop?q=eid" }, { title: { en: "Wedding", ur: "شادی" }, subtitle: { en: "Nikkah & valima gifts", ur: "نکاح اور ولیمہ کے تحائف" }, image: "", href: "/shop?q=wedding" }, { title: { en: "Anniversary", ur: "شادی کی سالگرہ" }, subtitle: { en: "Flowers & personalised", ur: "پھول اور پرسنلائزڈ تحائف" }, image: "", href: "/shop?q=anniversary" }] }, banner: { eyebrow: { en: "Eid gifting", ur: "عید کے تحائف" }, title: { en: "Eidi boxes are here", ur: "عیدی باکس آ گئے" }, text: { en: "Hand-packed Eid hampers, sweets and Eidi envelopes, delivered the same day in the city with cash on delivery.", ur: "ہاتھ سے سجے عید ہیمپر، مٹھائیاں اور عیدی لفافے، شہر میں اسی دن ڈیلیوری اور کیش آن ڈیلیوری کے ساتھ۔" }, cta: { label: { en: "Shop Eid gifts", ur: "عید کے تحائف دیکھیں" }, href: "/shop?q=eid" } }, about: { body: { en: "We make gifting easy: hand-picked boxes, fresh flowers and personalised keepsakes, wrapped with care and delivered with your own message.", ur: "ہم تحفہ دینا آسان بناتے ہیں: چنے ہوئے گفٹ باکس، تازہ پھول اور پرسنلائزڈ تحائف، محبت سے پیک کیے اور آپ کے اپنے پیغام کے ساتھ پہنچائے گئے۔" } },
       // same-day city gifting promises instead of the pack's nationwide-store copy ("Delivered … across Pakistan", "120+ cities served")
       features: { items: [{ icon: "Truck", title: { en: "Same-day delivery", ur: "اسی دن ڈیلیوری" }, text: { en: "Order before 3 pm and we deliver across the city today.", ur: "دوپہر 3 بجے سے پہلے آرڈر کریں، ہم آج ہی شہر بھر میں پہنچا دیں گے۔" } }, { icon: "Gift", title: { en: "Wrapped with care", ur: "محبت سے پیکنگ" }, text: { en: "Every gift is hand-wrapped and checked before it leaves.", ur: "ہر تحفہ ہاتھ سے پیک اور روانگی سے پہلے چیک کیا جاتا ہے۔" } }, { icon: "MessageSquareHeart", title: { en: "Free message card", ur: "مفت پیغام کارڈ" }, text: { en: "Write your words at checkout; we print them on a card.", ur: "چیک آؤٹ پر اپنا پیغام لکھیں، ہم اسے کارڈ پر پرنٹ کریں گے۔" } }, { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Pay when the gift arrives. No card needed.", ur: "تحفہ پہنچنے پر ادائیگی کریں۔ کارڈ کی ضرورت نہیں۔" } }] },
       // gift-shop copy instead of the pack's clothing gallery title ("As seen on our customers")
@@ -917,7 +969,7 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Banner section pitched as 'Corporate & bulk gifting' with a lead CTA; gold divider ornaments.",
       layout: "Formal, symmetric, gold hairlines, emerald footer.",
     },
-    overrides: { banner: { eyebrow: { en: "For businesses", ur: "کاروبار کے لیے" }, title: { en: "Bulk & corporate gifting", ur: "بلک اور کارپوریٹ گفٹنگ" }, text: { en: "Branded hampers for clients and teams. Minimum 25 units, custom packaging available.", ur: "کلائنٹس اور ٹیموں کے لیے برانڈڈ ہیمپرز۔ کم از کم 25 یونٹس، کسٹم پیکیجنگ دستیاب۔" }, cta: { label: { en: "Request a quote", ur: "کوٹ حاصل کریں" }, href: "/contact" } }, about: { body: { en: "Every hamper is hand-packed in our studio with premium dry fruits, chocolates and keepsakes, finished with gold ribbon and your personal message. From family Eidi to branded corporate gifts, we deliver on time with cash on delivery.", ur: "ہر ہیمپر ہمارے اسٹوڈیو میں اعلیٰ ڈرائی فروٹ، چاکلیٹ اور یادگار تحائف کے ساتھ ہاتھ سے تیار کیا جاتا ہے، سنہری ربن اور آپ کے ذاتی پیغام کے ساتھ۔ گھر والوں کی عیدی سے لے کر برانڈڈ کارپوریٹ تحائف تک، ہم کیش آن ڈیلیوری کے ساتھ وقت پر پہنچاتے ہیں۔" } },
+    overrides: { banner: { eyebrow: { en: "For businesses", ur: "کاروبار کے لیے" }, title: { en: "Bulk & corporate gifting", ur: "بلک اور کارپوریٹ گفٹنگ" }, text: { en: "Branded hampers for clients and teams. Minimum 25 units, custom packaging available.", ur: "کلائنٹس اور ٹیموں کے لیے برانڈڈ ہیمپرز۔ کم از کم 25 یونٹس، کسٹم پیکیجنگ دستیاب۔" }, cta: { label: { en: "Request a quote", ur: "کوٹیشن حاصل کریں" }, href: "/contact" } }, about: { body: { en: "Every hamper is hand-packed in our studio with premium dry fruits, chocolates and keepsakes, finished with gold ribbon and your personal message. From family Eidi to branded corporate gifts, we deliver on time with cash on delivery.", ur: "ہر ہیمپر ہمارے اسٹوڈیو میں اعلیٰ ڈرائی فروٹ، چاکلیٹ اور یادگار تحائف کے ساتھ ہاتھ سے تیار کیا جاتا ہے، سنہری ربن اور آپ کے ذاتی پیغام کے ساتھ۔ گھر والوں کی عیدی سے لے کر برانڈڈ کارپوریٹ تحائف تک، ہم کیش آن ڈیلیوری کے ساتھ وقت پر پہنچاتے ہیں۔" } },
       // hamper-led hero instead of the pack's generic gift-shop copy ("Gifts that say it for you … same day in the city"),
       // which also contradicted the "Nationwide Delivery" badge; CTAs, badges and image keep the pack defaults
       hero: {
@@ -998,6 +1050,16 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Tidy 4-col grids, pastel lilac bands, hand-drawn underline on headings (CSS).",
     },
     overrides: {
+      // keepsake-led hero instead of the pack's generic gift-shop copy, which promised only "same day in the city"
+      // beside the "Nationwide Delivery" badge; CTAs, badges and image keep the pack defaults (shallow merge)
+      hero: {
+        eyebrow: { en: "Personalised gifts", ur: "پرسنلائزڈ تحائف" },
+        title: { en: "Little gifts with a lot of love", ur: "چھوٹے تحفے، ڈھیر ساری محبت" },
+        subtitle: {
+          en: "Name mugs, photo frames, engraved necklaces and tiny keepsakes, personalised by hand and gift-wrapped. Same-day delivery in the city, nationwide with cash on delivery.",
+          ur: "نام والے مگ، فوٹو فریم، کندہ ہار اور چھوٹی یادگاریں، ہاتھ سے پرسنلائز اور گفٹ پیک۔ شہر میں اسی دن ڈیلیوری، پورے پاکستان میں کیش آن ڈیلیوری۔",
+        },
+      },
       // four tidy tiles for the 4-col grid, linked to the real gift categories (the pack's "Sale" tile used ?tags=, which the shop ignores)
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
@@ -1034,7 +1096,15 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "We believe the smallest gifts say the most. Every mug, frame and keepsake is personalised by hand in our studio, checked twice and wrapped with a little note, so it arrives ready to make someone smile.",
           ur: "ہمارا ماننا ہے کہ چھوٹے تحفے سب سے زیادہ بات کہتے ہیں۔ ہر مگ، فریم اور یادگار ہمارے اسٹوڈیو میں ہاتھ سے پرسنلائز کی جاتی ہے، دو بار چیک ہوتی ہے اور ایک چھوٹے نوٹ کے ساتھ پیک کی جاتی ہے، تاکہ کسی کے چہرے پر مسکراہٹ لانے کے لیے تیار پہنچے۔",
         },
+        // the pack's "Same-day delivery in the city" contradicted the nationwide step and banner; the preview matches the CTA card
+        highlights: [
+          { text: { en: "Hand-packed with your message", ur: "آپ کے پیغام کے ساتھ ہاتھ سے پیک" }, icon: "Gift" },
+          { text: { en: "Free preview before we make it", ur: "تیاری سے پہلے مفت نمونہ" }, icon: "Sparkles" },
+          { text: { en: "Delivered across Pakistan", ur: "پورے پاکستان میں ڈیلیوری" }, icon: "Truck" },
+        ],
       },
+      // the pack's "Lookbook / As seen on our customers" is fashion copy
+      gallery: { eyebrow: { en: "Gallery", ur: "گیلری" }, title: { en: "Little things we have wrapped", ur: "ہمارے پیک کیے ہوئے تحائف" } },
       // personalisation closing banner instead of the generic "Ready to get started?"
       cta: {
         title: { en: "Have a name, date or photo in mind?", ur: "کوئی نام، تاریخ یا تصویر ذہن میں ہے؟" },
@@ -1045,6 +1115,8 @@ export const ecommerceBlueprints: Blueprint[] = [
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
+        // keepsake tagline instead of the pack's "Hand-packed gifts and flowers, delivered the same day in the city."
+        about: { en: "Personalised mugs, frames and little keepsakes, gift-wrapped by hand and delivered across Pakistan.", ur: "پرسنلائزڈ مگ، فریم اور چھوٹی یادگاریں، ہاتھ سے گفٹ پیک اور پورے پاکستان میں ڈیلیوری۔" },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
@@ -1195,8 +1267,99 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "Products presented as 'exhibits' with catalogue numbers; craft section as two-column essay with images.",
       layout: "Square corners, thin rules, catalogue feel, maroon accents.",
     },
+    // A collectors' sword house: the blades pack copy ("Blades with a soul", sort-view tiles, generic e-commerce
+    // features) was word for word the same as blades-01's forge workshop and did not speak to collectors.
+    overrides: {
+      hero: {
+        title: { en: "Swords with a story", ur: "تاریخ سنبھالے تلواریں" },
+        subtitle: {
+          en: "Katanas, Mughal talwars and Damascus collectibles, hand-forged in Wazirabad and catalogued piece by piece. Shipped securely across Pakistan and worldwide.",
+          ur: "کٹانا، مغل طرز تلواریں اور دمشقی نوادرات، وزیرآباد میں ہاتھ سے ڈھالے گئے اور ایک ایک کر کے فہرست میں درج۔ پاکستان اور دنیا بھر میں محفوظ شپنگ۔",
+        },
+        // the second CTA points at the craft essay, the template's signature section
+        secondaryCta: { label: { en: "Read about the craft", ur: "ہنر کے بارے میں پڑھیں" }, href: "/#craft" },
+        badges: [
+          { text: { en: "Worldwide shipping", ur: "دنیا بھر میں شپنگ" }, icon: "Globe" },
+          { text: { en: "Cash on delivery in Pakistan", ur: "پاکستان میں کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
+      // the store's real categories (slugs damascus / swords / outdoor) as catalogue galleries, not sort views
+      collections: {
+        eyebrow: { en: "The galleries", ur: "گیلریاں" },
+        title: { en: "Browse by gallery", ur: "گیلری کے لحاظ سے دیکھیں" },
+        items: [
+          { title: { en: "Swords & katanas", ur: "تلواریں اور کٹانا" }, subtitle: { en: "Talwars, katanas & scimitars", ur: "تلوار، کٹانا اور شمشیر" }, image: "", href: "/shop/c/swords" },
+          { title: { en: "Damascus knives", ur: "دمشقی چاقو" }, subtitle: { en: "Pattern-welded steel", ur: "تہہ دار دمشقی اسٹیل" }, image: "", href: "/shop/c/damascus" },
+          { title: { en: "Hunting & outdoor", ur: "شکاری اور آؤٹ ڈور" }, subtitle: { en: "Bowie, hunting & camp blades", ur: "بووی، شکاری اور کیمپنگ بلیڈ" }, image: "", href: "/shop/c/outdoor" },
+        ],
+      },
+      featuredProducts: {
+        eyebrow: { en: "The collection", ur: "کلیکشن" },
+        title: { en: "Featured exhibits", ur: "نمایاں نمونے" },
+        cta: { label: { en: "View the full catalogue", ur: "پورا کیٹلاگ دیکھیں" }, href: "/shop" },
+      },
+      banner: {
+        eyebrow: { en: "Collector's pick", ur: "کلیکٹر کا انتخاب" },
+        title: { en: "Swords for the display wall", ur: "دیوار پر سجانے کے لیے تلواریں" },
+        text: {
+          en: "Mughal talwars, katanas and scimitar replicas, each finished by hand and shipped in a protective box, with cash on delivery across Pakistan.",
+          ur: "مغل طرز تلواریں، کٹانا اور شمشیر کی نقول، ہر ایک ہاتھ سے فنش کی گئی اور حفاظتی ڈبے میں روانہ، پاکستان بھر میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+        cta: { label: { en: "See the swords", ur: "تلواریں دیکھیں" }, href: "/shop/c/swords" },
+      },
+      // what a collector asks before buying a blade online, instead of the generic "Fast delivery / Guaranteed quality"
+      features: {
+        eyebrow: { en: "For collectors", ur: "کلیکٹرز کے لیے" },
+        title: { en: "Why collectors buy from us", ur: "کلیکٹرز ہم سے کیوں خریدتے ہیں" },
+        items: [
+          { icon: "ShieldCheck", title: { en: "Honestly described", ur: "سچی تفصیل" }, text: { en: "Every piece is listed with its steel, length and finish.", ur: "ہر نمونے کا اسٹیل، لمبائی اور فنش صاف لکھا ہوتا ہے۔" } },
+          { icon: "PackageCheck", title: { en: "Packed for the journey", ur: "سفر کے لیے محفوظ پیکنگ" }, text: { en: "Boxed so the edge and scabbard arrive safe.", ur: "ڈبے میں پیک تاکہ دھار اور نیام محفوظ پہنچیں۔" } },
+          { icon: "Globe", title: { en: "Worldwide shipping", ur: "دنیا بھر میں شپنگ" }, text: { en: "Delivered across Pakistan and to collectors abroad.", ur: "پاکستان بھر اور بیرون ملک کلیکٹرز تک ڈیلیوری۔" } },
+          { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Pay when it arrives, anywhere in Pakistan.", ur: "پاکستان میں کہیں بھی، سامان ملنے پر ادائیگی کریں۔" } },
+        ],
+      },
+      // numbers a small heritage workshop can stand behind (the default "500+ Products" on a 12-piece catalogue was not)
+      stats: {
+        items: [
+          { value: "3", label: { en: "Generations at the forge", ur: "نسلوں سے بھٹی پر" } },
+          { value: "2,000+", label: { en: "Pieces delivered", ur: "نمونے پہنچائے" } },
+          { value: "20+", label: { en: "Countries shipped to", ur: "ممالک تک شپنگ" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      // a collector's enquiry instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Looking for a particular piece?", ur: "کسی خاص نمونے کی تلاش ہے؟" },
+        text: {
+          en: "WhatsApp us a photo or a description and we will tell you what is in stock, or what we can forge to order.",
+          ur: "ہمیں تصویر یا تفصیل واٹس ایپ کریں، ہم بتائیں گے کہ کیا دستیاب ہے یا آرڈر پر کیا ڈھالا جا سکتا ہے۔",
+        },
+      },
+      // store footer: the galleries, and "/#about" so the About link also works from inner pages
+      footer: {
+        columns: [
+          {
+            title: { en: "Galleries", ur: "گیلریاں" },
+            links: [
+              { label: { en: "Swords & katanas", ur: "تلواریں اور کٹانا" }, href: "/shop/c/swords" },
+              { label: { en: "Damascus knives", ur: "دمشقی چاقو" }, href: "/shop/c/damascus" },
+              { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+            ],
+          },
+          {
+            title: { en: "Quick links", ur: "فوری لنکس" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
+        ],
+      },
+    },
     features: ["Centred masthead logo", "Products presented as catalogued exhibits", "Two-column craft essay with images"],
     demo: { name: "Steelcraft Heritage", city: "Wazirabad" },
+    businessType: { en: "Swords & Collectible Blades", ur: "تلواریں اور نوادراتی بلیڈ" },
   },
   {
     id: "blades-03",
@@ -1227,6 +1390,44 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Full-tang builds", ur: "فل ٹینگ ساخت" }, icon: "Layers" },
           { text: { en: "Leather sheath included", ur: "چمڑے کا غلاف شامل" }, icon: "Shield" },
           { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
+      // "Shop by category" showed sort views (New arrivals / Best sellers / Sale) with kitchen-knife and katana photos;
+      // the gear-store grid now opens the store's real categories (seed slugs outdoor / folding / damascus). The
+      // "hunt / outdoor / tactical / field" words also steer the demo seed to hunting-knife photos.
+      collections: {
+        eyebrow: { en: "Gear room", ur: "گیئر روم" },
+        title: { en: "Shop by category", ur: "زمرہ کے لحاظ سے خریداری" },
+        items: [
+          { title: { en: "Hunting & outdoor", ur: "شکاری اور آؤٹ ڈور" }, subtitle: { en: "Fixed blades for the field", ur: "میدان کے لیے فکسڈ بلیڈ" }, image: "", href: "/shop/c/outdoor" },
+          { title: { en: "Folding & tactical", ur: "فولڈنگ اور ٹیکٹیکل" }, subtitle: { en: "Pocket knives that lock firm", ur: "مضبوط لاک والے جیبی چاقو" }, image: "", href: "/shop/c/folding" },
+          { title: { en: "Damascus field knives", ur: "دمشقی فیلڈ چاقو" }, subtitle: { en: "Skinners and hunters in pattern steel", ur: "دمشقی اسٹیل کے اسکنر اور ہنٹر" }, image: "", href: "/shop/c/damascus" },
+        ],
+      },
+      // the blades pack's "Forged the traditional way… master craftsmen… rosewood, bone or brass fittings" is the
+      // heritage-forge story; this store sells field knives, so the stencil-numbered steps follow a field test
+      craft: {
+        eyebrow: { en: "Field notes", ur: "میدان کی ڈائری" },
+        title: { en: "From steel to sheath", ur: "اسٹیل سے غلاف تک" },
+        body: {
+          en: "No knife leaves our Sialkot workshop until it has been sharpened, balanced and carried on a trail.",
+          ur: "ہماری سیالکوٹ ورکشاپ سے کوئی چاقو اس وقت تک نہیں نکلتا جب تک وہ تیز، متوازن اور کسی ٹریک پر آزمایا نہ جا چکا ہو۔",
+        },
+        steps: [
+          { title: { en: "Steel & grind", ur: "اسٹیل اور گرائنڈ" }, text: { en: "D2, 1095 carbon or Damascus steel, ground full-tang for strength.", ur: "ڈی 2، 1095 کاربن یا دمشقی اسٹیل، مضبوطی کے لیے فل ٹینگ گرائنڈ۔" } },
+          { title: { en: "Edge & balance", ur: "دھار اور توازن" }, text: { en: "Hand-sharpened and balanced at the guard for a safe grip.", ur: "ہاتھ سے تیز کیا گیا، محفوظ گرفت کے لیے گارڈ پر متوازن۔" } },
+          { title: { en: "Sheath & field test", ur: "غلاف اور فیلڈ ٹیسٹ" }, text: { en: "Fitted with a stitched leather sheath and tested on wood and rope.", ur: "سلے ہوئے چمڑے کے غلاف کے ساتھ، لکڑی اور رسی پر آزمایا گیا۔" } },
+        ],
+      },
+      // outdoor reasons instead of the generic "Fast delivery / Guaranteed quality" list
+      features: {
+        eyebrow: { en: "Why Edge", ur: "ایج کیوں" },
+        title: { en: "Gear you can trust on the trail", ur: "ٹریک پر بھروسے کے قابل سامان" },
+        items: [
+          { icon: "ShieldCheck", title: { en: "Field-tested blades", ur: "آزمودہ بلیڈ" }, text: { en: "Every knife is sharpened and tested before it ships.", ur: "ہر چاقو بھیجنے سے پہلے تیز اور آزمایا جاتا ہے۔" } },
+          { icon: "Truck", title: { en: "Delivered nationwide", ur: "ملک بھر میں ڈیلیوری" }, text: { en: "From Sialkot to Skardu in 2–4 working days.", ur: "سیالکوٹ سے اسکردو تک 2 سے 4 کاروباری دنوں میں۔" } },
+          { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Pay when your order arrives. No card needed.", ur: "آرڈر ملنے پر ادائیگی کریں۔ کارڈ کی ضرورت نہیں۔" } },
+          { icon: "Headset", title: { en: "Advice on WhatsApp", ur: "واٹس ایپ پر مشورہ" }, text: { en: "Ask us about steel, sheaths and knife care, 7 days a week.", ur: "اسٹیل، غلاف اور چاقو کی دیکھ بھال کے بارے میں ہفتے کے 7 دن پوچھیں۔" } },
         ],
       },
       // numbers an outdoor-knife workshop can stand behind (the section default claimed "500+ Products" on a small range)
@@ -1273,6 +1474,11 @@ export const ecommerceBlueprints: Blueprint[] = [
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
+        // the blades pack tagline ("Hand-forged in Wazirabad… and worldwide") contradicted the Sialkot store
+        about: {
+          en: "Field-tested hunting, camping and folding knives from Sialkot, with cash on delivery across Pakistan.",
+          ur: "سیالکوٹ سے آزمودہ شکاری، کیمپنگ اور فولڈنگ چاقو، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
@@ -1314,6 +1520,10 @@ export const ecommerceBlueprints: Blueprint[] = [
     overrides: {
       // kitchen-knife copy (the pack hero promised "swords and collectibles… Worldwide shipping")
       hero: {
+        // brief: "knife on white". The chef-knife pool is only 5 photos (all product first images), so the
+        // filler gave a dark blacksmith-at-the-forge shot. Pinned: a knife block on a white kitchen counter
+        // (a set's second gallery photo, never shown on a home card).
+        image: "https://images.unsplash.com/photo-1661045063563-2cb5cf28e7d8?w=1600&q=80&auto=format&fit=crop",
         title: { en: "Chef knives, forged to last", ur: "برسوں ساتھ دینے والی شیف چھریاں" },
         subtitle: {
           en: "Chef knives, cleavers and kitchen sets forged in Wazirabad, sharpened by hand and delivered across Pakistan with cash on delivery.",
@@ -1330,9 +1540,10 @@ export const ecommerceBlueprints: Blueprint[] = [
       // Titles carry "kitchen" / "chef" so the demo seed's topic matcher picks chef-knife photos, not katanas.
       collections: {
         items: [
-          { title: { en: "Damascus kitchen knives", ur: "دمشقی کچن چاقو" }, subtitle: { en: "Chef knives, santokus & cleavers", ur: "شیف چاقو، سانتوکو اور کلیور" }, image: "", href: "/shop/c/damascus" },
-          { title: { en: "Chef knife sets", ur: "شیف چاقو سیٹ" }, subtitle: { en: "Gift-ready sets & knife rolls", ur: "تحفے کے لیے سیٹ اور نائف رول" }, image: "", href: "/shop/c/sets" },
-          { title: { en: "Kitchen boards & care", ur: "کچن بورڈ اور دیکھ بھال" }, subtitle: { en: "Chopping boards & serving paddles", ur: "چاپنگ بورڈ اور سرونگ بورڈ" }, image: "", href: "/shop/c/care" },
+          // pinned photos: the filler reused the product cards' first images (the "care" tile showed a knife roll, no board)
+          { title: { en: "Damascus kitchen knives", ur: "دمشقی کچن چاقو" }, subtitle: { en: "Chef knives, santokus & cleavers", ur: "شیف چاقو، سانتوکو اور کلیور" }, image: "https://images.unsplash.com/photo-1778070798261-0c887a3468e3?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/damascus" },
+          { title: { en: "Chef knife sets", ur: "شیف چاقو سیٹ" }, subtitle: { en: "Gift-ready sets & knife rolls", ur: "تحفے کے لیے سیٹ اور نائف رول" }, image: "https://images.unsplash.com/photo-1778049869184-bb8f17ac62c3?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/sets" },
+          { title: { en: "Kitchen boards & care", ur: "کچن بورڈ اور دیکھ بھال" }, subtitle: { en: "Chopping boards & serving paddles", ur: "چاپنگ بورڈ اور سرونگ بورڈ" }, image: "https://images.unsplash.com/photo-1690983322345-a848a22bf2f3?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/care" },
         ],
       },
       // kitchen copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
@@ -1344,6 +1555,33 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "بھاری چھرے، ہڈی سے گوشت الگ کرنے والی چھریاں اور تیز کرنے والے اسٹیل، وزیرآباد میں ہاتھ سے تیار، گھریلو اور ریسٹورنٹ کچن دونوں کے لیے۔",
         },
         cta: { label: { en: "Shop cleavers", ur: "چھرے دیکھیں" }, href: "/shop" },
+        // the filler repeated the first product card's marble photo here
+        image: "https://images.unsplash.com/photo-1778050035291-b5c7cd519a13?w=1600&q=80&auto=format&fit=crop",
+      },
+      // craft cards: the 5-photo chef-knife pool ran out, so steps 2 and 3 got a katana rack and an outdoor folding knife
+      craft: {
+        images: [
+          "https://images.unsplash.com/photo-1777621285361-c99fc0b82adc?w=1200&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1766940973188-598a6bd59ad6?w=1200&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1690368675879-73bf1fb404d0?w=1200&q=80&auto=format&fit=crop",
+        ],
+      },
+      // kitchen-store numbers instead of the pack's generic "500+ Products / 120+ Cities"
+      stats: {
+        items: [
+          { value: "8,000+", label: { en: "Home & restaurant kitchens", ur: "گھریلو اور ریسٹورنٹ کچن" } },
+          { value: "3", label: { en: "Generations of bladesmiths", ur: "نسلوں سے چھری سازی" } },
+          { value: "100%", label: { en: "Edges checked by hand", ur: "ہاتھ سے جانچی گئی دھار" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      // closing CTA in the store's voice (pack default: "Ready to get started?")
+      cta: {
+        title: { en: "Not sure which knife to choose?", ur: "کون سی چھری لیں، فیصلہ مشکل ہے؟" },
+        text: {
+          en: "Tell us what you cook on WhatsApp and we will suggest the right blade, length and set.",
+          ur: "واٹس ایپ پر بتائیں آپ کیا پکاتے ہیں، ہم صحیح بلیڈ، لمبائی اور سیٹ تجویز کریں گے۔",
+        },
       },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
@@ -1360,6 +1598,11 @@ export const ecommerceBlueprints: Blueprint[] = [
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
+        // the blades pack tagline ends "…and worldwide"; this store sells across Pakistan with COD
+        about: {
+          en: "Chef knives and cleavers hand-forged in Wazirabad, with cash on delivery across Pakistan.",
+          ur: "وزیرآباد میں ہاتھ سے ڈھالی گئی شیف چھریاں اور چھرے، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
@@ -1825,7 +2068,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Gaming & gadgets, dark neon",
     description: "Dark UI with violet/cyan neon glows for gaming PCs, peripherals and gadgets.",
     style: ["dark", "gaming", "neon"],
-    theme: theme({ primary: "#8b5cf6", primaryFg: "#fff", secondary: "#e2e8f0", secondaryFg: "#0b0b12", accent: "#22d3ee", accentFg: "#0b0b12", bg: "#0b0b12", fg: "#e2e8f0", muted: "#151527", mutedFg: "#94a3b8", card: "#12122a", border: "#262646", heading: "Orbitron", body: "Inter", radius: "md", dark: "#06060c" }),
+    // primary #8452f4 (was #8b5cf6): white button text on it reaches AA (4.67:1, was 4.23:1); small violet text on the
+    // dark page uses the lighter --t-primary-ink, which primaryInk() derives from it
+    theme: theme({ primary: "#8452f4", primaryFg: "#fff", secondary: "#e2e8f0", secondaryFg: "#0b0b12", accent: "#22d3ee", accentFg: "#0b0b12", bg: "#0b0b12", fg: "#e2e8f0", muted: "#151527", mutedFg: "#94a3b8", card: "#12122a", border: "#262646", heading: "Orbitron", body: "Inter", radius: "md", dark: "#06060c" }),
     brief: {
       header: "Dark header with neon gradient bottom border, Orbitron logo.",
       hero: "Dark hero with glowing gradient orbs, product image, neon CTA.",
@@ -1854,19 +2099,25 @@ export const ecommerceBlueprints: Blueprint[] = [
         ],
       },
       // shop by the store's own categories (consoles / PCs / accessories) rather than new / best sellers / sale,
-      // whose demo photos were a phone and an office laptop
+      // whose demo photos were a phone and an office laptop. The PCs and accessories tiles pin their photos (a PC + monitor
+      // rig, an RGB keyboard desk; neither is a product photo): the topic fill gave the PCs tile the PS5 product shot and
+      // the accessories tile the RTX PC product shot.
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
         title: { en: "Shop by category", ur: "زمرہ کے لحاظ سے خریداری" },
         items: [
           { title: { en: "Consoles & controllers", ur: "کنسولز اور کنٹرولرز" }, subtitle: { en: "PlayStation, Xbox, pads", ur: "پلے اسٹیشن، ایکس باکس، پیڈز" }, image: "", href: "/shop/c/consoles" },
-          { title: { en: "Gaming PCs & monitors", ur: "گیمنگ پی سی اور مانیٹر" }, subtitle: { en: "Ready-built rigs, high-refresh screens", ur: "تیار گیمنگ رِگز، ہائی ریفریش اسکرینز" }, image: "", href: "/shop/c/pcs" },
-          { title: { en: "Gaming accessories", ur: "گیمنگ لوازمات" }, subtitle: { en: "Headsets, keyboards, RGB", ur: "ہیڈسیٹس، کی بورڈز، آر جی بی" }, image: "", href: "/shop/c/accessories" },
+          { title: { en: "Gaming PCs & monitors", ur: "گیمنگ پی سی اور مانیٹر" }, subtitle: { en: "Ready-built rigs, high-refresh screens", ur: "تیار گیمنگ رِگز، ہائی ریفریش اسکرینز" }, image: "https://images.unsplash.com/photo-1696710257827-75e2e5954059?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/pcs" },
+          { title: { en: "Gaming accessories", ur: "گیمنگ لوازمات" }, subtitle: { en: "Headsets, keyboards, RGB", ur: "ہیڈسیٹس، کی بورڈز، آر جی بی" }, image: "https://images.unsplash.com/photo-1626218174358-7769486c4b79?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/accessories" },
         ],
       },
       // gaming brands instead of the category strip (Samsung, Haier, Dawlance…)
       brands: { logos: ["PlayStation", "Xbox", "Nintendo", "ASUS ROG", "MSI", "Logitech G", "Razer", "HyperX"].map((name) => ({ name, image: "" })) },
-      cta: { title: { en: "Planning a new gaming setup?", ur: "نیا گیمنگ سیٹ اپ بنانا ہے؟" }, text: { en: "Send us your budget on WhatsApp and we will suggest the right console, PC and accessories in stock.", ur: "واٹس ایپ پر اپنا بجٹ بتائیں، ہم اسٹاک میں موجود صحیح کنسول، پی سی اور ایکسیسریز تجویز کریں گے۔" }, cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" } },
+      cta: { title: { en: "Planning a new gaming setup?", ur: "نیا گیمنگ سیٹ اپ بنانا ہے؟" }, text: { en: "Send us your budget on WhatsApp and we will suggest the right console, PC and accessories in stock.", ur: "واٹس ایپ پر اپنا بجٹ بتائیں، ہم اسٹاک میں موجود صحیح کنسول، پی سی اور ایکسیسریز تجویز کریں گے۔" }, cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
+        // pinned: the fill used the "Streamer Desk Bundle" product photo here
+        image: "https://images.unsplash.com/photo-1603481588273-2f908a9a7a1b?w=1600&q=80&auto=format&fit=crop" },
+      // gaming copy instead of the category's "Genuine tech with official warranty"
+      footer: { about: { en: "Consoles, gaming PCs and accessories with official warranty, tested before dispatch and delivered across Pakistan.", ur: "آفیشل وارنٹی کے ساتھ کنسولز، گیمنگ پی سی اور ایکسیسریز، بھیجنے سے پہلے ٹیسٹ شدہ اور پورے پاکستان میں ڈیلیوری۔" } },
     },
     // SEO niche: "Gaming & Gadgets Store" instead of the category's "Electronics Store"
     businessType: { en: "Gaming & Gadgets Store", ur: "گیمنگ اور گیجٹس اسٹور" },
@@ -1894,15 +2145,24 @@ export const ecommerceBlueprints: Blueprint[] = [
         title: { en: "Appliances you can rely on", ur: "اپلائنسز جن پر آپ بھروسا کر سکیں" },
         subtitle: { en: "ACs, fridges, washing machines, inverters and solar with official warranty, home installation and cash on delivery.", ur: "اے سی، فریج، واشنگ مشین، انورٹر اور سولر، آفیشل وارنٹی، گھر پر انسٹالیشن اور کیش آن ڈیلیوری کے ساتھ۔" },
         primaryCta: { label: { en: "Shop appliances", ur: "اپلائنسز دیکھیں" }, href: "/shop" },
+        // the installation/service promise instead of a generic "Learn more" to #about
+        secondaryCta: { label: { en: "Installation & service", ur: "انسٹالیشن اور سروس" }, href: "/#features" },
+        // pinned appliance showroom photo (catalog-pinned photos are kept by the demo seed)
+        image: "https://images.unsplash.com/photo-1783700776216-cf661c778151?w=1600&q=80&auto=format&fit=crop",
         badges: [
           { text: { en: "Official warranty", ur: "آفیشل وارنٹی" }, icon: "ShieldCheck" },
           { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
           { text: { en: "After-sales service", ur: "آفٹر سیلز سروس" }, icon: "Wrench" },
         ],
       },
-      banner: { eyebrow: { en: "Power backup", ur: "بجلی کا بیک اپ" }, title: { en: "Solar & inverter packages", ur: "سولر اور انورٹر پیکجز" }, text: { en: "Beat load-shedding with net-metering-ready solar systems. Free site survey anywhere in the city.", ur: "نیٹ میٹرنگ کے لیے تیار سولر سسٹمز کے ساتھ لوڈ شیڈنگ کو شکست دیں۔ شہر میں کہیں بھی مفت سائٹ سروے۔" }, cta: { label: { en: "Get a free survey", ur: "مفت سروے حاصل کریں" }, href: "/contact" } },
+      banner: { eyebrow: { en: "Power backup", ur: "بجلی کا بیک اپ" }, title: { en: "Solar & inverter packages", ur: "سولر اور انورٹر پیکجز" }, text: { en: "Beat load-shedding with net-metering-ready solar systems. Free site survey anywhere in the city.", ur: "نیٹ میٹرنگ کے لیے تیار سولر سسٹمز کے ساتھ لوڈ شیڈنگ کو شکست دیں۔ شہر میں کہیں بھی مفت سائٹ سروے۔" }, cta: { label: { en: "Get a free survey", ur: "مفت سروے حاصل کریں" }, href: "/contact" },
+        // pinned rooftop-solar home (the seeded rainbow photo has a black window-frame wedge in its corner)
+        image: "https://images.unsplash.com/photo-1790212763318-bcbbc1831cdd?w=1200&q=80&auto=format&fit=crop" },
       // real starter copy instead of the generic "Tell your story…" instruction
-      about: { body: { en: "A family-run appliance store for fridges, ACs, washing machines, inverters and solar systems. We sell genuine stock with official warranty, install at your home and stay a phone call away for after-sales service.", ur: "فریج، اے سی، واشنگ مشین، انورٹر اور سولر سسٹمز کا ایک خاندانی اسٹور۔ ہم آفیشل وارنٹی کے ساتھ اصلی سامان فروخت کرتے ہیں، گھر پر انسٹالیشن کرتے ہیں اور آفٹر سیلز سروس کے لیے بس ایک فون کال کی دوری پر ہیں۔" },
+      about: {
+        // pinned kitchen with a steel fridge; the seed reused the Double Door fridge product photo here
+        image: "https://images.unsplash.com/photo-1649083048428-3d8ed23a3ce0?w=1200&q=80&auto=format&fit=crop",
+        body: { en: "A family-run appliance store for fridges, ACs, washing machines, inverters and solar systems. We sell genuine stock with official warranty, install at your home and stay a phone call away for after-sales service.", ur: "فریج، اے سی، واشنگ مشین، انورٹر اور سولر سسٹمز کا ایک خاندانی اسٹور۔ ہم آفیشل وارنٹی کے ساتھ اصلی سامان فروخت کرتے ہیں، گھر پر انسٹالیشن کرتے ہیں اور آفٹر سیلز سروس کے لیے بس ایک فون کال کی دوری پر ہیں۔" },
         // appliance-store title and highlights instead of the category's "Genuine tech" / "PTA-approved phones"
         title: { en: "Your neighbourhood appliance experts", ur: "آپ کے علاقے کے اپلائنس ماہرین" },
         highlights: [
@@ -1915,10 +2175,11 @@ export const ecommerceBlueprints: Blueprint[] = [
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
         title: { en: "Shop by category", ur: "زمرے کے لحاظ سے خریداری" },
+        // pinned tile photos: the seed fill gave "Washing & kitchen" a solar-field photo and "Solar" a product photo
         items: [
-          { title: { en: "Refrigerators", ur: "فریج" }, subtitle: { en: "Inverter & single door", ur: "انورٹر اور سنگل ڈور" }, image: "", href: "/shop/c/refrigerators" },
-          { title: { en: "Washing & kitchen", ur: "واشنگ اور کچن" }, subtitle: { en: "Washers, ovens & more", ur: "واشنگ مشین، اوون اور مزید" }, image: "", href: "/shop/c/home-appliances" },
-          { title: { en: "Solar & backup", ur: "سولر اور بیک اپ" }, subtitle: { en: "Panels, inverters, systems", ur: "پینلز، انورٹرز، سسٹمز" }, image: "", href: "/shop/c/solar" },
+          { title: { en: "Refrigerators", ur: "فریج" }, subtitle: { en: "Inverter & single door", ur: "انورٹر اور سنگل ڈور" }, image: "https://images.unsplash.com/photo-1639405069836-f82aa6dcb900?w=800&q=80&auto=format&fit=crop", href: "/shop/c/refrigerators" },
+          { title: { en: "Washing & kitchen", ur: "واشنگ اور کچن" }, subtitle: { en: "Washers, ovens & more", ur: "واشنگ مشین، اوون اور مزید" }, image: "https://images.unsplash.com/photo-1597418048367-7dd01e4404ee?w=800&q=80&auto=format&fit=crop", href: "/shop/c/home-appliances" },
+          { title: { en: "Solar & backup", ur: "سولر اور بیک اپ" }, subtitle: { en: "Panels, inverters, systems", ur: "پینلز، انورٹرز، سسٹمز" }, image: "https://images.unsplash.com/photo-1761472823286-9f6093ed6663?w=800&q=80&auto=format&fit=crop", href: "/shop/c/solar" },
         ],
       },
       // brief: "features with service icons", so service promises instead of the generic delivery/quality/COD/WhatsApp cards
@@ -1938,7 +2199,11 @@ export const ecommerceBlueprints: Blueprint[] = [
       stats: { items: [{ value: "8,000+", label: { en: "Happy homes", ur: "مطمئن گھرانے" } }, { value: "2,500+", label: { en: "Installations done", ur: "انسٹالیشنز مکمل" } }, { value: "350+", label: { en: "Solar systems", ur: "سولر سسٹمز" } }, { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } }] },
       cta: { title: { en: "Not sure which model fits your home?", ur: "کون سا ماڈل آپ کے گھر کے لیے موزوں ہے؟" }, text: { en: "Tell us your room size or monthly bill on WhatsApp and we will suggest the right AC, fridge or solar system.", ur: "واٹس ایپ پر اپنے کمرے کا سائز یا ماہانہ بل بتائیں، ہم صحیح اے سی، فریج یا سولر سسٹم تجویز کریں گے۔" }, cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" } },
       footer: { about: { en: "Home appliances, solar and inverters with official warranty and home installation.", ur: "آفیشل وارنٹی اور گھر پر انسٹالیشن کے ساتھ گھریلو اپلائنسز، سولر اور انورٹرز۔" } },
+      // no fixed English home title ("… Electronics Store, Gujranwala"): the default title then uses `businessType`
+      seo: { title: { en: "" } },
     },
+    // SEO niche: "Home Appliances & Solar" instead of the category's "Electronics Store"
+    businessType: { en: "Home Appliances & Solar", ur: "گھریلو اپلائنسز اور سولر" },
     features: ["Solar & inverter lead-capture banner", "Service-icon features", "Click-to-call CTA"],
     demo: { name: "HomeVolt Appliances", city: "Gujranwala" },
   },

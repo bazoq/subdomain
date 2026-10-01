@@ -16,8 +16,7 @@ import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFlo
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, PriceTag, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
-import { Money } from "@/modules/ecommerce/ui/price-tag";
+import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, Money, PriceTag, ProductCard, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 import { HideOnRoute } from "./route-gate";
 
@@ -237,8 +236,10 @@ async function Hero({ ctx }: TemplatePageProps) {
                     (a 20% wash over the whole tile read as a muddy texture behind the title). */}
                 {c.image ? (
                   <>
-                    <Img src={c.image} alt="" className="absolute inset-y-0 end-0 h-full w-3/4 object-cover transition duration-500 group-hover:scale-105" />
-                    <span className="absolute inset-0 bg-gradient-to-r from-t-card from-35% via-t-card/80 to-t-card/0 rtl:bg-gradient-to-l" aria-hidden="true" />
+                    {/* Phones (two narrow tiles side by side): the photo takes only the far 60% and the solid side
+                        is wider, so "4 products" never runs over a busy phone screen. */}
+                    <Img src={c.image} alt="" className="absolute inset-y-0 end-0 h-full w-3/4 object-cover transition duration-500 group-hover:scale-105 max-sm:w-3/5" />
+                    <span className="absolute inset-0 bg-gradient-to-r from-t-card from-35% via-t-card/80 to-t-card/0 max-sm:from-45% max-sm:via-t-card/85 rtl:bg-gradient-to-l" aria-hidden="true" />
                   </>
                 ) : null}
                 <div className="relative">
@@ -291,8 +292,7 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card with key specs ---------- */
-function SpecCard({ product, ctx, className }: { product: ProductDTO; ctx: SiteContext; className?: string }) {
-  const lang = ctx.lang;
+function SpecCard({ product, lang, className }: { product: ProductDTO; lang: Lang; className?: string }) {
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const inStock = isInStock(product);
@@ -357,7 +357,7 @@ async function Products({ ctx }: TemplatePageProps) {
           {products.map((p, i) => (
             // The tablet grid has 3 columns: cards past the last full row are hidden there (8 → 6) instead of
             // leaving a row with empty slots. Phones (2 columns) and desktop (4 columns) show them all.
-            <SpecCard key={p.id} product={p} ctx={ctx} className={cn(products.length > 3 && i >= products.length - (products.length % 3) && "sm:max-lg:hidden")} />
+            <SpecCard key={p.id} product={p} lang={ctx.lang} className={cn(products.length > 3 && i >= products.length - (products.length % 3) && "sm:max-lg:hidden")} />
           ))}
         </div>
       </Container>
@@ -415,4 +415,14 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The spec card on /shop, category pages and the product page's "You may also like" as well (ProductGrid renders
+ * the template's ProductCard), so every listing shows the key specs the brief asks for. The stacked list layout
+ * keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <SpecCard product={props.product} lang={props.ctx.lang} className={props.className} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

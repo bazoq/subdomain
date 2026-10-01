@@ -196,7 +196,9 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} columns={products.length % 4 !== 0 && products.length % 3 === 0 ? 3 : 4} showQuickAdd className="max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 max-lg:[&>*:last-child:nth-child(odd)]:mx-auto max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-0.5rem)] [&_article]:rounded-[1.75rem] [&_article]:border-0 [&_article]:shadow-sm [&_article_button]:rounded-full" />
+        {/* the list is topped up from the catalogue, so a "Featured" badge on only some cards of a "Featured products"
+            section reads as noise; it is kept only in "newest" mode */}
+        <ProductGrid products={products} ctx={ctx} columns={products.length % 4 !== 0 && products.length % 3 === 0 ? 3 : 4} showQuickAdd hideFeaturedBadge={d.mode !== "newest"} className="max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 max-lg:[&>*:last-child:nth-child(odd)]:mx-auto max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-0.5rem)] [&_article]:rounded-[1.75rem] [&_article]:border-0 [&_article]:shadow-sm [&_article_button]:rounded-full" />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>

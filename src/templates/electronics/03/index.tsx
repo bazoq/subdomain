@@ -108,7 +108,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <Wrench className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -152,18 +152,23 @@ function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  // 3, 6 or 9 tiles: a 3-up grid from tablets on, so no tile is left alone in a row
+  const trio = d.items.length % 3 === 0;
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} />
-        {/* In the 2-column tablet grid an odd last card spans the full row instead of sitting alone as an orphan. */}
-        <ul className={cn("grid gap-5 sm:grid-cols-2 sm:max-lg:[&>li:last-child:nth-child(odd)]:col-span-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {/*
+          Tablets: a 3-tile set sits as one row of stacked cards (photo on top) instead of 2 cards plus a half-empty
+          full-width one. Other counts use 2 columns, where an odd last card spans the full row instead of sitting alone.
+        */}
+        <ul className={cn("grid gap-5", trio ? "sm:grid-cols-3" : "sm:grid-cols-2 sm:max-lg:[&>li:last-child:nth-child(odd)]:col-span-2", d.items.length >= 4 && !trio ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
               <li key={i}>
-                <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full items-center gap-4 rounded-[var(--t-radius)] border border-t-border bg-t-card p-4 transition hover:border-t-primary hover:shadow-md">
-                  <Img src={it.image} alt="" className="size-20 shrink-0 rounded-[var(--t-radius)] bg-t-muted object-cover" fallback={<Plug className="size-7 text-t-primary/40" />} />
+                <SmartLink href={it.href || "/shop"} ctx={ctx} className={cn("group flex h-full items-center gap-4 rounded-[var(--t-radius)] border border-t-border bg-t-card p-4 transition hover:border-t-primary hover:shadow-md", trio && "sm:max-lg:flex-col sm:max-lg:items-stretch sm:max-lg:gap-3")}>
+                  <Img src={it.image} alt="" className={cn("size-20 shrink-0 rounded-[var(--t-radius)] bg-t-muted object-cover", trio && "sm:max-lg:aspect-[16/10] sm:max-lg:h-auto sm:max-lg:w-full")} fallback={<Plug className="size-7 text-t-primary/40" />} />
                   <div className="min-w-0">
                     <h3 className="font-heading text-base font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-0.5 text-sm text-t-muted-fg">{sub}</p> : null}
@@ -219,7 +224,7 @@ function SolarBanner({ ctx }: TemplatePageProps) {
                 <Sun className="size-3.5" aria-hidden="true" /> {t(d.eyebrow, lang)}
               </span>
             ) : null}
-            <h2 className="font-heading relative mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
+            <h2 className="font-heading relative mt-4 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
             <p className="relative mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="relative mt-7 flex flex-wrap gap-3">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -230,7 +235,7 @@ function SolarBanner({ ctx }: TemplatePageProps) {
               ) : null}
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto" fallback={<Sun className="size-16 text-t-accent/40" />} />
+          <Img src={d.image} alt="" className="aspect-[16/10] h-full w-full object-cover sm:aspect-[2/1] lg:aspect-auto" fallback={<Sun className="size-16 text-t-accent/40" />} />
         </div>
       </Container>
     </section>

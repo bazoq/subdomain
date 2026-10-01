@@ -16,10 +16,10 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
+import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryGrid, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { getGallery, getTestimonials } from "@/modules/shared/queries";
-import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, ProductCard, ProductGrid, type ProductCardProps } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
@@ -183,7 +183,9 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="featured" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.5rem] [&_article]:border-t-accent/60 [&_article]:shadow-sm [&_article_button]:rounded-full" />
+        {/* every card sits under the "Featured" heading, and the list is topped up with unflagged products (so
+            ProductGrid's all-featured check does not apply): drop the repeated "Featured" pill */}
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd hideFeaturedBadge className="sm:grid-cols-2 lg:grid-cols-4" />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -203,8 +205,9 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch overflow-hidden rounded-[2rem] bg-t-accent/40 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="flex flex-col justify-center p-8 sm:p-12">
-            {t(d.eyebrow, ctx.lang) ? <span className={cn("font-heading text-base text-t-primary", ctx.lang !== "ur" && "italic")}>{t(d.eyebrow, ctx.lang)}</span> : null}
-            <h2 className="font-heading mt-2 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl">{title}</h2>
+            {/* a block eyebrow with Urdu room: inline, the tall Nastaliq title ran into "محدود وقت" above it */}
+            {t(d.eyebrow, ctx.lang) ? <span className={cn("font-heading block text-base text-t-primary", ctx.lang !== "ur" && "italic")}>{t(d.eyebrow, ctx.lang)}</span> : null}
+            <h2 className="font-heading mt-2 text-3xl rtl:mt-4 font-bold leading-tight text-t-secondary sm:text-4xl">{title}</h2>
             <p className="mt-4 max-w-md text-base text-t-muted-fg">{t(d.text, ctx.lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -240,12 +243,47 @@ async function Reviews({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Gallery ---------- */
+type GallerySection = HeadingData & { album?: string };
 async function Lookbook({ ctx }: TemplatePageProps) {
-  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
+  const sec = (ctx.sections.gallery?.data as GallerySection | undefined) ?? {};
   // the clothing pack asks for album "lookbook", but photos may live in another album: fall back to every album
-  const own = await getGallery(ctx.tenant.id, album, 6);
+  let rows = await getGallery(ctx.tenant.id, sec.album || "general", 24);
+  if (!rows.length) rows = await getGallery(ctx.tenant.id, "all", 24);
+  // the same photo can be uploaded twice (or sit in two albums): show each picture once, and prefer photos the
+  // hero collage is not already showing a few hundred pixels above
+  const hero = section(ctx, heroSection);
+  const inHero = new Set([hero?.image, ...(hero?.slides ?? [])].filter(Boolean));
+  const seen = new Set<string>();
+  const unique = rows.filter((r) => {
+    if (!r.imageUrl || seen.has(r.imageUrl)) return false;
+    seen.add(r.imageUrl);
+    return true;
+  });
+  const fresh = unique.filter((r) => !inHero.has(r.imageUrl));
   // 6 photos = full rows at 3 columns (desktop) and 2 columns (phone); the default 12 left an orphan pair
-  return <GalleryBlock ctx={ctx} album={own.length ? album : "all"} take={6} variant="grid" columns={3} className="[&_img]:rounded-[1.25rem]" />;
+  const picked = (fresh.length >= 6 ? fresh : [...fresh, ...unique.filter((r) => inHero.has(r.imageUrl))]).slice(0, 6);
+  if (!picked.length) return null;
+  const items = picked.map((r) => ({ id: r.id, src: r.imageUrl, caption: t(r.caption as LocalizedString, ctx.lang) }));
+  return (
+    <section id="gallery" className="py-16 sm:py-20 [&_img]:rounded-[1.25rem]">
+      <Container>
+        <SectionHeading eyebrow={sec.eyebrow} title={sec.title} lang={ctx.lang} />
+        <GalleryGrid items={items} variant="grid" columns={3} lang={ctx.lang} />
+      </Container>
+    </section>
+  );
+}
+
+/* ---------- Shop card ---------- */
+/**
+ * The soft boutique card (1.5rem corners, blush border, pill buttons) on the home grid, /shop, category pages and
+ * "You may also like" alike: ProductGrid renders the template's ProductCard everywhere. Before, only the home grid
+ * had this look and /shop showed the plainer shared card. The list layout keeps the shared row card.
+ */
+const CARD_CLS = "rounded-[1.5rem] border-t-accent/60 shadow-sm [&_.t-btn]:rounded-full";
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <ProductCard {...props} className={cn(CARD_CLS, props.className)} />;
 }
 
 /* ---------- Home ---------- */
@@ -276,4 +314,4 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

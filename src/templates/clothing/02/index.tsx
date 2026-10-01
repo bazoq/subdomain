@@ -66,14 +66,21 @@ const BLOCK_BTN = "[&_.t-btn]:rounded-none! [&_.t-btn]:px-7 [&_.t-btn]:text-sm [
 /**
  * Inner pages (shop, product, contact, cart, checkout, 404) render shared markup inside this layout:
  * - their Bebas h1/h2 carry the shared `tracking-tight`, so the condensed letters touch (home h2s get HEAD)
- * - their buttons are sentence case next to the template's uppercase tracked ones. The button rule sits in
- *   `:where()` (zero specificity), so any tracking/case utility a button already has still wins.
  * - product cards on /shop, category pages and "you may also like" get the same lime price tags as the home grid
+ * Shared-module buttons (shop, PDP, contact, cart, checkout, 404, cart drawer) take the template's uppercase,
+ * tracked label from the shared `.t-btn` tokens set here. globals.css drops the tracking in RTL, and a
+ * case/tracking utility on a button still wins.
  */
 const INNER = cn(
   "[&_main_h1]:tracking-normal [&_main_h2]:tracking-normal",
   "[&_main_article_bdi.font-heading]:text-t-primary",
-  "[:where(&_main_.t-btn)]:uppercase [:where(&_main_.t-btn)]:tracking-[0.12em] [:where([dir=rtl]_&_main_.t-btn)]:tracking-normal",
+  "[--t-btn-case:uppercase] [--t-btn-tracking:0.12em]",
+  // 2-column phone grids: the tracked uppercase "CHOOSE OPTIONS" broke onto two lines in a 147px card button.
+  // English drops the icon and tightens the label so it stays on one line; Urdu (no tracking) already fits.
+  // PDP: the shared WhatsApp-order outline button uses #128C7E text, about 4.3:1 on this near-black page (AA needs
+  // 4.5:1 for its 14px label), so it gets the brighter WhatsApp green. The stock pill keeps the hard edges.
+  "[&_main_a.t-btn[class*='128C7E']]:text-[#25D366] [&_main_span.rounded-full.text-xs.font-semibold]:rounded-none",
+  "max-sm:ltr:[&_main_article_.t-btn]:px-2! max-sm:ltr:[&_main_article_.t-btn]:text-xs! max-sm:ltr:[&_main_article_.t-btn]:tracking-[0.06em]! max-sm:ltr:[&_main_article_.t-btn_svg]:hidden",
 );
 
 /** film-grain / halftone overlay built only from theme tokens */
@@ -138,6 +145,9 @@ function Hero({ ctx }: TemplatePageProps) {
         <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-60" fallback={<Shirt className="size-24 opacity-20" />} />
         <div className="pointer-events-none absolute inset-0 opacity-60" style={GRAIN} aria-hidden="true" />
         <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/40 to-transparent" aria-hidden="true" />
+        {/* the copy sits on the photo's start side: a light hoodie or wall behind it made the grey subtitle hard to
+            read (it spans the full width on phones, so they get an even wash instead) */}
+        <div className="absolute inset-0 bg-t-bg/45 sm:bg-transparent sm:bg-gradient-to-r sm:from-t-bg/85 sm:via-t-bg/45 sm:to-transparent sm:rtl:bg-gradient-to-l" aria-hidden="true" />
         <Container className="relative py-20 sm:py-28 lg:py-36">
           <div className="t-fade-up">
             {t(h.eyebrow, lang) ? <span className="inline-block bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
@@ -150,7 +160,7 @@ function Hero({ ctx }: TemplatePageProps) {
             >
               {t(h.title, lang)}
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+            <p className="mt-6 max-w-xl text-base leading-7 text-t-fg/85 rtl:leading-loose">{t(h.subtitle, lang)}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-primary px-7 max-sm:w-full", BTN_TEXT)} icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn border border-t-accent px-7 text-t-accent hover:bg-t-accent hover:text-t-accent-fg max-sm:w-full", BTN_TEXT)} />
@@ -252,16 +262,19 @@ async function Products({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="t-btn border border-t-primary px-5 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary hover:bg-t-primary hover:text-t-primary-fg rtl:text-sm rtl:tracking-normal rtl:leading-[2]" />
         </div>
         {/*
-          Both card actions (QUICK ADD button for simple products, "View details" link for products with variants)
-          share the hard-edged style and appear on hover, so a row never mixes visible and hidden buttons. The
-          shared card hides both below sm, but the unlayered .t-btn display rule kept the link visible there.
+          Both card actions ("+ Add" for simple products, "Choose options" for products with sizes) share the
+          hard-edged style. On hover-capable screens they appear on hover or keyboard focus (the brief's hover
+          QUICK ADD); touch screens always show them, so phones get a labelled action on every card, as on /shop.
+          The list is topped up with non-featured products, so the "Featured" badge would mark only some cards
+          in this "Featured products" row: it is hidden here.
         */}
         <ProductGrid
           products={products}
           ctx={ctx}
           columns={4}
           showQuickAdd
-          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 max-sm:[&_article_a.t-btn]:hidden! [&_article_.rounded-full]:rounded-none"
+          hideFeaturedBadge
+          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 [&_article_.rounded-full]:rounded-none"
         />
       </Container>
     </section>

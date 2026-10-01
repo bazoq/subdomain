@@ -46,6 +46,10 @@ const HEADING = "[&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tighter rtl:
 const SECTION_HEADING =
   "[&_.t-eyebrow+h2]:font-black [&_.t-eyebrow+h2]:uppercase [&_.t-eyebrow+h2]:tracking-tighter rtl:[&_.t-eyebrow+h2]:tracking-normal rtl:[&_.t-eyebrow+h2]:leading-[1.5]";
 
+/** /menu category headings (`section.scroll-mt-24 > h2` in the shared menu browser) in the same black uppercase. */
+const MENU_CATEGORY =
+  "[&_.scroll-mt-24>h2]:font-black [&_.scroll-mt-24>h2]:uppercase [&_.scroll-mt-24>h2]:tracking-tight rtl:[&_.scroll-mt-24>h2]:tracking-normal";
+
 /**
  * Exactly 4 featured cards: 3 + a lone centred card becomes 2 + 2 on small desktops (a 4-up row at 1024 squeezed
  * the price onto its own line) and a single 4-up row from xl.
@@ -67,7 +71,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   return (
     <OrderProvider host={ctx.host}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* every `.t-btn`, shared-module ones included (header CTA, Customize/Add, forms, checkout, 404), takes the
+          studio's bold uppercase label like the hero buttons; Urdu drops the tracking in globals.css */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-tracking:0.025em] [--t-btn-weight:700]">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <SiteHeader
           ctx={ctx}
@@ -88,8 +94,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           className="border-b-2 border-t-fg bg-t-bg max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn-primary]:whitespace-nowrap [&_a>span.font-heading]:text-xl lg:[&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
         />
         {/* inner pages (menu, checkout, contact, custom cake, 404) get the studio's bold uppercase h1; shared
-            SectionHeading h2s on inner pages (e.g. the FAQ on /contact) match the home section headings */}
-        <main id="main" className={`flex-1 [&_h1]:font-black [&_h1]:uppercase [&_h1]:tracking-tighter rtl:[&_h1]:tracking-normal ${SECTION_HEADING}`}>{children}</main>
+            SectionHeading h2s on inner pages (e.g. the FAQ on /contact) and the /menu category headings match
+            the home section headings */}
+        <main id="main" className={`flex-1 [&_h1]:font-black [&_h1]:uppercase [&_h1]:tracking-tighter rtl:[&_h1]:tracking-normal ${SECTION_HEADING} ${MENU_CATEGORY}`}>{children}</main>
         <SiteFooter ctx={ctx} variant="dark" />
         <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
@@ -111,7 +118,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_1fr] lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-block bg-t-primary px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-t-primary-fg rtl:py-0.5 rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-5xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl lg:text-7xl rtl:mt-10 rtl:leading-[1.35] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-6 text-5xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl lg:text-7xl rtl:mt-10 rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7 py-3 text-base font-bold uppercase tracking-wide" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -150,7 +157,7 @@ function CustomCake({ ctx }: TemplatePageProps) {
       <Container className="grid items-stretch gap-0 lg:grid-cols-2">
         <div className="flex flex-col justify-center py-14 lg:py-20 lg:pe-14">
           <span className={KICKER}>{t(rs.customCake, lang)}</span>
-          <h2 className="font-heading mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-5xl rtl:mt-8 rtl:leading-[1.35] rtl:tracking-normal">{t(d.title, lang)}</h2>
+          <h2 className="font-heading mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-5xl rtl:mt-8 rtl:leading-[1.6] rtl:tracking-normal">{t(d.title, lang)}</h2>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-dark-fg/70 rtl:leading-9">{t(d.text, lang)}</p>
           <div className="mt-9">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-8 py-4 text-base font-black uppercase tracking-wide" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
@@ -214,7 +221,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                   <MapPin className="mt-1 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(z.name, ctx.lang)}
                 </h3>
                 <p className="mt-3 text-sm text-t-muted-fg">
-                  {t(ui.deliveryFee, lang)}: <strong className="text-t-primary">{z.fee ? formatPKR(z.fee) : t(FREE, lang)}</strong>
+                  {t(ui.deliveryFee, lang)}: <strong className="text-t-primary">{z.fee ? formatPKR(z.fee, { lang }) : t(FREE, lang)}</strong>
                 </p>
                 {z.etaMins ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-sm text-t-muted-fg">
@@ -241,7 +248,7 @@ function Hours({ ctx }: TemplatePageProps) {
       <Container>
         {/* `max-w-3xl` on Container lost to the unlayered `.t-container` max-width, so the table ran the full
             1216px with days and times far apart; the width cap now sits on the table itself. */}
-        {/* the open/closed pill uses red-600 / emerald-600 text, about 2.5:1 on this black panel; lighter shades pass AA */}
+        {/* `light` switches the shared open/closed pill to its -300 shades, which pass AA on this black panel */}
         <HoursTable ctx={ctx} headingLevel="h2" light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tight" />
       </Container>
     </section>
