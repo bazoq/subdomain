@@ -64,19 +64,16 @@ function lastRowSpan(count: number, index: number, cols: Partial<Record<"base" |
 /*
  * Header tweaks on top of the shared dark SiteHeader:
  * - wordmark in the accent colour (the teal primary is too dark on slate).
- * - the header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so a two-line "Book advisory call"
- *   leaked onto phones and cut the wordmark to "Corporate Coun…"; re-hide it below md (the drawer has its own CTA).
  * - the active desktop nav link uses text-t-primary (teal), which is nearly invisible on the slate header; use the
  *   accent. Scoped to the desktop nav (`>div>nav`); the light drawer keeps the primary colour.
- * - the closed drawer panel sits just off-canvas but its shadow-2xl bled into the viewport as a grey strip along the
- *   right edge of every phone page; drop the shadow while the drawer is closed.
- * - focus rings in the bar (not the light drawer) use the accent so they stay visible on slate.
+ * - focus rings in the bar (not the light drawer) use the accent so they stay visible on slate. The `:focus-visible`
+ *   outline rule is unlayered, so this one still needs `!`.
+ * (The earlier phone-CTA re-hide and closed-drawer shadow workarounds are gone: `.t-btn` is layered now and the
+ * drawer only gets its shadow while open.)
  */
 const HEADER_CLASS = [
   "[&>div>a>span]:text-t-accent",
-  "max-md:[&_.t-btn.hidden]:hidden!",
   "[&>div>nav_a[aria-current=page]]:text-t-accent",
-  "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
   // keyboard focus rings on the slate bar were teal (2.6:1) or slate-on-slate (the CTA: invisible); use the accent
   "[&>.t-container_:is(a,button):focus-visible]:outline-t-accent!",
 ].join(" ");
@@ -213,8 +210,7 @@ function ComplianceSteps({ ctx }: TemplatePageProps) {
   return (
     <section id="process" className="bg-t-dark py-16 text-t-dark-fg sm:py-20">
       <Container>
-        {/* the unlayered .t-eyebrow colour (teal primary) beat SectionHeading's light accent and was unreadable on slate */}
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} light className="[&_.t-eyebrow]:text-t-accent!" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={ctx.lang} light />
         <ol className={cn("grid gap-px bg-t-dark-fg/10", gridCls)}>
           {d.steps.map((s, i) => (
             <li key={i} className={cn("bg-t-dark p-6", lastRowSpan(n, i, { sm, lg }))}>
@@ -244,7 +240,8 @@ function CredentialsStrip({ ctx }: TemplatePageProps) {
   return (
     <section id="features" className="border-y border-t-border bg-t-muted py-10">
       <Container>
-        {title ? <h2 className="mb-6 text-center text-xs font-semibold uppercase tracking-[0.25em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">{title}</h2> : null}
+        {/* muted-fg on the muted band was 4.4:1 for 12px text; the darker fg/75 passes AA */}
+        {title ? <h2 className="mb-6 text-center text-xs font-semibold uppercase tracking-[0.25em] text-t-fg/75 rtl:text-sm rtl:tracking-normal">{title}</h2> : null}
         {/* 1 column on phones (2 squeezed the text); no truncation, so Urdu Nastaliq is not clipped */}
         <ul className={cn("grid gap-px bg-t-border ring-1 ring-t-border sm:grid-cols-2", lg === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
           {d.items.map((it, i) => (
@@ -313,7 +310,18 @@ async function Attorneys({ ctx }: TemplatePageProps) {
   const n = (await getTeam(ctx.tenant.id, 8)).length;
   if (!n) return null;
   const { take, columns } = teamGrid(n);
-  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={take} showSpecialties />;
+  // phones stack one card per row: 4:5 portraits made six attorneys about 3,600px tall, so crop them landscape
+  // there (kept high so faces stay in frame); tablets and up keep the portrait grid
+  return (
+    <TeamBlock
+      ctx={ctx}
+      variant="card"
+      columns={columns}
+      take={take}
+      showSpecialties
+      className="max-sm:[&_article_img]:aspect-[4/3] max-sm:[&_article_img]:object-[center_20%]"
+    />
+  );
 }
 
 /* ---------- Home ---------- */

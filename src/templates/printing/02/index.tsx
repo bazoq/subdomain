@@ -64,6 +64,15 @@ const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
 const MAIN_BTNS =
   "[&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.15em] rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal";
 
+/**
+ * Shared icon tiles (features list, about highlights, contact details, map placeholder, /quote process) are
+ * filled `bg-t-primary/10` squares and circles: with the near-black primary they read as flat grey chips, and the
+ * circles break the square-cornered brief. Restyle them as the same hairline plate with an accent glyph that the
+ * letterpress service cards use. Scoped to <span> so `hover:bg-t-primary/10` links/buttons are not matched.
+ */
+const PLATE_ICONS =
+  "[&_span[class*='bg-t-primary/10']]:rounded-none [&_span[class*='bg-t-primary/10']]:border [&_span[class*='bg-t-primary/10']]:border-t-border [&_span[class*='bg-t-primary/10']]:bg-t-bg [&_span[class*='bg-t-primary/10']]:text-t-accent";
+
 /** Letterpress plate: hairline border with an offset outer rule (pure CSS emboss). */
 const EMBOSS = "border border-t-border bg-t-bg outline outline-1 outline-offset-4 outline-t-border";
 
@@ -112,7 +121,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="border-b border-t-border" aria-hidden="true">
         <div className="mx-auto h-px max-w-[calc(100%-2rem)] bg-t-border" />
       </div>
-      <main id="main" className={cn("flex-1", MAIN_BTNS)}>{children}</main>
+      <main id="main" className={cn("flex-1", MAIN_BTNS, PLATE_ICONS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -255,7 +264,8 @@ function Home({ ctx }: TemplatePageProps) {
         portfolio: () => <FramedPortfolio ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className={cn("border-y border-t-border bg-t-bg [&_dd]:font-heading", STATS_RULES)} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
+        /* flat print, not a floating photo: the shared shadow-lg gives way to the same hairline frame as the hero image */
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
         brands: () => <BrandsMarquee ctx={ctx} speed="slow" className="bg-t-bg" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-y border-t-border bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,

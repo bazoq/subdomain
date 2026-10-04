@@ -99,6 +99,18 @@ export const serviceBlueprints: Blueprint[] = [
           { name: { en: "Bahria Town Karachi", ur: "بحریہ ٹاؤن کراچی" }, image: "", href: "/properties?q=Bahria%20Town%20Karachi", note: { en: "Plots & ready homes", ur: "پلاٹ اور تیار گھر" } },
         ],
       },
+      // rental-first subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; /contact
+      // otherwise showed the generic list). "List your property" and "Get free valuation" both open /contact, so each
+      // has a matching subject; the template's own list is only the fallback for a tenant who empties this one
+      contact: {
+        subjects: [
+          { en: "Rent a property", ur: "پراپرٹی کرائے پر لینا" },
+          { en: "Buy a property", ur: "پراپرٹی خریدنا" },
+          { en: "List my property", ur: "اپنی پراپرٹی لسٹ کروانا" },
+          { en: "Free valuation", ur: "مفت تخمینہ" },
+          { en: "Other", ur: "دیگر" },
+        ],
+      },
     },
     demo: { name: "Urban Nest Realty", city: "Karachi" },
   },
@@ -528,6 +540,13 @@ export const serviceBlueprints: Blueprint[] = [
           { value: "6", label: { en: "Advocates", ur: "وکلاء" } },
         ],
       },
+      // the generic "Proudly serving clients across Pakistan." says nothing about a chambers
+      footer: {
+        about: {
+          en: "Advocates and legal consultants in Lahore, representing clients before the district courts, the High Court and tribunals.",
+          ur: "لاہور کے وکلاء اور قانونی مشیر: ضلعی عدالتوں، ہائی کورٹ اور ٹریبونلز میں آپ کی پیروی۔",
+        },
+      },
     },
     demo: { name: "Lex Chambers", city: "Lahore" },
   },
@@ -660,6 +679,8 @@ export const serviceBlueprints: Blueprint[] = [
           { text: { en: "SECP & FBR specialists", ur: "ایس ای سی پی اور ایف بی آر کے ماہر" }, icon: "BadgeCheck" },
           { text: { en: "Confidential advice", ur: "رازدارانہ مشاورت" }, icon: "Lock" },
         ],
+        // same wording as the header, about, CTA band and /consultation title (the pack says "Book a consultation")
+        primaryCta: { label: { en: "Book advisory call", ur: "مشاورتی کال بک کریں" }, href: "/consultation" },
       },
       // real corporate-practice copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
       about: {
@@ -884,6 +905,10 @@ export const serviceBlueprints: Blueprint[] = [
       testimonials: { title: { en: "What clients say", ur: "کلائنٹس کیا کہتے ہیں" } },
       // same wording as the hero and about CTAs ("Book consultation" read as a clipped label next to them)
       cta: { cta: { label: { en: "Book a consultation", ur: "مشاورت بک کریں" }, href: "/consultation" } },
+      // one advocate: the pack's "Speak to an advocate" / "کسی وکیل سے بات کریں" ("talk to some lawyer") and the
+      // firm's "Why clients trust us" read as a multi-lawyer firm
+      contact: { title: { en: "Speak to the advocate", ur: "ایڈووکیٹ سے بات کریں" } },
+      features: { title: { en: "Why clients trust the advocate", ur: "کلائنٹس ایڈووکیٹ پر کیوں بھروسہ کرتے ہیں" } },
       // "clients" not "customers", the practice's real pages, and "/#about" so About also works from inner pages
       footer: {
         about: { en: "Independent advocate in Faisalabad: civil, criminal, family, property and corporate matters.", ur: "فیصل آباد میں آزاد ایڈووکیٹ: دیوانی، فوجداری، خاندانی، جائیداد اور کارپوریٹ معاملات۔" },
@@ -935,6 +960,22 @@ export const serviceBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Business cards", ur: "بزنس کارڈز" }, { en: "Flyers & brochures", ur: "فلائرز اور بروشرز" }, { en: "Banners & flex", ur: "بینرز اور فلیکس" }, { en: "Packaging", ur: "پیکیجنگ" }, { en: "Wedding cards", ur: "شادی کارڈز" }, { en: "Stickers & labels", ur: "اسٹیکرز اور لیبلز" }, { en: "Other", ur: "دیگر" }] },
+      // the pack promised a flat "24-hr turnaround" (hero badge, stats) while the features say "24-48 hours" and the FAQ
+      // "1-2 working days" for digital jobs (offset 5-7 days); promise the same 24-48 hours everywhere
+      hero: {
+        badges: [
+          { text: { en: "24-48 hr turnaround", ur: "24 سے 48 گھنٹے میں تیاری" }, icon: "Timer" },
+          { text: { en: "Free design check", ur: "ڈیزائن کی مفت جانچ" }, icon: "BadgeCheck" },
+        ],
+      },
+      stats: {
+        items: [
+          { value: "5,000+", label: { en: "Clients", ur: "کلائنٹس" } },
+          { value: "1M+", label: { en: "Cards printed", ur: "کارڈز پرنٹ کیے" } },
+          { value: "24-48", label: { en: "Hour turnaround", ur: "گھنٹے میں تیاری" } },
+          { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
     },
     demo: { name: "PrintPress Digital", city: "Lahore" },
   },
@@ -961,6 +1002,19 @@ export const serviceBlueprints: Blueprint[] = [
       hero: {
         eyebrow: { en: "Wedding cards · Packaging · Stationery", ur: "شادی کارڈ · پیکیجنگ · اسٹیشنری" },
         title: { en: "Printed with craft and care", ur: "مہارت اور خیال سے چھپا ہوا" },
+        // the pack subtitle led with business cards, flyers and banners (a digital print shop) and also became the
+        // home meta description; speak to this press's wedding/stationery/packaging trade instead
+        subtitle: {
+          en: "Wedding cards, invitations, stationery and premium packaging, proofed by hand and finished in our own workshop. Send your design and get a quote within the hour.",
+          ur: "شادی کارڈ، دعوت نامے، اسٹیشنری اور پریمیم پیکیجنگ — ہاتھ سے پروف شدہ اور ہماری اپنی ورکشاپ میں تیار۔ اپنا ڈیزائن بھیجیں اور ایک گھنٹے میں کوٹ حاصل کریں۔",
+        },
+        // brief: a "Wedding cards" CTA beside the quote button (the slug the footer's Popular prints also links)
+        secondaryCta: { label: { en: "Wedding cards", ur: "شادی کارڈز" }, href: "/services/wedding-cards" },
+        // "24-hr turnaround" contradicted the FAQ (wedding cards and packaging take 5–7 days): promise the finishes
+        badges: [
+          { text: { en: "Foil, emboss & laser-cut", ur: "فوائل، ایمبوس اور لیزر کٹ" }, icon: "Sparkles" },
+          { text: { en: "Free design check", ur: "ڈیزائن کی مفت جانچ" }, icon: "BadgeCheck" },
+        ],
         image: "https://images.unsplash.com/photo-1633037773384-27d7ac0491e7?w=1600&q=80&auto=format&fit=crop",
       },
       // real press copy instead of the generic "Tell your story…" instruction and stock highlights
@@ -982,7 +1036,9 @@ export const serviceBlueprints: Blueprint[] = [
         items: [
           { value: "5,000+", label: { en: "Clients", ur: "کلائنٹس" } },
           { value: "1M+", label: { en: "Cards printed", ur: "کارڈز پرنٹ کیے" } },
-          { value: "24", label: { en: "Hour turnaround", ur: "گھنٹوں میں تیاری" } },
+          // a 24-hour turnaround contradicted the FAQ's 5–7 days for wedding cards; the press promises a quote and
+          // proof within the hour (process, CTA band), so that is the number
+          { value: "1", label: { en: "Hour to a quote & proof", ur: "گھنٹے میں کوٹ اور پروف" } },
           { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
         ],
       },
@@ -1167,6 +1223,12 @@ export const serviceBlueprints: Blueprint[] = [
           { text: { en: "Vehicle wraps", ur: "وہیکل ریپس" }, icon: "Truck" },
           { text: { en: "Free installation", ur: "مفت انسٹالیشن" }, icon: "Wrench" },
         ],
+      },
+      // the pack CTA promises "a quote within the hour", while the hero, process and contact copy all say a price
+      // and scaled proof the same day
+      cta: {
+        title: { en: "Have a file ready?", ur: "فائل تیار ہے؟" },
+        text: { en: "Send it with the size you need and get a price and a scaled proof the same day.", ur: "مطلوبہ سائز کے ساتھ بھیجیں اور اسی دن قیمت اور اسکیل کیا ہوا نمونہ حاصل کریں۔" },
       },
       // the pack's about body is the placeholder "Tell your story: …" instruction
       about: {

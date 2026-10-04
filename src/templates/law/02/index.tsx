@@ -147,12 +147,14 @@ async function NumberedPracticeAreas({ ctx }: TemplatePageProps) {
             return (
               <li key={s.id} className="border-t border-t-border last:border-b">
                 <Link href={`/services/${s.slug}`} className="group grid gap-2 py-6 sm:grid-cols-[4rem_1fr_auto] sm:items-baseline sm:gap-6">
-                  <span className="font-heading text-sm font-bold text-t-accent">{String(i + 1).padStart(2, "0")}</span>
-                  <span>
-                    <span className="font-heading block text-2xl font-bold text-t-fg transition group-hover:text-t-accent sm:text-3xl">{name}</span>
+                  {/* the <ol> already announces the position: the index number is decoration */}
+                  <span className="font-heading text-sm font-bold text-t-accent" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    {/* h3 under the section's h2, like every other card title on the page (was a bare span) */}
+                    <h3 className="font-heading text-2xl font-bold text-t-fg transition group-hover:text-t-accent sm:text-3xl">{name}</h3>
                     {/* Urdu Nastaliq at 14px on 24px lines was cramped: one step larger with 2x line height */}
-                    {summary ? <span className="mt-2 block max-w-xl text-sm leading-6 text-t-muted-fg rtl:text-base rtl:leading-8">{summary}</span> : null}
-                  </span>
+                    {summary ? <p className="mt-2 max-w-xl text-sm leading-6 text-t-muted-fg rtl:text-base rtl:leading-8">{summary}</p> : null}
+                  </div>
                   <ArrowUpRight className="hidden size-6 text-t-muted-fg transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-t-accent sm:block rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
                 </Link>
               </li>
@@ -171,7 +173,9 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         practiceAreas: () => <NumberedPracticeAreas ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted" />,
+        // black & white system: the warm brown library photo clashed with the grayscale hero; flat like the hero too
+        // (the shared shadow-lg read as a floating card in an otherwise flat, hairline-bordered page)
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_img]:grayscale [&_img]:shadow-none" />,
         // 5xl figures only from lg: on phones "1,200+" ran into the next column of the 2-col grid
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:whitespace-nowrap [&_dd]:font-extrabold [&_dd]:text-t-fg lg:[&_dd]:text-5xl" />,
         // wide cards stack on phones, where a full-width 4:5 portrait made each card ~640px tall (six cards, ~3,900px

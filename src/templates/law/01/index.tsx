@@ -56,18 +56,29 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
  */
 const TEAM_PHONE_PORTRAIT = "max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-top";
 
+/**
+ * Brief: "serif logo with scales icon". The shared header renders a text-only brand when no logo is uploaded, so a
+ * gold scales mark (lucide "scale" paths as a CSS mask) is drawn in front of that text. An uploaded logo (an <img>,
+ * not span.font-heading) is left untouched. Below 360px the mark is dropped so the name is never truncated.
+ */
+const SCALE_MASK =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/%3E%3Cpath d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/%3E%3Cpath d='M7 21h10'/%3E%3Cpath d='M12 3v18'/%3E%3Cpath d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/%3E%3C/svg%3E\")";
+const BRAND_CSS = `.l01-header a[href="/"]>span.font-heading::before{content:"";display:inline-block;width:1em;height:1em;margin-inline-end:.4em;vertical-align:-.12em;background-color:var(--t-accent);-webkit-mask:${SCALE_MASK} center/contain no-repeat;mask:${SCALE_MASK} center/contain no-repeat}
+@media (max-width:359.98px){.l01-header a[href="/"]>span.font-heading::before{display:none}}`;
+
 /* ---------- Layout: header + footer chrome ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     // overflow-x-clip: the closed mobile drawer sits translated off-canvas, which otherwise widens the page so
     // phones can scroll sideways. `clip` keeps sticky working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
+      <style>{BRAND_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="dark" />
       {/* gold hairline signature */}
       <div className="h-0.5 w-full bg-t-accent" />
       {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones
           (brand cut to "Lex Chamb…", button on two lines). Re-hide it below md; the drawer keeps its own CTA. */}
-      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden!" cta={{ label: BOOK, href: "/consultation" }} />
+      <SiteHeader ctx={ctx} variant="light" className="l01-header max-md:[&_.t-btn.hidden]:hidden!" cta={{ label: BOOK, href: "/consultation" }} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />

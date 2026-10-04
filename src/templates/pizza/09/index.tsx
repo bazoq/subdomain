@@ -42,6 +42,8 @@ const L = {
   findUs: ls("Visit or call us", "تشریف لائیں یا کال کریں"),
   prep: ls("Ready in", "تیاری کا وقت"),
   from: ls("From {p}", "{p} سے شروع"),
+  // the deliveryAreas section has no eyebrow field; every other home section carries one, so the branch block gets its own
+  ourBranches: ls("Our branches", "ہماری برانچز"),
 };
 
 /* Header fixes:
@@ -75,7 +77,7 @@ function fromPrice(pattern: string, price: string) {
   return (
     <>
       {before}
-      <bdi>{price}</bdi>
+      <bdi className="whitespace-nowrap">{price}</bdi>
       {after}
     </>
   );
@@ -216,9 +218,10 @@ async function Hero({ ctx }: TemplatePageProps) {
                         ) : null}
                         <h2 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl rtl:leading-[1.45]">{deal ? t(deal.title, lang) : t(h.title, lang)}</h2>
                         <p className="mt-5 max-w-xl text-lg leading-8 text-t-dark-fg/85">{deal ? t(deal.description, lang) : t(h.subtitle, lang)}</p>
+                        {/* same weight as the deal-card price tags (it rendered at regular weight, thin on the photo) */}
                         {deal ? (
-                          <p className="font-heading mt-4 text-3xl text-t-accent">
-                            <bdi>{formatPKR(deal.price)}</bdi>
+                          <p className="font-heading mt-4 text-3xl font-extrabold text-t-accent">
+                            <bdi>{formatPKR(deal.price, { lang })}</bdi>
                           </p>
                         ) : null}
                       </>
@@ -308,7 +311,7 @@ function Deals({ ctx }: TemplatePageProps) {
               <div className="relative">
                 <Img src={it.image} alt={t(it.title, lang)} className="aspect-[16/9] w-full object-cover" fallback={<Pizza className="size-10 opacity-25" aria-hidden="true" />} />
                 <span className="absolute bottom-0 end-0 bg-t-primary px-4 py-2 font-heading text-lg font-extrabold text-t-primary-fg">
-                  <bdi>{formatPKR(it.price)}</bdi>
+                  <bdi>{formatPKR(it.price, { lang })}</bdi>
                 </span>
               </div>
               <div className="flex flex-1 flex-col p-5">
@@ -373,7 +376,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   return (
     <section id="delivery" className="scroll-mt-24 py-16 sm:py-20">
       <Container>
-        <SectionHeading title={d.title} subtitle={d.text} lang={lang} />
+        <SectionHeading eyebrow={L.ourBranches} title={d.title} subtitle={d.text} lang={lang} />
         {zones.length ? (
           // centred rows (3, or 4 on wide screens) so 4 zones no longer leave an orphan card beside 2 empty columns
           <ul className={ROW}>
@@ -388,11 +391,11 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <dl className="mb-5 mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
                     <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
-                    <dd className={cn("whitespace-nowrap font-semibold", z.fee === 0 && "text-t-primary")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</dd>
+                    <dd className={cn("whitespace-nowrap font-semibold", z.fee === 0 && "text-t-primary")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee, { lang })}</bdi>}</dd>
                   </div>
                   <div className="flex justify-between gap-3 border-b border-t-border pb-2">
                     <dt className="text-t-muted-fg">{t(rs.minOrder, lang)}</dt>
-                    <dd className="whitespace-nowrap font-semibold">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder)}</bdi> : "—"}</dd>
+                    <dd className="whitespace-nowrap font-semibold">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder, { lang })}</bdi> : "—"}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-t-muted-fg">{t(rs.eta, lang)}</dt>
@@ -411,7 +414,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <p className="text-center text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee, { lang })}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>
@@ -458,11 +461,11 @@ async function Hours({ ctx }: TemplatePageProps) {
             </a>
           ) : null}
           <dl className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-border text-sm">
-            <div className="bg-t-muted px-4 py-3">
+            <div className="bg-t-muted px-3 py-3 sm:px-4">
               <dt className="text-t-muted-fg">{t(ui.deliveryFee, lang)}</dt>
-              <dd className="mt-0.5 font-bold">{minFee === 0 ? t(L.freeDelivery, lang) : zones.length > 1 ? fromPrice(t(L.from, lang), formatPKR(minFee)) : <bdi>{formatPKR(minFee)}</bdi>}</dd>
+              <dd className="mt-0.5 font-bold">{minFee === 0 ? t(L.freeDelivery, lang) : zones.length > 1 ? fromPrice(t(L.from, lang), formatPKR(minFee, { lang })) : <bdi>{formatPKR(minFee, { lang })}</bdi>}</dd>
             </div>
-            <div className="bg-t-muted px-4 py-3">
+            <div className="bg-t-muted px-3 py-3 sm:px-4">
               <dt className="text-t-muted-fg">{t(L.prep, lang)}</dt>
               <dd className="mt-0.5 font-bold">
                 {r.prepTimeMins} {t(rs.mins, lang)}

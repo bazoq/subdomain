@@ -65,6 +65,11 @@ const HEADER_CLS = cn(
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
 );
 
+/* Square corners throughout: the shared hours/status/"Today"/"Required" pills (`span.rounded-full` with padding) and the
+ * round social icons in the footer and on /contact were the only rounded shapes left in this square template. Status
+ * dots (no padding) and the floating WhatsApp button stay round. Applied on the layout wrapper so /contact, the drawer and the customizer get it too. */
+const SQUARE_CLS = "[&_span.rounded-full[class*=px-2]]:rounded-none [&_main_a.rounded-full]:rounded-none [&_footer_a.rounded-full]:rounded-none";
+
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   zone: ls("Zone", "ایریا"),
@@ -98,7 +103,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const phone = ctx.settings.contact.phone;
   return (
     <OrderProvider host={ctx.host}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", SQUARE_CLS)}>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <SiteHeader
           ctx={ctx}
@@ -191,7 +196,7 @@ function Deals({ ctx }: TemplatePageProps) {
               <p className="mt-2 text-sm text-t-muted-fg">{t(it.description, lang)}</p>
               {badgeLabel(it.badge, lang) ? <bdi className={cn("mt-4 self-start border border-t-accent px-2 py-0.5 text-[10px] font-bold tracking-[0.2em] text-t-accent rtl:text-xs", CAPS)}>{badgeLabel(it.badge, lang)}</bdi> : null}
               <div className="mt-auto flex items-baseline justify-between gap-3 pt-6">
-                <bdi className={cn(PRICE, "text-2xl text-t-accent")}>{formatPKR(it.price)}</bdi>
+                <bdi className={cn(PRICE, "text-2xl text-t-accent")}>{formatPKR(it.price, { lang })}</bdi>
                 <Link href="/menu" className={cn("whitespace-nowrap text-[11px] font-semibold tracking-[0.2em] underline underline-offset-4 hover:text-t-accent rtl:text-sm", CAPS)}>
                   {t(ui.orderNow, lang)}
                 </Link>
@@ -236,7 +241,7 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                       {/* phones: "FROM" sits above the price, so the price column stays narrow and item names do not wrap word by word */}
                       {/* Urdu reads "Rs 850 سے شروع": rs.fromSuffix follows the amount there (below it on phones) */}
                       {item.sizes.length > 1 && lang !== "ur" ? <span className={cn("block text-[10px] font-normal tracking-[0.15em] text-t-muted-fg sm:me-1 sm:inline", CAPS)}>{t(rs.fromSuffix, lang)}</span> : null}
-                      <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                      <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                       {item.sizes.length > 1 && lang === "ur" ? <span className={cn("block text-xs font-normal text-t-muted-fg sm:ms-1 sm:inline", CAPS)}>{t(rs.fromSuffix, lang)}</span> : null}
                     </span>
                     <span className={cn("mt-2 inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.2em] text-t-muted-fg group-hover:text-t-fg rtl:text-xs", CAPS)}>
@@ -283,12 +288,12 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                     {/* the min-order column is hidden on phones: show it under the zone name instead */}
                     {z.minOrder > 0 ? (
                       <span className="block text-xs font-normal text-t-muted-fg rtl:leading-7 sm:hidden">
-                        {t(rs.minOrder, lang)}: <bdi>{formatPKR(z.minOrder)}</bdi>
+                        {t(rs.minOrder, lang)}: <bdi>{formatPKR(z.minOrder, { lang })}</bdi>
                       </span>
                     ) : null}
                   </td>
-                  <td className={cn("py-3 text-end tabular-nums", z.fee === 0 && "font-semibold text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}</td>
-                  <td className="hidden py-3 text-end tabular-nums text-t-muted-fg sm:table-cell">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder)}</bdi> : "—"}</td>
+                  <td className={cn("py-3 text-end tabular-nums", z.fee === 0 && "font-semibold text-t-accent")}>{z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee, { lang })}</bdi>}</td>
+                  <td className="hidden py-3 text-end tabular-nums text-t-muted-fg sm:table-cell">{z.minOrder > 0 ? <bdi>{formatPKR(z.minOrder, { lang })}</bdi> : "—"}</td>
                   <td className="whitespace-nowrap py-3 text-end tabular-nums text-t-muted-fg">{z.etaMins ? <bdi>{`${z.etaMins} ${t(rs.mins, lang)}`}</bdi> : "—"}</td>
                 </tr>
               ))}
@@ -296,7 +301,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </table>
         ) : (
           <p className="text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee, { lang })}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>
@@ -317,8 +322,8 @@ function Hours({ ctx }: TemplatePageProps) {
           {/* same scale/case as every other section title (SectionHeading at 3xl): the uppercase extrabold Syne title was twice
               as wide as its neighbours and broke onto two lines on phones ("OPENING / HOURS") */}
           <h2 className="font-heading text-3xl font-bold tracking-tight text-balance rtl:tracking-normal">{t(hs.title, lang)}</h2>
-          {/* square status chip, like every other chip of this template (the shared one is a rounded pill) */}
-          <OpenBadge ctx={ctx} className="mt-5 [&>span]:rounded-none" />
+          {/* the shared chip follows --t-radius (radius "none" here), so it is already square */}
+          <OpenBadge ctx={ctx} className="mt-5" />
           {c.address ? (
             <p className="mt-6 flex items-start gap-2 text-sm text-t-muted-fg">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -332,7 +337,7 @@ function Hours({ ctx }: TemplatePageProps) {
             </a>
           ) : null}
         </div>
-        <HoursTable ctx={ctx} showStatus={false} className="[&_td_span.rounded-full]:rounded-none [&_td]:py-3 [&_td:first-child]:text-[11px] [&_td:first-child]:font-semibold [&_td:first-child]:uppercase [&_td:first-child]:tracking-[0.2em] rtl:[&_td:first-child]:text-sm rtl:[&_td:first-child]:normal-case rtl:[&_td:first-child]:tracking-normal [&_td:last-child]:tabular-nums" />
+        <HoursTable ctx={ctx} showStatus={false} className="[&_td]:py-3 [&_td:first-child]:text-[11px] [&_td:first-child]:font-semibold [&_td:first-child]:uppercase [&_td:first-child]:tracking-[0.2em] rtl:[&_td:first-child]:text-sm rtl:[&_td:first-child]:normal-case rtl:[&_td:first-child]:tracking-normal [&_td:last-child]:tabular-nums" />
       </Container>
     </section>
   );
@@ -356,7 +361,7 @@ function Home({ ctx }: TemplatePageProps) {
         // flat and square: no drop shadow on the photo, square icon tiles instead of circles
         about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 border-b border-t-border bg-t-muted [&_.shadow-lg]:shadow-none [&_img]:rounded-none [&_li>span]:rounded-none" />,
         // 3 squares: on phones (2 columns) the first spans both, so the third is not an orphan in a half-empty row
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} take={3} className="border-b border-t-border [&_button]:rounded-none [&_img]:aspect-square max-md:[&_.grid>button:first-child]:col-span-2" />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={3} take={3} square className="border-b border-t-border [&_img]:aspect-square max-md:[&_.grid>button:first-child]:col-span-2" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
         // quote in the body face: Syne's old-style digits turned "30 minutes" into "3o minutes" (also the Latin digits in

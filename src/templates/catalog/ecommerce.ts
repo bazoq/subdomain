@@ -177,6 +177,24 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "نورڈک ٹیبل کا آغاز اسلام آباد میں روزمرہ استعمال کی چند پسندیدہ چیزوں سے ہوا۔ آج بھی ہم ہر پین، چاقو اور کیتلی اس کی کارکردگی اور پائیداری دیکھ کر چنتے ہیں۔",
         },
       },
+      // a small curated store: the pack's "500+ Products" contradicted a shop of about a dozen pieces
+      stats: {
+        items: [
+          { value: "6,000+", label: { en: "Kitchens set up", ur: "کچن سجائے" } },
+          { value: "15,000+", label: { en: "Orders delivered", ur: "آرڈرز پہنچائے" } },
+          { value: "120+", label: { en: "Cities served", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      // a quiet, on-brand closing line instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Not sure which pan to start with?", ur: "کون سا پین لیں، فیصلہ نہیں ہو پا رہا؟" },
+        text: {
+          en: "Tell us what you cook most and for how many, and we will suggest a few pieces on WhatsApp.",
+          ur: "ہمیں بتائیں آپ زیادہ تر کیا اور کتنے لوگوں کے لیے پکاتے ہیں، ہم واٹس ایپ پر چند مناسب چیزیں تجویز کر دیں گے۔",
+        },
+        cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
+      },
       // a Shop column (the lone Quick links column left a wide gap) and "/#about" so About works from /shop too
       footer: {
         columns: [
@@ -210,7 +228,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Playful, colourful, family-friendly",
     description: "Bright teal and mango colours, rounded shapes and friendly copy for everyday kitchen items, tiffins and crockery sets.",
     style: ["playful", "colourful", "friendly"],
-    theme: theme({ primary: "#0d9488", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb923c", accentFg: "#1f2937", bg: "#fffdf7", fg: "#1f2937", muted: "#e6f7f5", mutedFg: "#5b6b6a", border: "#d7efeb", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#134e4a" }),
+    // primary #0d8073 (was #0d9488): white text on the teal header, buttons and tiles was 3.7:1, now 4.8:1 (WCAG AA)
+    theme: theme({ primary: "#0d8073", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb923c", accentFg: "#1f2937", bg: "#fffdf7", fg: "#1f2937", muted: "#e6f7f5", mutedFg: "#5b6b6a", border: "#d7efeb", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#134e4a" }),
     brief: {
       header: "Rounded pill nav, teal background, white logo, orange cart pill with count.",
       hero: "Illustrated-feel hero with big rounded image blob and floating badge chips; bouncy headline font.",
@@ -218,11 +237,12 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Extra-rounded cards, pastel section backgrounds alternating, friendly footer with WhatsApp CTA.",
     },
     overrides: {
-      // real kitchen categories (4 colourful tiles) instead of "Best sellers" (only a sort) and "Sale" (/shop?tags=sale shows everything)
+      // real kitchen categories (4 colourful tiles) instead of "Best sellers" (only a sort) and "Sale" (/shop?tags=sale shows everything).
+      // "Kitchen tools" names its photo (a board and knife): the seed's topic pool gave it a cookware shot of pans.
       collections: {
         items: [
           { title: { en: "Cookware", ur: "برتن" }, subtitle: { en: "Pans, karahis & pressure cookers", ur: "پین، کڑاہی اور پریشر ککر" }, image: "", href: "/shop/c/cookware" },
-          { title: { en: "Kitchen tools", ur: "کچن ٹولز" }, subtitle: { en: "Knives, boards & spoons", ur: "چھریاں، بورڈ اور چمچ" }, image: "", href: "/shop/c/tools" },
+          { title: { en: "Kitchen tools", ur: "کچن ٹولز" }, subtitle: { en: "Knives, boards & spoons", ur: "چھریاں، بورڈ اور چمچ" }, image: "https://images.unsplash.com/photo-1624811533744-f85d5325d49c?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/tools" },
           { title: { en: "Appliances", ur: "آلات" }, subtitle: { en: "Kettles, blenders & more", ur: "کیتلی، بلینڈر اور بہت کچھ" }, image: "", href: "/shop/c/appliances" },
           { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
         ],
@@ -236,6 +256,15 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "پورے گھرانے کے لیے کڑاہیاں، پریشر ککر اور سرونگ سیٹ، پاکستان بھر میں کیش آن ڈیلیوری کے ساتھ۔",
         },
         cta: { label: { en: "Shop cookware", ur: "برتن دیکھیں" }, href: "/shop/c/cookware" },
+      },
+      // store-specific closing CTA instead of the generic "Ready to get started?"; it asks about whole sets (jahez / new
+      // home), so it no longer repeats the size question of the WhatsApp strip right below it
+      cta: {
+        title: { en: "Setting up a jahez or new kitchen?", ur: "جہیز یا نئے گھر کا کچن سجانا ہے؟" },
+        text: {
+          en: "Send us your list on WhatsApp and we will put together a complete set within your budget, packed safely and paid on delivery.",
+          ur: "واٹس ایپ پر اپنی فہرست بھیجیں، ہم آپ کے بجٹ میں پورا سیٹ تیار کریں گے، محفوظ پیکنگ اور ڈیلیوری پر ادائیگی کے ساتھ۔",
+        },
       },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
@@ -2279,6 +2308,15 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Clean, high legibility, blue/green.",
     },
     overrides: {
+      // brief: licence trust badges (Licensed, Genuine, Delivery). The pack default "Nationwide Delivery" contradicted
+      // this demo's city-only delivery (FAQ and product copy say "in the city").
+      hero: {
+        badges: [
+          { text: { en: "Licensed pharmacists", ur: "لائسنس یافتہ فارماسسٹ" }, icon: "BadgeCheck" },
+          { text: { en: "Genuine medicines", ur: "اصلی ادویات" }, icon: "ShieldCheck" },
+          { text: { en: "Home delivery, COD", ur: "ہوم ڈیلیوری، کیش آن ڈیلیوری" }, icon: "Truck" },
+        ],
+      },
       // pharmacy category chips (image-less, so the template draws its icon chips) instead of New arrivals / Best sellers / Sale
       collections: {
         title: { en: "Shop by category", ur: "زمرے کے لحاظ سے خریداری" },
@@ -2373,11 +2411,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Dosage questions answered on WhatsApp", ur: "خوراک سے متعلق سوالات کے جواب واٹس ایپ پر" } },
         ],
       },
-      // pharmacy copy instead of the generic "Eid collection is here" fashion banner
+      // pharmacy copy instead of the generic "Eid collection is here" fashion banner; COD "across Pakistan" like the
+      // hero's "Nationwide Delivery" badge, the features and the FAQ (it said "across the city")
       banner: {
         eyebrow: { en: "Family wellness", ur: "خاندانی صحت" },
         title: { en: "Vitamins and daily care for the whole family", ur: "پورے خاندان کے لیے وٹامنز اور روزمرہ نگہداشت" },
-        text: { en: "Multivitamins, calcium, baby care and BP monitors: genuine stock, fair prices and cash on delivery across the city.", ur: "ملٹی وٹامنز، کیلشیم، بچوں کی نگہداشت اور بی پی مانیٹر: اصلی اسٹاک، مناسب قیمتیں اور پورے شہر میں کیش آن ڈیلیوری۔" },
+        text: { en: "Multivitamins, calcium, baby care and BP monitors: genuine stock, fair prices and cash on delivery across Pakistan.", ur: "ملٹی وٹامنز، کیلشیم، بچوں کی نگہداشت اور بی پی مانیٹر: اصلی اسٹاک، مناسب قیمتیں اور پورے پاکستان میں کیش آن ڈیلیوری۔" },
         cta: { label: { en: "Shop vitamins", ur: "وٹامنز دیکھیں" }, href: "/shop/c/vitamins" },
       },
       // real starter copy instead of the generic "Tell your story…" instruction
@@ -2423,6 +2462,14 @@ export const ecommerceBlueprints: Blueprint[] = [
           { title: { en: "Vitamins", ur: "وٹامنز" }, subtitle: { en: "Daily supplements", ur: "روزمرہ سپلیمنٹس" }, image: "", href: "/shop/c/vitamins" },
           { title: { en: "Devices & care", ur: "آلات اور نگہداشت" }, subtitle: { en: "BP & sugar monitors", ur: "بی پی اور شوگر مانیٹر" }, image: "", href: "/shop/c/devices" },
           { title: { en: "Prescription order", ur: "نسخے پر آرڈر" }, subtitle: { en: "Upload your Rx", ur: "اپنا نسخہ اپ لوڈ کریں" }, image: "", href: "/upload-prescription" },
+        ],
+      },
+      // the pack's third point promised "same-day delivery", which undersells (and contradicts) the 60-minute ETA
+      prescriptionCta: {
+        points: [
+          { text: { en: "Licensed pharmacist verification", ur: "لائسنس یافتہ فارماسسٹ کی تصدیق" } },
+          { text: { en: "Genuine medicines only", ur: "صرف اصلی ادویات" } },
+          { text: { en: "Discreet delivery in about 60 minutes", ur: "تقریباً 60 منٹ میں رازداری سے ڈیلیوری" } },
         ],
       },
       // pharmacy copy instead of the generic "Eid collection is here" fashion banner

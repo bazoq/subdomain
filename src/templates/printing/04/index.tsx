@@ -48,9 +48,13 @@ const PRINT_SUBJECTS: LocalizedString[] = [
   { en: "Other", ur: "دیگر" },
 ];
 
+/**
+ * The strip sits right under the contact block, whose subtitle (and the CTA band above it) already promise a price the
+ * same day: it answers the other common question instead, a customer with no artwork yet (process step 1).
+ */
 const QUOTE_STRIP_TEXT: LocalizedString = {
-  en: "Send your size and artwork, we reply with a price the same day.",
-  ur: "اپنا سائز اور ڈیزائن بھیجیں، ہم اسی دن قیمت بتا دیں گے۔",
+  en: "No artwork yet? Send your size and our designers will make it.",
+  ur: "ڈیزائن نہیں ہے؟ اپنا سائز بھیجیں، ہمارے ڈیزائنر بنا دیں گے۔",
 };
 
 /** Uppercase and wide letter-spacing are Latin-only: letter-spaced Urdu breaks its joined script. */
@@ -73,11 +77,17 @@ const HEADER_CLS = cn(
 /**
  * Services: wide 2:1 banner-strip photos (the shared 4:3 cards stacked two full screens of photos on desktop,
  * and 16:9 still made eight services about 2,000px tall on desktop and 2,600px on phones).
- * Urdu summaries get Nastaliq line-height: at the shared leading, wrapped lines collided on phones.
- * Summary direction is left to the shared card (it sets dir="auto" for untranslated fallbacks); the local
- * unicode-bidi:plaintext rule was redundant with it.
+ * Urdu line-height and summary direction come from the shared card (rtl:leading-7 on the clamped summary, dir="auto"
+ * only for an English fallback), so the local leading-8 / bidi workarounds are gone.
  */
-const SERVICES_CLS = "[&_article_img]:aspect-[2/1] rtl:[&_article_p]:leading-8";
+const SERVICES_CLS = "[&_article_img]:aspect-[2/1]";
+
+/**
+ * Client strip: the shared marquee gives every entry a fixed 8rem box, so text-only names wrapped onto two lines
+ * ("Green Valley / School") next to one-line ones. Names keep their own width on one line, in the all-caps voice.
+ */
+const BRANDS_CLS =
+  "[&_.t-marquee>li]:w-auto [&_.t-marquee_span]:whitespace-nowrap [&_.t-marquee_span]:uppercase [&_.t-marquee_span]:tracking-wide rtl:[&_.t-marquee_span]:normal-case";
 
 /** Testimonials: centred wrapping rows (1 / 2 / 3 per row), so 5 reviews do not leave an empty third column. */
 const REVIEWS_CLS =
@@ -139,7 +149,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="flex min-h-[26rem] flex-col justify-end py-16 lg:min-h-[34rem] lg:py-24">
         <div className="t-fade-up max-w-4xl">
           {t(h.eyebrow, lang) ? (
-            <span className={cn("inline-flex items-center gap-2 border-s-4 border-t-primary ps-3 text-xs font-bold uppercase tracking-[0.25em] text-t-primary", RTL_PLAIN, "rtl:text-sm")}>
+            // narrower tracking on phones: at 0.25em the three-part eyebrow left "BRANDING" alone on a second line at 390
+            <span className={cn("inline-flex items-center gap-2 border-s-4 border-t-primary ps-3 text-xs font-bold uppercase tracking-[0.12em] text-t-primary sm:tracking-[0.25em]", RTL_PLAIN, "rtl:text-sm")}>
               {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -181,6 +192,10 @@ async function WidePortfolio({ ctx }: TemplatePageProps) {
   // empty album): fall back to the general album.
   const own = d.album || "portfolio";
   const album = (await getGallery(ctx.tenant.id, own, 1)).length ? own : "general";
+  // Two columns: an odd photo count left one tile alone beside an empty half-row (5 photos on the demo), so the
+  // home block shows an even number; the full set stays on /gallery.
+  const count = (await getGallery(ctx.tenant.id, album, 6)).length;
+  const take = count > 1 ? count - (count % 2) : count;
   // Wide 16:9 tiles, two per row (one on phones), instead of a masonry of mixed portrait/landscape ratios.
   // Navy band between the slate process strip and the slate "why us" band, so the bands alternate.
   return (
@@ -191,7 +206,7 @@ async function WidePortfolio({ ctx }: TemplatePageProps) {
       heading={d}
       variant="grid"
       columns={2}
-      take={6}
+      take={take}
       className="bg-t-bg [&_.grid>button]:aspect-[16/9] max-sm:[&_.grid]:grid-cols-1"
     />
   );
@@ -211,6 +226,14 @@ function QuoteStrip({ ctx }: TemplatePageProps) {
   );
 }
 
+/**
+ * CTA band, on the home page and (as the Cta slot) on the shared inner pages such as /services: a yellow button like
+ * every other call to action. The stock banner used on inner pages had the lone sky-blue accent button.
+ */
+function PageCta({ ctx }: TemplatePageProps) {
+  return <CtaBlock ctx={ctx} variant="card" className="bg-t-muted" buttonClassName="t-btn t-btn-primary" />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   const svc = sectionData<ServicesHeading>(ctx, servicesSection);
@@ -224,11 +247,10 @@ function Home({ ctx }: TemplatePageProps) {
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" light className={STATS_CLS} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
-        brands: () => <BrandsMarquee ctx={ctx} />,
+        brands: () => <BrandsMarquee ctx={ctx} className={BRANDS_CLS} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={cn("bg-t-muted", REVIEWS_CLS)} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
-        // yellow like every other call to action (the stock accent button was a lone sky-blue one)
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="bg-t-muted" buttonClassName="t-btn t-btn-primary" />,
+        cta: () => <PageCta ctx={ctx} />,
         contact: () => (
           <>
             {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section
@@ -248,4 +270,4 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+export const components: TemplateComponents = { Layout, Home, Cta: PageCta };

@@ -135,7 +135,7 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-accent font-semibold" />
           </div>
           {badges.length ? (
-            <ul className="mt-9 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-x-10">
+            <ul className="mt-9 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-x-8">
               {badges.map((b, i) => (
                 <li key={i} className="flex items-center gap-2.5 text-sm font-semibold text-t-secondary">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-t-accent/15 text-t-accent [&_svg]:size-4">
@@ -181,12 +181,14 @@ function IconChips({ ctx }: TemplatePageProps) {
                 <SmartLink
                   href={it.href || "/shop"}
                   ctx={ctx}
-                  className="group flex h-full items-center gap-3 rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 transition sm:p-4 hover:border-t-primary hover:shadow-sm"
+                  /* Phones: icon above the text. Side by side, a 170px chip left ~110px for the copy, so "Devices & care /
+                     BP & sugar monitors" broke into four ragged lines; stacked, titles and subtitles keep one or two lines. */
+                  className="group flex h-full flex-col items-start gap-2.5 rounded-[var(--t-radius)] border border-t-border bg-t-card p-3.5 transition sm:flex-row sm:items-center sm:gap-3 sm:p-4 hover:border-t-primary hover:shadow-sm"
                 >
                   {it.image ? (
-                    <Img src={it.image} alt="" className="size-12 shrink-0 rounded-full bg-t-muted object-cover sm:size-14" />
+                    <Img src={it.image} alt="" className="size-11 shrink-0 rounded-full bg-t-muted object-cover sm:size-14" />
                   ) : (
-                    <span className="flex size-12 shrink-0 items-center sm:size-14 justify-center rounded-full bg-t-muted text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-t-muted text-t-primary transition group-hover:bg-t-primary group-hover:text-t-primary-fg sm:size-14">
                       <I className="size-6" aria-hidden="true" />
                     </span>
                   )}
@@ -217,8 +219,9 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        {/* Price above the button on every card (the shared card wraps them only when a compare price is shown). */}
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start" />
+        {/* No grid/card overrides: the shared grid picks orphan-free columns for the configured count (6 or 9 products
+            no longer leave a short last row) and the card stacks price over a full-width "Add" by itself, like /shop. */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} />
       </Container>
     </section>
   );

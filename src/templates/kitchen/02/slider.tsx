@@ -20,13 +20,17 @@ export function SlideTrack({ count, labels, label, children }: { count: number; 
   };
 
   const go = (i: number) => {
-    const slide = track.current?.children[i] as HTMLElement | undefined;
-    slide?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+    const el = track.current;
+    if (!el) return;
+    // scroll only the track: scrollIntoView({ block: "nearest" }) also scrolled the page when the slider was partly
+    // under the sticky header. Every slide is one track width; RTL tracks scroll towards negative scrollLeft.
+    const rtl = getComputedStyle(el).direction === "rtl";
+    el.scrollTo({ left: (rtl ? -1 : 1) * i * el.clientWidth });
   };
 
   return (
     <>
-      <div ref={track} onScroll={onScroll} role="region" aria-roledescription="carousel" aria-label={label} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-[var(--t-radius)]">
+      <div ref={track} onScroll={onScroll} role="region" aria-roledescription="carousel" aria-label={label} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-[var(--t-radius)] motion-reduce:scroll-auto">
         {children}
       </div>
       {count > 1 ? (

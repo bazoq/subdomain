@@ -181,7 +181,7 @@ function Deals({ ctx }: TemplatePageProps) {
               Phones: the number sits beside the text (not on a line of its own) and the price row stays in the text column */}
           {d.items.map((it, i) => (
             <li key={i} className="group grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-4 py-7 sm:grid-cols-[3rem_8rem_1fr_auto] sm:items-center sm:gap-5">
-              <span className="font-heading text-2xl leading-none text-t-primary/70 sm:leading-normal">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-heading text-2xl leading-none text-t-primary/70 lining-nums sm:leading-normal">{String(i + 1).padStart(2, "0")}</span>
               <Img src={it.image} alt="" className="hidden aspect-square w-32 object-cover sm:block" fallback={<Pizza className="size-8 opacity-30" />} />
               <div>
                 {badgeLabel(it.badge, lang) ? (
@@ -196,7 +196,9 @@ function Deals({ ctx }: TemplatePageProps) {
                 </p>
               </div>
               <div className="col-start-2 flex items-center gap-4 sm:col-start-auto sm:flex-col sm:items-end">
-                <span className="bg-t-primary px-3 py-1.5 font-heading text-xl text-t-primary-fg">{formatPKR(it.price)}</span>
+                {/* Urdu pages read "2,999 روپے" like the cart, menu and checkout; lining figures, because the serif's
+                    old-style digits made "01" and "2,999" look uneven */}
+                <bdi className="whitespace-nowrap bg-t-primary px-3 py-1.5 font-heading text-xl text-t-primary-fg lining-nums">{formatPKR(it.price, { lang })}</bdi>
                 <Link href="/menu" className="inline-flex items-center gap-1 text-sm font-semibold uppercase tracking-wider text-t-primary hover:underline">
                   {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </Link>
@@ -235,10 +237,10 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                 <Link href={`/menu#item-${item.slug}`} className={cn("block aspect-[16/10] overflow-hidden", wide && "sm:aspect-[21/9] lg:aspect-auto lg:h-full lg:min-h-96")} tabIndex={-1} aria-hidden="true">
                   <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Utensils className="size-10 opacity-30" />} />
                 </Link>
-                <span className={cn("absolute end-0 top-6 flex items-baseline gap-1 bg-t-primary px-4 py-2 font-heading text-xl text-t-primary-fg", wide && "lg:end-auto lg:start-0")}>
+                <span className={cn("absolute end-0 top-6 flex items-baseline gap-1 bg-t-primary px-4 py-2 font-heading text-xl text-t-primary-fg lining-nums", wide && "lg:end-auto lg:start-0")}>
                   {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                   {item.sizes.length > 1 && lang !== "ur" ? <span className="text-[10px] font-normal uppercase tracking-wider opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
-                  <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                  <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                   {item.sizes.length > 1 && lang === "ur" ? <span className="text-xs font-normal opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
                 </span>
                 <div className={cn("p-6", wide && "lg:flex lg:flex-col lg:items-start lg:justify-center lg:p-10")}>
@@ -309,8 +311,8 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
   const chip = "inline-flex items-center gap-1 border border-t-border px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-t-muted-fg rtl:tracking-normal";
-  // prices keep their case inside the uppercase chips ("Rs 100", not "RS 100")
-  const price = (n: number) => <span className="normal-case">{formatPKR(n)}</span>;
+  // prices keep their case inside the uppercase chips ("Rs 100", not "RS 100"); Urdu pages read "100 روپے"
+  const price = (n: number) => <bdi className="normal-case">{formatPKR(n, { lang })}</bdi>;
   // no orphan card: 2 per row for 2/4 zones, 3 per row otherwise
   const cols = zones.length % 3 !== 0 && zones.length % 2 === 0 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3";
   return (
@@ -394,7 +396,7 @@ function Hours({ ctx }: TemplatePageProps) {
             </p>
           ) : null}
           {c.phone ? (
-            <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-3 inline-flex items-center gap-2 text-2xl text-t-primary">
+            <a href={`tel:${c.phone}`} dir="ltr" className="font-heading mt-3 inline-flex items-center gap-2 text-2xl text-t-primary lining-nums">
               <Phone className="size-5" aria-hidden="true" /> {formatPhone(c.phone)}
             </a>
           ) : null}
@@ -444,7 +446,8 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <Reviews ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className="border-y border-t-border bg-t-muted" />,
         // ember CTA like every other button on the page (the default accent button is brick red)
-        cta: () => <CtaBlock ctx={ctx} variant="split" buttonClassName="t-btn t-btn-primary rounded-none px-7" />,
+        // square panel like the rest of the template's cards (the theme radius rounded only this one)
+        cta: () => <CtaBlock ctx={ctx} variant="split" className="[&>div>div]:rounded-none" buttonClassName="t-btn t-btn-primary rounded-none px-7" />,
       })}
     </>
   );

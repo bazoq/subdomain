@@ -55,10 +55,10 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
 const LABEL = "block text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:tracking-normal";
 
 /**
- * Button label style: small uppercase tracked text. Shared blocks default to bold sentence-case buttons and
- * bold headings, so the About/CTA blocks are aligned to this (see BLOCK_BTN and the CTA's buttonClassName).
+ * Button size. The label style (uppercase, 0.14em, weight 500) comes from the `--t-btn-*` tokens on the layout
+ * wrapper, which also reach the shared shop/contact/404 buttons; globals.css drops the tracking in Urdu.
  */
-const BTN = "px-6 text-sm font-medium uppercase tracking-[0.14em] rtl:text-base rtl:tracking-normal";
+const BTN = "px-6 text-sm rtl:text-base";
 
 /**
  * Header: transparent over the hero, white once scrolled.
@@ -172,7 +172,9 @@ function MasonryCard({ product, ctx, ratio }: { product: ProductDTO; ctx: SiteCo
   const swap = product.images[1] && product.images[1] !== product.images[0] ? product.images[1] : null;
   return (
     <article className="group break-inside-avoid">
-      <Link href={`/shop/${product.slug}`} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
+      {/* the name link below is the card's one tab stop; this duplicate image link is skipped by keyboard and
+          screen readers (it used to announce the same product name twice per card) */}
+      <Link href={`/shop/${product.slug}`} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
         {/* hover swap only with a real second photo: fading to the same image read as a flicker.
             mix-blend-multiply tints white studio backgrounds with the muted tile colour, so packshots on
             white no longer dissolve into the white page (tile edge lost); dark photos are unaffected. */}
@@ -243,8 +245,8 @@ function Banner({ ctx }: TemplatePageProps) {
   );
 }
 
-/** Shared blocks' buttons (About) restyled to match BTN. */
-const BLOCK_BTN = "[&_.t-btn]:px-6 [&_.t-btn]:text-sm [&_.t-btn]:font-medium [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.14em] rtl:[&_.t-btn]:text-base rtl:[&_.t-btn]:tracking-normal";
+/** Shared blocks' buttons (About) sized like BTN; the label style comes from the layout's `--t-btn-*` tokens. */
+const BLOCK_BTN = "[&_.t-btn]:text-sm rtl:[&_.t-btn]:text-base";
 
 /** About: square highlight icons and a flat image (no drop shadow), matching the square, hairline style. */
 const ABOUT_FLAT = "[&_span.rounded-full]:rounded-none [&_img]:shadow-none";

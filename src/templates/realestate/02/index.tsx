@@ -40,10 +40,13 @@ import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modul
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import { PurposeToggle } from "./purpose-toggle";
 
-/** Contact form subjects, localized so Urdu visitors do not get an English-only dropdown. */
+/**
+ * Fallback contact-form subjects (the catalog contact.subjects override wins, on /contact too). Kept in step with
+ * that list, so "Get free valuation" finds a matching subject even when a tenant empties it.
+ */
 const SUBJECTS = {
-  en: ["Rent", "Buy", "List a property", "Other"],
-  ur: ["کرایہ", "خریداری", "پراپرٹی لسٹ کروائیں", "دیگر"],
+  en: ["Rent a property", "Buy a property", "List my property", "Free valuation", "Other"],
+  ur: ["پراپرٹی کرائے پر لینا", "پراپرٹی خریدنا", "اپنی پراپرٹی لسٹ کروانا", "مفت تخمینہ", "دیگر"],
 };
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
@@ -87,7 +90,8 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const [cities, stats] = [await getPropertyCities(ctx.tenant.id), sectionData<StatsData>(ctx, statsSection)];
+  const cities = await getPropertyCities(ctx.tenant.id);
+  const stats = sectionData<StatsData>(ctx, statsSection);
   return (
     <section className="relative overflow-hidden bg-t-bg">
       <Container className="pb-8 pt-10 sm:pt-16 lg:pb-10">
@@ -97,7 +101,8 @@ async function Hero({ ctx }: TemplatePageProps) {
           <p className="mt-3 text-base text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
         </div>
         <div className="t-fade-up mx-auto mt-8 max-w-5xl [animation-delay:120ms]">
-          <PropertySearch ctx={ctx} cities={cities} className="rounded-[var(--t-radius)] shadow-xl shadow-t-fg/5" />
+          {/* an apartments-and-rentals brand: the search opens on Rent (and its monthly price steps), not Buy */}
+          <PropertySearch ctx={ctx} cities={cities} defaultPurpose="RENT" className="rounded-[var(--t-radius)] shadow-xl shadow-t-fg/5" />
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" />

@@ -120,7 +120,10 @@ async function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-muted py-8 sm:py-12">
       <Container>
         <div className="relative overflow-hidden rounded-[1.5rem] bg-t-secondary p-6 text-t-secondary-fg sm:p-10">
-          {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-30" /> : null}
+          {/* The photo is mirrored in LTR so its subject lands on the light end of the gradient. The text side is
+              always the dark end, so in English the pharmacist (left in the seed photo) used to sit under the solid
+              navy. At 30% opacity under the overlay, mirrored detail in the photo is not readable. */}
+          {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-30 ltr:-scale-x-100" /> : null}
           <div className="absolute inset-0 bg-gradient-to-r from-t-secondary via-t-secondary/85 to-t-secondary/40 rtl:bg-gradient-to-l" aria-hidden="true" />
           <div className="relative max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
@@ -135,13 +138,15 @@ async function Hero({ ctx }: TemplatePageProps) {
               ) : null}
             </div>
             <h1 className="font-heading mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
-            <p className="mt-3 max-w-xl text-base leading-7 opacity-85">{t(h.subtitle, lang)}</p>
+            {/* Nastaliq at leading-7 let the subtitle lines touch (same fix as the prescription/banner/step texts) */}
+            <p className="mt-3 max-w-xl text-base leading-7 opacity-85 rtl:mt-4 rtl:leading-loose">{t(h.subtitle, lang)}</p>
             <div className="mt-6 rounded-full bg-t-card p-1.5 shadow-lg">
               <SearchForm ctx={ctx} id="medidash-q-hero" compact />
             </div>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full! font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn rounded-full! border border-t-secondary-fg/40 bg-t-secondary-fg/10 font-bold text-t-secondary-fg hover:bg-t-secondary-fg/20" />
+            {/* phones: the two CTAs stack as full-width app buttons (wrapped, they were two pills of different widths) */}
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary justify-center rounded-full! font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn justify-center rounded-full! border border-t-secondary-fg/40 bg-t-secondary-fg/10 font-bold text-t-secondary-fg hover:bg-t-secondary-fg/20" />
             </div>
           </div>
         </div>
@@ -200,8 +205,10 @@ async function Products({ ctx }: TemplatePageProps) {
           showQuickAdd
           columns={4}
           /* price above the button on every card (the shared card only stacks them when a compare price is shown).
-             2 -> 4 columns: the shared 3-column tablet step left 8 products as 3+3+2 with an empty cell at 768 */
-          className="sm:grid-cols-2 md:grid-cols-4 [&_article]:rounded-[1.25rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
+             2 -> 4 columns: the shared 3-column tablet step left 8 products as 3+3+2 with an empty cell at 768.
+             In the narrow 4-column tablet cards the names keep the phone size, because at 16px the 2-line clamp cut
+             the pack size ("Glucophage 500mg (Strip of…"). */
+          className="sm:grid-cols-2 md:grid-cols-4 md:max-lg:[&_article_h3]:text-sm [&_article]:rounded-[1.25rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
         />
       </Container>
     </section>
@@ -314,8 +321,10 @@ function Home({ ctx }: TemplatePageProps) {
         prescriptionCta: () => <FloatingPrescription ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <DeliverySteps ctx={ctx} />,
-        // pill buttons like the rest of the page; an odd last highlight spans both columns (no orphan cell)
-        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[1.5rem] [&_.t-btn]:rounded-full! sm:[&_ul.grid>li:last-child:nth-child(odd)]:col-span-2" />,
+        // pill buttons like the rest of the page; an odd last highlight spans both columns (no orphan cell).
+        // Exactly 3 highlights are left to AboutBlock (3 columns at sm/md, 2 + spanning row at lg): spanning the
+        // 3rd one inside its 3-column grid pushed it to a second row and left an empty third cell at 768.
+        about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[1.5rem] [&_.t-btn]:rounded-full! sm:[&_ul.grid>li:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-12" />,
         // 4 reviews in a 4/2/1-column grid: full rows everywhere (5 reviews in 3 columns left a half-empty row)
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className="bg-t-muted [&_figure]:rounded-[1.25rem]" />,

@@ -32,14 +32,14 @@ import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries
  * - the unlayered `.t-btn-primary` beats utilities, so the white "Order Now" pill needs `!` (it rendered as
  *   bare white text on orange); the unlayered `.t-btn{display:inline-flex}` also beats `hidden md:inline-flex`,
  *   so the CTA is re-hidden on phones (the drawer and the bottom order bar keep their own).
- * - the shared nav marks the current page with text-t-primary, which is orange on orange (an invisible "Menu"
- *   on /menu, "Contact" on /contact); on this bar the current page is a translucent white pill instead.
+ * - the current page is a translucent white pill; the dark nav variant also underlines it, which doubled the
+ *   marker (pill + underline), so the underline is dropped.
  * - brand, nav links and the right-slot pills never wrap or shrink. */
 const HEADER_CLS = cn(
   "border-b-0 bg-t-primary text-t-primary-fg [&_nav_a]:rounded-full",
   "[&>div>div>.t-btn-primary]:rounded-full [&>div>div>.t-btn-primary]:bg-t-primary-fg! [&>div>div>.t-btn-primary]:text-t-primary! [&>div>div>.t-btn-primary:hover]:opacity-90",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
-  "[&>div>nav_a[aria-current=page]]:bg-t-primary-fg/20 [&>div>nav_a[aria-current=page]]:text-t-primary-fg",
+  "[&>div>nav_a[aria-current=page]]:bg-t-primary-fg/20 [&>div>nav_a[aria-current=page]]:text-t-primary-fg [&>div>nav_a[aria-current=page]]:no-underline",
   // the closed mobile drawer sits just off-screen and its shadow-2xl bled a grey band down the right edge of phones
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
@@ -62,7 +62,8 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   deliverTo: ls("Deliver to", "ڈیلیوری"),
   quickOrder: ls("Start your order", "آرڈر شروع کریں"),
-  avgTime: ls("Average delivery", "اوسط ڈیلیوری"),
+  // prepTimeMins is kitchen time only (checkout adds the zone ETA on top), so it is not labelled "delivery"
+  prepTime: ls("Prep time", "تیاری کا وقت"),
 };
 
 /* ---------- Layout: orange app chrome + always-visible order bar ---------- */
@@ -91,7 +92,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             </div>
           }
         />
-        <main id="main" className="flex-1">
+        {/* two plain (no background) home sections in a row stacked their paddings into a ~160px white gap (featured
+            menu -> process, gallery -> delivery areas): the second drops its top padding. Matched by id, so a reordered home still works. */}
+        <main id="main" className="flex-1 [&>:is(#menu,#process,#gallery,#delivery,#testimonials)+:is(#menu,#process,#gallery,#delivery,#testimonials)]:pt-0">
           {children}
         </main>
         {/* room for the mobile order bar goes on the dark footer: as `main` padding it showed as a white strip between
@@ -154,7 +157,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-bold uppercase tracking-wider text-t-muted-fg rtl:tracking-normal">{t(L.quickOrder, lang)}</span>
             <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg">
-              <Timer className="size-3.5" aria-hidden="true" /> {r.prepTimeMins} {t(rs.mins, lang)}
+              <Timer className="size-3.5" aria-hidden="true" /> <span className="sr-only">{t(L.prepTime, lang)}:</span> {r.prepTimeMins} {t(rs.mins, lang)}
             </span>
           </div>
           <Link href="/menu" className="t-input mt-4 flex items-center gap-2 text-t-muted-fg transition hover:border-t-primary">
@@ -317,7 +320,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1.5 text-sm font-semibold text-t-accent-fg">
-              <Timer className="size-4" aria-hidden="true" /> {t(L.avgTime, lang)} {r.prepTimeMins} {t(rs.mins, lang)}
+              <Timer className="size-4" aria-hidden="true" /> {t(L.prepTime, lang)} {r.prepTimeMins} {t(rs.mins, lang)}
             </span>
           </div>
         )}
@@ -359,7 +362,7 @@ function Hours({ ctx }: TemplatePageProps) {
           {/* delivery promise + a WhatsApp action: the card is stretched to the table height and was a large empty
               orange block above its single button on desktop */}
           <p className="flex items-center gap-2 border-t border-t-primary-fg/25 pt-4 text-sm font-semibold">
-            <Timer className="size-4 shrink-0" aria-hidden="true" /> {t(L.avgTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}
+            <Timer className="size-4 shrink-0" aria-hidden="true" /> {t(L.prepTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
           <div className="mt-auto flex flex-wrap gap-2">
             <Link href="/menu" className="t-btn flex-1 whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary hover:opacity-90">

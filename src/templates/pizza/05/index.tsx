@@ -99,7 +99,7 @@ function Ticker({ ctx }: TemplatePageProps) {
         >
           <Sparkles className={cn("size-3.5", ACCENT_TEXT)} aria-hidden="true" />
           {t(it.title, lang)}
-          <bdi className="text-t-primary">{formatPKR(it.price)}</bdi>
+          <bdi className="text-t-primary">{formatPKR(it.price, { lang })}</bdi>
           {/* isolated so an English badge keeps its own word order in RTL */}
           {badgeLabel(it.badge, lang) ? (
             <span className="text-t-muted-fg">
@@ -114,11 +114,13 @@ function Ticker({ ctx }: TemplatePageProps) {
    * right and opened an empty band up to half the screen wide on Urdu pages. Screen readers get the deals
    * once from the sr-only list; the moving copies are hidden from them. */
   return (
-    <div dir="ltr" className="overflow-hidden border-y border-t-border bg-t-muted py-2 text-t-fg">
+    // `relative`: the absolutely positioned sr-only list (1px, -1px margin) escaped the clip and gave every
+    // Urdu page 1px of horizontal scroll (scrollWidth 391 at 390)
+    <div dir="ltr" className="relative overflow-hidden border-y border-t-border bg-t-muted py-2 text-t-fg">
       <ul dir={lang === "ur" ? "rtl" : "ltr"} className="sr-only">
         {items.map((it, i) => (
           <li key={i}>
-            {t(it.title, lang)} {formatPKR(it.price)}
+            {t(it.title, lang)} {formatPKR(it.price, { lang })}
             {badgeLabel(it.badge, lang) ? ` · ${badgeLabel(it.badge, lang)}` : ""}
           </li>
         ))}
@@ -195,7 +197,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Moon className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-5xl uppercase leading-[0.95] text-t-fg drop-shadow-[0_0_30px_color-mix(in_srgb,var(--t-primary)_55%,transparent)] sm:text-7xl lg:text-8xl">
+          {/* Urdu at lg (1024-1279): 96px Nastaliq in the half-width column broke "رات دیر تک؟" over two lines
+           * (three tall lines in all); one step smaller until xl keeps it at two lines like the other widths */}
+          <h1 className="font-heading mt-5 text-5xl uppercase leading-[0.95] text-t-fg drop-shadow-[0_0_30px_color-mix(in_srgb,var(--t-primary)_55%,transparent)] sm:text-7xl lg:text-8xl lg:max-xl:rtl:text-7xl">
             {t(h.title, lang)}
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
@@ -259,7 +263,7 @@ function Deals({ ctx }: TemplatePageProps) {
                 <h3 className="font-heading mt-3 text-3xl uppercase text-t-primary">{t(it.title, lang)}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-t-muted-fg">{t(it.description, lang)}</p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                  <bdi className="font-heading text-3xl text-t-fg">{formatPKR(it.price)}</bdi>
+                  <bdi className="font-heading text-3xl text-t-fg">{formatPKR(it.price, { lang })}</bdi>
                   <Link href="/menu" className="t-btn t-btn-accent shrink-0 whitespace-nowrap px-4 py-2 text-sm uppercase">
                     {t(ui.orderNow, lang)}
                   </Link>
@@ -345,11 +349,11 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 ps-6">
                   <span className={cn("whitespace-nowrap text-xs font-semibold", z.fee === 0 ? ACCENT_TEXT : "text-t-muted-fg")}>
                     {z.fee === 0 ? t(L.freeDelivery, lang) : `${t(ui.deliveryFee, lang)} `}
-                    {z.fee === 0 ? null : <bdi>{formatPKR(z.fee)}</bdi>}
+                    {z.fee === 0 ? null : <bdi>{formatPKR(z.fee, { lang })}</bdi>}
                   </span>
                   {z.minOrder > 0 ? (
                     <span className="whitespace-nowrap text-xs text-t-muted-fg">
-                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                      {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder, { lang })}</bdi>
                     </span>
                   ) : null}
                   {z.etaMins ? (
@@ -363,7 +367,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <p className="text-center text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee)}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee, { lang })}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>

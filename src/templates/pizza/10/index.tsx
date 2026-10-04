@@ -13,7 +13,7 @@ import { ctaSection, heroSection, hoursSection, processSection } from "@/templat
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { ls, t, ui } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, FaqBlock, GalleryBlock, HoursTable, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
@@ -71,13 +71,25 @@ const FOOTER_CLS = "[&_h3.font-heading]:text-lg [&_h3.font-heading]:font-normal 
 /* Uppercase + letter-spacing pull Nastaliq apart; Urdu keeps normal case and tracking. */
 const RTL_TRACK = "rtl:normal-case rtl:tracking-normal";
 
-/* Luckiest Guy has no lowercase, so "Rs 2,999" rendered as "RS 2,999"; the currency is set in the body face. */
-function DealPrice({ value }: { value: number }) {
+/* Luckiest Guy has no lowercase, so "Rs 2,999" rendered as "RS 2,999"; the currency is set in the body face.
+ * Urdu pages use the shared Urdu money format ("2,999 روپے", as on the menu cards and cart), the word in the body face. */
+function DealPrice({ value, lang }: { value: number; lang: Lang }) {
+  const unit = "font-body text-lg font-extrabold";
+  if (lang === "ur") {
+    const u = /^(-?\S+) (.+)$/.exec(formatPKR(value, { lang }));
+    if (!u) return <>{formatPKR(value, { lang })}</>;
+    return (
+      <>
+        {u[1]}
+        <span className={cn(unit, "ms-2")}>{u[2]}</span>
+      </>
+    );
+  }
   const m = /^(-?)Rs (.+)$/.exec(formatPKR(value));
   if (!m) return <>{formatPKR(value)}</>;
   return (
     <>
-      <span className="font-body me-1.5 align-[0.4em] text-lg font-extrabold">Rs</span>
+      <span className={cn(unit, "me-1.5 align-[0.4em]")}>Rs</span>
       {m[1]}
       {m[2]}
     </>
@@ -113,11 +125,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   <Phone className="size-4 text-t-accent" aria-hidden="true" /> {formatPhone(phone)}
                 </a>
               ) : null}
-              {/* icon-only on phones (the label stays as aria-label); the count bubble is red, a yellow one vanished on the yellow header */}
+              {/* icon-only on phones (the label stays as aria-label); the count bubble is red, a yellow one vanished on the yellow header;
+               the Urdu label is nudged down: Nastaliq sits high in its line box and floated above the bag icon */}
               <CartCountLink
                 host={ctx.host}
                 label={t(ui.cart, lang)}
-                className="whitespace-nowrap rounded-full bg-t-bg px-2.5 py-1.5 text-sm font-bold sm:px-3 max-sm:[&>span:not(.absolute)]:sr-only [&>span.absolute]:bg-t-accent [&>span.absolute]:text-t-accent-fg"
+                className="whitespace-nowrap rounded-full bg-t-bg px-2.5 py-1.5 text-sm font-bold sm:px-3 max-sm:[&>span:not(.absolute)]:sr-only rtl:[&>span:not(.absolute)]:translate-y-[3px] [&>span.absolute]:bg-t-accent [&>span.absolute]:text-t-accent-fg"
               />
             </div>
           }
@@ -211,7 +224,7 @@ function Deals({ ctx }: TemplatePageProps) {
               <p className="mt-2 text-sm leading-6 text-t-muted-fg rtl:leading-8">{t(it.description, lang)}</p>
               <span aria-hidden="true" className="my-4 block border-t-2 border-dashed border-t-border" />
               <bdi className="font-heading block text-4xl">
-                <DealPrice value={it.price} />
+                <DealPrice value={it.price} lang={lang} />
               </bdi>
               <Link href="/menu" className="t-btn t-btn-accent mt-5 px-6">
                 {t(ui.orderNow, lang)}
@@ -304,11 +317,11 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="whitespace-nowrap font-extrabold">{t(z.name, ctx.lang)}</span>
                   <span className={cn("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-bg text-t-muted-fg")}>
-                    {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}
+                    {z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee, { lang })}
                   </span>
                   {z.minOrder > 0 ? (
                     <span className="whitespace-nowrap text-xs text-t-muted-fg">
-                      {t(rs.minOrder, lang)} {formatPKR(z.minOrder)}
+                      {t(rs.minOrder, lang)} {formatPKR(z.minOrder, { lang })}
                     </span>
                   ) : null}
                   {z.etaMins ? (
@@ -323,7 +336,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         ) : (
           <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-3">
             <span className="rounded-full bg-t-muted px-4 py-2 text-sm font-bold">
-              {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)}
+              {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg">
               <Timer className="size-4" aria-hidden="true" /> {r.prepTimeMins} {t(rs.mins, lang)}

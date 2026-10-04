@@ -44,7 +44,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const hero = section(ctx, heroSection);
   const list = hero?.secondaryCta;
   return (
-    <div className="flex min-h-screen flex-col">
+    // lining figures: Playfair Display defaults to old-style numerals, so prices ("Rs 9.5 Crore"), stats ("1,500+")
+    // and titles ("10 Marla House") had dropping 3/5/9 and a "+" that sat above the digits
+    <div className="flex min-h-screen flex-col [font-variant-numeric:lining-nums]">
       <AnnouncementBar ctx={ctx} variant="dark" />
       {/* "List your property" is the header CTA (desktop button + bottom of the mobile drawer, so sellers
           on phones reach it too); the header renders it as .t-btn-primary, recoloured gold here */}
@@ -204,7 +206,8 @@ function Home({ ctx }: TemplatePageProps) {
           featured ? <FeaturedProperties ctx={ctx} take={featured.count ?? 6} eyebrow={t(featured.eyebrow, ctx.lang)} title={featured.title} subtitle={featured.subtitle} className="bg-t-bg" /> : null,
         areas: () => <AreaTiles ctx={ctx} />,
         services: () => (services ? <HomeServices ctx={ctx} heading={services} /> : null),
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="border-t border-t-border" />,
+        // muted band: on phones/tablets both blocks are the same 2-column white cards, so a white band read as one section
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="border-t-4 border-t-accent" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,

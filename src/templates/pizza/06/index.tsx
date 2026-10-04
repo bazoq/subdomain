@@ -31,13 +31,22 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   dealsFrom: ls("Deals from", "ڈیلز شروع"),
   bulkOrders: ls("Party & bulk orders", "پارٹی اور بلک آرڈرز"),
+  partyNote: ls(
+    "Birthdays, office lunches and big family dinners: message us a day ahead and we will put a deal together.",
+    "سالگرہ، دفتر کا لنچ یا بڑی فیملی دعوت؟ ایک دن پہلے میسج کریں، ہم آپ کے لیے ڈیل تیار کر دیں گے۔",
+  ),
   // prefilled WhatsApp messages: deals are not menu items, so "Order now" on a deal opens a chat that names it
-  dealMsg: ls("Hi! I would like to order the {deal} deal ({price}).", "السلام علیکم! مجھے {deal} ڈیل ({price}) آرڈر کرنی ہے۔"),
+  dealMsg: ls("Hi! I would like to order the {deal} ({price}).", "السلام علیکم! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
   partyMsg: ls("Hi! I would like to plan a party / bulk order.", "السلام علیکم! مجھے پارٹی / بلک آرڈر کے بارے میں بات کرنی ہے۔"),
 };
 
 /* A serving badge ("Serves 4-6" / "4 سے 6 افراد") gets the people icon from the brief; any other badge a tag. */
 const isServes = (label: string) => /serves|افراد/i.test(label);
+
+/* "Family Feast" → "Family Feast deal", but "Student Deal" stays as is (the message read "the Student Deal deal"). */
+const dealPhrase = (title: string, lang: TemplatePageProps["ctx"]["lang"]) =>
+  /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
 
 /* Header fixes:
  * - brief: rounded *yellow* order button. The unlayered `.t-btn-primary` background beat the plain utilities, so
@@ -204,21 +213,23 @@ function Deals({ ctx }: TemplatePageProps) {
                   ) : null}
                 </div>
                 {/* wraps on narrow phones (the Urdu "2,999 روپے" plus the button overflowed at 390); below lg it is a full-width
-                    footer row, as a third column it squeezed the combo text to 2-3 words a line at 640 */}
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:col-span-2 sm:border-t-2 sm:border-t-muted sm:pt-4 lg:col-span-1 lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0">
-                  <bdi className="font-heading whitespace-nowrap text-3xl font-bold text-t-fg sm:text-4xl">{price}</bdi>
+                    footer row, as a third column it squeezed the combo text to 2-3 words a line at 640.
+                    Phones: the wider Urdu price is one step smaller and the button a bit narrower, so price + button share
+                    one row from 360 on every card (at 390 two Urdu cards stacked while the "1,299" one did not). */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:col-span-2 sm:gap-x-4 sm:border-t-2 sm:border-t-muted sm:pt-4 lg:col-span-1 lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0">
+                  <bdi className="font-heading whitespace-nowrap text-3xl font-bold text-t-fg sm:text-4xl rtl:max-sm:text-2xl">{price}</bdi>
                   {/* deals are not menu items: /menu was a dead end for them, so the deal is ordered over WhatsApp */}
                   {wa ? (
                     <a
-                      href={whatsappLink(wa, t(L.dealMsg, lang).replace("{deal}", t(it.title, lang)).replace("{price}", price))}
+                      href={whatsappLink(wa, t(L.dealMsg, lang).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", price))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6"
+                      className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6 max-sm:px-5"
                     >
                       <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
                     </a>
                   ) : (
-                    <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6">
+                    <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6 max-sm:px-5">
                       {t(ui.orderNow, lang)}
                     </Link>
                   )}
@@ -334,7 +345,8 @@ function Hours({ ctx }: TemplatePageProps) {
           </div>
           <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8">
             <HoursTable ctx={ctx} showStatus={false} />
-            <div className="flex flex-col gap-3 rounded-[var(--t-radius)] bg-t-muted p-5 text-sm">
+            {/* self-start: stretched to the 7-row table, the card left a ~140px empty gap above the party button */}
+            <div className="flex flex-col gap-3 self-start rounded-[var(--t-radius)] bg-t-muted p-5 text-sm">
               {c.phone ? (
                 <a href={`tel:${c.phone}`} dir="ltr" className="font-heading flex items-center gap-2 text-2xl text-t-primary rtl:justify-end">
                   <Phone className="size-5" aria-hidden="true" /> {formatPhone(c.phone)}
@@ -346,18 +358,19 @@ function Hours({ ctx }: TemplatePageProps) {
                   <bdi>{sitePlace(ctx).full}</bdi>
                 </p>
               ) : null}
+              <p className="mt-2 border-t-2 border-t-bg pt-4 leading-6 text-t-muted-fg rtl:leading-7">{t(L.partyNote, lang)}</p>
               {/* was plain bold text that read like a link; it now opens a WhatsApp chat for party orders */}
               {wa ? (
                 <a
                   href={whatsappLink(wa, t(L.partyMsg, lang))}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-auto inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-t-accent px-4 py-2 font-bold text-t-accent-fg hover:brightness-95"
+                  className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-t-accent px-4 py-2 font-bold text-t-accent-fg hover:brightness-95"
                 >
                   <PartyPopper className="size-4" aria-hidden="true" /> {t(L.bulkOrders, lang)}
                 </a>
               ) : (
-                <p className="mt-auto inline-flex items-center gap-2 font-bold">
+                <p className="inline-flex items-center gap-2 font-bold">
                   <PartyPopper className="size-4 text-t-accent" aria-hidden="true" /> {t(L.bulkOrders, lang)}
                 </p>
               )}

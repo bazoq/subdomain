@@ -34,30 +34,32 @@ import {
 import { formatPhone } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 
-/** Contact-form subject choices per language (the chosen label is what the firm receives). */
+/**
+ * Contact-form subject choices per language (the chosen label is what the firm receives).
+ * Family-practice matters (the brand's focus) rather than a generic civil/criminal list.
+ */
 const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
-  en: ["Family", "Inheritance", "Property", "Civil", "Criminal", "Other"],
-  ur: ["خاندانی", "وراثت", "جائیداد", "دیوانی", "فوجداری", "دیگر"],
+  en: ["Khula / divorce", "Child custody", "Maintenance", "Inheritance", "Family property", "Other"],
+  ur: ["خلع / طلاق", "بچوں کی حوالگی", "نان نفقہ", "وراثت", "خاندانی جائیداد", "دیگر"],
 };
 
 const CONFIDENTIAL: LocalizedString = { en: "Confidential", ur: "خفیہ" };
 
 /*
- * Header tweaks on top of the shared SiteHeader:
- * - serif wordmark in terracotta (semibold). On phones it is slightly smaller so "Family Counsel Associates" is not cut to "Family Counsel …".
- * - the header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones (two-line
- *   button squeezing the wordmark); re-hide it below md (the drawer has its own CTA).
+ * Header tweaks on top of the shared SiteHeader: serif wordmark in terracotta (semibold). On phones it is slightly
+ * smaller so "Family Counsel Associates" is not cut to "Family Counsel …".
  */
-const HEADER_CLASS = [
-  "[&>div>a>span]:font-semibold [&>div>a>span]:text-t-primary max-sm:[&>div>a>span]:text-lg",
-  "max-md:[&_.t-btn.hidden]:hidden!",
-  // the closed drawer panel sits just off-canvas but its shadow-2xl bled into the viewport as a grey strip along the
-  // right edge of every phone page; drop the shadow while the drawer is closed.
-  "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
-].join(" ");
+const HEADER_CLASS = "[&>div>a>span]:font-semibold [&>div>a>span]:text-t-primary max-sm:[&>div>a>span]:text-lg";
 
-/** TeamBlock's 4-column grid is `grid-cols-2` on phones, which squeezes the circle cards; keep 1 column there. */
-const TEAM_4_COL_PHONE_FIX = "max-sm:[&_.grid-cols-2]:grid-cols-1";
+/*
+ * Attorney circles: two per phone row when the count is even (the shared 3-column grid stacks them one per row, so six
+ * advocates made a ~1,500px column on phones), and more air between rows (the shared gap-6 left a role line almost touching
+ * the next portrait). The grid is targeted as `.gap-6` on purpose: a caller class containing "grid" switches off
+ * TeamBlock's orphan centring, which we only accept for even counts (no orphan possible in two columns).
+ * Portraits shrink to 8rem on phones so two fit side by side even at 320px.
+ */
+const TEAM_ROW_GAP = "[&_.gap-6]:gap-y-10";
+const TEAM_PHONE_2_COL = "max-sm:[&_.gap-6]:grid-cols-2 max-sm:[&_.gap-6]:gap-x-4 max-sm:[&_img]:size-32 max-sm:[&_h3]:text-base";
 
 /* ---------- Layout: cream header, serif logo, terracotta CTA ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -196,10 +198,8 @@ async function Home({ ctx }: TemplatePageProps) {
         practiceAreas: () => <PlainPracticeAreas ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg" />,
-        team: () => <TeamBlock ctx={ctx} variant="circle" columns={teamColumns} className={teamColumns === 4 ? `bg-t-muted ${TEAM_4_COL_PHONE_FIX}` : "bg-t-muted"} />,
-        // the timeline is a 42rem column; with short steps it sat visibly off-centre (left in EN, right in UR), so shrink it to
-        // its content and centre it from sm (phones keep the gutter inset)
-        process: () => <ProcessBlock ctx={ctx} variant="timeline" className="sm:[&_ol]:mx-auto sm:[&_ol]:w-fit" />,
+        team: () => <TeamBlock ctx={ctx} variant="circle" columns={teamColumns} className={`bg-t-muted ${TEAM_ROW_GAP} ${teamCount % 2 === 0 ? TEAM_PHONE_2_COL : ""}`} />,
+        process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} take={reviewTake} />,
         faq: () => faqCount > 0 && (

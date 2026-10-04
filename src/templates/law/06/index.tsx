@@ -56,8 +56,8 @@ function localizeNav(nav: NavItem[]): NavItem[] {
 const CALL_LABEL: LocalizedString = { en: "Call", ur: "کال کریں" };
 
 /*
- * Header: opaque background; the closed drawer's shadow is removed so it does not bleed in at the screen edge.
- * Brand and nav links never wrap.
+ * Header: opaque background. Brand and nav links never wrap. (The closed drawer's shadow is handled by the shared
+ * header nav now.)
  */
 const HEADER_CLS = [
   "bg-t-bg",
@@ -68,7 +68,6 @@ const HEADER_CLS = [
   // the name is Latin: in Urdu it truncated from the wrong end ("…rrister Ahmed"); resolve its own direction instead
   // one step smaller on phones so the full name still fits beside the call icon (the Urdu page's Latin fallback is wider)
   "[&>div>a:first-child>span]:[unicode-bidi:plaintext] max-sm:[&>div>a:first-child>span]:text-lg",
-  "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
 ].join(" ");
 
 /*
@@ -84,9 +83,8 @@ const TEAM_CLS = [
   // is not moved to the front (".Barrister-at-Law …"), and keep it right-aligned with the rest of the card
   "[&_article_p]:[unicode-bidi:plaintext] rtl:[&_article_p]:text-right [&_article_li]:[unicode-bidi:isolate]",
   // the only advocate's card is the "about" card: show the whole bio (the shared card clamps it to 3 lines, which cut
-  // the demo bio mid-word on phones)
-  // (globals.css defines an unlayered .line-clamp-3 that outranks layered utilities, hence the !important)
-  "[&_article_p]:line-clamp-none!",
+  // the demo bio mid-word on phones); the descendant selector outranks the card's layered `line-clamp-3`
+  "[&_article_p]:line-clamp-none",
 ].join(" ");
 
 /*
@@ -96,9 +94,10 @@ const TEAM_CLS = [
 const CTA_OVERLAY_CLS = "bg-t-dark/80";
 /*
  * The shared default is the stone accent (#d6d3d1), which read as a grey, disabled-looking button on the dark card;
- * a white button with maroon text stays on brand and is the clearest action on the photo (white focus ring too; `!` because the unlayered focus rules in globals.css reset --t-focus on .bg-white).
+ * a white button with maroon text stays on brand and is the clearest action on the photo, with a white focus ring
+ * (the shared surface focus rules are layered now, so the utility wins without `!`).
  */
-const CTA_BUTTON_CLS = "t-btn bg-white text-t-primary hover:bg-t-muted [--t-focus:#fff]!";
+const CTA_BUTTON_CLS = "t-btn bg-white text-t-primary hover:bg-t-muted [--t-focus:#fff]";
 
 const CREDENTIALS_LABEL: LocalizedString = { en: "Qualifications & enrolment", ur: "تعلیم اور اندراج" };
 
@@ -220,7 +219,8 @@ function CredentialsTimeline({ ctx }: TemplatePageProps) {
           <div className="mt-8">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
-          {d.image ? <Img src={d.image} alt="" className="mt-10 aspect-[3/2] w-full rounded-[var(--t-radius)] object-cover" /> : null}
+          {/* sm–lg (one column, ~720px wide): a 3:2 photo was ~480px of decoration before the credentials; 2:1 there */}
+          {d.image ? <Img src={d.image} alt="" className="mt-10 aspect-[3/2] w-full rounded-[var(--t-radius)] object-cover sm:max-lg:aspect-[2/1]" /> : null}
         </div>
         {/* The timeline sits on its own card: bare on the grey band it floated beside the much taller text + photo
             column with no visual anchor. */}

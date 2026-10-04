@@ -172,7 +172,8 @@ function Collections({ ctx }: TemplatePageProps) {
                 <Img src={c.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<CookingPot className="size-10 opacity-40" />} />
                 <div className="p-5">
                   <h3 className="font-heading text-lg font-bold leading-tight">{t(c.title, ctx.lang)}</h3>
-                  {t(c.subtitle, ctx.lang) ? <p className="mt-1 text-sm opacity-80">{t(c.subtitle, ctx.lang)}</p> : null}
+                  {/* full-strength colour: white at 80% opacity on the teal tile was under 4.5:1 */}
+                  {t(c.subtitle, ctx.lang) ? <p className="mt-1 text-sm">{t(c.subtitle, ctx.lang)}</p> : null}
                   <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold underline">
                     {t(ui.shop, ctx.lang)} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                   </span>
@@ -235,8 +236,15 @@ function Banner({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Testimonials as speech bubbles ---------- */
-/* opaque fills: a translucent bubble showed a darker diamond where its tail overlapped it */
-const BUBBLES = ["bg-t-card", "bg-t-muted", "bg-[color-mix(in_srgb,var(--t-accent)_35%,var(--t-bg))]"];
+/*
+ * opaque fills: a translucent bubble showed a darker diamond where its tail overlapped it. The white bubble on the
+ * cream page also gets a hairline border, drawn on its tail too, otherwise its edge and tail all but vanish.
+ */
+const BUBBLES = [
+  "bg-t-card border-t-primary/25",
+  "bg-t-muted border-transparent",
+  "bg-[color-mix(in_srgb,var(--t-accent)_35%,var(--t-bg))] border-transparent",
+];
 
 async function Bubbles({ ctx }: TemplatePageProps) {
   const rows = await getTestimonials(ctx.tenant.id, 6);
@@ -250,7 +258,7 @@ async function Bubbles({ ctx }: TemplatePageProps) {
         <ul className="flex flex-wrap justify-center gap-x-6 gap-y-10">
           {rows.map((r, i) => (
             <li key={r.id} className="flex w-full flex-col sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
-              <div className={cn("relative flex-1 rounded-[1.75rem] p-6 shadow-sm", BUBBLES[i % BUBBLES.length])}>
+              <div className={cn("relative flex-1 rounded-[1.75rem] border p-6 shadow-sm", BUBBLES[i % BUBBLES.length])}>
                 {r.rating ? (
                   <span className="mb-2 inline-flex text-t-primary" role="img" aria-label={`${r.rating} / 5`}>
                     {Array.from({ length: 5 }).map((_, k) => (
@@ -259,7 +267,7 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                   </span>
                 ) : null}
                 <p className="text-sm leading-7 text-t-fg">{t(r.text as LocalizedString, ctx.lang)}</p>
-                <span className="absolute -bottom-3 start-8 size-6 rotate-45 rounded-br-[6px] bg-inherit" aria-hidden="true" />
+                <span className="absolute -bottom-3 start-8 size-6 rotate-45 rounded-br-[6px] border-r border-b border-inherit bg-inherit" aria-hidden="true" />
               </div>
               <div className="mt-5 flex items-center gap-3 ps-6">
                 {r.imageUrl ? <Img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-t-primary/10 font-bold text-t-primary-ink" aria-hidden="true">{localizedText(r.name, ctx.lang).charAt(0)}</span>}

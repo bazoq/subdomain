@@ -192,7 +192,7 @@ function Deals({ ctx }: TemplatePageProps) {
                 <p className="mt-2 text-sm italic leading-relaxed text-t-muted-fg rtl:not-italic">{t(it.description, lang)}</p>
                 <span aria-hidden="true" className="mx-auto mt-4 block h-px w-12 bg-t-primary/40" />
                 {/* `!`: the unlayered RTL `.font-heading{line-height:2}` opened a ~50px gap above the Urdu price */}
-                <span className="font-heading mt-4 block text-3xl text-t-accent rtl:leading-tight!">{formatPKR(it.price)}</span>
+                <span className="font-heading mt-4 block text-3xl text-t-accent rtl:leading-tight!">{formatPKR(it.price, { lang })}</span>
                 <Link href="/menu" className="t-btn t-btn-primary mt-5 px-5 text-sm">
                   {t(ui.orderNow, lang)}
                 </Link>
@@ -237,7 +237,7 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                       <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
                       <span className="font-heading shrink-0 text-xl text-t-accent">
                         {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 align-middle text-[11px] font-normal uppercase tracking-wider text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
-                        <bdi>{formatPKR(itemStartingPrice(item))}</bdi>
+                        <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                         {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 align-middle text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                       </span>
                     </span>
@@ -276,7 +276,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         {zones.length ? (
           <ul className="mx-auto grid max-w-4xl gap-x-12 gap-y-4 lg:grid-cols-2 rtl:gap-y-6">
             {zones.map((z) => {
-              const meta = [z.minOrder > 0 ? `${t(rs.minOrder, lang)} ${formatPKR(z.minOrder)}` : "", z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : ""].filter(Boolean);
+              const meta = [z.minOrder > 0 ? `${t(rs.minOrder, lang)} ${formatPKR(z.minOrder, { lang })}` : "", z.etaMins ? `${z.etaMins} ${t(rs.mins, lang)}` : ""].filter(Boolean);
               return (
                 // name ···· fee on one line, min order / ETA below: on one row the four no-shrink parts ran
                 // off the right edge of phones ("· 45 mi")
@@ -286,7 +286,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                       <MapPin className="size-3.5 shrink-0 text-t-primary" aria-hidden="true" /> {t(z.name, ctx.lang)}
                     </span>
                     <span aria-hidden="true" className="min-w-6 flex-1 translate-y-[-0.2rem] border-b-2 border-dotted border-t-muted-fg/40" />
-                    <span className="shrink-0 font-semibold text-t-accent">{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee)}</span>
+                    <span className="shrink-0 font-semibold text-t-accent">{z.fee === 0 ? t(L.freeDelivery, lang) : formatPKR(z.fee, { lang })}</span>
                   </div>
                   {/* each part isolated: in Urdu "Rs 500 · 40" otherwise ran together as one LTR number run */}
                   {meta.length ? (
@@ -305,7 +305,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <p className="text-center text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)} · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })} · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>
@@ -327,7 +327,7 @@ function Hours({ ctx }: TemplatePageProps) {
           <Tricolore />
           <div className="p-6 sm:p-8">
             {/* no status pill here: the card next to it opens with the OpenBadge ("Open Now" was shown twice) */}
-            <HoursTable ctx={ctx} headingLevel="h2" title={t(hs.title, lang)} showStatus={false} className="[&_h2]:font-heading [&_h2]:font-normal" />
+            <HoursTable ctx={ctx} headingLevel="h2" title={t(hs.title, lang)} showStatus={false} className="[&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-normal sm:[&_h2]:text-3xl [&_h2_svg]:size-6" />
           </div>
         </div>
         <div className="flex flex-col gap-5 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">

@@ -243,7 +243,7 @@ function Deals({ ctx }: TemplatePageProps) {
                 <h3 className="font-heading text-2xl uppercase text-t-primary">{t(it.title, lang)}</h3>
                 <p className="mt-2 text-sm text-t-muted-fg rtl:leading-loose">{t(it.description, lang)}</p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
-                  <bdi className="font-heading whitespace-nowrap text-3xl">{formatPKR(it.price)}</bdi>
+                  <bdi className="font-heading whitespace-nowrap text-3xl">{formatPKR(it.price, { lang })}</bdi>
                   {/* 3 identical "Order now" links: the accessible name says which deal */}
                   <Link href="/menu" aria-label={`${t(ui.orderNow, lang)}: ${t(it.title, lang)}`} className="t-btn whitespace-nowrap bg-t-secondary px-5 text-sm text-t-secondary-fg hover:brightness-110">
                     {t(ui.orderNow, lang)}
@@ -321,14 +321,14 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                     <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
                     <span className="min-w-0 flex-1 font-bold uppercase">{t(z.name, ctx.lang)}</span>
                     <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-secondary text-t-secondary-fg" : "bg-t-accent text-t-accent-fg")}>
-                      {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee)}</bdi>}
+                      {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee, { lang })}</bdi>}
                     </span>
                   </div>
                   {z.minOrder > 0 || z.etaMins ? (
                     <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 ps-6 text-xs text-t-muted-fg">
                       {z.minOrder > 0 ? (
                         <span>
-                          {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder)}</bdi>
+                          {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder, { lang })}</bdi>
                         </span>
                       ) : null}
                       {z.etaMins ? (
@@ -344,7 +344,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <p className="text-center text-sm font-semibold text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)} · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })} · {r.prepTimeMins} {t(rs.mins, lang)}
           </p>
         )}
       </Container>

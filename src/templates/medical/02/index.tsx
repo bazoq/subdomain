@@ -16,7 +16,7 @@ import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink,
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, ProductCard, ProductGrid, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 
 /** Remap the dark surface to the primary green so the header renders green (tokens only). */
@@ -90,17 +90,18 @@ function Hero({ ctx }: TemplatePageProps) {
   const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
     <section className="relative overflow-hidden bg-t-muted">
-      <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
+      {/* side by side from md: stacked at tablet width the photo sat centred under the copy and pushed the promo strip ~770px down */}
+      <Container className="grid items-center gap-12 py-16 md:grid-cols-[1.15fr_0.85fr] md:gap-8 lg:grid-cols-2 lg:gap-12 lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-t-card px-4 py-1.5 text-sm font-bold text-t-primary shadow-sm">
               <Leaf className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.1] tracking-tight text-t-secondary sm:text-5xl md:text-4xl lg:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-          {/* phones: both CTAs full width so the stacked pair lines up instead of two ragged pill widths */}
-          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>a]:w-full">
+          {/* phones and the md split (text column ~410px): both CTAs full width so the stacked pair lines up instead of two ragged pill widths */}
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>a]:w-full md:max-lg:[&>a]:w-full">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full font-bold text-t-primary" />
           </div>
@@ -117,7 +118,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+        <div className="relative mx-auto w-full max-w-md md:max-w-none">
           <div className="absolute -inset-2 rotate-2 sm:-inset-4 rounded-[2.5rem] bg-t-accent/30" aria-hidden="true" />
           <Img src={h.image} alt="" priority className="relative aspect-[4/3] w-full rounded-[2rem] bg-t-card object-cover" fallback={<Pill className="size-20 text-t-primary/30" />} />
         </div>
@@ -179,11 +180,9 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ProductGrid products={products} ctx={ctx} showQuickAdd
-          columns={4}
-          /* price above the button on every card (the shared card only wraps them when a compare price is shown) */
-          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.5rem] [&_article_.mt-auto]:flex-col [&_article_.mt-auto]:items-start"
-        />
+        {/* the list is topped up with non-featured products, so a "Featured" badge on only some cards is noise here;
+            the card style comes from this template's ProductCard (ShopCard below) */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd hideFeaturedBadge columns={4} className="sm:grid-cols-2 lg:grid-cols-4" />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -247,10 +246,10 @@ function Banner({ ctx }: TemplatePageProps) {
   return (
     <section id="banner" className="py-10 sm:py-14">
       <Container>
-        <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-8 text-t-secondary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
+        <div className={cn("grid items-center gap-8 overflow-hidden rounded-[2rem] bg-t-secondary p-6 text-t-secondary-fg sm:p-12 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div>
             {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
-            <h2 className="font-heading mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-7 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
+            <h2 className="font-heading mt-4 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-7 rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
             <p className="mt-4 max-w-lg opacity-85">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -275,13 +274,14 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         prescriptionCta: () => <PrescriptionCard ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        /* phones: icon beside the title and text (it spans both rows) so four one-line benefits are not four tall cards */
+        /* phones: one column of compact rows, icon beside the title and text (it spans both rows). The shared block
+           now puts short items 2 per row from 360px, which squeezed these rows into ~100px text columns. */
         features: () => (
           <FeaturesBlock
             ctx={ctx}
             variant="grid"
             columns={4}
-            className="bg-t-muted [&_li]:rounded-[1.5rem] [&_li>span:first-child]:rounded-full max-sm:[&_ul]:gap-4 max-sm:[&_li]:grid max-sm:[&_li]:grid-cols-[auto_1fr] max-sm:[&_li]:gap-x-4 max-sm:[&_li]:p-5 max-sm:[&_li>span:first-child]:row-span-2 max-sm:[&_li_h3]:mt-0 max-sm:[&_li_p]:mt-1"
+            className="bg-t-muted [&_li]:rounded-[1.5rem] [&_li>span:first-child]:rounded-full max-sm:[&_ul]:grid-cols-1 max-sm:[&_ul]:gap-4 max-sm:[&_li]:grid max-sm:[&_li]:grid-cols-[auto_1fr] max-sm:[&_li]:gap-x-4 max-sm:[&_li]:p-5 max-sm:[&_li>span:first-child]:row-span-2 max-sm:[&_li_h3]:mt-0 max-sm:[&_li_p]:mt-1"
           />
         ),
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-[2rem]" />,
@@ -296,4 +296,12 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Product card (home grid, /shop, /shop/c/*, "You may also like") ---------- */
+/** The shared card with this template's softer 1.5rem corners and the price above the Add button on every card
+ *  (the shared card puts them side by side from 16rem), so the shop pages match the home grid. */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list" || props.layout === "minimal") return <ProductCard {...props} />;
+  return <ProductCard {...props} className={cn("rounded-[1.5rem] [&_.mt-auto]:flex-col [&_.mt-auto]:items-start", props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

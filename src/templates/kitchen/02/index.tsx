@@ -13,7 +13,7 @@ import { section } from "@/templates/types";
 import { heroSection, promoSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, SiteFooter, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
@@ -65,6 +65,13 @@ function fullRows<T>(items: T[], perRow: number): T[] {
 const CARDS =
   "[&_article.t-card]:rounded-none [&_article.t-card]:border-2 [&_article.t-card]:border-t-border [&_article.t-card_bdi.font-heading]:text-t-primary";
 
+/**
+ * Shared-block section titles (features, about, reviews, FAQ, contact) in the template's own heading voice: uppercase
+ * extra-bold at the same size as the featured and collections bars; the sentence-case bold titles read as a different site.
+ * Urdu has no letter case, so only the weight applies there.
+ */
+const TITLES = "[&_.t-section-title]:text-2xl [&_.t-section-title]:font-extrabold [&_.t-section-title]:uppercase sm:[&_.t-section-title]:text-3xl";
+
 /** desktop column class for a short list: as many columns as items (max 4), so a row is never half empty */
 const COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
@@ -76,10 +83,11 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
   const categories = (fromDb.length ? fromDb : fromSection).slice(0, 8);
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* shared-module buttons (card Add, PDP, contact, CTA band) take the template's uppercase bold label style */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-weight:700]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <RetailHeader ctx={ctx} categories={categories} />
-        <main id="main" className={cn("flex-1", CARDS)}>{children}</main>
+        <main id="main" className={cn("flex-1", CARDS, TITLES)}>{children}</main>
         {/* trust band above the dark footer */}
         {/* the divider sits on the full-width band (on the padded container it overshot the content edges);
             phones get a 2 x 2 grid instead of three ragged centred lines; wrapped Urdu labels get Nastaliq leading */}
@@ -133,7 +141,7 @@ function Hero({ ctx }: TemplatePageProps) {
               const promo = i > 0 ? extras[i - 1] : undefined;
               const eyebrow = promo ? t(promo.subtitle, lang) : t(h.eyebrow, lang);
               return (
-                <div key={i} className="relative flex w-full shrink-0 snap-center items-center bg-t-dark text-t-dark-fg" aria-roledescription="slide" aria-label={`${t(SLIDE, lang)} ${i + 1} / ${frames.length}`}>
+                <div key={i} className="relative flex w-full shrink-0 snap-center items-center bg-t-dark text-t-dark-fg" role="group" aria-roledescription="slide" aria-label={`${t(SLIDE, lang)} ${i + 1} / ${frames.length}`}>
                   <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
                   {/* phones: the copy spans the whole slide, so the far end of the gradient stays dark enough to read on */}
                   <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 max-sm:via-t-dark/85 max-sm:to-t-dark/60 rtl:bg-gradient-to-l" aria-hidden="true" />
@@ -209,11 +217,13 @@ function CouponRibbon({ ctx }: TemplatePageProps) {
       <Container>
         <div className="flex flex-col items-center justify-between gap-3 bg-t-accent px-5 py-4 text-t-accent-fg sm:flex-row" style={d.bg ? { backgroundColor: d.bg } : undefined}>
           <p className="flex items-center gap-2 text-center font-heading text-base font-extrabold uppercase sm:text-start sm:text-lg">
-            <BadgePercent className="size-5" /> {text}
+            <BadgePercent className="size-5 shrink-0" /> {text}
           </p>
           <div className="flex shrink-0 items-center gap-3">
             {d.code ? (
-              <span className="border-2 border-dashed border-current px-3 py-1 font-mono text-sm font-extrabold tracking-[0.2em]" aria-label={t(ui.couponCode, ctx.lang)}>
+              // the label is sr-only text: aria-label on a plain span is ignored (and would hide the code itself)
+              <span className="border-2 border-dashed border-current px-3 py-1 font-mono text-sm font-extrabold tracking-[0.2em]">
+                <span className="sr-only">{t(ui.couponCode, ctx.lang)}: </span>
                 {d.code}
               </span>
             ) : null}
@@ -232,7 +242,14 @@ function Collections({ ctx }: TemplatePageProps) {
   return (
     <section id="collections" className="border-y-4 border-t-muted py-12 sm:py-14">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-6" />
+        {/* same retail heading bar as the featured grid below (uppercase title over a thick red rule): the shared
+            centred sentence-case heading read as a different site next to it */}
+        {t(d.title, ctx.lang) ? (
+          <div className="mb-6 border-b-4 border-t-primary pb-3">
+            {t(d.eyebrow, ctx.lang) ? <span className="t-eyebrow rtl:text-sm rtl:leading-8 rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
+            <h2 className="font-heading text-2xl font-extrabold uppercase sm:text-3xl rtl:mt-1 rtl:leading-[1.6]">{t(d.title, ctx.lang)}</h2>
+          </div>
+        ) : null}
         {/* 3 tiles: one column until they fit three across (2 columns at sm left an orphan tile) */}
         <ul className={cn("grid grid-cols-1 gap-3", d.items.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2", COLS[Math.min(4, d.items.length)])}>
           {d.items.map((c, i) => (

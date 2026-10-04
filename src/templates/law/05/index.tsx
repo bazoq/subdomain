@@ -40,17 +40,13 @@ const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
   ur: ["دیوانی", "فوجداری", "خاندانی", "جائیداد", "کارپوریٹ", "دیگر"],
 };
 
-/*
- * Header: gold wordmark, small-caps nav. The shared header keeps the closed drawer's shadow off-canvas,
- * which bleeds a strip along the phone screen edge; drop it while the drawer is hidden.
- */
+/* Header: gold wordmark, small-caps nav. (The closed drawer casts no shadow any more: shared header-nav fix.) */
 const HEADER_CLASS = [
   "border-b border-t-primary/40",
   "[&>div>a>span]:text-t-primary [&>div>a>span]:tracking-[0.15em]",
   // below 390px the tracked 20px wordmark was cut to "JUSTICE CHA…" (238px wanted, 186px free at 320)
   "max-[389px]:[&>div>a>span]:text-[17px] max-[389px]:[&>div>a>span]:tracking-[0.04em]",
   "[&_nav_a]:text-xs [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em]",
-  "[&_#mobile-nav[aria-hidden=true]>div]:shadow-none",
 ].join(" ");
 
 /*
@@ -88,6 +84,10 @@ const MAIN_CLASS = [
   "[&_.t-btn-outline]:border [&_.t-btn-outline]:border-t-primary/60 [&_.t-btn-outline]:text-t-primary",
   // 1px less vertical padding so the bordered button is as tall as the solid one beside it (404: 44px both)
   "[&_.t-btn-outline]:py-[calc(0.75rem-1px)] rtl:[&_.t-btn-outline]:py-[calc(0.5rem-1px)]",
+  // Hours "Open now / Closed · opens …" pill (home contact block, /contact, /consultation): HoursTable uses its -600
+  // light-panel tones unless `light` is set, and red-600 on the red tint over this charcoal was ~3:1. Use the -300
+  // tones it uses on dark panels (these four classes appear only in that pill inside <main>).
+  "[&_.text-red-600]:text-red-300 [&_.bg-red-500]:bg-red-300 [&_.text-emerald-600]:text-emerald-300 [&_.bg-emerald-500]:bg-emerald-300",
 ].join(" ");
 
 /** CTA banner button: the theme accent is a pale stone (a grey placeholder look); use the gold primary, like the hero CTA. */

@@ -93,9 +93,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           </Link>
         }
       />
-      {/* Urdu: the shared service cards clamp their description at text-sm with 20px lines, where Nastaliq
-          descenders run into the next line; give the clamped copy Nastaliq room (home + /services). */}
-      <main id="main" className="flex-1 rtl:[&_p.line-clamp-2]:leading-7 rtl:[&_p.line-clamp-2]:pb-[0.15em]">
+      {/* the shared ServiceCard now gives its clamped Urdu summaries Nastaliq leading itself */}
+      <main id="main" className="flex-1">
         {children}
       </main>
       <ColourBar onDark />
@@ -213,8 +212,9 @@ async function PortfolioMasonry({ ctx }: TemplatePageProps) {
   // The signature masonry must not vanish while the tenant has not filled the portfolio album yet:
   // fall back to the general gallery album.
   const own = d.album || "portfolio";
-  const album = (await getGallery(ctx.tenant.id, own, 12)).length ? own : "general";
-  const count = (await getGallery(ctx.tenant.id, album, 12)).length;
+  const ownCount = (await getGallery(ctx.tenant.id, own, 12)).length;
+  const album = ownCount ? own : "general";
+  const count = ownCount || (await getGallery(ctx.tenant.id, album, 12)).length;
   // 3 masonry columns: whole rows only, so one column does not run a full tile longer than the others
   const take = count > 3 ? count - (count % 3) : count;
   return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="masonry" columns={3} take={take || 12} className="border-t border-t-border" />;

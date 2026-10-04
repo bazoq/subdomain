@@ -153,7 +153,7 @@ function Hero({ ctx }: TemplatePageProps) {
                 <span>
                   <span className="block text-xs font-bold opacity-90 rtl:leading-[1.9]"><bdi>{badgeLabel(topDeal.badge, lang) || t(rs.deals, lang)}</bdi></span>
                   <span className="font-heading block text-lg leading-tight rtl:leading-[1.9]">
-                    {t(topDeal.title, lang)} · {formatPKR(topDeal.price)}
+                    {t(topDeal.title, lang)} · <bdi className="whitespace-nowrap">{formatPKR(topDeal.price, { lang })}</bdi>
                   </span>
                 </span>
               </Link>
@@ -166,7 +166,9 @@ function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Signature: deals as red ticket cards ---------- */
+/* ---------- Signature: deals as red ticket cards ----------
+ * Urdu copy on the tickets, cards and chips gets a size and leading step: Nastaliq at text-xs/text-sm reads cramped.
+ * Ticket description is white at 90%: at 80% it was 4.1:1 on the red, under AA for 14px text. */
 function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
@@ -185,9 +187,9 @@ function Deals({ ctx }: TemplatePageProps) {
                 {/* no uppercase: it turned the currency into "SAVE RS 600" */}
                 {badgeLabel(it.badge, lang) ? <bdi className="self-start rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold text-t-accent-fg">{badgeLabel(it.badge, lang)}</bdi> : null}
                 <h3 className="font-heading mt-3 text-2xl">{t(it.title, lang)}</h3>
-                <p className="mb-4 mt-2 text-sm leading-relaxed text-t-primary-fg/80">{t(it.description, lang)}</p>
+                <p className="mb-4 mt-2 text-sm leading-relaxed text-t-primary-fg/90 rtl:text-[15px] rtl:leading-7">{t(it.description, lang)}</p>
                 <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-t-primary-fg/40 pt-4">
-                  <span className="font-heading text-3xl">{formatPKR(it.price)}</span>
+                  <bdi className="font-heading whitespace-nowrap text-3xl">{formatPKR(it.price, { lang })}</bdi>
                   <Link href="/menu" className="t-btn t-btn-accent rounded-full px-4 py-2 text-sm">
                     {t(ui.orderNow, lang)}
                   </Link>
@@ -226,12 +228,12 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                 </Link>
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="font-heading text-xl">{name}</h3>
-                  {t(it.description, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg">{t(it.description, lang)}</p> : null}
+                  {t(it.description, lang) ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg rtl:text-[15px] rtl:leading-7">{t(it.description, lang)}</p> : null}
                   <div className="mt-auto flex items-center justify-between pt-4">
                     <span className="text-lg font-extrabold text-t-primary">
                       {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
                       {it.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
-                      <bdi>{formatPKR(itemStartingPrice(it))}</bdi>
+                      <bdi>{formatPKR(itemStartingPrice(it), { lang })}</bdi>
                       {it.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                     </span>
                     <Link href={`/menu#item-${it.slug}`} className="t-btn t-btn-primary h-9 rounded-full px-4 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
@@ -255,7 +257,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const zones = await getDeliveryZones(ctx.tenant.id);
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
-  const chip = "inline-flex items-center rounded-full bg-t-muted px-2.5 py-1 text-xs font-semibold text-t-fg";
+  const chip = "inline-flex items-center rounded-full bg-t-muted px-2.5 py-1 text-xs font-semibold text-t-fg rtl:text-[13px]";
   return (
     <section id="delivery" className="border-y border-t-border bg-t-bg py-16 sm:py-20">
       <Container>
@@ -270,8 +272,8 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 <div className="min-w-0">
                   <h3 className="font-heading text-xl">{t(z.name, ctx.lang)}</h3>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <span className={cn(chip, z.fee === 0 && "bg-t-accent text-t-accent-fg")}>{z.fee === 0 ? t(L.freeDelivery, lang) : `${t(ui.deliveryFee, lang)} ${formatPKR(z.fee)}`}</span>
-                    {z.minOrder > 0 ? <span className={chip}>{t(rs.minOrder, lang)} {formatPKR(z.minOrder)}</span> : null}
+                    <span className={cn(chip, z.fee === 0 && "bg-t-accent text-t-accent-fg")}>{z.fee === 0 ? t(L.freeDelivery, lang) : `${t(ui.deliveryFee, lang)} ${formatPKR(z.fee, { lang })}`}</span>
+                    {z.minOrder > 0 ? <span className={chip}>{t(rs.minOrder, lang)} {formatPKR(z.minOrder, { lang })}</span> : null}
                     {z.etaMins ? <span className={chip}>{z.etaMins} {t(rs.mins, lang)}</span> : null}
                   </div>
                 </div>
@@ -280,8 +282,8 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           </ul>
         ) : (
           <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-2">
-            <span className={chip}>{t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee)}</span>
-            {r.minDeliveryOrder > 0 ? <span className={chip}>{t(rs.minOrder, lang)} {formatPKR(r.minDeliveryOrder)}</span> : null}
+            <span className={chip}>{t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })}</span>
+            {r.minDeliveryOrder > 0 ? <span className={chip}>{t(rs.minOrder, lang)} {formatPKR(r.minDeliveryOrder, { lang })}</span> : null}
             <span className={chip}>{r.prepTimeMins} {t(rs.mins, lang)}</span>
           </div>
         )}
