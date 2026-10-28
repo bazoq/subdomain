@@ -18,7 +18,8 @@ import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
 import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, ContactBlock, FaqBlock, ServicesBlock, SiteFooter, TeamBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { JobSearchBar, isNewJob, jobExperience, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { JobSearchBar, isNewJob, jobExperience, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { jobPlaceLabel } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { TerminalHeader } from "./header";
@@ -31,11 +32,10 @@ type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
  * - mono labels: Courier New draws Urdu as disjointed Naskh, so the stack skips it and Urdu falls back to Nastaliq
  *   while Latin stays mono; Urdu-only buttons and eyebrows put Nastaliq first (normal word spacing)
  * - shared blocks: eyebrows become "// label" mono comments and buttons use mono, matching the template's own sections
- * - icon inputs (hero + /jobs search): the unlayered .t-input padding beat pl-9, so the icon sat on the placeholder
  * - typed headline insets are negative on the block axis: inset(0) clipped the Nastaliq ascenders (آپ read "اپ",
  *   کی read "لی") and Latin descenders that reach outside the leading-tight line box
- * - clamped service summaries (shared ServicesBlock, line-clamp + text-sm = 20px lines) clipped and collided
- *   Nastaliq lines in Urdu; give them Nastaliq leading and a little block padding inside the clip box
+ * - status colours: shared forms and the hours badge use red-600 / emerald-600, made for light cards (3.5–3.7:1 on
+ *   this dark theme); every surface here is dark, so the -400 shades are used (the light alert boxes use -700)
  */
 const TT_CSS = `
 .tt-type{padding-inline-end:.08em;border-inline-end:.12em solid var(--t-primary);animation:tt-typing 2.4s steps(36,end) both,tt-blink .8s step-end infinite}
@@ -48,8 +48,8 @@ const TT_CSS = `
 [dir=rtl] .tt-root .t-btn,[dir=rtl] .tt-root .t-eyebrow,[dir=rtl] .tt-root .tt-search .t-input{font-family:var(--t-font-urdu),ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .tt-root .t-eyebrow{font-size:.875rem;font-weight:400;letter-spacing:0;text-transform:lowercase}
 .tt-root .t-eyebrow::before{content:"// "}
-.tt-root .t-input:is(.pl-9,.ps-9){padding-inline:2.25rem .75rem}
-[dir=rtl] .tt-root :is(p,span).text-sm:is(.line-clamp-2,.line-clamp-3){line-height:1.75rem;padding-block:.2em}
+.tt-root .text-red-600{color:var(--color-red-400)}
+.tt-root .text-emerald-600{color:var(--color-emerald-400)}
 `;
 
 /** "Packages Ltd." -> "packages-ltd", "Overseas & Local" -> "overseas-local" (code-style slugs). */
@@ -74,15 +74,16 @@ function MonoHeading({ eyebrow, title, subtitle, lang, className }: { eyebrow?: 
   return (
     <div className={cn("mb-10 max-w-2xl", className)}>
       {eb ? <p className="font-mono text-sm text-t-primary">{`// ${eb.toLowerCase()}`}</p> : null}
-      {ttl ? <h2 className="font-heading mt-2 text-3xl rtl:mt-4 font-bold tracking-tight sm:text-4xl">{ttl}</h2> : null}
+      {/* rtl:mt-6: the tall Nastaliq kaf of the 4xl heading ("کیسے") reached the "// eyebrow" line at mt-4 */}
+      {ttl ? <h2 className="font-heading mt-2 text-3xl font-bold tracking-tight rtl:mt-6 sm:text-4xl">{ttl}</h2> : null}
       {t(subtitle, lang) ? <p className="mt-3 text-t-muted-fg">{t(subtitle, lang)}</p> : null}
     </div>
   );
 }
 
-// bdi keeps English chip values ("2+ years") in order inside Urdu pages
+// bdi keeps English chip values ("2+ years") in order inside Urdu pages; Urdu chips get 13px (Nastaliq at 11px was hard to read)
 const Chip = ({ children }: { children: React.ReactNode }) => (
-  <bdi className="block rounded-[var(--t-radius)] border border-t-border bg-t-muted px-2 py-0.5 font-mono text-[11px] text-t-primary">{children}</bdi>
+  <bdi className="block rounded-[var(--t-radius)] border border-t-border bg-t-muted px-2 py-0.5 font-mono text-[11px] text-t-primary rtl:text-[13px]">{children}</bdi>
 );
 
 /* ---------- Layout ---------- */
@@ -93,7 +94,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <style>{TT_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="primary" className="font-mono text-sm" />
       <TerminalHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "سی وی جمع کریں" : "submit_cv()", href: "/jobs" }} />
-      <main id="main" className="flex-1">{children}</main>
+      {/* form grid cells may shrink: at 320 the shared apply form's experience <select> kept its long Urdu option's
+          width and pushed every field 11px past the screen edge */}
+      <main id="main" className="flex-1 [&_form_.grid>*]:min-w-0">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -140,7 +143,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <JobSearchBar ctx={ctx} variant="plain" className="tt-search min-w-0 max-w-none flex-1 [&_.t-input]:text-sm" />
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary font-mono max-sm:w-full" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+              {/* phones stack the search's full-width "Find jobs" right above; a second green "Browse jobs" bar to the
+                  same /jobs only repeated it, so it is hidden there and the search stays the one primary action */}
+              <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-primary font-mono max-sm:w-full", h.primaryCta?.href === "/jobs" && "max-sm:hidden")} icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline font-mono text-t-accent max-sm:w-full" />
               {badges.length ? (
                 <ul className="flex flex-wrap gap-2 sm:ms-auto">
@@ -168,10 +173,12 @@ function JobCardMono({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] 
   const lang = ctx.lang;
   const title = t(job.title as LocalizedString, lang);
   const handle = job.company ? slug(job.company) : "";
+  // city/country in the page language ("Remote, Germany" -> "ریموٹ، جرمنی"), like the shared /jobs card
+  const place = jobPlaceLabel(job, lang);
   return (
     <article className="group relative flex flex-col gap-3 rounded-[var(--t-radius)] border border-t-border bg-t-card p-5 transition hover:border-t-primary hover:shadow-lg hover:shadow-t-primary/10">
       <div className="flex items-center justify-between gap-3 font-mono text-xs text-t-muted-fg">
-        <bdi className="min-w-0 truncate" dir={handle ? "ltr" : undefined}>{handle ? `@${handle}` : jobPlace(job)}</bdi>
+        <bdi className="min-w-0 truncate" dir={handle ? "ltr" : undefined}>{handle ? `@${handle}` : place}</bdi>
         {job.isFeatured ? <span className="shrink-0 text-t-accent">★ {t(ui.featured, lang).toLowerCase()}</span> : isNewJob(job.createdAt) ? <span className="shrink-0 text-t-primary">+ {t(ui.new, lang).toLowerCase()}</span> : null}
       </div>
       <h3 className="font-heading text-lg font-bold leading-snug">
@@ -183,7 +190,7 @@ function JobCardMono({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] 
         {job.department ? <li><Chip>{job.department}</Chip></li> : null}
         <li><Chip>{jobTypeLabel(job.type, lang)}</Chip></li>
         {jobExperience(job, lang) ? <li><Chip>{jobExperience(job, lang)}</Chip></li> : null}
-        <li><Chip>{jobPlace(job)}</Chip></li>
+        <li><Chip>{place}</Chip></li>
       </ul>
       {/* salary and "apply now" wrap as whole units instead of breaking into two ragged columns */}
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-1 pt-2 font-mono text-sm">
@@ -294,7 +301,8 @@ function Industries({ ctx }: TemplatePageProps) {
                 <span className="text-t-primary [&_svg]:size-6" aria-hidden="true">
                   <Icon name={it.icon} />
                 </span>
-                <bdi dir="ltr" className="font-mono text-xs text-t-muted-fg group-hover:text-t-primary" aria-hidden="true">
+                {/* self-start: a stretched LTR bdi sat on the left edge of Urdu tiles, away from the icon and title */}
+                <bdi dir="ltr" className="max-w-full self-start font-mono text-xs text-t-muted-fg group-hover:text-t-primary" aria-hidden="true">
                   ./{codeSlug(t(it.title, "en")) || i + 1}
                 </bdi>
                 <span className="font-heading text-sm font-bold rtl:leading-loose">{t(it.title, ctx.lang)}</span>
@@ -324,7 +332,8 @@ function EmployersCta({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
-          {d.image ? <Img src={d.image} alt="" className="min-h-56 w-full object-cover" /> : <div className="hidden border-s border-t-border bg-t-muted lg:block" />}
+          {/* lg:h-full: an <img> grid item aligns to start, so a taller text column left an empty strip under it */}
+          {d.image ? <Img src={d.image} alt="" className="min-h-56 w-full object-cover lg:h-full" /> :<div className="hidden border-s border-t-border bg-t-muted lg:block" />}
         </div>
       </Container>
     </section>
@@ -339,7 +348,7 @@ function CodeCta({ ctx }: TemplatePageProps) {
   return (
     <section id="cta" className="bg-t-primary py-16 text-t-primary-fg sm:py-20">
       <Container className="text-center">
-        <p className="font-mono text-sm opacity-70">{"/* "}{ctx.lang === "ur" ? "ابھی شروع کریں" : "ready when you are"}{" */"}</p>
+        <p className="font-mono text-sm opacity-85">{"/* "}{ctx.lang === "ur" ? "ابھی شروع کریں" : "ready when you are"}{" */"}</p>
         <h2 className="font-heading mt-3 text-3xl font-bold sm:text-5xl">{title}</h2>
         {t(d.text, ctx.lang) ? <p className="mx-auto mt-4 max-w-2xl text-lg opacity-85">{t(d.text, ctx.lang)}</p> : null}
         <div className="mt-8">

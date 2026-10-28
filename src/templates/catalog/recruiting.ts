@@ -772,6 +772,16 @@ export const recruitingBlueprints: Blueprint[] = [
         title: { en: "Career support", ur: "کیریئر میں مدد" },
         subtitle: { en: "CV and LinkedIn reviews, technical interview prep, and placement with software houses and remote teams.", ur: "سی وی اور لنکڈ اِن کا جائزہ، تکنیکی انٹرویو کی تیاری، اور سافٹ ویئر ہاؤسز و ریموٹ ٹیموں میں تعیناتی۔" },
       },
+      // niche IT-agency figures instead of the overseas pack's "10,000+ placed / 12 countries / 15+ years"
+      // (the same four numbers as the healthcare recruiter recruiting-05); numeric values so Urdu pages stay Urdu
+      stats: {
+        items: [
+          { value: "1,800+", label: { en: "Engineers placed", ur: "انجینئرز تعینات" } },
+          { value: "150+", label: { en: "Hiring partners", ur: "ہائرنگ پارٹنرز" } },
+          { value: "9", label: { en: "Client countries", ur: "کلائنٹ ممالک" } },
+          { value: "8+", label: { en: "Years in tech recruiting", ur: "سال سے ٹیک بھرتی" } },
+        ],
+      },
       // a tech hiring pipeline instead of the overseas "Visa & medical" / "Fly" steps
       process: {
         eyebrow: { en: "Pipeline", ur: "طریقہ کار" },
