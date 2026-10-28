@@ -45,7 +45,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header, which otherwise
     // widens the page so phones (Urdu/RTL especially) can scroll sideways. `clip` keeps sticky working.
-    <div className="flex min-h-screen flex-col overflow-x-clip">
+    // Hours "Open now / Closed" pill (home contact block, /contact): HoursTable's light-panel -600 text on its /15
+    // tint is 3.3:1 (emerald) and 4.0:1 (red) for 12px text; the -700 tones give 4.8:1 and 5.3:1.
+    <div className="flex min-h-screen flex-col overflow-x-clip [&_main_span.rounded-full.text-emerald-600]:text-emerald-700 [&_main_span.rounded-full.text-red-600]:text-red-700">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <div className="bg-t-secondary text-t-secondary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
@@ -71,9 +73,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           </div>
         </Container>
       </div>
-      {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones
-          (brand cut to "TalentBridge Ov…", button on two lines). Re-hide it below md; the drawer keeps its own CTA. */}
-      <SiteHeader ctx={ctx} variant="light" className="max-md:[&_.t-btn.hidden]:hidden!" cta={cta} />
+      <SiteHeader ctx={ctx} variant="light" cta={cta} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
@@ -88,20 +88,23 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-t-secondary via-t-primary to-t-secondary text-t-primary-fg">
+    // The navy gradient is not one of the solid surfaces globals.css recognises, so focus rings fell back to the
+    // primary/fg colours and vanished on it (hero CTAs measured ~1:1). Use the light foreground here; the white
+    // search card (`.t-card`) switches back to the page colours for its own fields.
+    <section className="relative overflow-hidden bg-gradient-to-br from-t-secondary via-t-primary to-t-secondary text-t-primary-fg [--t-focus-strong:var(--t-primary-fg)] [--t-focus:var(--t-primary-fg)]">
       <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
       <Container className="relative grid items-center gap-12 py-20 lg:grid-cols-[1.15fr_1fr] lg:py-28">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className="inline-flex items-center rounded-[var(--t-radius)] bg-t-primary-fg/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-t-accent rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
+          {/* balance: two even lines instead of a lone last word ("…starts / here", "…سے / شروع") */}
+          <h1 className="font-heading mt-5 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <p className="mt-5 max-w-xl text-pretty text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
           <div className="mt-8">
-            {/* ps-9! keeps the icons clear of the placeholder (round-1 workaround, harmless now that .t-input is layered).
-                The lg hero column is only ~500px wide, which cut the keyword placeholder to "Job title, comp…": between lg
+            {/* The lg hero column is only ~500px wide, which cut the keyword placeholder to "Job title, comp…": between lg
                 and xl the keyword field takes its own row; from xl the location field is narrowed so the keyword fits. */}
             <JobSearchBar
               ctx={ctx}
-              className="text-t-fg [&_input]:ps-9! lg:max-xl:flex-wrap lg:max-xl:[&>label:first-of-type]:basis-full lg:max-xl:[&>label:nth-of-type(2)]:max-w-none xl:[&>label:nth-of-type(2)]:max-w-44"
+              className="text-t-fg lg:max-xl:flex-wrap lg:max-xl:[&>label:first-of-type]:basis-full lg:max-xl:[&>label:nth-of-type(2)]:max-w-none xl:[&>label:nth-of-type(2)]:max-w-44"
             />
           </div>
           {/* phones: the two CTAs don't fit on one row, so each wraps to its own full-width row (was two ragged widths) */}
@@ -174,7 +177,10 @@ function EmployersCta({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          <Img src={d.image} alt="" className="min-h-56 w-full object-cover lg:h-full" fallback={<Building2 className="size-14 opacity-30" />} />
+          {/* Stacked below lg the photo took its natural 3:2 height (720x481 at 768, growing from 224px as it loaded).
+              A fixed 21:9 band (min 224px on phones) keeps the card compact and reserves the space up front;
+              center_30% keeps the workers' helmets in frame. */}
+          <Img src={d.image} alt="" className="min-h-56 w-full object-cover object-[center_30%] max-lg:aspect-[21/9] lg:h-full" fallback={<Building2 className="size-14 opacity-30" />} />
         </div>
       </Container>
     </section>
@@ -196,12 +202,6 @@ async function Home({ ctx }: TemplatePageProps) {
     "max-sm:[&_article_img]:aspect-square max-sm:[&_article_img]:object-[center_25%]",
     teamCols === 3 && teamCount % 3 === 0 && "sm:[&_.grid]:grid-cols-3",
   );
-  // Reviews (no orphan handling in the shared grid): centre a lone last card on the 2-column tablet row.
-  const reviewClass = cn(
-    "bg-t-muted",
-    reviewCols === 3 &&
-      "sm:max-lg:[&_.grid>:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&_.grid>:last-child:nth-child(odd)]:mx-auto sm:max-lg:[&_.grid>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)]",
-  );
   return (
     <>
       <Hero ctx={ctx} />
@@ -214,7 +214,8 @@ async function Home({ ctx }: TemplatePageProps) {
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
         team: () => <TeamBlock ctx={ctx} variant="card" columns={teamCols} className={teamClass} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={reviewCols} take={reviewTake} className={reviewClass} />,
+        // a lone last review on the 2-column tablet row is centred by the shared grid (orphanFreeGrid)
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={reviewCols} take={reviewTake} className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" />,

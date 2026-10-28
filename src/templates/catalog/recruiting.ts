@@ -9,7 +9,9 @@ export const recruitingBlueprints: Blueprint[] = [
     tagline: "Corporate navy, job-search first",
     description: "Trust-first corporate layout with a prominent job search hero, stats and industries grid for licensed overseas employment promoters.",
     style: ["corporate", "trust", "navy"],
-    theme: theme({ primary: "#1e40af", primaryFg: "#fff", secondary: "#0f172a", accent: "#f59e0b", accentFg: "#0f172a", bg: "#ffffff", fg: "#0f172a", muted: "#f1f5f9", mutedFg: "#64748b", heading: "Plus Jakarta Sans", body: "Inter", radius: "md", dark: "#0f172a" }),
+    // mutedFg: slate #64748b on the #f1f5f9 muted sections was 4.34:1 (job tags, service summaries, about text);
+    // #5b6a80 is 5.0:1 there and 5.5:1 on white, the same cool slate a shade deeper
+    theme: theme({ primary: "#1e40af", primaryFg: "#fff", secondary: "#0f172a", accent: "#f59e0b", accentFg: "#0f172a", bg: "#ffffff", fg: "#0f172a", muted: "#f1f5f9", mutedFg: "#5b6a80", heading: "Plus Jakarta Sans", body: "Inter", radius: "md", dark: "#0f172a" }),
     brief: {
       header: "White header with navy top strip (licence no., phone), logo, nav, 'Submit CV' button.",
       hero: "Navy gradient hero with JobSearchBar card (keyword + location), stats row beneath.",
@@ -35,10 +37,20 @@ export const recruitingBlueprints: Blueprint[] = [
         cta: { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" },
       },
       // the demo seed gave the employers banner the hero's interview photo (same picture twice on the home page);
-      // a crew of workers fits "we supply manpower" and is not used elsewhere on the site
-      employersCta: { image: "https://images.unsplash.com/photo-1694521787193-9293daeddbaa?w=1600&q=80&auto=format&fit=crop" },
+      // a crew of workers fits "we supply manpower" and is not used elsewhere on the site.
+      // /employers request form: the neutral examples ("e.g. Drivers, Electricians, Accountants", "e.g. Lahore, Dubai or
+      // remote") were cut off in the half-width inputs (165px at 1024, 232px at 1440); these fit and match an OEP
+      employersCta: {
+        image: "https://images.unsplash.com/photo-1694521787193-9293daeddbaa?w=1600&q=80&auto=format&fit=crop",
+        positionsExample: { en: "e.g. Drivers, Nurses", ur: "مثلاً ڈرائیور، نرس" },
+        locationExample: { en: "e.g. Dubai or Lahore", ur: "مثلاً دبئی یا لاہور" },
+      },
       // the reviews are from placed candidates, not shop "customers"
       testimonials: { title: { en: "What our candidates say", ur: "ہمارے امیدوار کیا کہتے ہیں" } },
+      // the generic "We'd love to hear from you." said nothing about how a candidate reaches the agency
+      contact: {
+        subtitle: { en: "Call, WhatsApp or visit our Lahore office. We reply the same day.", ur: "کال یا واٹس ایپ کریں، یا ہمارے لاہور دفتر تشریف لائیں۔ ہم اسی دن جواب دیتے ہیں۔" },
+      },
       // the generic footer links pointed to "#about", which does nothing off the home page
       footer: {
         about: { en: "Licensed overseas employment promoter placing Pakistani workers in the Gulf and at home.", ur: "لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، پاکستانی کارکنوں کو خلیج اور ملک میں ملازمت دلاتے ہیں۔" },
