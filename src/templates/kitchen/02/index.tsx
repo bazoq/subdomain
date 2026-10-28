@@ -68,9 +68,19 @@ const CARDS =
 /**
  * Shared-block section titles (features, about, reviews, FAQ, contact) in the template's own heading voice: uppercase
  * extra-bold at the same size as the featured and collections bars; the sentence-case bold titles read as a different site.
- * Urdu has no letter case, so only the weight applies there.
+ * Urdu has no letter case, so only the weight applies there. Inner-page titles get the same voice: the store page
+ * title (container > div > h1: /shop, categories, /cart, /checkout, /order) and the shared muted page hero (/contact).
+ * Product names (PDP h1, container > grid > div > h1) keep their own case.
  */
-const TITLES = "[&_.t-section-title]:text-2xl [&_.t-section-title]:font-extrabold [&_.t-section-title]:uppercase sm:[&_.t-section-title]:text-3xl";
+const PAGE_H1 = "[&_.t-container>div>h1]:font-extrabold [&_.t-container>div>h1]:uppercase [&_section.bg-t-muted>div>h1]:font-extrabold [&_section.bg-t-muted>div>h1]:uppercase";
+const TITLES = `[&_.t-section-title]:text-2xl [&_.t-section-title]:font-extrabold [&_.t-section-title]:uppercase sm:[&_.t-section-title]:text-3xl ${PAGE_H1}`;
+
+/**
+ * Small red text on the grey #f3f4f6 bands (FAQ and contact-page eyebrows, outline buttons, ink links): the theme ink is
+ * the raw #dc2626, which is AA on white but 4.39:1 on the grey. Muted bands get the ink 12% deeper (about 5.4:1) through
+ * the shared `--t-ink` hook; cards inside them reset it to the page ink.
+ */
+const MUTED_INK = "[&_.bg-t-muted]:[--t-ink:color-mix(in_srgb,var(--t-primary-ink),#000_12%)]";
 
 /** desktop column class for a short list: as many columns as items (max 4), so a row is never half empty */
 const COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
@@ -87,7 +97,7 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-weight:700]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <RetailHeader ctx={ctx} categories={categories} />
-        <main id="main" className={cn("flex-1", CARDS, TITLES)}>{children}</main>
+        <main id="main" className={cn("flex-1", CARDS, TITLES, MUTED_INK)}>{children}</main>
         {/* trust band above the dark footer */}
         {/* the divider sits on the full-width band (on the padded container it overshot the content edges);
             phones get a 2 x 2 grid instead of three ragged centred lines; wrapped Urdu labels get Nastaliq leading */}
@@ -345,7 +355,8 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatsBlock ctx={ctx} variant="cards" light className="[&_.t-card]:rounded-none [&_.t-card]:border-white/10! [&_.t-card]:bg-white/5!" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} take={3} className="py-12 sm:py-16 [&_.t-card]:rounded-none" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted py-12 sm:py-16" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="py-12 sm:py-16" />,
+        // the band title in the uppercase extra-bold voice of the hero, banner and section bars (it was sentence-case bold)
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="py-12 sm:py-16 [&_h2]:font-extrabold [&_h2]:uppercase" />,
       })}
     </>
   );

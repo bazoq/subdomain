@@ -70,7 +70,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Bold, high-energy appliance store",
     description: "Punchy retail layout with red call-to-actions, a yellow coupon ribbon and a dense product grid built for appliances and gadgets.",
     style: ["bold", "retail", "dense"],
-    theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#111827", accent: "#facc15", accentFg: "#111827", bg: "#ffffff", fg: "#111827", muted: "#f3f4f6", mutedFg: "#6b7280", heading: "Poppins", body: "Poppins", radius: "sm", dark: "#111827" }),
+    // mutedFg #5f6673 (was #6b7280): grey text on the #f3f4f6 bands (category strip, breadcrumbs, FAQ answers,
+    // PDP tag chips) was 4.39:1, now 5.25:1 (WCAG AA); 5.8:1 on white
+    theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#111827", accent: "#facc15", accentFg: "#111827", bg: "#ffffff", fg: "#111827", muted: "#f3f4f6", mutedFg: "#5f6673", heading: "Poppins", body: "Poppins", radius: "sm", dark: "#111827" }),
     brief: {
       header: "Two-tier header: top bar with phone/WhatsApp, main bar with logo, big search field, cart; category mega-strip below.",
       hero: "Full-width slider with 2 promo slides (uses hero.slides) and side deal tiles.",

@@ -124,9 +124,11 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
             )}
           </Link>
           {searchForm("shop-q-desktop", "hidden flex-1 md:flex")}
-          {/* below 390px the cart shows only its icon and count badge (its aria-label still names it), so the shop name fits */}
+          {/* below 390px the cart shows only its icon and count badge (its aria-label still names it), so the shop name fits.
+              From md, where the search bar sits beside it, the label is uppercase bold like the Search button and the cart
+              is as tall as it (44px); on phones the wider uppercase label would truncate "CHEFLINE APPLIANCES" at 390px */}
           <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
-            <CartButton ctx={{ lang }} mode="drawer" showLabel className="shrink-0 rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 max-[389px]:[&>span.text-sm]:hidden" />
+            <CartButton ctx={{ lang }} mode="drawer" showLabel className="h-10 shrink-0 rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 md:h-11 md:px-4 md:uppercase md:[&>span.text-sm]:font-bold max-[389px]:[&>span.text-sm]:hidden" />
             <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
               <Menu className="size-6" />
             </button>
@@ -137,15 +139,16 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
         {listing ? null : <div className="t-container pb-3 md:hidden">{searchForm("shop-q-mobile")}</div>}
       </div>
 
-      {/* tier 3 — category mega-strip */}
-      <div className="hidden border-b-4 border-t-primary bg-t-muted lg:block">
+      {/* tier 3 — category mega-strip. The red #dc2626 is AA on white but 4.39:1 on this grey strip, so the active
+          and hover red is the ink token, deepened 12% here (about 5.4:1) */}
+      <div className="hidden border-b-4 border-t-primary bg-t-muted [--t-ink:color-mix(in_srgb,var(--t-primary-ink),#000_12%)] lg:block">
         <div className="t-container flex items-center gap-1 overflow-x-auto py-1">
           {ctx.nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
               aria-current={isActive(n.href) ? "page" : undefined}
-              className={cn("shrink-0 px-3 py-2 text-xs font-bold uppercase tracking-wide transition hover:text-t-primary rtl:text-sm rtl:tracking-normal", isActive(n.href) && "text-t-primary")}
+              className={cn("shrink-0 px-3 py-2 text-xs font-bold uppercase tracking-wide transition hover:text-t-primary-ink rtl:text-sm rtl:tracking-normal", isActive(n.href) && "text-t-primary-ink")}
             >
               {t(n.label, lang)}
             </Link>
@@ -156,7 +159,7 @@ export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories
               key={c.href}
               href={c.href}
               aria-current={isActive(c.href) ? "page" : undefined}
-              className={cn("shrink-0 px-3 py-2 text-xs font-semibold text-t-muted-fg transition hover:text-t-primary rtl:text-sm", isActive(c.href) && "text-t-primary")}
+              className={cn("shrink-0 px-3 py-2 text-xs font-semibold text-t-muted-fg transition hover:text-t-primary-ink rtl:text-sm", isActive(c.href) && "text-t-primary-ink")}
             >
               {c.label}
             </Link>
