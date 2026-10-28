@@ -120,8 +120,9 @@ async function visit(ctx, path, label, shots) {
     for (let i = 0; i < slices; i++) {
       await page.evaluate((y) => window.scrollTo(0, y), i * vp.height);
       await page.waitForTimeout(250);
-      const file = join(outDir, `${label}-${safe}-${i + 1}.png`);
-      await page.screenshot({ path: file });
+      const file = join(outDir, `${label}-${safe}-${i + 1}.jpg`);
+      // JPEG keeps the shots small enough for audit agents to read many of them
+      await page.screenshot({ path: file, type: "jpeg", quality: 55 });
       files.push(file);
     }
   }
