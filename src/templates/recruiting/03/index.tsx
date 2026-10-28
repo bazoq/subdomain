@@ -28,7 +28,9 @@ import {
   TeamBlock,
   TestimonialsBlock,
 } from "@/modules/shared/ui";
-import { JobSearchBar, isNewJob, jobExperience, jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { JobSearchBar, isNewJob, jobExperience, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+// the city in the page language ("کراچی"), as on /jobs: the raw jobPlace() left "Karachi" in English on Urdu cards
+import { jobPlaceLabel } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
@@ -62,7 +64,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <GlassHeader ctx={ctx} cta={{ label: t(CV_CTA, ctx.lang), href: "/jobs" }} />
-      <main id="main" className="flex-1 pt-24">{children}</main>
+      {/* form grid cells may shrink: on /jobs/[slug] the Urdu experience <select> (long "فریش (تجربہ ضروری نہیں)" option)
+          kept the shared ApplyForm grid at its intrinsic width, so at 320px every field bled 10px past the left edge */}
+      <main id="main" className="flex-1 pt-24 [&_form_.grid>*]:min-w-0">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className="rounded-t-[2.5rem]" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -90,8 +94,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight rtl:leading-[1.5] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
           {/* narrower location field: the keyword placeholder was cut to "Job title, company or k" at 1440 */}
-          {/* ps-9!: the unlayered `.t-input` padding beats the bar's `pl-9`, so the search/pin icons overlapped the placeholder */}
-          <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl [&_input]:ps-9! sm:[&>label:nth-of-type(2)]:max-w-44" />
+          <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl sm:[&>label:nth-of-type(2)]:max-w-44" />
           <div className="mt-6 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg" />
@@ -116,13 +119,13 @@ async function Hero({ ctx }: TemplatePageProps) {
                   <div className="min-w-0">
                     <p className="line-clamp-2 font-semibold leading-snug">{t(job.title as LocalizedString, lang)}</p>
                     <p className="truncate text-xs text-t-muted-fg">
-                      <bdi>{job.company || jobPlace(job)}</bdi>
+                      <bdi>{job.company || jobPlaceLabel(job, lang)}</bdi>
                     </p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
                   <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobTypeLabel(job.type, lang)}</span>
-                  <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobPlace(job)}</bdi>
+                  <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobPlaceLabel(job, lang)}</bdi>
                 </div>
               </Link>
             ))
@@ -157,7 +160,7 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
           </h3>
           {/* clamp instead of truncate: in Urdu the ellipsis cut the start of the name ("…di Binladin Group") */}
           <p className="mt-0.5 line-clamp-2 text-sm text-t-muted-fg">
-            <bdi>{job.company || jobPlace(job)}</bdi>
+            <bdi>{job.company || jobPlaceLabel(job, lang)}</bdi>
           </p>
         </div>
         {/* below sm the badge sits on the card's top edge so the title gets the full row */}
@@ -165,7 +168,7 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
       </div>
       <ul className="flex flex-wrap gap-2 text-xs font-medium">
         <li className="inline-flex items-center gap-1 rounded-full bg-t-muted px-3 py-1 text-t-fg/75">
-          <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{jobPlace(job)}</bdi>
+          <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{jobPlaceLabel(job, lang)}</bdi>
         </li>
         <li className="rounded-full bg-t-muted px-3 py-1 text-t-fg/75">{jobTypeLabel(job.type, lang)}</li>
         {/* <bdi>: "3+ years" rendered as "years +3" in Urdu */}
@@ -240,14 +243,17 @@ function GradientStats({ ctx }: TemplatePageProps) {
 function Industries({ ctx }: TemplatePageProps) {
   const d = section(ctx, industriesSection);
   if (!d || !d.items.length) return null;
+  // Equal-width chips in balanced rows: free wrapping left "Gulf placements" alone on a second row at 1440 and a
+  // ragged staircase of centred pills on phones. 4 items read best as 2 + 2; a leftover chip stays centred.
+  const four = d.items.length === 4;
   return (
     <section id="industries" className="t-fade-up bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-        <ul className="flex flex-wrap justify-center gap-3">
+        <ul className={cn("mx-auto flex flex-wrap justify-center gap-3", four ? "max-w-2xl" : "max-w-4xl")}>
           {d.items.map((it, i) => (
-            <li key={i}>
-              <SmartLink href={it.href || "/jobs"} ctx={ctx} className="inline-flex items-center gap-2.5 rounded-full border border-t-border bg-t-card px-5 py-3 text-sm font-semibold shadow-sm transition hover:border-t-primary hover:bg-t-primary hover:text-t-primary-fg [&_svg]:size-5 [&_svg]:text-t-primary hover:[&_svg]:text-t-primary-fg">
+            <li key={i} className={cn("w-full sm:w-[calc((100%-0.75rem)/2)]", !four && "lg:w-[calc((100%-1.5rem)/3)]")}>
+              <SmartLink href={it.href || "/jobs"} ctx={ctx} className="flex h-full items-center justify-center gap-2.5 rounded-full border border-t-border bg-t-card px-5 py-3 text-center text-sm font-semibold shadow-sm transition hover:border-t-primary hover:bg-t-primary hover:text-t-primary-fg [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-t-primary hover:[&_svg]:text-t-primary-fg">
                 <Icon name={it.icon} /> {t(it.title, ctx.lang)}
               </SmartLink>
             </li>
@@ -295,8 +301,8 @@ async function Home({ ctx }: TemplatePageProps) {
         stats: () => <GradientStats ctx={ctx} />,
         featuredJobs: () => <JobsGrid ctx={ctx} />,
         industries: () => <Industries ctx={ctx} />,
-        // sm–lg is a 2-column grid: an odd last card (3 services) spans both columns instead of leaving an empty cell
-        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="t-fade-up [&_.t-card]:rounded-3xl sm:max-lg:[&_.grid>*:last-child:nth-child(odd)]:col-span-2" />,
+        // the block centres an odd last card at column width on the 2-column tablet step (orphanFreeGrid)
+        services: () => <ServicesBlock ctx={ctx} variant="icon" columns={3} className="t-fade-up [&_.t-card]:rounded-3xl" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="t-fade-up bg-t-muted" />,
         employersCta: () => <EmployersCta ctx={ctx} />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="t-fade-up" />,
@@ -304,9 +310,9 @@ async function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={reviewCols} take={reviewTake} className="t-fade-up [&_.t-card]:rounded-3xl" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="t-fade-up bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="t-fade-up [&>div>div]:rounded-[2.5rem]" />,
-        // The split map is `lg:h-full` below the form, so it grew to the whole column height and spilled over the
-        // footer. Give it a fixed 16:9 box instead.
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className="t-fade-up lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:has(>iframe)]:aspect-video!" />,
+        // split layout: the shared map now fills the column's remaining height (flex-1, at least 16rem); the old
+        // 16:9 override made it 400px tall and left the info column ~280px short at 1440
+        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" className="t-fade-up" />,
       })}
     </>
   );

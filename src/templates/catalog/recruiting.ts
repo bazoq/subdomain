@@ -160,6 +160,16 @@ export const recruitingBlueprints: Blueprint[] = [
     overrides: {
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
       seo: { title: { en: "" }, description: { en: "HireHub: tech, finance, sales and support jobs in Karachi, across Pakistan and the Gulf. Free for job seekers. Apply online in minutes.", ur: "ہائر ہب: کراچی، پورے پاکستان اور خلیجی ممالک میں ٹیک، فنانس، سیلز اور سپورٹ کی نوکریاں۔ نوکری کے امیدواروں کے لیے مفت۔ چند منٹ میں آن لائن اپلائی کریں۔" } },
+      // the pack's "12 Countries" contradicted "Pakistan and the Gulf", and "10,000+ placed" read like a mass labour
+      // exporter; a week to a shortlist is the employer promise this brand makes
+      stats: {
+        items: [
+          { value: "3,500+", label: { en: "Candidates placed", ur: "امیدوار تعینات" } },
+          { value: "180+", label: { en: "Hiring partners", ur: "ہائرنگ پارٹنرز" } },
+          { value: "7 days", label: { en: "To a shortlist", ur: "شارٹ لسٹ کا وقت" } },
+          { value: "8+", label: { en: "Years in recruiting", ur: "سال کا تجربہ" } },
+        ],
+      },
       // a WhatsApp CV route instead of a second button to /jobs (primary CTA and header already go there)
       // eyebrow/subtitle: the pack's "Verified vacancies in Saudi Arabia, UAE, Qatar… transparent processing" reads like
       // an overseas labour promoter, not a Karachi tech and white-collar recruiter
@@ -177,8 +187,10 @@ export const recruitingBlueprints: Blueprint[] = [
       // the pack text promised "medical and document processing, and full visa support" (labour export)
       employersCta: {
         text: { en: "Pre-screened shortlists for office, sales, finance and tech roles within a week, with a free replacement in the first 90 days.", ur: "دفتری، سیلز، فنانس اور ٹیک عہدوں کے لیے جانچے گئے امیدواروں کی فہرست ایک ہفتے میں، اور پہلے 90 دن میں مفت متبادل۔" },
-        positionsExample: { en: "e.g. Accountants, Sales executives, Software engineers", ur: "مثلاً اکاؤنٹنٹ، سیلز ایگزیکٹو، سافٹ ویئر انجینئر" },
-        locationExample: { en: "e.g. Karachi, Lahore or remote", ur: "مثلاً کراچی، لاہور یا ریموٹ" },
+        // /employers placeholders: short enough for the half-width inputs (232px at 1440, 285px on phones); the
+        // longer "…Sales executives, Software engineers" was cut to "e.g. Accountants, Sales execu"
+        positionsExample: { en: "e.g. Accountants, Sales reps", ur: "مثلاً اکاؤنٹنٹ، سیلز ایگزیکٹو" },
+        locationExample: { en: "e.g. Karachi or remote", ur: "مثلاً کراچی یا ریموٹ" },
       },
       // white-collar sectors for this brand; every chip links to a search that returns jobs on the demo
       // (the pack's Construction / Hospitality / IT chips opened "No jobs match your search")
