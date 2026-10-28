@@ -90,9 +90,12 @@ function Hero({ ctx }: TemplatePageProps) {
             </span>
           ) : null}
           {/* Nastaliq runs much taller and wider than Sora: one step smaller in Urdu so the swashes stay inside the gutter
-              (5xl only from xl: in the half-width column at 1024 it broke into four very tall lines) */}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:mt-8 rtl:text-3xl rtl:leading-[1.7] rtl:sm:text-4xl rtl:xl:text-5xl">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+              (5xl only from xl: in the half-width column at 1024 it broke into four very tall lines).
+              Balanced lines: the Urdu title left "کریں" alone on a third line at 390. */}
+          <h1 className="font-heading mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-t-fg sm:text-5xl lg:text-6xl rtl:mt-8 rtl:text-3xl rtl:leading-[1.7] rtl:sm:text-4xl rtl:xl:text-5xl">{t(h.title, lang)}</h1>
+          {/* balanced too: the Urdu subtitle ended on a one-word line ("پراپرٹیز۔") at 1440, and text-pretty only
+              moved a second word down (529px line + 96px line) */}
+          <p className="mt-5 max-w-xl text-balance text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             {/* the two CTAs do not fit one row on phones; full width keeps the stacked pair the same size */}
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary max-sm:w-full" icon={<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />} />
@@ -249,7 +252,9 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProperties: () => (featured ? <FeaturedProperties ctx={ctx} take={featured.count ?? 6} eyebrow={t(featured.eyebrow, ctx.lang)} title={featured.title} subtitle={featured.subtitle} className="bg-t-muted" /> : null),
         areas: () => <SocietyCards ctx={ctx} />,
         services: () => (services ? <Services ctx={ctx} heading={services} /> : null),
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={2} />,
+        // a checklist rather than cards: four short reasons in a 2-column card grid left each ~600px card mostly empty
+        // at 1440, and a second row of icon cards right after the services cards read as the same section twice
+        features: () => <FeaturesBlock ctx={ctx} variant="list" />,
         stats: () => <BigStats ctx={ctx} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" />,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,

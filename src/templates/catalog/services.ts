@@ -138,6 +138,9 @@ export const serviceBlueprints: Blueprint[] = [
           en: "We help families and overseas Pakistanis invest in plots and files in DHA, Bahria Town and new housing societies, with verified documents, honest market rates and every deal handled through to transfer.",
           ur: "ہم خاندانوں اور بیرونِ ملک پاکستانیوں کو ڈی ایچ اے، بحریہ ٹاؤن اور نئی ہاؤسنگ سوسائٹیوں میں پلاٹ اور فائلوں میں سرمایہ کاری میں مدد دیتے ہیں۔ تصدیق شدہ دستاویزات، ایماندار مارکیٹ ریٹ اور ہر سودا ٹرانسفر تک مکمل۔",
         },
+        // pinned: the seeded About photo was the first photo of the "10 Marla House – DHA Phase 2" listing, which
+        // the featured cards show a few sections above
+        image: "https://images.unsplash.com/photo-1523217582562-09d0def993a6?w=1200&q=80&auto=format&fit=crop",
       },
       // "20 yrs" renders as "yrs 20" in Urdu (RTL) and stays English; numeric values plus localized labels read right in both
       stats: {
@@ -154,7 +157,8 @@ export const serviceBlueprints: Blueprint[] = [
           { name: { en: "DHA Islamabad", ur: "ڈی ایچ اے اسلام آباد" }, image: "", href: "/properties?city=Islamabad&q=DHA", note: { en: "Houses from Rs 5.2 crore", ur: "گھر 5.2 کروڑ روپے سے" } },
           { name: { en: "Bahria Enclave", ur: "بحریہ انکلیو" }, image: "", href: "/properties?q=Bahria%20Enclave", note: { en: "Plots from Rs 2.1 crore", ur: "پلاٹ 2.1 کروڑ روپے سے" } },
           { name: { en: "Gulberg Greens", ur: "گلبرگ گرینز" }, image: "", href: "/properties?q=Gulberg%20Greens", note: { en: "Rentals from Rs 95,000/month", ur: "کرایہ 95,000 روپے ماہانہ سے" } },
-          { name: { en: "Blue Area", ur: "بلیو ایریا" }, image: "", href: "/properties?q=Blue%20Area", note: { en: "Offices & commercial", ur: "دفاتر اور کمرشل" } },
+          // pinned: the seeded tile was a suburban house with a double garage, next to "Offices & commercial"
+          { name: { en: "Blue Area", ur: "بلیو ایریا" }, image: "https://images.unsplash.com/photo-1579632652768-6cb9dcf85912?w=800&q=80&auto=format&fit=crop", href: "/properties?q=Blue%20Area", note: { en: "Offices & commercial", ur: "دفاتر اور کمرشل" } },
         ],
       },
       // the brief asks for a transfer process rather than the generic viewing steps
