@@ -42,7 +42,7 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
   // to the Nastaliq stack, whose Latin glyphs are a wide serif ("Apna Rozgar Centre" wrapped onto 2 lines).
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   const brand = (
-    <span className="flex min-w-0 items-center gap-3">
+    <span className="flex min-w-0 items-center gap-2.5 sm:gap-3">
       {ctx.settings.branding.logoUrl ? (
         <Img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} className="h-10 w-auto max-w-40 object-contain brightness-0 invert" />
       ) : (
@@ -50,7 +50,7 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg sm:size-11" aria-hidden="true">
             <Moon className="size-6 -rotate-45 fill-current" />
           </span>
-          <span className={cn("font-heading truncate whitespace-nowrap text-lg font-extrabold tracking-tight min-[375px]:text-xl sm:text-2xl", latinBrand && "rtl:[font-family:var(--t-font-heading)]! rtl:leading-normal!")}>{ctx.tenant.name}</span>
+          <span className={cn("font-heading truncate whitespace-nowrap text-lg font-extrabold tracking-tight min-[390px]:text-xl sm:text-2xl", latinBrand && "rtl:[font-family:var(--t-font-heading)]! rtl:leading-normal!")}>{ctx.tenant.name}</span>
         </>
       )}
     </span>
@@ -60,35 +60,39 @@ export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: 
     const { search } = window.location;
     if (search) e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(pathname + search)}`;
   };
-  const langBtn = (cls: string) =>
+  // Text in the header's own foreground colour, with the accent kept on the border: yellow text on the green
+  // header measured 3.0:1 for 16px text (AA needs 4.5:1).
+  const langBtn = (cls: string, iconCls?: string) =>
     ctx.settings.languages.urduEnabled ? (
-      <a href={langHref} onClick={keepQuery} lang={other} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-t-accent px-4 py-2 text-base font-bold text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg", cls)} title={t(ui.switchLanguage, ctx.lang)}>
-        <Languages className="size-5" aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
+      <a href={langHref} onClick={keepQuery} lang={other} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-t-accent px-4 py-2 text-base font-bold text-t-primary-fg transition hover:bg-t-accent hover:text-t-accent-fg", cls)} title={t(ui.switchLanguage, ctx.lang)}>
+        <Languages className={cn("size-5", iconCls)} aria-hidden="true" /> {other === "ur" ? "اردو" : "English"}
       </a>
     ) : null;
 
   return (
     <header className="sticky top-0 z-50 bg-t-primary text-t-primary-fg shadow-md">
-      <div className="t-container flex h-[4.5rem] items-center justify-between gap-4 lg:h-20">
+      <div className="t-container flex h-[4.5rem] items-center justify-between gap-2 sm:gap-4 lg:h-20">
         <Link href="/" aria-label={ctx.tenant.name} className="min-w-0">
           {brand}
         </Link>
         <nav className="hidden shrink-0 items-center gap-1 xl:flex" aria-label={t(ui.mainNavigation, ctx.lang)}>
           {ctx.nav.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("whitespace-nowrap rounded-full px-4 py-2 text-lg font-bold transition hover:bg-t-primary-fg/15", isActive(n.href) && "bg-t-primary-fg/15 underline decoration-t-accent decoration-4 underline-offset-8")}>
+            // Hover/active pill darkens the green: the white /15 tint lowered white-on-green to 3.8:1 (7:1 now).
+            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn("whitespace-nowrap rounded-full px-4 py-2 text-lg font-bold transition hover:bg-black/20", isActive(n.href) && "bg-black/20 underline decoration-t-accent decoration-4 underline-offset-8")}>
               {t(n.label, ctx.lang)}
             </Link>
           ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-2">
-          {langBtn("hidden sm:inline-flex")}
-          {/* The wrapper hides the CTA on phones: the unlayered .t-btn display beats a `hidden` utility on the link itself. */}
-          <span className="hidden md:inline-flex">
-            <Link href={cta.href} className="t-btn t-btn-accent whitespace-nowrap px-5 py-2.5 text-base">
-              {cta.label}
-            </Link>
-          </span>
-          <button ref={menuBtnRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-t-primary-fg/15 xl:hidden" aria-label={t(ui.openMenu, ctx.lang)} aria-expanded={open} aria-controls="mobile-nav">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* The brief asks for a prominent language switch: phones (the demo opens in Urdu) had it only inside the
+              drawer. Below sm it is a compact text pill without the icon, so the brand still fits from 360px (below
+              that the drawer keeps it). */}
+          {langBtn("max-[359px]:hidden max-sm:px-2.5 max-sm:py-1.5", "max-sm:hidden")}
+          {/* .t-btn is in the components layer now, so `hidden` on the link itself hides it on phones */}
+          <Link href={cta.href} className="t-btn t-btn-accent hidden whitespace-nowrap px-5 py-2.5 text-base md:inline-flex">
+            {cta.label}
+          </Link>
+          <button ref={menuBtnRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-t-primary-fg/15 sm:size-12 xl:hidden" aria-label={t(ui.openMenu, ctx.lang)} aria-expanded={open} aria-controls="mobile-nav">
             <Menu className="size-7" aria-hidden="true" />
           </button>
         </div>

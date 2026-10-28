@@ -67,6 +67,28 @@ const INNER_TYPE_CLS = [
   "[&:not(:has([data-home-hero]))_[class*='text-[10px]']]:text-[12px]",
 ].join(" ");
 
+/*
+ * Guards for shared forms inside <main> (the root causes are shared, see the round-4 log):
+ * - Grid cells may shrink: at 320 in Urdu the ApplyForm's experience <select> kept its intrinsic width (the long
+ *   "فریش (تجربہ ضروری نہیں)" option) and every field bled 18px past the screen edge.
+ * - /jobs filter bar: its md grid is `1fr + 3×160px + button`, which left the keyword field 0px wide at 768 (only
+ *   the search icon showed) and cut its placeholder up to 1279. Between md and xl it is now 3 equal columns: keyword
+ *   (2 columns) + location, then type + country + button.
+ * - Hours "Open now / Closed" pill (home contact block, /contact): HoursTable's light-panel -600 text on its /15
+ *   tint is 3.2:1 (emerald) and 4.0:1 (red) for small text; the -700 tones give 4.8:1 and 5.3:1.
+ */
+const MAIN_FORM_CLS = [
+  "[&_form_.grid>*]:min-w-0",
+  "md:max-xl:[&_form[role=search]>.grid]:grid-cols-3",
+  "md:max-xl:[&_form[role=search]>.grid>label:first-child]:col-span-2",
+  "[&_span.rounded-full.text-emerald-600]:text-emerald-700",
+  "[&_span.rounded-full.text-red-600]:text-red-700",
+].join(" ");
+
+/* Home contact (stacked layout): from md the form card is half the row, and its 2-column fields were 98px wide at
+   768, cutting the placeholders ("Mobile numb…", "Email (option…"). Fields stack until lg. */
+const CONTACT_FIELDS_CLS = "md:max-lg:[&_form_.grid]:grid-cols-1";
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
@@ -77,7 +99,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col text-[17px] leading-relaxed rtl:leading-loose rtl:[&_p]:leading-loose">
       <AnnouncementBar ctx={ctx} variant="accent" className="text-base font-semibold" />
       <CommunityHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
-      <main id="main" className={cn("flex-1", INNER_TYPE_CLS)}>{children}</main>
+      <main id="main" className={cn("flex-1", INNER_TYPE_CLS, MAIN_FORM_CLS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="primary" className={cn("[&_a]:text-base [&_p]:text-base", SMALL_TYPE_UP_CLS, latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -98,7 +120,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:py-24">
         <div className="text-center lg:text-start">
           {t(h.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-primary px-5 py-2 text-base font-bold text-t-primary-fg">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.15] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* text-balance: at 1440 in Urdu the last word "شروع" sat alone on the second line */}
+          <h1 className="font-heading mt-6 text-balance text-4xl font-extrabold leading-[1.15] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
           <p className="mx-auto mt-6 max-w-2xl text-xl leading-9 text-t-muted-fg lg:mx-0">{t(h.subtitle, lang)}</p>
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center lg:justify-start">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-10 py-5 text-xl" icon={<ArrowRight className="size-6 rtl:rotate-180" aria-hidden="true" />} />
@@ -230,7 +253,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <PhotoTestimonials ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn(big, "[&_button]:text-lg")} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_.t-btn]:px-10 [&_.t-btn]:py-5 [&_.t-btn]:text-xl" />,
-        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={cn(big, SMALL_TYPE_UP_CLS)} />,
+        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={cn(big, SMALL_TYPE_UP_CLS, CONTACT_FIELDS_CLS)} />,
       })}
     </>
   );

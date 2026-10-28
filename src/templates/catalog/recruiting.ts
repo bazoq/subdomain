@@ -576,6 +576,22 @@ export const recruitingBlueprints: Blueprint[] = [
       // the pack's secondary "Submit your CV" opened /jobs, the same page as "Browse jobs" beside it (and the header
       // CTA): CVs without a vacancy go to WhatsApp, as the CTA band "WhatsApp us your CV" already says
       hero: { secondaryCta: { label: { en: "WhatsApp your CV", ur: "واٹس ایپ پر سی وی بھیجیں" }, href: "whatsapp" } },
+      // the pack's "12 Countries" contradicted this centre's own copy ("jobs in Pakistan and the Gulf": 6 GCC + Pakistan)
+      stats: {
+        items: [
+          { value: "10,000+", label: { en: "Candidates placed", ur: "امیدوار تعینات" } },
+          { value: "250+", label: { en: "Employer partners", ur: "آجر پارٹنرز" } },
+          { value: "7", label: { en: "Countries", ur: "ممالک" } },
+          { value: "15+", label: { en: "Years of experience", ur: "سال کا تجربہ" } },
+        ],
+      },
+      // /employers request form: the neutral examples ("e.g. Drivers, Electricians, Accountants", "e.g. Lahore, Dubai or
+      // remote") were cut off in the half-width inputs (283px of text in 232px at 1440, 165px at 1024); these fit
+      // (158/152px EN, 121/145px UR) and match a Sialkot centre for skilled workers
+      employersCta: {
+        positionsExample: { en: "e.g. Drivers, Welders", ur: "مثلاً ڈرائیور، ویلڈر" },
+        locationExample: { en: "e.g. Sialkot or Dubai", ur: "مثلاً سیالکوٹ یا دبئی" },
+      },
       // community job-centre copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
         body: {
