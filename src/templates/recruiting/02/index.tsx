@@ -192,8 +192,11 @@ async function Hero({ ctx }: TemplatePageProps) {
         <GoldRule className="mx-auto mt-4 max-w-xs" />
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.15] text-t-accent sm:text-5xl lg:text-6xl rtl:leading-[2] rtl:lg:text-5xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+        {/* Phones: the two CTAs did not fit one row (361px in 358px at 390) and stacked at different widths and
+            heights; they now stack as one equal-width column. The transparent 2px border gives the filled button the
+            outline button's height (44px vs 48px when each sat on its own line). */}
+        <div className="mt-8 flex flex-wrap justify-center gap-3 max-sm:mx-auto max-sm:max-w-xs max-sm:flex-col">
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent border-2 border-transparent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-accent" />
         </div>
         <ul className="mt-12 flex flex-wrap justify-center gap-3" aria-label={t(COUNTRIES_LABEL, lang)}>
@@ -250,14 +253,17 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
         <div className="grid gap-x-4 gap-y-12 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-3">
           {ordered.map(([k, { value, code, list }]) => (
             <div key={k} className={cn("flex min-w-0 flex-col", list.length >= 3 ? "md:col-span-2 xl:col-span-3" : list.length === 2 && "md:col-span-2")}>
+              {/* Narrow phones: the name was cut to "Saudi Ara…" (EN, 320px) and "متحدہ عرب ا…" (UR, 320-360px).
+                  Below 390px the heading is 18px and the gold hairline may shrink to nothing; a name that still
+                  does not fit wraps instead of being truncated. */}
               <div className="mb-5 flex items-center gap-3 sm:gap-4">
-                <h3 className="font-heading flex min-w-0 items-center gap-2 text-xl font-bold text-t-secondary">
+                <h3 className="font-heading flex min-w-0 items-center gap-2 text-xl font-bold text-t-secondary max-[389px]:text-lg">
                   {code ? <Flag code={code} className="h-4 w-6" /> : <Globe className="size-5 shrink-0 text-t-accent" aria-hidden="true" />}
                   {/* the data keeps short forms like "UAE"; in Urdu show the Urdu country name */}
-                  <span className="truncate">{code && ctx.lang === "ur" ? COUNTRY_INFO[code].ur : jobCountryLabel(value, ctx.lang)}</span>
-                  <span className="rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-xs text-t-accent-fg">{list.length}</span>
+                  <span className="min-w-0 text-balance [overflow-wrap:anywhere]">{code && ctx.lang === "ur" ? COUNTRY_INFO[code].ur : jobCountryLabel(value, ctx.lang)}</span>
+                  <span className="shrink-0 rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-xs text-t-accent-fg">{list.length}</span>
                 </h3>
-                <div className="h-px min-w-6 flex-1 bg-t-accent/50" aria-hidden="true" />
+                <div className="h-px min-w-0 flex-1 bg-t-accent/50 sm:min-w-6" aria-hidden="true" />
                 <Link href={jobsHref({ country: value })} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-t-primary hover:underline">
                   {t(VIEW_ALL, ctx.lang)} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                 </Link>

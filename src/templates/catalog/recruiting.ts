@@ -82,10 +82,15 @@ export const recruitingBlueprints: Blueprint[] = [
         ],
         positionsExample: { en: "e.g. Drivers, Electricians, Masons", ur: "مثلاً ڈرائیور، الیکٹریشن، مستری" },
         locationExample: { en: "e.g. Riyadh, Dubai or Doha", ur: "مثلاً ریاض، دبئی یا دوحہ" },
+        // pinned photos (hero, employers band, about): the seed gave the employers band and About the same
+        // handshake photo; this one shows the site crews employers hire
+        image: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80&auto=format&fit=crop",
       },
       // secondary CTA: the pack's "Submit your CV" went to /jobs like "Browse jobs" beside it (two buttons, one
       // destination); CVs without a vacancy go to WhatsApp, as the CTA band "WhatsApp us your CV" says
       hero: {
+        // the brief's Gulf skyline (Dubai), instead of the seeded office-meeting photo
+        image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=1600&q=80&auto=format&fit=crop",
         eyebrow: { en: "Saudi · UAE · Qatar · Oman", ur: "سعودیہ · یو اے ای · قطر · عمان" },
         title: { en: "Verified Gulf jobs for Pakistani workers", ur: "پاکستانی کارکنوں کے لیے تصدیق شدہ خلیجی نوکریاں" },
         secondaryCta: { label: { en: "WhatsApp your CV", ur: "سی وی واٹس ایپ کریں" }, href: "whatsapp" },
@@ -94,6 +99,7 @@ export const recruitingBlueprints: Blueprint[] = [
       testimonials: { eyebrow: { en: "Success stories", ur: "کامیاب کہانیاں" }, title: { en: "What our candidates say", ur: "ہمارے امیدوار کیا کہتے ہیں" } },
       // real Gulf-agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
+        image: "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "GulfGate is a Bureau of Emigration licensed overseas employment promoter in Rawalpindi. We recruit drivers, technicians, security guards, nurses and hospitality staff for verified employers in Saudi Arabia, the UAE, Qatar and Oman, and handle GAMCA medical, visa stamping and protector for every candidate we send.",
           ur: "گلف گیٹ راولپنڈی میں بیورو آف امیگریشن سے لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہے۔ ہم سعودی عرب، یو اے ای، قطر اور عمان کے تصدیق شدہ آجروں کے لیے ڈرائیورز، ٹیکنیشنز، سیکیورٹی گارڈز، نرسیں اور ہوٹل عملہ بھرتی کرتے ہیں، اور ہر امیدوار کا گامکا میڈیکل، ویزا سٹیمپنگ اور پروٹیکٹر خود کرواتے ہیں۔",
