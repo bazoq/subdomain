@@ -449,6 +449,42 @@ export const recruitingBlueprints: Blueprint[] = [
         title: { en: "Senior talent, placed with discretion", ur: "اعلیٰ قابلیت، مکمل رازداری کے ساتھ" },
         subtitle: { en: "We headhunt managers, directors and specialists for leading employers in Pakistan and the Gulf. Every search is handled in confidence.", ur: "ہم پاکستان اور خلیج کے بڑے اداروں کے لیے مینیجرز، ڈائریکٹرز اور ماہرین تلاش کرتے ہیں۔ ہر تلاش مکمل رازداری سے کی جاتی ہے۔" },
         primaryCta: { label: { en: "Confidential enquiry", ur: "خفیہ رابطہ" }, href: "/contact" },
+        // the pack badges "Govt. licensed (OEP)" (an overseas employment promoter licence) and "10,000+ placed" are
+        // labour-export claims; the count matches the stats below
+        badges: [
+          { text: { en: "Confidential by default", ur: "ہر تلاش رازدارانہ" }, icon: "ShieldCheck" },
+          { text: { en: "850+ senior placements", ur: "⁦850+⁩ سینئر تعیناتیاں" }, icon: "Users" },
+        ],
+      },
+      // executive-search figures instead of the pack's mass-placement "10,000+ candidates placed" / "12 countries"
+      // (the copy everywhere says Pakistan and the Gulf)
+      stats: {
+        items: [
+          { value: "850+", label: { en: "Senior placements", ur: "سینئر تعیناتیاں" } },
+          { value: "120+", label: { en: "Client companies", ur: "کلائنٹ کمپنیاں" } },
+          { value: "92%", label: { en: "Still in role after a year", ur: "ایک سال بعد بھی اسی عہدے پر" } },
+          { value: "15+", label: { en: "Years in executive search", ur: "سال کا ایگزیکٹو سرچ تجربہ" } },
+        ],
+      },
+      // senior-hiring sectors instead of the pack's "Drivers & logistics" / "Security"; every link opens a search
+      // that returns jobs on the demo (the pack's /jobs?q=driver listed none)
+      industries: {
+        items: [
+          { icon: "Landmark", title: { en: "Finance & banking", ur: "فنانس اور بینکنگ" }, href: "/jobs?q=financial" },
+          { icon: "TrendingUp", title: { en: "Sales & commercial", ur: "سیلز اور کمرشل" }, href: "/jobs?q=sales" },
+          { icon: "Factory", title: { en: "Manufacturing & engineering", ur: "مینوفیکچرنگ اور انجینئرنگ" }, href: "/jobs?q=engineering" },
+          { icon: "Stethoscope", title: { en: "Healthcare", ur: "ہیلتھ کیئر" }, href: "/jobs?q=hospital" },
+          { icon: "Building2", title: { en: "Construction & real estate", ur: "کنسٹرکشن اور رئیل اسٹیٹ" }, href: "/jobs?q=construction" },
+          { icon: "Hotel", title: { en: "Hospitality", ur: "ہاسپیٹیلیٹی" }, href: "/jobs?q=hotel" },
+        ],
+      },
+      // the pack subtitle ("Recruitment, visa processing, medical, documentation and pre-departure training") is
+      // labour export; these are the three services this firm lists
+      services: {
+        subtitle: {
+          en: "Executive search, leadership assessment and salary benchmarking for senior hires.",
+          ur: "سینئر بھرتیوں کے لیے ایگزیکٹو سرچ، قیادت کی جانچ اور تنخواہوں کا موازنہ۔",
+        },
       },
       // real executive-search copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
@@ -488,8 +524,12 @@ export const recruitingBlueprints: Blueprint[] = [
           { icon: "ShieldCheck", title: { en: "Confidential approach", ur: "رازدارانہ رابطہ" }, text: { en: "Discreet conversations and reference-checked shortlists.", ur: "محتاط گفتگو اور حوالہ جات سے تصدیق شدہ مختصر فہرست۔" } },
           { icon: "Handshake", title: { en: "Offer & onboarding", ur: "آفر اور آغاز" }, text: { en: "We support the offer, the notice period and the first months.", ur: "آفر، نوٹس پیریڈ اور ابتدائی مہینوں میں ہم ساتھ رہتے ہیں۔" } },
         ],
-        positionsExample: { en: "e.g. CFO, Head of Sales, Plant manager", ur: "مثلاً سی ایف او، ہیڈ آف سیلز، پلانٹ مینیجر" },
-        locationExample: { en: "e.g. Karachi, Lahore or Dubai", ur: "مثلاً کراچی، لاہور یا دبئی" },
+        // same employer CTA as the header ("Request staff" read like a volume manpower agency)
+        cta: { label: { en: "Hire a leader", ur: "سینئر بھرتی کریں" }, href: "/employers" },
+        // short enough for the half-width /employers inputs (165px of text at 1024, 232px at 1440): "e.g. CFO, Head of
+        // Sales, Plant manager" (298px) was cut to "e.g. CFO, Head of Sales, Plant", "…Lahore or Dubai" (220px) too
+        positionsExample: { en: "e.g. CFO, GM Sales", ur: "مثلاً سی ایف او، جی ایم" },
+        locationExample: { en: "e.g. Karachi or Dubai", ur: "مثلاً کراچی، لاہور یا دبئی" },
       },
       // reviews come from placed candidates and client companies, not shop "customers"
       testimonials: { title: { en: "What candidates and clients say", ur: "امیدوار اور کلائنٹس کیا کہتے ہیں" } },

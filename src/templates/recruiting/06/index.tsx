@@ -27,7 +27,8 @@ import {
   TeamBlock,
   TestimonialsBlock,
 } from "@/modules/shared/ui";
-import { jobPlace, jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { jobSalary, recruitingStrings as rs } from "@/modules/recruiting/ui";
+import { jobPlaceLabel, SalaryRange } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
 
@@ -38,7 +39,8 @@ const Eyebrow = ({ children }: { children: React.ReactNode }) => (
   </p>
 );
 
-const HEADER_CTA: LocalizedString = { en: "Request staff", ur: "عملہ طلب کریں" };
+/* Employer CTA in the executive-search voice: "Request staff" read like a volume manpower agency. */
+const HEADER_CTA: LocalizedString = { en: "Hire a leader", ur: "سینئر بھرتی کریں" };
 const HERO_CTA: LocalizedString = { en: "Confidential enquiry", ur: "خفیہ رابطہ" };
 const FOR_EMPLOYERS: LocalizedString = { en: "For employers", ur: "آجروں کے لیے" };
 
@@ -75,6 +77,11 @@ const EYEBROW_CLS = "ltr:[&_.t-eyebrow]:tracking-[0.35em] [&_.t-eyebrow]:font-se
    (The hero's own outline CTA is excluded: this selector would beat its hover:text-t-primary-fg.) */
 const OUTLINE_CLS = "[&_main_.t-btn-outline:not(.text-t-primary)]:text-t-primary";
 
+/* Black-and-white photography on every page, not only the home sections: the /services cards, the service-detail
+   hero and the consultant portraits on /team/… were in full colour (stock offices, a bright orange backdrop).
+   As on the home team cards, a hovered card brings its colour back. */
+const PHOTO_CLS = "[&_main_img]:grayscale [&_main_article.group:hover_img]:grayscale-0";
+
 /* Stats row: the shared `divide-x` put a divider at the end of the first phone row (2-column wrap), and in
    RTL it dropped the divider between the first two items and drew one at the page edge. Borders are set
    per item instead. Values ("15 yrs", "250+") are Latin data: kept LTR in the Latin heading font in Urdu. */
@@ -95,7 +102,7 @@ const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:ha
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS} ${OUTLINE_CLS}`}>
+    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS} ${OUTLINE_CLS} ${PHOTO_CLS}`}>
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
@@ -121,7 +128,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="py-24 lg:py-40">
         <div className="mx-auto max-w-4xl">
           {t(h.eyebrow, lang) ? <Eyebrow>{t(h.eyebrow, lang)}</Eyebrow> : null}
-          <h1 className="font-heading mt-8 text-5xl font-medium leading-[1.05] tracking-tight rtl:leading-[1.45] sm:text-6xl lg:text-7xl xl:text-8xl">{t(h.title, lang)}</h1>
+          {/* text-balance: at 768 the title broke as "Senior talent, placed with / discretion" (a lone last word) */}
+          <h1 className="font-heading mt-8 text-balance text-5xl font-medium leading-[1.05] tracking-tight rtl:leading-[1.45] sm:text-6xl lg:text-7xl xl:text-8xl">{t(h.title, lang)}</h1>
           <div className="mt-10 h-px w-32 bg-t-primary" aria-hidden="true" />
           <p className="mt-8 max-w-2xl text-lg leading-8 text-t-muted-fg rtl:leading-10 lg:text-xl">{t(h.subtitle, lang)}</p>
           <div className="mt-10 flex flex-wrap items-center gap-6">
@@ -170,18 +178,27 @@ async function JobRows({ ctx }: TemplatePageProps) {
               <Link href={`/jobs/${job.slug}`} className="group grid items-center gap-2 py-6 transition hover:bg-t-muted sm:grid-cols-[1fr_auto_auto] sm:gap-8 sm:px-4">
                 <div>
                   <h3 className="font-heading text-xl font-medium group-hover:text-t-primary sm:text-2xl">{t(job.title as LocalizedString, lang)}</h3>
-                  {/* <bdi>: in Urdu "ibex." showed as ".ibex" and the Latin parts were reordered */}
+                  {/* <bdi>: in Urdu "ibex." showed as ".ibex" and the Latin parts were reordered. The space before each
+                      "·" is a no-break space, so a wrapped line ends with the dot instead of starting with it
+                      (390px Urdu: "· بیرون ملک" on its own line). */}
                   <p className="mt-1 text-sm text-t-muted-fg">
                     {job.company ? (
                       <>
-                        <bdi>{job.company}</bdi> ·{" "}
+                        <bdi>{job.company}</bdi>
+                        {" · "}
                       </>
                     ) : null}
-                    <bdi>{jobPlace(job)}</bdi> · {jobTypeLabel(job.type, lang)}
+                    {/* place in the page language: Urdu showed "Karachi", "Dubai, UAE" in English */}
+                    <bdi>{jobPlaceLabel(job, lang)}</bdi>
+                    {" · "}
+                    {jobTypeLabel(job.type, lang)}
                   </p>
                 </div>
+                {/* SalaryRange breaks only at the dash, never inside an amount; Urdu ranges are an RTL run (as on /jobs) */}
                 <span className="text-sm text-t-muted-fg sm:text-end">
-                  <bdi>{jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang)}</bdi>
+                  <bdi dir={lang === "ur" ? "rtl" : undefined}>
+                    <SalaryRange value={jobSalary(job, lang) ?? t(rs.salaryNegotiable, lang)} />
+                  </bdi>
                 </span>
                 {/* hidden on phones: in the 1-column grid it only added an empty row */}
                 <ArrowUpRight className="hidden size-5 text-t-primary opacity-0 sm:block transition group-hover:opacity-100 rtl:-scale-x-100" aria-hidden="true" />
