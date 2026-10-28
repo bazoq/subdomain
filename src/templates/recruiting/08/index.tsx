@@ -42,6 +42,14 @@ const HEADER_CLS =
 const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
 const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
 
+/* Coral #f43f5e is 3.7:1 on white, so small coral text (active nav link, job-card "Apply Now", service prices and
+   "View details", today's hours row, the map link) failed AA. Shared modules colour it with raw `text-t-primary`:
+   it now uses the AA ink, which still turns back into the raw coral on dark and brand bands. The ink is measured
+   against white, so on the blush muted surface it was 4.45:1 (hero eyebrow, section eyebrows, outline buttons):
+   muted surfaces get an 8% deeper ink (about 5.1:1), for text and for outline buttons ("Browse all jobs"). */
+const INK_CLS =
+  "[&_.text-t-primary]:text-t-primary-ink [&_.bg-t-muted]:[--t-ink:color-mix(in_srgb,var(--t-primary-ink),#000_8%)] [&_.bg-t-muted]:[--t-outline:color-mix(in_srgb,var(--t-primary-ink),#000_8%)]";
+
 /* Team (circle portraits): 3 members in the 4-column grid left an empty column on desktop and an orphan on
    phones. Members now wrap in centred rows (4 per row on desktop, 2 on phones). */
 const TEAM_CLS =
@@ -68,7 +76,7 @@ function heroPhotos(ctx: TemplatePageProps["ctx"]): string[] {
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip">
+    <div className={cn("flex min-h-screen flex-col overflow-x-clip", INK_CLS)}>
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Apply", ur: "درخواست دیں" }, href: "/jobs" }} />
       <main id="main" className={cn("flex-1", MAIN_CLS)}>{children}</main>
@@ -86,8 +94,17 @@ function Hero({ ctx }: TemplatePageProps) {
   const photos = heroPhotos(ctx);
   // skip badges emptied in the editor ({ en: "" } is truthy) so no lone icon renders
   const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang));
+  // The collage is above the fold on desktop: no lazy loading, and the first (largest) photo is the LCP candidate.
   const cell = (i: number, cls: string) => (
-    <Img key={i} src={photos[i] ?? ""} alt="" className={cn("h-full w-full rounded-3xl object-cover", cls)} fallback={<Ship className="size-10 opacity-30" aria-hidden="true" />} />
+    <Img
+      key={i}
+      src={photos[i] ?? ""}
+      alt=""
+      priority={i === 0}
+      loading="eager"
+      className={cn("h-full w-full rounded-3xl object-cover", cls)}
+      fallback={<Ship className="size-10 opacity-30" aria-hidden="true" />}
+    />
   );
   return (
     <section className="overflow-hidden bg-t-bg">
@@ -147,19 +164,21 @@ function PhotoTiles({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         {/* Centred wrapping rows: 6 sectors in a 4-column grid left an orphan row of 2 pushed to one side.
-            Tablets (2 per row) use a landscape crop: portrait 4:5 tiles were ~440px tall each at 768px. */}
+            Tablets (2 per row) use a landscape crop: portrait 4:5 tiles were ~440px tall each at 768px.
+            Small phones: at 320px a tile is 136px wide, and "Restaurants" (112px at text-xl) overflowed the 96px
+            text box, so phones use text-lg and p-4. */}
         <ul className="flex flex-wrap justify-center gap-4">
           {d.items.map((it, i) => {
             const photo = photos.length ? photos[i % photos.length] : "";
             return (
               <li key={i} className="w-[calc(50%-0.5rem)] lg:w-[calc((100%-3rem)/4)]">
-                <SmartLink href={it.href || "/jobs"} ctx={ctx} className={cn("group relative flex aspect-[4/5] items-end sm:aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-3xl p-5 text-t-dark-fg", i % 2 ? "bg-gradient-to-br from-t-accent to-t-secondary" : "bg-gradient-to-br from-t-primary to-t-secondary")}>
+                <SmartLink href={it.href || "/jobs"} ctx={ctx} className={cn("group relative flex aspect-[4/5] items-end sm:aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-3xl p-4 text-t-dark-fg sm:p-5", i % 2 ? "bg-gradient-to-br from-t-accent to-t-secondary" : "bg-gradient-to-br from-t-primary to-t-secondary")}>
                   {photo ? (
                     <Img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
                   ) : null}
                   <div className="absolute inset-0 bg-gradient-to-t from-t-dark/85 via-t-dark/30 to-transparent" aria-hidden="true" />
-                  <Icon name={it.icon} className="absolute end-5 top-5 size-9 opacity-90" />
-                  <span className="font-heading relative text-xl font-bold">{t(it.title, ctx.lang)}</span>
+                  <Icon name={it.icon} className="absolute end-4 top-4 size-8 opacity-90 sm:end-5 sm:top-5 sm:size-9" />
+                  <span className="font-heading relative text-lg font-bold sm:text-xl">{t(it.title, ctx.lang)}</span>
                 </SmartLink>
               </li>
             );
@@ -182,9 +201,11 @@ function CoralStats({ ctx }: TemplatePageProps) {
             // dt must precede dd in a <dl> group: the label comes first in the markup and is shown below the value.
             // Values ("10,000+", "15 yrs") are Latin data: kept LTR in the Outfit heading font in Urdu, where they
             // read "+10,000" / "yrs 15" in a serif fallback. Labels are full-opacity for contrast on coral.
-            <div key={i} className="flex flex-col-reverse rounded-3xl bg-t-primary p-6 text-center text-t-primary-fg sm:p-8">
+            // Below 380px a tile is ~136px wide: "10,000+" at text-4xl (132px) ran out of the tile, so small phones
+            // get a smaller value and padding.
+            <div key={i} className="flex flex-col-reverse rounded-3xl bg-t-primary px-3 py-6 text-center text-t-primary-fg min-[380px]:p-6 sm:p-8">
               <dt className="mt-1 text-sm font-medium rtl:mt-2">{t(it.label, ctx.lang)}</dt>
-              <dd className="font-heading whitespace-nowrap text-4xl font-bold tracking-tight [direction:ltr] rtl:[font-family:var(--t-font-heading)]!">
+              <dd className="font-heading whitespace-nowrap text-[1.75rem] font-bold tracking-tight [direction:ltr] min-[380px]:text-4xl rtl:[font-family:var(--t-font-heading)]!">
                 <StatValue value={it.value} lang={ctx.lang} />
               </dd>
             </div>

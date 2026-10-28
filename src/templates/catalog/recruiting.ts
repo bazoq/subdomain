@@ -641,8 +641,10 @@ export const recruitingBlueprints: Blueprint[] = [
     description: "Coral and navy with lively photography for hotel, restaurant and cruise-ship staffing agencies.",
     style: ["hospitality", "lively", "coral"],
     // accent was sky #0ea5e9: white text on the employers band and the "Submit your CV" link had 2.8:1 contrast;
-    // #0270ad keeps the sea-blue feel at 5.3:1
-    theme: theme({ primary: "#f43f5e", primaryFg: "#fff", secondary: "#0f172a", accent: "#0270ad", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#fff1f2", mutedFg: "#64748b", heading: "Outfit", body: "Outfit", radius: "xl", dark: "#0f172a" }),
+    // #0270ad keeps the sea-blue feel at 5.3:1.
+    // mutedFg: slate #64748b on the blush #fff1f2 sections was 4.33:1 (11px job-card tags, FAQ answers, subtitles);
+    // #5b6b82 is 4.94:1 there and 5.4:1 on white
+    theme: theme({ primary: "#f43f5e", primaryFg: "#fff", secondary: "#0f172a", accent: "#0270ad", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#fff1f2", mutedFg: "#5b6b82", heading: "Outfit", body: "Outfit", radius: "xl", dark: "#0f172a" }),
     brief: {
       header: "White header, coral logo, rounded nav, 'Apply' pill.",
       hero: "Collage of hospitality photos, headline, search bar.",
