@@ -53,6 +53,12 @@ export function ClinicHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: str
   // .font-heading to Nastaliq, which has no Latin glyphs, so it fell back to a generic serif).
   const latinName = !/[؀-ۿ]/.test(ctx.tenant.name);
   const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
+  // usePathname() drops the query, so switching language on /jobs?q=nurse came back to all jobs. The path + query
+  // is read from the address bar when the link is used (pointerdown: mouse/touch/middle-click; click: keyboard);
+  // SSR / no-JS keeps the path-only href. Same approach as the shared HeaderNav.
+  const syncLangHref = (e: React.SyntheticEvent<HTMLAnchorElement>) => {
+    e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  };
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const brand = (
     <span className="flex items-center gap-2.5">
@@ -86,7 +92,7 @@ export function ClinicHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: str
         </nav>
         <div className="flex shrink-0 items-center gap-2">
           {ctx.settings.languages.urduEnabled ? (
-            <a href={langHref} className="hidden items-center gap-1 rounded-[var(--t-radius)] px-2.5 py-2 text-sm font-medium hover:bg-t-muted sm:inline-flex" title={L.lang}>
+            <a href={langHref} onPointerDown={syncLangHref} onClick={syncLangHref} className="hidden items-center gap-1 rounded-[var(--t-radius)] px-2.5 py-2 text-sm font-medium hover:bg-t-muted sm:inline-flex" title={L.lang}>
               <Languages className="size-4" aria-hidden="true" /> <span lang={other}>{other === "ur" ? "اردو" : "English"}</span>
             </a>
           ) : null}
@@ -115,7 +121,7 @@ export function ClinicHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: str
               </Link>
             ))}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} className="mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted">
+              <a href={langHref} onPointerDown={syncLangHref} onClick={syncLangHref} className="mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted">
                 <Languages className="size-5" aria-hidden="true" /> <span lang={other}>{other === "ur" ? "اردو" : "English"}</span>
               </a>
             ) : null}

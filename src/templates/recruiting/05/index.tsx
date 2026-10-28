@@ -61,8 +61,9 @@ function Hero({ ctx }: TemplatePageProps) {
             </span>
           ) : null}
           {/* Nastaliq runs much wider and taller: at 1024 the 6xl Urdu headline took 5 lines of a half-width column.
-              Its initial swashes also overhang the line start, so the Urdu h1 gets a little start padding to stay inside the gutter. */}
-          <h1 className={cn("font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl rtl:ps-3 rtl:leading-[1.45]", lang === "ur" ? "xl:text-6xl" : "lg:text-6xl")}>{t(h.title, lang)}</h1>
+              Its initial swashes overhang the line start by about 0.45em (16px at 36px, 28px at 60px), so the Urdu h1 gets a
+              start padding in em (a fixed 12px still let the swash pass the eyebrow/badge edge at every size). */}
+          <h1 className={cn("font-heading mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl rtl:ps-[0.5em] rtl:leading-[1.45]", lang === "ur" ? "xl:text-6xl" : "lg:text-6xl")}>{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-[2.1]">{t(h.subtitle, lang)}</p>
           {/* phones: full-width stacked buttons instead of two ragged widths */}
           <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
@@ -128,9 +129,11 @@ function LicensingSteps({ ctx }: TemplatePageProps) {
   const d = section(ctx, processSection);
   if (!d || !d.steps.length) return null;
   // One row of 2-4 steps gets the connector line; 5+ steps wrap into rows of 3 without it.
+  // 4 steps sit 2 x 2 on tablets (768-1023) without the line: four 156px columns wrapped most titles onto
+  // 2 lines and the descriptions onto 6.
   const n = d.steps.length;
-  const grid = n === 4 ? "md:grid-cols-4" : n === 3 || n > 4 ? "md:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "";
-  const line = n === 4 ? "md:block md:inset-x-[12.5%]" : n === 3 ? "md:block md:inset-x-[16.667%]" : n === 2 ? "md:block md:inset-x-1/4" : "";
+  const grid = n === 4 ? "md:grid-cols-2 lg:grid-cols-4" : n === 3 || n > 4 ? "md:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "";
+  const line = n === 4 ? "lg:block lg:inset-x-[12.5%]" : n === 3 ? "md:block md:inset-x-[16.667%]" : n === 2 ? "md:block md:inset-x-1/4" : "";
   return (
     <section id="process" className="bg-t-muted py-16 sm:py-20">
       <Container>
@@ -170,14 +173,16 @@ function EmployersCta({ ctx }: TemplatePageProps) {
             </span>
             <div>
               <h2 className="font-heading text-3xl font-bold">{t(d.title, ctx.lang)}</h2>
-              <p className="mt-3 max-w-2xl leading-7 opacity-85 rtl:mt-5 rtl:leading-9">{t(d.text, ctx.lang)}</p>
+              {/* 90% white on the teal band: 85% measured 4.43:1, under AA for 16px text */}
+              <p className="mt-3 max-w-2xl leading-7 opacity-90 rtl:mt-5 rtl:leading-9">{t(d.text, ctx.lang)}</p>
             </div>
           </div>
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent shrink-0 whitespace-nowrap" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        {/* Staff photos here are usually portraits: crop from near the top so the face stays in the
-            banner (a centred 21:9 crop of a portrait showed only the torso). Taller 16:9 on phones. */}
-        {d.image ? <Img src={d.image} alt="" className="mt-6 aspect-video w-full rounded-[var(--t-radius)] object-cover object-[50%_10%] sm:aspect-[21/9]" /> : null}
+        {/* Staff photos here are usually portraits: crop from the upper part so faces stay in the banner
+            (a centred 21:9 crop of a portrait showed only the torso; at 10% the catalog's theatre photo showed
+            only the lamps and caps). Taller 16:9 on phones. */}
+        {d.image ? <Img src={d.image} alt="" className="mt-6 aspect-video w-full rounded-[var(--t-radius)] object-cover object-[50%_30%] sm:aspect-[21/9]" /> : null}
       </Container>
     </section>
   );
