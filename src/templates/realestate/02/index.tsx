@@ -97,8 +97,9 @@ async function Hero({ ctx }: TemplatePageProps) {
       <Container className="pb-8 pt-10 sm:pt-16 lg:pb-10">
         <div className="t-fade-up mx-auto max-w-2xl text-center">
           {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-2 rounded-full bg-t-muted px-3 py-1 text-xs font-semibold text-t-muted-fg">{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-4 text-3xl font-extrabold tracking-tight text-t-fg sm:text-4xl">{t(h.title, lang)}</h1>
-          <p className="mt-3 text-base text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
+          {/* balance: on phones the headline otherwise left one word ("live") alone on the second line */}
+          <h1 className="font-heading mt-4 text-balance text-3xl font-extrabold tracking-tight text-t-fg sm:text-4xl">{t(h.title, lang)}</h1>
+          <p className="mt-3 text-pretty text-base text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
         </div>
         <div className="t-fade-up mx-auto mt-8 max-w-5xl [animation-delay:120ms]">
           {/* an apartments-and-rentals brand: the search opens on Rent (and its monthly price steps), not Buy */}
@@ -141,6 +142,14 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
   const items = await getFeaturedProperties(ctx.tenant.id, d.count ?? 6);
   if (!items.length) return null;
   const lang = ctx.lang;
+  // Listings that share a cover photo showed the same picture twice in this photo-led grid: a later card takes its
+  // first photo not already used above it (and keeps its own cover when every photo is taken).
+  const used = new Set<string>();
+  const covers = items.map((p) => {
+    const cover = p.images.find((src) => !used.has(src)) ?? p.images[0];
+    if (cover) used.add(cover);
+    return cover;
+  });
   return (
     <section id="properties" className="py-16 sm:py-20">
       <Container>
@@ -149,7 +158,7 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="inline-flex items-center gap-1 text-sm font-semibold text-t-fg underline-offset-4 hover:text-t-accent hover:underline" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" />} />
         </div>
         <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((p) => {
+          {items.map((p, i) => {
             const title = t(p.title as LocalizedString, lang);
             // the shared label: Urdu location on Urdu pages, and the city is not repeated when the location names it
             const place = propertyLocation(p, lang);
@@ -158,11 +167,13 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
               // (and its price) ran off the right edge on phones
               <li key={p.id} className="group relative min-w-0">
                 <div className="relative overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
-                  <Img src={p.images[0]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+                  <Img src={covers[i]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
                   <span className={cn("absolute start-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide", p.purpose === "RENT" ? "bg-t-accent text-t-accent-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>
                 </div>
                 <div className="mt-4 min-w-0">
-                  <h3 className="font-heading truncate text-lg font-bold text-t-fg" title={title}>
+                  {/* Two lines, not one: at 768-1024 a one-line title cut every listing ("2-Bed Apartment for Rent – Cli…").
+                      From sm up the cards sit in rows, so two lines are reserved and the meta below stays level. */}
+                  <h3 className="font-heading line-clamp-2 text-lg font-bold text-t-fg sm:min-h-[2lh]" title={title}>
                     {/* the stretched link covers the whole card, so the keyboard focus ring goes on the card too */}
                     <Link
                       href={`/properties/${p.slug}`}
@@ -222,7 +233,8 @@ async function AreaList({ ctx }: TemplatePageProps) {
                   <span className="font-heading flex-1 text-xl font-bold">{t(a.name, ctx.lang)}</span>
                   {t(a.note, ctx.lang) ? <span className="hidden text-sm text-t-muted-fg sm:block">{t(a.note, ctx.lang)}</span> : null}
                   {n ? (
-                    <span className="rounded-full bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg" title={`${n} ${foundLabel(n, ctx.lang)}`}>
+                    // a hairline border: the muted fill alone (#f9fafb on white) left the count floating without a pill
+                    <span className="rounded-full border border-t-border bg-t-muted px-2.5 py-0.5 text-xs font-semibold text-t-fg tabular-nums" title={`${n} ${foundLabel(n, ctx.lang)}`}>
                       {n}
                       <span className="sr-only"> {foundLabel(n, ctx.lang)}</span>
                     </span>

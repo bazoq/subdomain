@@ -11,7 +11,10 @@ import { cn } from "@/lib/utils";
 
 type Props = { label: string; buy: string; rent: string };
 
-const base = "px-3 py-1.5 transition";
+// The pill clips its children (overflow-hidden), which also clipped the global 2px-offset focus outline down to a
+// thin line between the two options: draw the keyboard focus ring inside each option instead (`!`: the global focus
+// rule is unlayered, so a plain utility loses to it; bg-t-primary already switches the ring to the light ink).
+const base = "px-3 py-1.5 transition focus-visible:-outline-offset-4!";
 const idle = "hover:bg-t-muted hover:text-t-primary";
 const on = "bg-t-primary text-t-primary-fg";
 
