@@ -274,6 +274,20 @@ export const recruitingBlueprints: Blueprint[] = [
         positionsExample: { en: "e.g. Drivers, Welders, Electricians", ur: "مثلاً ڈرائیور، ویلڈر، الیکٹریشن" },
         locationExample: { en: "e.g. Lahore, Karachi or a Gulf city", ur: "مثلاً لاہور، کراچی یا کوئی خلیجی شہر" },
       },
+      // blue-collar trades instead of the pack's Healthcare / IT & engineering tiles; every tile opens a
+      // search that returns jobs on the demo (construction 2, the others 1 each)
+      industries: {
+        eyebrow: { en: "Trades", ur: "شعبے" },
+        title: { en: "Trades we recruit for", ur: "ہم کن شعبوں کے لیے بھرتی کرتے ہیں" },
+        items: [
+          { icon: "HardHat", title: { en: "Construction", ur: "کنسٹرکشن" }, href: "/jobs?q=construction" },
+          { icon: "Truck", title: { en: "Drivers & logistics", ur: "ڈرائیورز اور لاجسٹکس" }, href: "/jobs?q=driver" },
+          { icon: "Zap", title: { en: "Electricians", ur: "الیکٹریشنز" }, href: "/jobs?q=electrician" },
+          { icon: "Flame", title: { en: "Welding & fabrication", ur: "ویلڈنگ اور فیبریکیشن" }, href: "/jobs?q=welder" },
+          { icon: "AirVent", title: { en: "AC technicians", ur: "اے سی ٹیکنیشنز" }, href: "/jobs?q=hvac" },
+          { icon: "ShieldCheck", title: { en: "Security guards", ur: "سیکیورٹی گارڈز" }, href: "/jobs?q=security" },
+        ],
+      },
       // agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
         body: {
