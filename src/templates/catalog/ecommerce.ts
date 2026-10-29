@@ -611,7 +611,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Sneaker culture, bold and clean",
     description: "Sneaker-store energy: big product silhouettes, size chips, black-and-orange palette and a punchy layout.",
     style: ["bold", "sneaker", "modern"],
-    theme: theme({ primary: "#f97316", primaryFg: "#0b0b0b", secondary: "#0b0b0b", accent: "#111827", accentFg: "#fff", bg: "#ffffff", fg: "#0b0b0b", muted: "#f4f4f5", mutedFg: "#71717a", heading: "Oswald", body: "Inter", radius: "md", dark: "#0b0b0b" }),
+    // mutedFg #5f5f67 (was #71717a): grey text on the #f4f4f5 bands (hero subtitle and badges, About text, FAQ
+    // answers, breadcrumbs, "Sale" tags) was 4.40:1; now 5.8:1 there and 6.3:1 on white
+    theme: theme({ primary: "#f97316", primaryFg: "#0b0b0b", secondary: "#0b0b0b", accent: "#111827", accentFg: "#fff", bg: "#ffffff", fg: "#0b0b0b", muted: "#f4f4f5", mutedFg: "#5f5f67", heading: "Oswald", body: "Inter", radius: "md", dark: "#0b0b0b" }),
     brief: {
       header: "White header with thick black bottom border, condensed uppercase nav, orange cart button.",
       hero: "Product-centric hero: huge shoe image floating over an orange circle, headline stacked left.",
@@ -619,17 +621,25 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "High contrast, black section headers, orange CTAs, sneaker grid.",
     },
     overrides: {
+      // Section photos are pinned. The generic shoe pool is only 6 photos and the seed's gallery takes all 6, so the
+      // filler repeated them: the hero sneaker was also the Men tile and a lookbook tile, and the red running shoe
+      // (a product card) was the Sports tile, the banner and a lookbook tile. Pinned photos are never reused, so
+      // the hero, tiles, banner, About and CTA are now 7 photos shown nowhere else on the home page.
+      // hero: a sneaker pair on a plain grey backdrop, which sits cleanly inside the orange ring
+      hero: { image: "https://images.unsplash.com/photo-1709258228137-19a8c193be39?w=1200&q=80&auto=format&fit=crop" },
       // real shoe categories instead of the pack's "Sale / up to 40% off" tile (/shop ignores ?tags=, and no demo
-      // product is tagged sale) and "Best sellers" (just the featured sort)
+      // product is tagged sale) and "Best sellers" (just the featured sort); each tile shows what its subtitle names
       collections: {
         items: [
-          { title: { en: "Men", ur: "مرد" }, subtitle: { en: "Formal, chappal & loafers", ur: "فارمل، چپل اور لوفرز" }, image: "", href: "/shop/c/men" },
-          { title: { en: "Women", ur: "خواتین" }, subtitle: { en: "Khussa, heels & sneakers", ur: "کھسہ، ہیلز اور اسنیکرز" }, image: "", href: "/shop/c/women" },
-          { title: { en: "Sports", ur: "اسپورٹس" }, subtitle: { en: "Running, cricket & football", ur: "رننگ، کرکٹ اور فٹبال" }, image: "", href: "/shop/c/sports" },
+          { title: { en: "Men", ur: "مرد" }, subtitle: { en: "Formal, chappal & loafers", ur: "فارمل، چپل اور لوفرز" }, image: "https://images.unsplash.com/photo-1449505278894-297fdb3edbc1?w=800&q=80&auto=format&fit=crop", href: "/shop/c/men" },
+          { title: { en: "Women", ur: "خواتین" }, subtitle: { en: "Khussa, heels & sneakers", ur: "کھسہ، ہیلز اور اسنیکرز" }, image: "https://images.unsplash.com/photo-1777980157986-6dcf6ab07790?w=800&q=80&auto=format&fit=crop", href: "/shop/c/women" },
+          { title: { en: "Sports", ur: "اسپورٹس" }, subtitle: { en: "Running, cricket & football", ur: "رننگ، کرکٹ اور فٹبال" }, image: "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=800&q=80&auto=format&fit=crop", href: "/shop/c/sports" },
         ],
       },
-      // shoe copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
+      // shoe copy instead of the pack's clothing banner ("Eid collection is here… fresh styles"); the photo shows
+      // a pair being worn (fit), not a product card's shot
       banner: {
+        image: "https://images.unsplash.com/photo-1676041669566-fead69bd7007?w=1200&q=80&auto=format&fit=crop",
         eyebrow: { en: "Easy size exchange", ur: "آسان سائز تبدیلی" },
         title: { en: "Wrong size? We swap it", ur: "سائز غلط؟ ہم بدل دیں گے" },
         text: {
@@ -652,14 +662,19 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "واٹس ایپ پر اپنے پاؤں کی لمبائی بھیجیں، ہم آرڈر سے پہلے آپ کو صحیح سائز بتا دیں گے۔",
         },
         cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
+        image: "https://images.unsplash.com/photo-1469395446868-fb6a048d5ca3?w=1600&q=80&auto=format&fit=crop",
       },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
+        image: "https://images.unsplash.com/photo-1585944672394-4c58a015c1fb?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "We started as a small sneaker stall in Karachi and now ship comfortable, genuine footwear for men, women and kids across Pakistan, every pair checked for size and finish before it is packed.",
           ur: "ہم نے کراچی میں جوتوں کے ایک چھوٹے سے اسٹال سے آغاز کیا، آج ہم پاکستان بھر میں مردوں، خواتین اور بچوں کے لیے آرام دہ اور اصلی جوتے بھیجتے ہیں، اور ہر جوڑا پیک کرنے سے پہلے سائز اور فنشنگ کے لیے جانچا جاتا ہے۔",
         },
       },
+      // the lookbook shows pairs, not people: "As seen on our customers" promised customer photos. The English now
+      // says what the Urdu default already said ("our customers' choice"); eyebrow and album keep the pack defaults.
+      gallery: { title: { en: "Customer favourites", ur: "ہمارے گاہکوں کی پسند" } },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
         about: {

@@ -121,16 +121,18 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* small orange text (eyebrows, active nav, links): the derived ink #bb5611 is 4.3:1 on the #f4f4f5 bands;
+          orange-700 is 5.2:1 on white and 4.7:1 there. Dark bands still switch back to the raw orange (--t-ink). */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg" style={{ "--t-primary-ink": "#c2410c" } as React.CSSProperties}>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <SiteHeader
           ctx={ctx}
           variant="light"
           cta={null}
           // Opaque. Nav overrides target the desktop nav only (not the drawer), and Urdu keeps normal case/tracking
-          // so Nastaliq letters stay joined. The closed off-canvas drawer panel would cast its shadow onto the right
-          // edge of the page: no shadow while closed.
-          className="border-b-4 border-t-secondary bg-t-bg [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>nav_a]:text-xs [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal"
+          // so Nastaliq letters stay joined. The active link (desktop and drawer) uses the AA orange ink: the raw
+          // #f97316 is 2.8:1 on the white bar.
+          className="border-b-4 border-t-secondary bg-t-bg [&>div>nav_a]:text-xs [&>div>nav_a]:font-semibold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal [&_nav_a[aria-current=page]]:text-t-primary-ink"
           // only the count badge (span.absolute) is black; the "Cart" label span stays on the orange button
           rightSlot={<CartButton ctx={lc} mode="drawer" showLabel className="whitespace-nowrap rounded-[var(--t-radius)] bg-t-primary px-3 text-t-primary-fg hover:bg-t-primary/90 [&>span.absolute]:bg-t-secondary [&>span.absolute]:text-t-secondary-fg" />}
         />
