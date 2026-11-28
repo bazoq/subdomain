@@ -11,11 +11,13 @@ import { UnknownHostDocument } from "@/components/site/unknown-host";
 /**
  * Tenant pages are ISR-cached per host + language (`host` and `lang` are this tree's root params, set by proxy.ts).
  * Nothing in this layout reads headers() or cookies(): the tenant comes from the tagged data cache, so the page is
- * refreshed on demand by `revalidateTenant()` whenever the tenant saves anything. The hour is only a safety net.
- * Pages that must render per request (cart, checkout, order tracking, admin, filtered listings) opt out themselves
+ * refreshed on demand by `revalidateTenant()` whenever the tenant saves anything. The time-based lifetime is only
+ * a safety net: Next uses the SHORTEST lifetime of the cached data a page read, so customer websites re-render at
+ * most hourly and demo websites weekly (src/server/cache-policy.ts); the value here is the upper bound.
+ * Pages that must render per request (order tracking, admin, filtered listings) opt out themselves
  * (`dynamic = "force-dynamic"`, or they read searchParams / cookies, which Next detects).
  */
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 /** No host/language is prerendered at build time; every page is rendered on its first visit, then cached. */
 export function generateStaticParams() {

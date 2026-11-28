@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { db } from "@/server/db";
 import { hostTag, tenantTag } from "@/server/revalidate";
+import { CACHE_EPOCH, HOST_CACHE_TTL_SECONDS, tenantDataTtl } from "@/server/cache-policy";
 import { parseSettings, type TenantSettings } from "@/lib/tenant-settings";
 import { getCategory, type BusinessCategory } from "@/lib/categories";
 import type { Tenant } from "@/generated/prisma/client";
@@ -44,9 +45,6 @@ export const getTenantByHost = cache(async (host: string): Promise<TenantContext
  * above: authorization and suspension checks always read the database.
  */
 
-/** Safety net only — every runtime writer expires the tags. */
-export const TENANT_CACHE_TTL_SECONDS = 3600;
-
 /** JSON-safe form of a Tenant row (the data cache stores JSON: BigInt would throw, Date would become a string). */
 type CachedTenantRow = Omit<Tenant, "storageUsed" | "storageQuota" | "createdAt" | "updatedAt"> & {
   storageUsed: string;
@@ -63,33 +61,38 @@ function fromCachedRow(r: CachedTenantRow): Tenant {
   return { ...r, storageUsed: BigInt(r.storageUsed), storageQuota: BigInt(r.storageQuota), createdAt: new Date(r.createdAt), updatedAt: new Date(r.updatedAt) };
 }
 
-function cachedTenantIdForHost(hostname: string): Promise<string | null> {
+/** Host → tenant id + demo flag (the flag picks the data TTL below). A "no tenant" answer is cached too. */
+function cachedTenantForHost(hostname: string): Promise<{ id: string; isDemo: boolean } | null> {
   return unstable_cache(
-    async (h: string) => (await db.domain.findUnique({ where: { hostname: h }, select: { tenantId: true } }))?.tenantId ?? null,
-    ["tenant-id-for-host"],
-    { tags: [hostTag(hostname)], revalidate: TENANT_CACHE_TTL_SECONDS },
+    async (h: string) => {
+      const d = await db.domain.findUnique({ where: { hostname: h }, select: { tenantId: true, tenant: { select: { isDemo: true } } } });
+      return d ? { id: d.tenantId, isDemo: d.tenant.isDemo } : null;
+    },
+    ["tenant-for-host", CACHE_EPOCH],
+    { tags: [hostTag(hostname)], revalidate: HOST_CACHE_TTL_SECONDS },
   )(hostname);
 }
 
-function cachedTenantRow(tenantId: string): Promise<CachedTenantRow | null> {
+function cachedTenantRow(tenantId: string, ttlSeconds: number): Promise<CachedTenantRow | null> {
   return unstable_cache(
     async (id: string) => {
       const t = await db.tenant.findUnique({ where: { id } });
       return t ? toCachedRow(t) : null;
     },
-    ["tenant-row"],
-    { tags: [tenantTag(tenantId)], revalidate: TENANT_CACHE_TTL_SECONDS },
+    ["tenant-row", CACHE_EPOCH],
+    { tags: [tenantTag(tenantId)], revalidate: ttlSeconds },
   )(tenantId);
 }
 
 /**
  * Tenant for a hostname, served from the tagged data cache. For PUBLIC page rendering only (see above).
- * `hostname` must already be validated (root param checked by src/server/site.ts).
+ * `hostname` must already be validated (root param checked by src/server/site.ts). Demo websites get the long
+ * data TTL (src/server/cache-policy.ts), which also sets how often their ISR pages re-render.
  */
 export const getCachedTenantByHost = cache(async (hostname: string): Promise<TenantContext | null> => {
-  const id = await cachedTenantIdForHost(hostname);
-  if (!id) return null;
-  const row = await cachedTenantRow(id);
+  const hit = await cachedTenantForHost(hostname);
+  if (!hit) return null;
+  const row = await cachedTenantRow(hit.id, tenantDataTtl(hit.isDemo));
   if (!row) return null;
   const tenant = fromCachedRow(row);
   const category = getCategory(tenant.category);

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/server/db";
 import { getSectionRows, type SectionRow } from "@/server/content/cache";
+import { tenantDataTtl } from "@/server/cache-policy";
 import { fieldsSchema } from "@/templates/fields";
 import { getTemplateMeta } from "@/templates/registry";
 import type { SectionState, SiteContext, TemplateMeta } from "@/templates/types";
@@ -48,8 +49,8 @@ export function buildSectionState(meta: TemplateMeta, rows: readonly SectionRow[
  * Section state for a tenant. Rows come from the tagged data cache (see `content/cache.ts`);
  * React `cache` additionally dedupes within one request (layout + page + metadata all call this).
  */
-export const loadSections = cache(async (tenantId: string, meta: TemplateMeta): Promise<Record<string, SectionState>> => {
-  const rows = await getSectionRows(tenantId);
+export const loadSections = cache(async (tenantId: string, meta: TemplateMeta, ttlSeconds?: number): Promise<Record<string, SectionState>> => {
+  const rows = await getSectionRows(tenantId, ttlSeconds);
   return buildSectionState(meta, rows);
 });
 
@@ -57,7 +58,7 @@ export async function buildSiteContext(tc: TenantContext, lang: Lang): Promise<S
   const meta = getTemplateMeta(tc.tenant.templateId);
   if (!meta) return null;
   const [sections, pages] = await Promise.all([
-    loadSections(tc.tenant.id, meta),
+    loadSections(tc.tenant.id, meta, tenantDataTtl(tc.tenant.isDemo)),
     db.sitePage.findMany({
       where: { tenantId: tc.tenant.id, enabled: true },
       select: { slug: true, title: true, showInNav: true },

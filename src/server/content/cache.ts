@@ -2,6 +2,7 @@ import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { db } from "@/server/db";
 import { tenantTag } from "@/server/revalidate";
+import { CACHE_EPOCH, TENANT_CACHE_TTL_SECONDS } from "@/server/cache-policy";
 
 /**
  * Cross-request cache for a tenant's section content (the one large read on every public page).
@@ -14,14 +15,15 @@ import { tenantTag } from "@/server/revalidate";
  * writes). The `revalidate` window is only a safety net for out-of-band writers (`prisma db seed` re-runs):
  * a long TTL keeps cache writes rare (the old 60 s TTL rewrote every active tenant's rows each minute).
  *
- * What is NOT cached on purpose: the tenant row itself (status/suspension, settings, domains) is
- * resolved per request in `src/server/tenant.ts`, so suspending or re-pointing a site is immediate,
- * and `SitePage` navigation rows (tiny indexed query, written by `src/modules/shared/pages-actions.ts`).
+ * Public page rendering also caches the tenant row (src/server/tenant.ts, same `tenant:<id>` tag), so suspending
+ * or re-pointing a site goes through `revalidateTenant()` and is immediate. Admin pages and Server Actions read
+ * the tenant uncached. The TTL is per website (`ttlSeconds`): demos use the week-long one from cache-policy.ts.
  *
  * Cached values must be JSON-serialisable: only plain columns are selected (no Date objects).
  */
 
-export const CONTENT_TTL_SECONDS = 3600;
+/** Default (customer websites); demos pass the longer TTL from src/server/cache-policy.ts. */
+export const CONTENT_TTL_SECONDS = TENANT_CACHE_TTL_SECONDS;
 
 export function contentTag(tenantId: string): string {
   return `tenant-content:${tenantId}`;
@@ -44,10 +46,10 @@ async function querySectionRows(tenantId: string): Promise<SectionRow[]> {
 }
 
 /** Raw `SiteSection` rows for a tenant, served from the tagged data cache. */
-export async function getSectionRows(tenantId: string): Promise<SectionRow[]> {
-  const cached = unstable_cache(querySectionRows, ["site-section-rows"], {
+export async function getSectionRows(tenantId: string, ttlSeconds: number = CONTENT_TTL_SECONDS): Promise<SectionRow[]> {
+  const cached = unstable_cache(querySectionRows, ["site-section-rows", CACHE_EPOCH], {
     tags: [contentTag(tenantId), tenantTag(tenantId)],
-    revalidate: CONTENT_TTL_SECONDS,
+    revalidate: ttlSeconds,
   });
   return cached(tenantId);
 }

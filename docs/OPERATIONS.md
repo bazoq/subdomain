@@ -104,17 +104,22 @@ Preview deployments are not strict, so after a production env change watch the f
 
 Public pages are cached; nothing in the request path should render per visit unless it must.
 
-- **Tenant sites**: ISR per host + language (`src/app/%5Fsites/[host]/[lang]/layout.tsx`, `revalidate = 3600`). Any
-  admin or super-admin save expires exactly that website (`revalidateTenant`, `src/server/revalidate.ts`), so
-  edits show at once; the hour is a safety net. Per request (by design): cart totals and order tracking, filtered
-  listings (`?category=`, `?page=`), admin. "Open now" / "today" is computed in the browser.
+- **Tenant sites**: ISR per host + language (`src/app/%5Fsites/[host]/[lang]/layout.tsx`). Any admin or
+  super-admin save expires exactly that website (`revalidateTenant`, `src/server/revalidate.ts`), so edits show at
+  once. Time-based re-render is only a safety net: **customer sites 1 hour, demo sites 1 week**
+  (`src/server/cache-policy.ts`). Per request (by design): order tracking, filtered listings (`?category=`,
+  `?page=`), admin. "Open now" / "today" is computed in the browser.
+- **Demo sites (one subdomain per template)**: subdomains themselves cost nothing on Vercel (one wildcard domain and
+  certificate; usage is billed for work done, not per domain). A demo page renders at most once a week per language
+  when someone visits it, otherwise it is served from the CDN.
 - **Marketing site**: home + templates (1 day), blog (1 hour), all refreshed on demand from the super admin;
   `/og.png` and the template social cards are built at deploy time.
 - **DRAFT websites** show "coming soon" to everyone; staff see the real site through *View site* in the admin
   (`/admin/preview`, Next.js Draft Mode for that browser only). Logging out ends the preview.
 - **After `prisma db seed` / any SQL edit against production**: the app did not write it, so caches do not know.
-  Pages refresh within an hour, or immediately after a redeploy (new ISR cache) — the section/tenant data cache
-  (Vercel Runtime Cache) survives deploys and expires within its own hour.
+  **Redeploy** (Vercel → Deployments → Redeploy): ISR pages and the data-cache keys are per deployment
+  (`CACHE_EPOCH`), so everything is read fresh. Without a redeploy customer sites catch up within an hour and demo
+  sites within a week.
 - **Vercel Hobby limits** (Usage tab): watch Fluid Active CPU (4 h), Function Invocations (1 M), ISR Writes/Reads and
   Runtime Cache Reads/Writes. Exceeding a Hobby limit pauses **all** deployments until support/upgrade. If CPU
   climbs: Observability → Vercel Functions → sort by CPU; most likely a page that lost its cache (a new
