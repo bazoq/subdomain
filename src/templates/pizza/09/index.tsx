@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, Clock, MapPin, MessageCircle, Phone, Pizza, ShoppingBag, Timer } from "lucide-react";
+import { ArrowRight, Building2, MapPin, MessageCircle, Phone, Pizza, ShoppingBag, Timer } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
@@ -14,10 +14,10 @@ import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templ
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR, whatsappLink } from "@/lib/utils";
+import { cn, formatPKR, karachiNow, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
-import { TimeRange } from "@/modules/shared/ui/hours-table";
+import { TodayHours } from "@/modules/shared/ui/today-hours";
 import { OpenBadge } from "@/modules/restaurant/ui";
 import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
 import { CartBar } from "@/modules/restaurant/ui/cart-bar";
@@ -88,8 +88,6 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   const lang = ctx.lang;
   const c = ctx.settings.contact;
-  const weekday = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })).getDay();
-  const today = ctx.settings.hours.find((x) => x.day === weekday);
   return (
     <OrderProvider host={ctx.host}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
@@ -108,17 +106,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                 </span>
               ) : null}
             </span>
-            {today ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="size-3.5" aria-hidden="true" />
-                {today.closed ? (
-                  t(ui.closedNow, lang)
-                ) : (
-                  // shared range: same 12h format and RTL "open – close" order as the hours table
-                  <TimeRange open={today.open} close={today.close} lang={lang} />
-                )}
-              </span>
-            ) : null}
+            {/* today's hours follow the visitor's clock (the page is ISR-cached) */}
+            <TodayHours hours={ctx.settings.hours} lang={lang} serverTime={karachiNow()} />
           </Container>
         </div>
         <SiteHeader

@@ -8,7 +8,7 @@
 import { refreshAdmin, revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, isUniqueViolation, json } from "@/server/db";
-import { requireTenant, currentLang } from "@/server/site";
+import { requireRequestTenant, currentLang } from "@/server/site";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { audit } from "@/server/audit";
@@ -124,7 +124,7 @@ const IDEM_SCOPE = "food";
 const pkTime = (d: Date) => d.toLocaleString("en-PK", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export async function placeFoodOrder(input: unknown): Promise<ActionResult<PlacedFoodOrder>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "restaurant")) return fail(rm("notAvailable", lang));
   const parsed = placeOrderSchema.safeParse(input);
@@ -343,7 +343,7 @@ export async function getFoodOrderStatus(
   number: number,
   token: string,
 ): Promise<ActionResult<{ status: FoodOrderStatusKey; timeline: TimelineEntry[]; estimatedMins: number | null; updatedAt: string }>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "restaurant")) return fail(rm("notAvailable", lang));
   const n = Number(number);
@@ -362,7 +362,7 @@ export async function getFoodOrderStatus(
  * Rate-limited per IP so the phone cannot be brute-forced against a known order number.
  */
 export async function lookupFoodOrder(number: unknown, phone: unknown): Promise<ActionResult<{ number: number; token: string }>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "restaurant")) return fail(rm("notAvailable", lang));
   const n = parseInt(String(number ?? "").replace(/\D/g, ""), 10);
@@ -392,7 +392,7 @@ const reservationSchema = z.object({
 export type ReservationInput = z.infer<typeof reservationSchema>;
 
 export async function createReservation(input: unknown): Promise<ActionResult<{ id: string }>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "restaurant")) return fail(rm("notAvailable", lang));
   if (!tc.settings.restaurant.reservations) return fail(rm("reservationsOff", lang));

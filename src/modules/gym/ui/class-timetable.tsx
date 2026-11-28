@@ -1,14 +1,10 @@
 import type { SiteContext } from "@/templates/types";
 import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, karachiNow } from "@/lib/utils";
 import { getClasses } from "@/modules/gym/queries";
 import { localizedText } from "@/modules/shared/content-types";
 import { ClassTimetableClient, type TimetableClass } from "@/modules/gym/ui/class-timetable-client";
-
-function todayKarachi() {
-  return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })).getDay();
-}
 
 /** Weekly class timetable with a tab per day (today selected by default, Asia/Karachi). */
 export async function ClassTimetable({
@@ -39,7 +35,7 @@ export async function ClassTimetable({
     capacity: r.capacity,
     trainer: r.trainer ? { name: localizedText(r.trainer.name, ctx.lang), slug: r.trainer.slug, imageUrl: r.trainer.imageUrl } : null,
   }));
-  const body = <ClassTimetableClient classes={classes} lang={ctx.lang} today={todayKarachi()} light={light} />;
+  const body = <ClassTimetableClient classes={classes} lang={ctx.lang} serverTime={karachiNow()} light={light} />;
   if (bare) return <div className={className}>{body}</div>;
   return (
     <section id={id} className={cn("py-16 sm:py-20", light && "bg-t-dark text-t-dark-fg", className)}>

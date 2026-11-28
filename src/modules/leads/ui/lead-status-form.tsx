@@ -8,8 +8,7 @@ import { Field, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ActionButton } from "@/components/admin/action-button";
 import { deleteLead, updateLeadStatus } from "@/modules/leads/actions";
-
-export const LEAD_STATUSES = ["NEW", "CONTACTED", "IN_PROGRESS", "CLOSED", "SPAM"] as const;
+import { LEAD_STATUSES } from "@/modules/leads/constants";
 
 export function LeadStatusForm({ id, status, notes }: { id: string; status: string; notes: string }) {
   const [s, setS] = React.useState(status);

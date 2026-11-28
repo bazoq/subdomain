@@ -7,20 +7,22 @@ Multi-agent work follows the **work-log protocol** in `docs/work-log/README.md` 
 ## Routing model
 
 - Root host (`localhost` / `ROOT_DOMAIN`) → `src/app/(super)/**` (super site + `/super` admin).
-- Tenant hosts are rewritten by `src/proxy.ts` to `src/app/%5Fsites/[host]/**`. Inside that folder:
+- Tenant hosts are rewritten by `src/proxy.ts` to `src/app/%5Fsites/[host]/[lang]/**` (`lang` = the visitor's `sf_lang` cookie `en`/`ur`, or `d` = tenant default). `host` and `lang` are the tenant tree's **root params**. Inside `[lang]`:
+  - `layout.tsx` root layout (theme, fonts, `<html lang dir>`).
   - `(site)/**` public website pages (wrapped by the template `Layout`).
-  - `admin/(dashboard)/**` tenant admin (wrapped by `AdminShell`, auth enforced in layout).
-  - `admin/login` login page.
+  - `admin/(dashboard)/**` tenant admin (wrapped by `AdminShell`, auth enforced in layout), `admin/login`, `admin/preview` (Draft Mode for DRAFT sites).
+  - The tenant `robots.txt`, `sitemap.xml`, `manifest.webmanifest` handlers live one level up in `[host]/` (no language).
 - API routes are shared: `src/app/api/**`. They resolve the caller with `resolveActor()` from `src/server/api-auth.ts`.
 - Pages receive `params`/`searchParams` as **Promises** (`const { id } = await params`).
-- Every tenant page is dynamic (DB per request). Do not use `"use cache"`. The one cross-request cache is the tagged data cache for section rows in `src/server/content/cache.ts` (`unstable_cache`, tag `tenant-content:<tenantId>`); do not add other `unstable_cache` callers without a tenant-scoped tag and a `revalidate*` helper next to it (see *Caching & revalidation*).
+- **Public tenant pages are ISR-cached per host + language** (root layout: `revalidate = 3600`, `generateStaticParams() → []`). They must not read `headers()`, `cookies()` or per-visitor state: use the render helpers below (root params + tagged data cache). A page that needs `searchParams` or per-request data declares `export const dynamic = "force-dynamic"` (cart/checkout shells are fine cached — their data is client-side). Detail pages with a dynamic segment export `generateStaticParams() { return [] }` (without it Next renders them per request). Admin pages are `force-dynamic` (set in their layout). See *Caching & revalidation*.
+- Anything that depends on the current time ("open now", "today") must not be decided on the server for display — the page may have been rendered an hour ago. Render it with a client component and `useKarachiNow(serverTime)` (`src/lib/use-karachi-now.ts`, pure logic in `src/lib/hours.ts`), as `HoursTable`, `OpenBadge` and the footer do.
 
 ## Getting the tenant / user
 
 | Where | Call | Notes |
 |---|---|---|
-| Public site page/component | `const ctx = await getSiteContext()` (`@/server/site`) | `SiteContext`: tenant, settings, category, lang, sections, template |
-| Public server action | `const tc = await requireTenant()` (`@/server/site`) | tenant from host; then rate-limit + zod |
+| Public site page/component | `const ctx = await getSiteContext()` / `requireTenant()` / `siteLang()` (`@/server/site`) | from the `host`/`lang` root params + tagged cache — ISR-safe; never call these in actions or route handlers (`next/root-params` throws there) |
+| Public server action / route handler | `const tc = await requireRequestTenant()` + `currentLang()` (`@/server/site`) | tenant from the proxy's `x-tenant-host` header (uncached); then rate-limit + zod |
 | Tenant admin page | `const ctx = await requireTenantAdmin()` (`@/server/auth/guards`) | redirects to login; `ctx.user`, `ctx.tenant`, `ctx.settings`, `ctx.category` |
 | Tenant admin server action | `const ctx = await requireTenantAdminAction()` | throws; wrap in try/catch and return `fail(message)` |
 | Super admin page | `const user = await requireSuper()` | |
@@ -35,7 +37,7 @@ Multi-agent work follows the **work-log protocol** in `docs/work-log/README.md` 
 - Parse with zod (`safeParse`); on error return `fromZod(err)`; success returns `success("Saved.")` or `redirect(...)` (redirect must be **outside** try/catch or rethrown — simplest: return `success(msg, { id })` and let the client `router.push`).
 - Use `json()` from `@/server/db` when writing to `Json` columns.
 - Call `audit({...})` for create/update/delete/status changes.
-- After a mutation call the matching invalidation helper (see *Caching & revalidation*): `revalidateTenantContent(tenantId)` for section content, `revalidatePath("/", "layout")` for everything else. Do **not** write `revalidatePath("/admin/…")` — it is a no-op under the host rewrite.
+- After a mutation call the matching invalidation helper from `@/server/revalidate` (see *Caching & revalidation*) — usually `revalidateTenant(ctx.tenant.id)`. **Never** call `revalidatePath("/", "layout")` (it expires every cached page of every tenant), and do not write `revalidatePath("/admin/…")` — it is a no-op under the host rewrite.
 - Money is integer PKR. Phone numbers: normalise with `normalizePkPhone()`; store the normalised value.
 - Wrap unexpected errors: `log.error("module.action_failed", errorFields(err))` then `return fail("Something went wrong.")` — never leak `err.message` to the client.
 
@@ -43,19 +45,25 @@ Multi-agent work follows the **work-log protocol** in `docs/work-log/README.md` 
 
 Facts (verified against `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/revalidatePath.md`, Next 16):
 
-- `revalidatePath` works on the **route file structure, not the URL**. With rewrites you must pass the *destination* path. Tenant admin lives at `src/app/%5Fsites/[host]/admin/(dashboard)/orders/page.tsx`, so `revalidatePath("/admin/orders")` matches **no route** and does nothing; the correct path form would be `revalidatePath("/_sites/[host]/admin/(dashboard)/orders", "page")`, which invalidates that page for **every** tenant.
-- Tenant pages are fully dynamic (no `"use cache"`, no ISR), so there is no full-route cache to purge. The only caches are (a) the **client router cache** — `revalidatePath("/", "layout")` inside a Server Action purges it (as does `router.refresh()`), and (b) the **tagged data cache** for section rows (`src/server/content/cache.ts`).
-- `revalidateTag(tag)` with one argument is deprecated in Next 16; pass a profile: `revalidateTag(tag, { expire: 0 })` for read-your-own-writes in actions/route handlers, or `updateTag(tag)` inside Server Actions.
+- `revalidatePath` works on the **route file structure, not the URL**; with a layout type it matches the *route pattern* (route groups included). `revalidatePath("/admin/orders")` matches no route under the host rewrite and does nothing. `revalidatePath("/", "layout")` matches **everything** — every tenant and the marketing site — and is banned.
+- Public tenant pages are ISR entries. They carry the cache tags of every `unstable_cache` read made while rendering (verified: `node_modules/next/dist/server/web/spec-extension/unstable-cache.js`). Every tenant page reads the tenant row (`tenant:<id>`) and its section rows, so `updateTag("tenant:<id>")` refreshes exactly that website. The host → tenant lookup is tagged `host:<hostname>` (a "no such site" answer is cached too).
+- `revalidateTag(tag)` with one argument is deprecated in Next 16: `updateTag(tag)` in Server Actions (read-your-own-writes, the action's response re-renders the current route), `revalidateTag(tag, { expire: 0 })` elsewhere, `revalidateTag(tag, "max")` for stale-while-revalidate.
+- On Vercel `unstable_cache` is the billed Runtime Cache (8 KB units). Keep TTLs long; correctness comes from the tags, not the TTL.
 
-Rules:
+Rules — helpers in `src/server/revalidate.ts`:
 
 | You changed … | Call |
 |---|---|
-| `SiteSection` rows (tenant-admin editor, provisioning, template switch, delete) | `revalidateTenantContent(tenantId)` from `@/server/content/cache` |
-| anything else visible on the public site or in admin lists (products, orders, hours, settings) | `revalidatePath("/", "layout")` once, after the write |
-| data you cache with `unstable_cache` in a new module | tag it `tenant-<module>:<tenantId>`, export `revalidate<Module>(tenantId)` = `revalidateTag(tag, { expire: 0 })`, call it from every write path |
+| anything a public page of the tenant shows (products, menu, posts, pages, hours, settings, sections, status, template) — tenant or super admin action | `revalidateTenant(tenantId)` (Server Actions only) |
+| hostnames added or removed (create tenant, add/remove domain, delete tenant) | `revalidateTenant(tenantId, { hosts: [...] })` |
+| public content changed by a **visitor** action (an order changes stock) | `revalidateTenantSoon(tenantId)` (SWR, no delay for the visitor) |
+| admin-only data (lead / application / booking / food-order status) | `refreshAdmin()` — re-renders the admin page, keeps public pages cached |
+| same as `revalidateTenant` but from a Route Handler / cron / script | `expireTenant(tenantId)` |
+| `SiteSection` rows | `revalidateTenantContent(tenantId)` **and** `revalidateTenant(tenantId)` |
+| marketing site data (template settings, blog posts) | `revalidateMarketingSite()` |
+| data you cache with `unstable_cache` in a new module | include `tenantTag(tenantId)` in its tags; then the rows above cover it |
 
-Never call `revalidatePath` with a browser-visible tenant path (`/admin/...`, `/shop`, `/menu`); there is no such route file.
+Visitor actions that change nothing public (lead, reservation, prescription, food order) invalidate nothing. Never call `revalidatePath` with a browser-visible tenant path (`/admin/...`, `/shop`, `/menu`); there is no such route file.
 
 ## Forms (client)
 
@@ -83,7 +91,7 @@ Never call `revalidatePath` with a browser-visible tenant path (`/admin/...`, `/
   const { tc, lang, ip } = g;
   // zod → create row scoped by tc.tenant.id → notifyNewLead(...) → return success(t(ui.thankYou, lang))
   ```
-  Wrap the body in try/catch and return `publicFailure(lang, err)` (bilingual, non-leaking). `audit` is not needed for visitor submissions. Every public action that writes (orders, reservations, applications) goes through the guard — do not hand-roll `requireTenant()` + `rateLimit()`.
+  Wrap the body in try/catch and return `publicFailure(lang, err)` (bilingual, non-leaking). `audit` is not needed for visitor submissions. Every public action that writes (orders, reservations, applications) goes through the guard — do not hand-roll `requireRequestTenant()` + `rateLimit()`.
 - Leads go to `Lead` with a `formKey` (`contact`, `quote`, `consultation`, `property_inquiry`, `employer_request`, `custom_cake`, `trial`...). Specific modules have their own tables (`Application`, `Booking`, `Reservation`, orders).
 - Store uploaded private files by Media id in `fileIds` / `cvMediaId` etc.
 

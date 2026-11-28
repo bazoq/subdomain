@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Signal, Users } from "lucide-react";
 import { cn, urduDayPart } from "@/lib/utils";
+import type { KarachiTime } from "@/lib/hours";
+import { useKarachiNow } from "@/lib/use-karachi-now";
 import { classLevelLabel } from "@/modules/gym/constants";
 
 export type TimetableClass = {
@@ -38,10 +40,30 @@ function Time12h({ hhmm, lang }: { hhmm: string; lang: "en" | "ur" }) {
   );
 }
 
-export function ClassTimetableClient({ classes, lang, today, light, className }: { classes: TimetableClass[]; lang: "en" | "ur"; today: number; light?: boolean; className?: string }) {
+export function ClassTimetableClient({
+  classes,
+  lang,
+  serverTime,
+  light,
+  className,
+}: {
+  classes: TimetableClass[];
+  lang: "en" | "ur";
+  /** Asia/Karachi time the server rendered with; "today" follows the visitor's clock after hydration (ISR page). */
+  serverTime: KarachiTime;
+  light?: boolean;
+  className?: string;
+}) {
+  const today = useKarachiNow(serverTime).day;
   const days = lang === "ur" ? DAYS_UR : DAYS_EN;
   const order = [1, 2, 3, 4, 5, 6, 0];
   const [day, setDay] = React.useState(today);
+  // A cached page rendered on another day: move the selected tab to the real today (once per day change).
+  const [seenToday, setSeenToday] = React.useState(today);
+  if (seenToday !== today) {
+    setSeenToday(today);
+    setDay(today);
+  }
   const list = classes.filter((c) => c.day === day).sort((a, b) => a.start.localeCompare(b.start));
   const base = React.useId();
   const listRef = React.useRef<HTMLDivElement>(null);

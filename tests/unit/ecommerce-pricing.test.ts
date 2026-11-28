@@ -57,7 +57,7 @@ function ctx(): TenantContext {
   };
 }
 
-vi.mock("@/server/site", () => ({ requireTenant: vi.fn(async () => ctx()), currentLang: vi.fn(async () => "en") }));
+vi.mock("@/server/site", () => ({ requireRequestTenant: vi.fn(async () => ctx()), currentLang: vi.fn(async () => "en") }));
 vi.mock("@/server/rate-limit", () => ({ clientIp: vi.fn(async () => "1.2.3.4"), rateLimit: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/server/notify", () => ({ notifyTenant: vi.fn(async () => undefined), replyWhatsAppLink: () => null }));
 vi.mock("@/server/audit", () => ({ audit: vi.fn() }));

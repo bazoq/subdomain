@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { config, isProbePath, isRootHost, normaliseHost, normalisePath, resolveRewrite } from "@/proxy";
+import { config, isProbePath, isRootHost, langSegment, normaliseHost, normalisePath, resolveRewrite } from "@/proxy";
 
 /**
  * Host-based routing in src/proxy.ts.
@@ -121,9 +121,9 @@ describe("resolveRewrite (pure routing decision)", () => {
       host: "pizza.example.pk",
       isApi: false,
       isAdmin: false,
-      pathname: "/_sites/pizza.example.pk/menu",
+      pathname: "/_sites/pizza.example.pk/d/menu",
     });
-    expect(resolveRewrite("pizza.example.pk", "/", ROOT)).toMatchObject({ pathname: "/_sites/pizza.example.pk" });
+    expect(resolveRewrite("pizza.example.pk", "/", ROOT)).toMatchObject({ pathname: "/_sites/pizza.example.pk/d" });
     expect(resolveRewrite("pizza.example.pk", "/admin/products", ROOT)).toMatchObject({ kind: "tenant", isAdmin: true });
     expect(resolveRewrite("pizza.example.pk", "/api/media/presign", ROOT)).toEqual({
       kind: "tenant-api",
@@ -135,7 +135,7 @@ describe("resolveRewrite (pure routing decision)", () => {
       expect(resolveRewrite("pizza.example.pk", p, ROOT), p).toEqual({ kind: "block", status: 404 });
     }
     // Custom domains are tenants too.
-    expect(resolveRewrite("www.karachipizza.com", "/shop/x", ROOT)).toMatchObject({ pathname: "/_sites/www.karachipizza.com/shop/x" });
+    expect(resolveRewrite("www.karachipizza.com", "/shop/x", ROOT)).toMatchObject({ pathname: "/_sites/www.karachipizza.com/d/shop/x" });
   });
 
   it("answers exploit-scanner probes with a cheap 404 on every host, before any render", () => {
@@ -253,30 +253,30 @@ describe("proxy(req): root host", () => {
 });
 
 describe("proxy(req): tenant hosts", () => {
-  it("rewrites tenant pages to /_sites/<host>/<path> and forwards x-tenant-host", () => {
+  it("rewrites tenant pages to /_sites/<host>/<lang>/<path> and forwards x-tenant-host", () => {
     const res = proxy(req("pizza.example.pk", "/menu?cat=deals"));
     const rewrite = res.headers.get("x-middleware-rewrite");
     expect(rewrite).toBeTruthy();
     const url = new URL(rewrite as string);
-    expect(url.pathname).toBe("/_sites/pizza.example.pk/menu");
+    expect(url.pathname).toBe("/_sites/pizza.example.pk/d/menu");
     expect(url.search).toBe("?cat=deals");
     expect(res.headers.get("x-middleware-request-x-tenant-host")).toBe("pizza.example.pk");
     expect(res.headers.get("x-middleware-request-x-request-host")).toBe("pizza.example.pk");
   });
 
-  it("maps the tenant root path to /_sites/<host> without a trailing slash", () => {
+  it("maps the tenant root path to /_sites/<host>/<lang> without a trailing slash", () => {
     const rewrite = proxy(req("pizza.example.pk", "/")).headers.get("x-middleware-rewrite");
-    expect(new URL(rewrite as string).pathname).toBe("/_sites/pizza.example.pk");
+    expect(new URL(rewrite as string).pathname).toBe("/_sites/pizza.example.pk/d");
   });
 
   it("normalises the Host header (port, trailing dot, case)", () => {
     const rewrite = proxy(req("Shop.Example.PK.:443", "/")).headers.get("x-middleware-rewrite");
-    expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk");
+    expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk/d");
   });
 
   it("ignores a client-supplied x-forwarded-host when not running on Vercel", () => {
     const rewrite = proxy(req("real.example.pk", "/", { "x-forwarded-host": "victim.example.pk" })).headers.get("x-middleware-rewrite");
-    expect(new URL(rewrite as string).pathname).toBe("/_sites/real.example.pk");
+    expect(new URL(rewrite as string).pathname).toBe("/_sites/real.example.pk/d");
   });
 
   it("strips inbound routing/security headers a client could forge", () => {
@@ -305,12 +305,31 @@ describe("proxy(req): tenant hosts", () => {
     }
     for (const p of ["/sitemap.xml", "/robots.txt", "/manifest.webmanifest"]) {
       expect(resolveRewrite("www.karachipizza.com", p, ROOT), p).toMatchObject({ kind: "tenant", pathname: `/_sites/www.karachipizza.com${p}` });
+      // the language cookie never changes where the SEO files are served from
+      expect(resolveRewrite("www.karachipizza.com", p, ROOT, "ur"), p).toMatchObject({ pathname: `/_sites/www.karachipizza.com${p}` });
     }
+  });
+
+  it("puts the visitor's language choice (sf_lang cookie) into the internal path, `d` when there is none", () => {
+    const at = (cookie?: string) => new URL(proxy(req("pizza.example.pk", "/menu", cookie ? { cookie } : {})).headers.get("x-middleware-rewrite") as string).pathname;
+    expect(at()).toBe("/_sites/pizza.example.pk/d/menu");
+    expect(at("sf_lang=ur")).toBe("/_sites/pizza.example.pk/ur/menu");
+    expect(at("other=1; sf_lang=en")).toBe("/_sites/pizza.example.pk/en/menu");
+    // anything else collapses to the default, so clients cannot create extra cache variants
+    for (const bad of ["sf_lang=fr", "sf_lang=UR", "sf_lang=", "sf_lang=../x", "sf_lang=en%2Fadmin"]) expect(at(bad), bad).toBe("/_sites/pizza.example.pk/d/menu");
+    // admin pages get the same segment (the shared root layout renders <html lang dir>)
+    expect(new URL(proxy(req("pizza.example.pk", "/admin/orders", { cookie: "sf_lang=ur" })).headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/pizza.example.pk/ur/admin/orders");
+  });
+
+  it("langSegment accepts exactly en, ur or nothing", () => {
+    expect(langSegment("en")).toBe("en");
+    expect(langSegment("ur")).toBe("ur");
+    for (const v of [undefined, null, "", "EN", "fr", "ur ", "d"]) expect(langSegment(v), String(v)).toBe("d");
   });
 
   it("supports custom domains", () => {
     const rewrite = proxy(req("www.karachipizza.com", "/shop/x")).headers.get("x-middleware-rewrite");
-    expect(new URL(rewrite as string).pathname).toBe("/_sites/www.karachipizza.com/shop/x");
+    expect(new URL(rewrite as string).pathname).toBe("/_sites/www.karachipizza.com/d/shop/x");
   });
 
   it("blocks /_sites and /super on tenant hosts", () => {
@@ -337,11 +356,11 @@ describe("proxy(req) on Vercel", () => {
 
   it("prefers x-forwarded-host (set by the Vercel edge) over Host", () => {
     const rewrite = vercelProxy(req("ignored.example.pk", "/", { "x-forwarded-host": "Shop.Example.PK.:443" })).headers.get("x-middleware-rewrite");
-    expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk");
+    expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk/d");
   });
 
   it("falls back to Host when x-forwarded-host is malformed", () => {
     const rewrite = vercelProxy(req("shop.example.pk", "/", { "x-forwarded-host": "bad host" })).headers.get("x-middleware-rewrite");
-    expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk");
+    expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk/d");
   });
 });

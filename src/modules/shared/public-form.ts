@@ -1,5 +1,5 @@
 import "server-only";
-import { requireTenant, currentLang } from "@/server/site";
+import { requireRequestTenant, currentLang } from "@/server/site";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import type { TenantContext } from "@/server/tenant";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
@@ -36,7 +36,7 @@ export async function publicFormGuard(opts: {
   limit?: number;
   windowSec?: number;
 }): Promise<PublicGuard> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (opts.honeypot) {
     // bot: pretend success without touching the DB

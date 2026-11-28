@@ -5,7 +5,7 @@ import * as Icons from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import type { Lang, LocalizedString } from "@/lib/i18n";
 import { t, ui } from "@/lib/i18n";
-import { cn, karachiNow, normalizePkPhone, safeImageSrc, safeLinkHref, whatsappLink } from "@/lib/utils";
+import { cn, normalizePkPhone, safeImageSrc, safeLinkHref, whatsappLink } from "@/lib/utils";
 import { brand } from "@/config/brand";
 import { rootUrl } from "@/config/site";
 import { ImgPlaceholder, ImgWithFallback } from "./img";
@@ -458,35 +458,10 @@ export function Stars({ n, className, lang = "en" }: { n: number; className?: st
   );
 }
 
-/* ---------- opening hours helper ---------- */
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const DAYS_UR = ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"];
-export function dayName(d: number, lang: Lang) {
-  const i = ((d % 7) + 7) % 7;
-  return lang === "ur" ? DAYS_UR[i] : DAYS[i];
-}
-
-function toMinutes(hhmm: string): number | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return null;
-  const h = Number(m[1]);
-  const mi = Number(m[2]);
-  if (h > 24 || mi > 59) return null;
-  return h * 60 + mi;
-}
-
-/** Open right now in Pakistan time. null = no hours configured or unparsable. */
-export function isOpenNow(hours: { day: number; open: string; close: string; closed: boolean }[]): boolean | null {
-  if (!hours.length) return null;
-  const now = karachiNow();
-  const h = hours.find((x) => x.day === now.day);
-  if (!h || h.closed) return false;
-  const o = toMinutes(h.open);
-  const c = toMinutes(h.close);
-  if (o == null || c == null) return null;
-  const cur = now.minutes;
-  return c > o ? cur >= o && cur < c : cur >= o || cur < c; // overnight
-}
+/* ---------- opening hours helper ----------
+ * Moved to src/lib/hours.ts (client-safe, takes `now` as an argument) so client components on ISR-cached
+ * pages can recompute "open now" from the browser clock. Re-exported here for existing imports. */
+export { dayName, isOpenNow } from "@/lib/hours";
 
 /* ---------- layout primitives ---------- */
 export function Container({ className, children, as: Tag = "div" }: { className?: string; children: React.ReactNode; as?: "div" | "section" | "nav" | "header" | "footer" }) {

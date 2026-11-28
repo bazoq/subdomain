@@ -11,8 +11,7 @@ import { log, errorFields } from "@/lib/log";
 import { normalizePkPhone, safeExternalUrl, safeImageSrc, truncate } from "@/lib/utils";
 import { getTemplateMeta } from "@/templates/registry";
 import { businessName, contactPlace } from "@/lib/tenant-settings";
-import { getCurrentTenant } from "@/server/tenant";
-import { currentLang } from "@/server/site";
+import { getSiteTenant, siteLang } from "@/server/site";
 import { safeHex, themePrimary } from "@/templates/theme";
 
 /**
@@ -476,8 +475,8 @@ export function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantP
  * title template appends " | <name>".
  */
 export async function tenantNotFoundMetadata(): Promise<Metadata> {
-  const tc = await getCurrentTenant().catch(() => null);
-  const lang: Lang = tc?.settings.languages.urduEnabled ? await currentLang() : "en";
+  const tc = await getSiteTenant().catch(() => null);
+  const lang: Lang = tc ? await siteLang() : "en";
   const title = t(ui.pageNotFound, lang);
   const description = t(ui.pageNotFoundText, lang);
   return {

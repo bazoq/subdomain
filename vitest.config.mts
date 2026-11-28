@@ -14,6 +14,8 @@ export default defineConfig({
     tsconfigPaths: true,
     alias: {
       "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
+      // Compiler-generated in Next.js (root layout params); the npm placeholder throws on import.
+      "next/root-params": fileURLToPath(new URL("./tests/stubs/root-params.ts", import.meta.url)),
     },
   },
   test: {

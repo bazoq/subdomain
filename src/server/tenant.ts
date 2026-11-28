@@ -1,7 +1,9 @@
 import "server-only";
 import { headers } from "next/headers";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { db } from "@/server/db";
+import { hostTag, tenantTag } from "@/server/revalidate";
 import { parseSettings, type TenantSettings } from "@/lib/tenant-settings";
 import { getCategory, type BusinessCategory } from "@/lib/categories";
 import type { Tenant } from "@/generated/prisma/client";
@@ -28,7 +30,79 @@ export const getTenantByHost = cache(async (host: string): Promise<TenantContext
   };
 });
 
+/* ───────────── cached lookup for PUBLIC page rendering (ISR) ─────────────
+ *
+ * Public tenant pages are ISR-cached per host + language, so the data they render is read through the
+ * Next.js data cache with tags (see src/server/revalidate.ts). Two entries, so each is invalidated by the
+ * event that actually changes it:
+ *   host → tenant id     tagged `host:<hostname>`  (domain added / removed; a "no tenant" result is cached too)
+ *   tenant id → row      tagged `tenant:<id>`      (any save that changes the tenant or its public content)
+ * Because unstable_cache adds its tags to the page being rendered, every cached tenant page carries
+ * `tenant:<id>`, and `revalidateTenant(id)` refreshes exactly that website.
+ *
+ * Admin pages, Server Actions and Route Handlers keep the uncached `getTenantByHost` / `getCurrentTenant`
+ * above: authorization and suspension checks always read the database.
+ */
+
+/** Safety net only — every runtime writer expires the tags. */
+export const TENANT_CACHE_TTL_SECONDS = 3600;
+
+/** JSON-safe form of a Tenant row (the data cache stores JSON: BigInt would throw, Date would become a string). */
+type CachedTenantRow = Omit<Tenant, "storageUsed" | "storageQuota" | "createdAt" | "updatedAt"> & {
+  storageUsed: string;
+  storageQuota: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+function toCachedRow(t: Tenant): CachedTenantRow {
+  return { ...t, storageUsed: t.storageUsed.toString(), storageQuota: t.storageQuota.toString(), createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString() };
+}
+
+function fromCachedRow(r: CachedTenantRow): Tenant {
+  return { ...r, storageUsed: BigInt(r.storageUsed), storageQuota: BigInt(r.storageQuota), createdAt: new Date(r.createdAt), updatedAt: new Date(r.updatedAt) };
+}
+
+function cachedTenantIdForHost(hostname: string): Promise<string | null> {
+  return unstable_cache(
+    async (h: string) => (await db.domain.findUnique({ where: { hostname: h }, select: { tenantId: true } }))?.tenantId ?? null,
+    ["tenant-id-for-host"],
+    { tags: [hostTag(hostname)], revalidate: TENANT_CACHE_TTL_SECONDS },
+  )(hostname);
+}
+
+function cachedTenantRow(tenantId: string): Promise<CachedTenantRow | null> {
+  return unstable_cache(
+    async (id: string) => {
+      const t = await db.tenant.findUnique({ where: { id } });
+      return t ? toCachedRow(t) : null;
+    },
+    ["tenant-row"],
+    { tags: [tenantTag(tenantId)], revalidate: TENANT_CACHE_TTL_SECONDS },
+  )(tenantId);
+}
+
+/**
+ * Tenant for a hostname, served from the tagged data cache. For PUBLIC page rendering only (see above).
+ * `hostname` must already be validated (root param checked by src/server/site.ts).
+ */
+export const getCachedTenantByHost = cache(async (hostname: string): Promise<TenantContext | null> => {
+  const id = await cachedTenantIdForHost(hostname);
+  if (!id) return null;
+  const row = await cachedTenantRow(id);
+  if (!row) return null;
+  const tenant = fromCachedRow(row);
+  const category = getCategory(tenant.category);
+  if (!category) return null;
+  return { tenant, settings: parseSettings(tenant.settings), category, host: hostname };
+});
+
 const HOSTNAME_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+/** True for a plain lowercase hostname (RFC 1123), the only shape that may reach a tenant lookup. */
+export function isValidHostname(host: string): boolean {
+  return host.length > 0 && host.length <= 253 && HOSTNAME_RE.test(host);
+}
 
 /**
  * Host of the current request as forwarded by proxy.ts (`x-tenant-host` / `x-request-host` are

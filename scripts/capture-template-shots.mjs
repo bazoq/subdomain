@@ -9,10 +9,10 @@
  * Uses the locally installed Chrome (or Edge) through playwright-core, so no browser download is needed.
  * Templates whose demo is missing ("site is not set up") are skipped and keep their CSS fallback.
  *
- *   npm run shots                                   all templates from https://demo-<id>.baxoq.com
+ *   npm run shots                                   all templates from the local dev server (http://demo-<id>.localhost:3000)
  *   npm run shots -- --only pizza-01,law-02         a subset
- *   npm run shots -- --root localhost:3000          local dev server (http)
- *   npm run shots -- --resolve 216.198.79.65        bypass local DNS (maps *.<root> to that IP)
+ *   npm run shots -- --root baxoq.com               production demos (deliberate: each run renders 168 pages on Vercel)
+ *   npm run shots -- --root baxoq.com --resolve 216.198.79.65   production, bypassing local DNS (maps *.<root> to that IP)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -27,7 +27,8 @@ const flag = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-const root = (flag("root") ?? process.env.ROOT_DOMAIN ?? "baxoq.com").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+// Local by default: every production run costs Vercel function time + image optimisation for 168 page loads.
+const root = (flag("root") ?? "localhost:3000").replace(/^https?:\/\//, "").replace(/\/+$/, "");
 const isLocal = /(^|\.)localhost(:\d+)?$/.test(root);
 const only = flag("only")?.split(",").map((s) => s.trim()).filter(Boolean);
 const resolveIp = flag("resolve");

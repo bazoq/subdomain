@@ -8,6 +8,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Bike, Clock, Store, UtensilsCrossed } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
+import { isOpenNow, type DayHours, type KarachiTime } from "@/lib/hours";
+import { useKarachiNow } from "@/lib/use-karachi-now";
 import { cn, formatPKR } from "@/lib/utils";
 import { localizedValidityProps } from "@/lib/form-validity";
 import { placeFoodOrder } from "../actions";
@@ -33,15 +35,21 @@ function newIdempotencyKey(): string {
 export function CheckoutForm({
   ctx,
   zones,
-  isOpen,
+  hours,
+  serverTime,
   className,
 }: {
   ctx: RestaurantCtx;
   zones: DeliveryZoneDto[];
-  /** result of isOpenNow(settings.hours) computed on the server; null when hours are not configured */
-  isOpen: boolean | null;
+  /** Settings › Opening hours; "open now" is computed from the visitor's clock (the page is ISR-cached). */
+  hours: DayHours[];
+  /** Asia/Karachi time the server rendered with — used during hydration so the markup matches. */
+  serverTime: KarachiTime;
   className?: string;
 }) {
+  const now = useKarachiNow(serverTime);
+  /** null when hours are not configured */
+  const isOpen = isOpenNow(hours, now);
   const lang = ctx.lang;
   const router = useRouter();
   const order = useOrder();
@@ -66,6 +74,13 @@ export function CheckoutForm({
   const [table, setTable] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [schedule, setSchedule] = React.useState(isOpen === false);
+  // When the kitchen opens or closes while the form is open (or the cached page was rendered at another time),
+  // re-default "schedule for later" — adjusting state during render, React's pattern for derived state.
+  const [seenOpen, setSeenOpen] = React.useState(isOpen);
+  if (seenOpen !== isOpen) {
+    setSeenOpen(isOpen);
+    setSchedule(isOpen === false);
+  }
   const [when, setWhen] = React.useState("");
   const [minWhen, setMinWhen] = React.useState("");
   const [pending, setPending] = React.useState(false);

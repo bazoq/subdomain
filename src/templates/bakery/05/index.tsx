@@ -9,7 +9,7 @@ import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { customCakeSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel, dayName, isOpenNow } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR, karachiNow } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
@@ -22,7 +22,7 @@ import { CartBar } from "@/modules/restaurant/ui/cart-bar";
 import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
-import { formatTime12h } from "@/modules/shared/ui/hours-table";
+import { CafeStatus } from "./cafe-status";
 
 type Lang = TemplatePageProps["ctx"]["lang"];
 
@@ -46,41 +46,7 @@ const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری"
 const STRIP_LINE: LocalizedString = { en: "Fresh coffee and bakes every morning", ur: "ہر صبح تازہ کافی اور بیکری" };
 const PICKUP_AVAILABLE: LocalizedString = { en: "Pickup available at the counter", ur: "کاؤنٹر سے پک اپ بھی دستیاب" };
 
-type Hours = TemplatePageProps["ctx"]["settings"]["hours"];
-
-/** While the cafe is closed: the next opening, today (before opening time) or on the next open day. */
-function nextOpening(hours: Hours): { inDays: number; day: number; time: string } | null {
-  const now = karachiNow();
-  for (let k = 0; k < 7; k++) {
-    const day = (now.day + k) % 7;
-    const h = hours.find((x) => x.day === day);
-    if (!h || h.closed) continue;
-    const [hh, mm] = h.open.split(":").map(Number);
-    if (Number.isNaN(hh)) return null;
-    if (k === 0 && now.minutes >= hh * 60 + (mm || 0)) continue;
-    return { inDays: k, day, time: h.open };
-  }
-  return null;
-}
-
-/** "Opens today at 10:00 AM" / "آج 10:00 صبح کھلے گا"; the time is bidi-isolated so it never flips in Urdu. */
-function OpensLine({ next, lang }: { next: { inDays: number; day: number; time: string }; lang: Lang }) {
-  const time = <bdi>{formatTime12h(next.time, lang)}</bdi>;
-  if (lang === "ur") {
-    const when = next.inDays === 0 ? "آج" : next.inDays === 1 ? "کل" : `${dayName(next.day, lang)} کو`;
-    return (
-      <>
-        {when} {time} کھلے گا
-      </>
-    );
-  }
-  const when = next.inDays === 0 ? "today" : next.inDays === 1 ? "tomorrow" : dayName(next.day, lang);
-  return (
-    <>
-      Opens {when} at {time}
-    </>
-  );
-}
+/* nextOpening / OpensLine moved to ./cafe-status.tsx (client: live "Open now" on ISR-cached pages). */
 
 /*
  * Header: opaque cream. The desktop CTA is hidden below md (the
@@ -325,8 +291,6 @@ function CafeSign({ ctx }: TemplatePageProps) {
   const d = section(ctx, hoursSection);
   if (!d || !ctx.settings.hours.length) return null;
   const lang = ctx.lang;
-  const open = isOpenNow(ctx.settings.hours);
-  const next = open === false ? nextOpening(ctx.settings.hours) : null;
   return (
     <section id="hours" className="bg-t-muted py-16 sm:py-24">
       <Container>
@@ -342,19 +306,7 @@ function CafeSign({ ctx }: TemplatePageProps) {
           </div>
           <div className="rounded-[2rem] border-2 border-t-primary/40 bg-t-card p-7 text-center shadow-sm sm:p-10">
             {/* the section title is the sign's real heading; the live status is the big painted word under it */}
-            {open === null ? (
-              <h2 className="font-heading text-3xl font-normal text-t-primary sm:text-4xl rtl:leading-[1.6]">{t(d.title, lang)}</h2>
-            ) : (
-              <>
-                <h2 className={EYEBROW}>{t(d.title, lang)}</h2>
-                <p className="font-heading mt-3 text-3xl font-normal text-t-primary sm:text-4xl rtl:leading-[1.6]">{open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}</p>
-                {next ? (
-                  <p className="mt-2 text-sm text-t-muted-fg rtl:mt-3 rtl:leading-7">
-                    <OpensLine next={next} lang={lang} />
-                  </p>
-                ) : null}
-              </>
-            )}
+            <CafeStatus hours={ctx.settings.hours} lang={lang} title={t(d.title, lang)} eyebrowClass={EYEBROW} serverTime={karachiNow()} />
             <span className="mx-auto mt-4 block h-px w-16 bg-t-primary/40" aria-hidden="true" />
             {/* the table reads start-aligned; the holiday note under it is centred like the address line of the sign */}
             <HoursTable ctx={ctx} showStatus={false} className="mt-6 text-start [&>p]:text-center" />

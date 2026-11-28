@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Clock } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { footerSection } from "@/templates/shared/sections";
-import { Container, isOpenNow, PoweredBy, SmartLink } from "@/templates/ui";
+import { Container, PoweredBy, SmartLink } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn, karachiNow } from "@/lib/utils";
 import { ContactInfo } from "@/modules/shared/ui/contact-info";
-import { TimeRange } from "@/modules/shared/ui/hours-table";
+import { FooterTodayHoursView } from "@/modules/shared/ui/footer-today-hours";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { sectionData } from "@/modules/shared/ui/section-blocks";
 import type { FooterData } from "@/modules/shared/ui/section-types";
@@ -55,30 +54,13 @@ function withModuleLinks(ctx: SiteContext, columns: FooterColumn[]): FooterColum
  * One compact "Today 10:00 AM – 10:00 PM" row with an open / closed status, styled like the contact rows.
  * The full 7-day table made the contact column far taller than the others and repeated the hours that the
  * home Hours section, ContactBlock and the contact page already show.
+ * Rendered by the client `FooterTodayHoursView` so "today" and open/closed follow the visitor's clock on
+ * ISR-cached pages (the server's time is used for hydration only).
  */
 function TodayHours({ ctx, light }: { ctx: SiteContext; light: boolean }) {
   const hours = ctx.settings.hours;
   if (!hours.length) return null;
-  const ur = ctx.lang === "ur";
-  const today = hours.find((h) => h.day === karachiNow().day);
-  const open = isOpenNow(hours);
-  return (
-    <div className="mt-3 flex items-start gap-4 text-sm">
-      <Clock className={cn("size-5 shrink-0", light ? "text-t-dark-fg/80" : "text-t-primary")} aria-hidden="true" />
-      <p className="min-w-0">
-        <span className={cn("block font-medium", light ? "text-t-dark-fg" : "text-t-fg")}>
-          {ur ? "آج" : "Today"}{" "}
-          {today && !today.closed ? <TimeRange open={today.open} close={today.close} lang={ctx.lang} /> : ur ? "بند" : "closed"}
-        </span>
-        {open !== null ? (
-          <span className={cn("mt-1 flex items-center gap-1.5 text-xs", light ? "text-t-dark-fg/80" : "text-t-muted-fg")}>
-            <span className={cn("size-2 shrink-0 rounded-full", open ? "bg-emerald-500" : "bg-red-500")} aria-hidden="true" />
-            {open ? t(ui.openNow, ctx.lang) : t(ui.closedNow, ctx.lang)}
-          </span>
-        ) : null}
-      </p>
-    </div>
-  );
+  return <FooterTodayHoursView hours={hours} lang={ctx.lang} light={light} serverTime={karachiNow()} />;
 }
 
 /**

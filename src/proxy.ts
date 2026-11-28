@@ -5,7 +5,13 @@ import { NextResponse, type NextRequest } from "next/server";
  *
  *  ROOT_DOMAIN (and www.) -> super website + /super admin (served from app/(super))
  *  *.vercel.app           -> super website (preview deployments)
- *  any other host         -> tenant site, rewritten to app/%5Fsites/[host]/... (URL `/_sites/<host>`; a plain `_folder` is private in the App Router and never routed)
+ *  any other host         -> tenant site, rewritten to app/%5Fsites/[host]/[lang]/... (URL `/_sites/<host>/<lang>`;
+ *                            a plain `_folder` is private in the App Router and never routed). `<lang>` is the
+ *                            visitor's `sf_lang` cookie (`en` | `ur`) or `d` (the tenant's default language).
+ *                            `host` and `lang` are the tenant tree's root params: pages read them with
+ *                            `next/root-params` instead of headers()/cookies(), so they can be ISR-cached per
+ *                            host + language. The tenant's robots.txt / sitemap.xml / manifest.webmanifest are
+ *                            rewritten without the language segment (app/%5Fsites/[host]/<file>).
  *
  * Security posture of this file:
  *  - The request host is validated (RFC 1123 labels, optional port, IPv6 literal) and lowercased.
@@ -122,11 +128,27 @@ export type RewriteDecision =
   /** tenant host, page: rewrite to the internal tenant tree */
   | { kind: "tenant"; host: string; isApi: false; isAdmin: boolean; pathname: string };
 
+/** Same name as `LANG_COOKIE` in src/server/site.ts (proxy cannot import server-only modules). */
+const LANG_COOKIE = "sf_lang";
+
+/** Tenant files answered by Route Handlers outside the language segment (`app/%5Fsites/[host]/<file>`). */
+const TENANT_HOST_FILES = new Set(["/robots.txt", "/sitemap.xml", "/manifest.webmanifest"]);
+
+/**
+ * Language segment of the internal tenant URL: the visitor's explicit choice (`sf_lang` cookie) or `d`, which
+ * the pages resolve to the tenant's default language. Exactly three values, so a tenant page has at most three
+ * cached variants and nothing a client sends can create more.
+ */
+export function langSegment(cookie: string | null | undefined): "en" | "ur" | "d" {
+  return cookie === "en" || cookie === "ur" ? cookie : "d";
+}
+
 /**
  * Pure routing decision for a (host, pathname) pair. `rawHost` is the raw Host header value,
- * `pathname` the raw request path (as `req.nextUrl.pathname`). No side effects, no request object.
+ * `pathname` the raw request path (as `req.nextUrl.pathname`), `langCookie` the raw `sf_lang` cookie.
+ * No side effects, no request object.
  */
-export function resolveRewrite(rawHost: string | null | undefined, pathname: string, root: string = ROOT): RewriteDecision {
+export function resolveRewrite(rawHost: string | null | undefined, pathname: string, root: string = ROOT, langCookie?: string | null): RewriteDecision {
   const host = normaliseHost(rawHost);
   if (!host) return { kind: "bad", status: 400, reason: "host" };
 
@@ -149,7 +171,9 @@ export function resolveRewrite(rawHost: string | null | undefined, pathname: str
   // API routes are shared by all hosts; they read the tenant from x-tenant-host.
   if (isApi) return { kind: "tenant-api", host, isApi: true, isAdmin };
 
-  return { kind: "tenant", host, isApi: false, isAdmin, pathname: `/_sites/${host}${pathname === "/" ? "" : pathname}` };
+  if (TENANT_HOST_FILES.has(path)) return { kind: "tenant", host, isApi: false, isAdmin, pathname: `/_sites/${host}${path}` };
+  const lang = langSegment(langCookie);
+  return { kind: "tenant", host, isApi: false, isAdmin, pathname: `/_sites/${host}/${lang}${pathname === "/" ? "" : pathname}` };
 }
 
 /* ───────────────────────── request plumbing ───────────────────────── */
@@ -200,7 +224,7 @@ function bad(status: number, text: string) {
 }
 
 export function proxy(req: NextRequest) {
-  const decision = resolveRewrite(requestHost(req), req.nextUrl.pathname);
+  const decision = resolveRewrite(requestHost(req), req.nextUrl.pathname, ROOT, req.cookies.get(LANG_COOKIE)?.value);
 
   if (decision.kind === "bad") return bad(400, decision.reason === "host" ? "Invalid host" : "Invalid path");
   if (decision.kind === "block") return bad(404, "Not found");

@@ -100,17 +100,17 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                 <dt className="text-xs uppercase tracking-wide text-slate-500">Change status</dt>
                 <dd className="mt-1 flex flex-wrap gap-2">
                   {tenant.status !== "ACTIVE" ? (
-                    <ActionButton size="sm" variant="success" action={() => setTenantStatus(tenant.id, "ACTIVE")}>
+                    <ActionButton size="sm" variant="success" action={setTenantStatus.bind(null, tenant.id, "ACTIVE")}>
                       Activate
                     </ActionButton>
                   ) : null}
                   {tenant.status !== "SUSPENDED" ? (
-                    <ActionButton size="sm" variant="danger" confirm="Suspend this website? Visitors will see a suspended page." action={() => setTenantStatus(tenant.id, "SUSPENDED")}>
+                    <ActionButton size="sm" variant="danger" confirm="Suspend this website? Visitors will see a suspended page." action={setTenantStatus.bind(null, tenant.id, "SUSPENDED")}>
                       Suspend
                     </ActionButton>
                   ) : null}
                   {tenant.status !== "DRAFT" ? (
-                    <ActionButton size="sm" variant="outline" action={() => setTenantStatus(tenant.id, "DRAFT")}>
+                    <ActionButton size="sm" variant="outline" action={setTenantStatus.bind(null, tenant.id, "DRAFT")}>
                       Set draft
                     </ActionButton>
                   ) : null}

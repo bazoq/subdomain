@@ -1,5 +1,6 @@
 "use server";
 
+import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/db";
@@ -83,6 +84,8 @@ export async function tenantLogin(_prev: ActionResult, formData: FormData): Prom
 }
 
 export async function tenantLogout() {
+  // Leave the unpublished-site preview too (admin/preview/route.ts turned Draft Mode on for this browser).
+  (await draftMode()).disable();
   const who = await destroySession("TENANT");
   if (who?.tenantUserId) {
     await audit({ tenantId: who.tenantId, actorKind: "TENANT", actorId: who.tenantUserId, actorName: "", action: "auth.logout" });

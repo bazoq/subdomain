@@ -9,7 +9,7 @@
 import { revalidateTenant, revalidateTenantSoon } from "@/server/revalidate";
 import { db, isUniqueViolation, json } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { requireTenant, currentLang } from "@/server/site";
+import { requireRequestTenant, currentLang } from "@/server/site";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { audit } from "@/server/audit";
@@ -138,7 +138,7 @@ async function priceLines(tc: TenantContext, lines: { productId: string; variant
 const IDEM_SCOPE = "shop";
 
 export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrder>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "ecommerce")) return fail(m("notAvailable", lang));
   const parsed = checkoutInputSchema.safeParse(input);
@@ -334,7 +334,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
 }
 
 export async function validateCoupon(code: unknown, subtotal: unknown): Promise<ActionResult<{ code: string; type: string; value: number; discount: number }>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "ecommerce")) return fail(m("notAvailable", lang));
   const c = typeof code === "string" ? code.trim().slice(0, 40) : "";
@@ -354,7 +354,7 @@ export async function validateCoupon(code: unknown, subtotal: unknown): Promise<
  * Returns the order plus an access token so the client can move to the bookmarkable /order/[n]?t=… URL.
  */
 export async function getOrderStatus(number: unknown, phone: unknown): Promise<ActionResult<OrderDTO & { token: string }>> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "ecommerce")) return fail(m("notAvailable", lang));
   const n = parseInt(String(number ?? "").replace(/\D/g, ""), 10);
@@ -372,7 +372,7 @@ export async function getOrderStatus(number: unknown, phone: unknown): Promise<A
 
 /** Standalone prescription upload (medical stores). */
 export async function submitPrescription(input: unknown): Promise<ActionResult> {
-  const tc = await requireTenant();
+  const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "medical")) return fail(m("notAvailable", lang));
   const parsed = prescriptionInputSchema.safeParse(input);
