@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { isRootHost, normaliseHost, normalisePath, resolveRewrite } from "@/proxy";
+import { config, isProbePath, isRootHost, normaliseHost, normalisePath, resolveRewrite } from "@/proxy";
 
 /**
  * Host-based routing in src/proxy.ts.
@@ -137,6 +137,73 @@ describe("resolveRewrite (pure routing decision)", () => {
     // Custom domains are tenants too.
     expect(resolveRewrite("www.karachipizza.com", "/shop/x", ROOT)).toMatchObject({ pathname: "/_sites/www.karachipizza.com/shop/x" });
   });
+
+  it("answers exploit-scanner probes with a cheap 404 on every host, before any render", () => {
+    const probes = [
+      "/wp-login.php",
+      "/wp-admin/setup-config.php",
+      "/WP-ADMIN",
+      "/wordpress/",
+      "/xmlrpc.php",
+      "/.env",
+      "/.git/config",
+      "/%2Eenv",
+      "/shop/.DS_Store",
+      "/backup.zip",
+      "/db.sql",
+      "/config.yml",
+      "/phpmyadmin/index.php",
+      "/cgi-bin/luci",
+      "/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php",
+      "/index.aspx",
+      "/actuator/health",
+    ];
+    for (const host of ["example.pk", "pizza.example.pk"]) {
+      for (const p of probes) expect(resolveRewrite(host, p, ROOT), `${host}${p}`).toEqual({ kind: "block", status: 404 });
+    }
+    expect(isProbePath("/wp-login.php")).toBe(true);
+  });
+
+  it("never treats real routes as probes", () => {
+    const real = [
+      "/",
+      "/shop/red-shoes",
+      "/shop/c/men",
+      "/blog/how-we-bake",
+      "/p/about-us",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/manifest.webmanifest",
+      "/.well-known/security.txt",
+      "/admin/settings",
+      "/templates/pizza/pizza-01",
+      "/vendors-and-partners",
+      "/api/media/presign",
+    ];
+    for (const p of real) expect(isProbePath(p.toLowerCase()), p).toBe(false);
+    expect(resolveRewrite("pizza.example.pk", "/p/about-us", ROOT)).toMatchObject({ kind: "tenant" });
+  });
+});
+
+describe("config.matcher", () => {
+  /** Next turns the matcher into a regex anchored on the whole pathname; mirror that for the custom group. */
+  function matches(path: string): boolean {
+    const source = config.matcher[0];
+    const inner = source.slice(source.indexOf("(") , source.lastIndexOf(")") + 1);
+    return new RegExp(`^/${inner}$`).test(path);
+  }
+
+  it("skips static assets and host-independent handlers", () => {
+    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/logo.png", "/media/t/abc/public/x.webp", "/media/s/public/doc.pdf", "/api/health", "/api/cron/maintenance", "/api/csp-report"]) {
+      expect(matches(p), p).toBe(false);
+    }
+  });
+
+  it("still runs on pages, tenant SEO files, other API routes and the internal tree", () => {
+    for (const p of ["/", "/menu", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/api/lang", "/api/media/presign", "/api/healthz", "/api/csp-reports", "/_sites/x/logo.png", "/admin/login"]) {
+      expect(matches(p), p).toBe(true);
+    }
+  });
 });
 
 describe("proxy(req): root host", () => {
@@ -154,21 +221,34 @@ describe("proxy(req): root host", () => {
     expect(proxy(req("bad host", "/")).status).toBe(400);
   });
 
-  it("sends a nonce + report-only strict CSP on pages, none on API routes", () => {
-    const page = proxy(req("example.pk", "/pricing"));
-    const nonce = page.headers.get("x-middleware-request-x-nonce");
+  it("sends a nonce + report-only strict CSP on admin surfaces only", () => {
+    const admin = proxy(req("example.pk", "/super/tenants"));
+    const nonce = admin.headers.get("x-middleware-request-x-nonce");
     expect(nonce).toMatch(/^[A-Za-z0-9+/=]{16,}$/);
-    const csp = page.headers.get("content-security-policy-report-only") ?? "";
+    const csp = admin.headers.get("content-security-policy-report-only") ?? "";
     expect(csp).toContain(`'nonce-${nonce}'`);
     expect(csp).toContain("report-uri /api/csp-report");
-    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    // each request gets a fresh nonce
+    expect(proxy(req("example.pk", "/super/tenants")).headers.get("x-middleware-request-x-nonce")).not.toBe(nonce);
+  });
 
-    const admin = proxy(req("example.pk", "/super/tenants"));
-    expect(admin.headers.get("content-security-policy-report-only")).toContain("frame-ancestors 'none'");
+  it("sends no nonce and no report-only CSP on public (cacheable) pages or API routes", () => {
+    // Public pages are prerendered / ISR: their HTML cannot carry a nonce, so a nonce policy would only
+    // produce false violation reports (one function call per script per view).
+    for (const path of ["/", "/pricing", "/templates/pizza/pizza-01", "/api/lang"]) {
+      const res = proxy(req("example.pk", path));
+      expect(res.headers.get("content-security-policy-report-only"), path).toBeNull();
+      expect(res.headers.get("x-middleware-request-x-nonce"), path).toBeNull();
+      expect(res.headers.get("x-middleware-request-content-security-policy-report-only"), path).toBeNull();
+    }
+    const tenantPage = proxy(req("pizza.example.pk", "/menu"));
+    expect(tenantPage.headers.get("content-security-policy-report-only")).toBeNull();
+    expect(tenantPage.headers.get("x-middleware-request-x-nonce")).toBeNull();
 
-    const api = proxy(req("example.pk", "/api/lang"));
-    expect(api.headers.get("content-security-policy-report-only")).toBeNull();
-    expect(api.headers.get("x-middleware-request-x-nonce")).toBeNull();
+    const tenantAdmin = proxy(req("pizza.example.pk", "/admin/orders"));
+    expect(tenantAdmin.headers.get("content-security-policy-report-only")).toContain("frame-ancestors 'none'");
+    expect(tenantAdmin.headers.get("x-middleware-request-x-nonce")).toBeTruthy();
   });
 });
 

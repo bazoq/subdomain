@@ -16,10 +16,12 @@ import { NextResponse, type NextRequest } from "next/server";
  *    server code can trust them.
  *  - `/_sites/**` (internal route group) and `/super/**` on tenant hosts are blocked, after
  *    percent-decoding and slash normalisation so `/%5Fsites` or `//_sites` cannot slip through.
- *  - A per-request nonce is generated and a strict CSP is sent in *report-only* mode
- *    (the enforced, pragmatic CSP lives in next.config.ts). Next.js reads the nonce from the
- *    request header and stamps it on every framework script, so once the report endpoint is
- *    quiet the report-only policy can be promoted to enforced.
+ *  - Admin surfaces (`/admin/**`, `/super/**`, always dynamically rendered) get a per-request nonce
+ *    and a strict CSP in *report-only* mode; Next.js reads the nonce from the request header and
+ *    stamps it on every framework script. Public pages do NOT: they are prerendered / ISR-cached,
+ *    so their HTML can never carry a per-request nonce and every script would be reported as a
+ *    violation (measured 2026-11-28: ~27 report POSTs per page view). Public pages are protected by
+ *    the enforced CSP in next.config.ts, which this file never weakens.
  *
  * The routing decision itself is a pure function (`resolveRewrite`) so it can be unit-tested
  * without a NextRequest. Nothing here touches the database: proxy must stay cheap.
@@ -93,6 +95,21 @@ function isInternalPath(p: string) {
   return /^\/_sites(?:\/|$)/.test(p);
 }
 
+/** File extensions this app never serves through a page (exploit / backup / config scanners). */
+const PROBE_EXT_RE = /\.(?:php\d?|phtml|aspx?|ashx|jspx?|cgi|pl|env|ini|sql|bak|old|swp|log|ya?ml|conf|config|zip|tar|gz|tgz|rar|7z)$/;
+/** First path segments of well-known scanner targets; none of them is a route of this app. */
+const PROBE_PREFIX_RE = /^\/(?:wp-[^/]*|wordpress|phpmyadmin|pma|cgi-bin|vendor|boaform|actuator)(?:\/|$)/;
+
+/**
+ * True for paths that only vulnerability scanners request (`/wp-login.php`, `/.env`, `/.git/config`,
+ * `/backup.zip`, …). They would all end in a 404 anyway; answering them here skips a full server render.
+ * Dot-segments are probes except `/.well-known/…`. `p` must already be normalised (`normalisePath`).
+ */
+export function isProbePath(p: string): boolean {
+  if (PROBE_EXT_RE.test(p) || PROBE_PREFIX_RE.test(p)) return true;
+  return p.split("/").some((seg) => seg.startsWith(".") && seg !== ".well-known");
+}
+
 export type RewriteDecision =
   /** malformed host or path */
   | { kind: "bad"; status: 400; reason: "host" | "path" }
@@ -115,6 +132,7 @@ export function resolveRewrite(rawHost: string | null | undefined, pathname: str
 
   const path = normalisePath(pathname);
   if (path === null) return { kind: "bad", status: 400, reason: "path" };
+  if (isProbePath(path)) return { kind: "block", status: 404 };
 
   const isApi = pathname.startsWith("/api/");
   const isAdmin = path.startsWith("/admin") || path.startsWith("/super");
@@ -149,8 +167,11 @@ function nonce(): string {
   return btoa(bin);
 }
 
-/** Strict CSP (report-only for now). Keep in sync with the enforced policy in next.config.ts. */
-function strictCsp(n: string, opts: { admin: boolean }) {
+/**
+ * Strict CSP for admin surfaces (report-only for now). Keep in sync with the enforced policy in next.config.ts.
+ * Admin pages are never framed (`frame-ancestors 'none'`, same as the enforced admin policy).
+ */
+function strictAdminCsp(n: string) {
   const r2 = R2_ACCOUNT ? ` https://${R2_ACCOUNT}.r2.cloudflarestorage.com` : "";
   return [
     "default-src 'self'",
@@ -163,7 +184,7 @@ function strictCsp(n: string, opts: { admin: boolean }) {
     `connect-src 'self'${r2}${IS_DEV ? " ws: wss:" : ""}`,
     "worker-src 'self' blob:",
     "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://maps.google.com",
-    opts.admin ? "frame-ancestors 'none'" : "frame-ancestors 'self'",
+    "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
@@ -195,8 +216,9 @@ export function proxy(req: NextRequest) {
   headers.delete("content-security-policy-report-only");
   headers.set("x-request-host", host);
 
-  const n = isApi ? null : nonce();
-  const csp = n ? strictCsp(n, { admin: isAdmin }) : null;
+  // Nonce + strict report-only CSP on admin pages only (see the header comment: public pages are cached).
+  const n = !isApi && isAdmin ? nonce() : null;
+  const csp = n ? strictAdminCsp(n) : null;
   if (n && csp) {
     // Next.js extracts the nonce from the (report-only) CSP request header and applies it to its own scripts.
     headers.set("x-nonce", n);
@@ -225,6 +247,9 @@ export const config = {
     // The `(?!_sites)` guard keeps `/_sites/**` inside the proxy even when the path looks like an
     // asset, so the internal tree can never be reached directly.
     // robots.txt / sitemap.xml / manifest are NOT excluded: tenant hosts must be able to serve their own.
-    "/((?!_next/static|_next/image|favicon.ico|(?!_sites).*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|woff2?|ttf|otf|css|js|map)$).*)",
+    // Also skipped (host-independent handlers that read no proxy header): /media/** (public R2 files),
+    // /api/health, /api/cron/**, /api/csp-report. Every request the proxy skips is one Fluid compute
+    // invocation less (Routing Middleware runs before the CDN cache, even for cached responses).
+    "/((?!_next/static|_next/image|favicon.ico|media/|api/health$|api/cron/|api/csp-report$|(?!_sites).*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|woff2?|ttf|otf|css|js|map)$).*)",
   ],
 };

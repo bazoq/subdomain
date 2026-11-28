@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 /**
  * Security headers. Everything here is static (no per-request state); the per-request nonce
- * and the strict report-only CSP are produced by `src/proxy.ts`. Keep the two policies in sync.
+ * and the strict report-only CSP for admin surfaces are produced by `src/proxy.ts`. Keep the two policies in sync.
  */
 const isDev = process.env.NODE_ENV !== "production";
 const rootDomain = (process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost").toLowerCase();
@@ -13,10 +13,11 @@ const platformOrigins =
   rootDomain === "localhost" ? "http://localhost:* http://*.localhost:*" : `https://${rootDomain} https://*.${rootDomain}`;
 
 /**
- * Enforced, pragmatic CSP. `'unsafe-inline'` for scripts is still required because static
- * pages (404, error boundaries) cannot carry a per-request nonce; the strict nonce policy runs in
- * report-only mode from proxy.ts and reports to /api/csp-report. Everything else is locked down:
- * no plugins, no foreign form targets, no <base> hijack, framing only by ourselves.
+ * Enforced, pragmatic CSP. `'unsafe-inline'` for scripts is required because prerendered / ISR-cached
+ * pages cannot carry a per-request nonce (Next's inline RSC payload scripts); scripts are still limited to
+ * our own origin. On admin surfaces (always dynamic) proxy.ts adds a strict nonce policy in report-only mode
+ * that reports to /api/csp-report. Everything else is locked down: no plugins, no foreign form targets,
+ * no <base> hijack, framing only by ourselves.
  */
 function csp(opts: { frameAncestors: string }) {
   const r2Api = r2Account ? ` https://${r2Account}.r2.cloudflarestorage.com` : "";

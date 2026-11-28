@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { log } from "@/lib/log";
 
 /**
- * POST /api/csp-report — sink for the report-only CSP emitted by proxy.ts.
+ * POST /api/csp-report — sink for the report-only CSP that proxy.ts emits on admin surfaces
+ * (/admin, /super). Public pages no longer send a report-only policy; this route still answers
+ * cheaply for browsers holding an older cached policy. proxy.ts's matcher skips this path.
  *
  * Browsers POST here without cookies and with `Origin: null`, so there is deliberately no
  * same-origin check and no auth. The body is bounded, parsed defensively and written to the
