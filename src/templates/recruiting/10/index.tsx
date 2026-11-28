@@ -50,6 +50,10 @@ const FOOTER_CAP_CLS = "bg-t-bg [:has(>main>section:last-child.bg-t-muted)>&]:bg
 /* Urdu: the Nastaliq eyebrow sat on the heading's tall ascenders ("رابطہ" touched "رابطہ کریں", and "شعبے"
    touched "جن شعبوں"), so RTL gets a wider gap between eyebrow and heading. */
 const EYEBROW_GAP_CLS = "rtl:[&_.t-eyebrow+h2]:mt-4 rtl:[&_.t-eyebrow+h1]:mt-4";
+/* Form grids: the single phone column is an `auto` track, so it grew to the min-content width of the CV upload
+   button (its label does not wrap). At 320 in Urdu the job-apply fields were 289px wide in a 246px card body and ran
+   6px off the screen. Grid items may shrink, so the button label truncates inside the card instead. */
+const FORM_GRID_CLS = "[&_form_.grid>*]:min-w-0";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -59,7 +63,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div data-page-hero="muted" className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
-      <main id="main" className={cn("flex-1", EYEBROW_GAP_CLS)}>{children}</main>
+      <main id="main" className={cn("flex-1", EYEBROW_GAP_CLS, FORM_GRID_CLS)}>{children}</main>
       <div className={FOOTER_CAP_CLS}>
         <SiteFooter ctx={ctx} variant="dark" className={cn("rounded-t-[3rem]", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       </div>

@@ -87,9 +87,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           variant="light"
           cta={null}
           // Opaque. The closed drawer panel casts no shadow. The underline overrides target the desktop nav
-          // only (a transparent 2px border is always there, so hover does not shift the links). The brand name is
-          // bidi-isolated so "Kolhapuri Co." keeps its trailing period at the end in Urdu.
-          className="border-b-2 border-dashed border-t-border bg-t-bg [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
+          // only (a transparent 2px border is always there, so hover does not shift the links); the current page
+          // keeps the brief's small leather-brown underline. The brand name is bidi-isolated so "Kolhapuri Co."
+          // keeps its trailing period at the end in Urdu.
+          className="border-b-2 border-dashed border-t-border bg-t-bg [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-muted" />}
         />
         <main id="main" className={cn("flex-1", STITCHED_CARDS)}>{children}</main>
@@ -112,7 +113,10 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="bg-t-bg py-10 sm:py-16">
       <Container>
         <div className={cn("grid items-center gap-8 p-4 sm:gap-12 sm:p-8 lg:grid-cols-2", STITCH)}>
-          <Img src={h.image} alt="" priority className="aspect-[4/5] w-full rounded-[var(--t-radius)] object-cover" fallback={<Hammer className="size-16 text-t-primary/30" />} />
+          {/* portrait 4:5 beside the text from lg. Stacked, a full-width 4:5 photo filled a whole tablet screen (652x815 at
+              768, the h1 below the fold), so phones get a square and tablets a 3:2 crop: the title and buttons stay on
+              the first screen */}
+          <Img src={h.image} alt="" priority className="aspect-square w-full rounded-[var(--t-radius)] object-cover sm:aspect-[3/2] lg:aspect-[4/5]" fallback={<Hammer className="size-16 text-t-primary/30" />} />
           <div className="t-fade-up">
             {t(h.eyebrow, lang) ? (
               <span className={cn("flex items-center gap-2", EYEBROW)}>
@@ -131,7 +135,7 @@ function Hero({ ctx }: TemplatePageProps) {
               <ul className="mt-9 flex flex-wrap gap-3">
                 {badges.map((b, i) => (
                   <li key={i} className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] bg-t-muted px-3.5 py-2 text-xs font-bold text-t-secondary rtl:text-sm", STITCH)}>
-                    <Icon name={b.icon} className="size-4 text-t-primary" aria-hidden="true" /> <bdi>{b.label}</bdi>
+                    <Icon name={b.icon} className="size-4 text-t-primary" /> <bdi>{b.label}</bdi>
                   </li>
                 ))}
               </ul>

@@ -166,7 +166,7 @@ export const recruitingBlueprints: Blueprint[] = [
         items: [
           { value: "3,500+", label: { en: "Candidates placed", ur: "امیدوار تعینات" } },
           { value: "180+", label: { en: "Hiring partners", ur: "ہائرنگ پارٹنرز" } },
-          { value: "7 days", label: { en: "To a shortlist", ur: "شارٹ لسٹ کا وقت" } },
+          { value: { en: "7 days", ur: "7 دن" }, label: { en: "To a shortlist", ur: "شارٹ لسٹ کا وقت" } },
           { value: "8+", label: { en: "Years in recruiting", ur: "سال کا تجربہ" } },
         ],
       },
@@ -852,7 +852,9 @@ export const recruitingBlueprints: Blueprint[] = [
     tagline: "Warm, human, photo-led",
     description: "Warm beige and terracotta with big people photography and rounded cards, emphasising trust and family stories.",
     style: ["warm", "human", "photo"],
-    theme: theme({ primary: "#c2410c", primaryFg: "#fff", secondary: "#292524", accent: "#fde68a", accentFg: "#292524", bg: "#fdfaf6", fg: "#292524", muted: "#f5efe6", mutedFg: "#78716c", border: "#eadfd1", heading: "Lora", body: "Nunito Sans", radius: "xl", dark: "#292524" }),
+    // mutedFg: #78716c was 4.2:1 on the muted beige sections (job tags, section subtitles, About text, contact
+    // labels, page-hero intros), under WCAG AA; #6f6762 is 4.8:1 there and 5.3:1 on the page background.
+    theme: theme({ primary: "#c2410c", primaryFg: "#fff", secondary: "#292524", accent: "#fde68a", accentFg: "#292524", bg: "#fdfaf6", fg: "#292524", muted: "#f5efe6", mutedFg: "#6f6762", border: "#eadfd1", heading: "Lora", body: "Nunito Sans", radius: "xl", dark: "#292524" }),
     brief: {
       header: "Beige header, serif logo, nav, terracotta CTA.",
       hero: "Large portrait photo with quote overlay, headline, CTAs.",
@@ -862,14 +864,37 @@ export const recruitingBlueprints: Blueprint[] = [
     overrides: {
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
       seo: { title: { en: "" }, description: { en: "Bridgeway Overseas, Faisalabad: licensed overseas employment promoter placing workers in Saudi Arabia, the UAE, Qatar and Pakistan. Free registration, fees in writing.", ur: "برج وے اوورسیز، فیصل آباد: لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر، سعودی عرب، یو اے ای، قطر اور پاکستان میں ملازمتیں۔ مفت رجسٹریشن، فیس تحریری طور پر۔" } },
+      // Pinned photos (the seed fills empty image slots from a 5-photo office pool, so the home page repeated
+      // itself: About showed the CV-writing service photo and the CTA band the Overseas-placement handshake).
+      // hero: the brief's "large portrait photo" (a warm South Asian portrait, face-cropped to the 6:7 frame)
+      // instead of a handshake over a desk. secondaryCta: the pack's "Submit your CV" went to /jobs like
+      // "Browse jobs" beside it (two buttons, one destination); CVs go to WhatsApp, as the CTA band says.
+      hero: {
+        image: "https://images.unsplash.com/photo-1702346339546-b76ae98c0d83?w=1200&h=1400&fit=crop&crop=faces&q=80&auto=format",
+        secondaryCta: { label: { en: "WhatsApp your CV", ur: "سی وی واٹس ایپ کریں" }, href: "whatsapp" },
+      },
+      // "Ready to work abroad?" band: a plane wing above the clouds
+      cta: { image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80&auto=format&fit=crop" },
+      // /employers request form: the neutral examples ("e.g. Drivers, Electricians, Accountants", "e.g. Lahore,
+      // Dubai or remote") were cut off in the half-width inputs (165px at 1024, 232px at 1440); these fit (149/144px)
+      employersCta: {
+        positionsExample: { en: "e.g. Welders, Drivers", ur: "مثلاً ویلڈر، ڈرائیور" },
+        locationExample: { en: "e.g. Riyadh or Dubai", ur: "مثلاً ریاض یا دبئی" },
+      },
+      // the generic "We'd love to hear from you." said nothing about the agency or the families it serves
+      contact: {
+        subtitle: { en: "Call, WhatsApp or visit our Faisalabad office. Workers and their families are always welcome.", ur: "کال یا واٹس ایپ کریں، یا ہمارے فیصل آباد دفتر تشریف لائیں۔ کارکن اور ان کے گھر والے ہمیشہ خوش آمدید ہیں۔" },
+      },
       // the signature section is "family stories", not generic "What our customers say" reviews. The heading
       // covers workers and employers alike, because the demo stories include an employer ("We hire all our site staff…").
       testimonials: {
         eyebrow: { en: "In their words", ur: "ان کی زبانی" },
         title: { en: "Real stories from our workers and employers", ur: "ہمارے کارکنوں اور آجروں کی سچی کہانیاں" },
       },
-      // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
+      // real agency copy instead of the generic "Tell your story…" / "Friendly customer support" defaults.
+      // image: pinned (the former hero: an agreement signed over a desk), so it no longer repeats a service photo
       about: {
+        image: "https://images.unsplash.com/photo-1686771416282-3888ddaf249b?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "Bridgeway Overseas is a Bureau of Emigration licensed overseas employment promoter in Faisalabad. For fifteen years we have helped workers from Faisalabad and the surrounding districts find honest jobs in Saudi Arabia, the UAE, Qatar and at home, and we keep their families informed at every step, from the interview to the day they land.",
           ur: "برج وے اوورسیز فیصل آباد میں بیورو آف امیگریشن سے لائسنس یافتہ اوورسیز ایمپلائمنٹ پروموٹر ہے۔ پندرہ سال سے ہم فیصل آباد اور گرد و نواح کے کارکنوں کو سعودی عرب، یو اے ای، قطر اور پاکستان میں ایمان دارانہ روزگار دلانے میں مدد کر رہے ہیں، اور انٹرویو سے لے کر منزل پر پہنچنے تک ان کے گھر والوں کو ہر مرحلے سے باخبر رکھتے ہیں۔",

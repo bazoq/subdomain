@@ -719,8 +719,14 @@ export const ecommerceBlueprints: Blueprint[] = [
       signature: "'Made by hand' about block with 3 process images; testimonials in leather-brown cards.",
       layout: "Warm paper background, serif headings, stitched dashed dividers.",
     },
+    // Pinned photos (kept by the seed, never reused): the shoes-02 pool is 11 photos and every khussa / chappal shot
+    // is also a product photo, so the fill gave the hero a branded cork sandal, a men's oxford to the Women tile and
+    // a monk strap to Sports. The hero, tiles, banner, About and CTA now use photos that match their copy and are
+    // not the main photo of any product card (product second images only).
     overrides: {
       hero: {
+        // a kolhapuri pair, portrait like the hero's 4:5 frame
+        image: "https://images.unsplash.com/photo-1777979925976-723230e37453?w=1200&q=80&auto=format&fit=crop",
         eyebrow: { en: "Handmade in Charsadda & Multan", ur: "چارسدہ اور ملتان میں ہاتھ سے تیار" },
         title: { en: "Handmade leather, honest prices", ur: "ہاتھ سے بنا چمڑا، مناسب قیمتیں" },
         subtitle: {
@@ -738,9 +744,9 @@ export const ecommerceBlueprints: Blueprint[] = [
       // product is tagged sale) and "Best sellers" (just the featured sort)
       collections: {
         items: [
-          { title: { en: "Men", ur: "مرد" }, subtitle: { en: "Peshawari chappal, formal & loafers", ur: "پشاوری چپل، فارمل اور لوفرز" }, image: "", href: "/shop/c/men" },
-          { title: { en: "Women", ur: "خواتین" }, subtitle: { en: "Embroidered khussa & flats", ur: "کڑھائی والے کھسے اور فلیٹس" }, image: "", href: "/shop/c/women" },
-          { title: { en: "Sports", ur: "اسپورٹس" }, subtitle: { en: "Running, cricket & football", ur: "رننگ، کرکٹ اور فٹبال" }, image: "", href: "/shop/c/sports" },
+          { title: { en: "Men", ur: "مرد" }, subtitle: { en: "Peshawari chappal, formal & loafers", ur: "پشاوری چپل، فارمل اور لوفرز" }, image: "https://images.unsplash.com/photo-1449505278894-297fdb3edbc1?w=800&q=80&auto=format&fit=crop", href: "/shop/c/men" },
+          { title: { en: "Women", ur: "خواتین" }, subtitle: { en: "Embroidered khussa & flats", ur: "کڑھائی والے کھسے اور فلیٹس" }, image: "https://images.unsplash.com/photo-1777980157986-6dcf6ab07790?w=800&q=80&auto=format&fit=crop", href: "/shop/c/women" },
+          { title: { en: "Sports", ur: "اسپورٹس" }, subtitle: { en: "Running, cricket & football", ur: "رننگ، کرکٹ اور فٹبال" }, image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=800&q=80&auto=format&fit=crop", href: "/shop/c/sports" },
         ],
       },
       // leather copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
@@ -752,15 +758,37 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "اپنا عام سائز آرڈر کریں۔ ہاتھ سے بنا چمڑا پہننے کے ساتھ نرم ہو جاتا ہے، اور اگر جوڑا فٹ نہ آئے تو ہم 7 دن کے اندر بدل دیتے ہیں۔",
         },
         cta: { label: { en: "Shop new arrivals", ur: "نئی آمد دیکھیں" }, href: "/shop?sort=newest" },
+        // leather shoes being worn (fit), not a product card's shot
+        image: "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=1200&q=80&auto=format&fit=crop",
       },
-      // the signature "made by hand" block: real starter copy instead of the generic "Tell your story…" instruction
+      // the signature "made by hand" block: real starter copy instead of the generic "Tell your story…" instruction.
+      // The workshops are the hero's Charsadda & Multan (the copy said "our Peshawar workshop" under a hero that
+      // says the pairs are made in Charsadda and Multan); four craft highlights fill the 2-column list evenly.
       about: {
         eyebrow: { en: "Made by hand", ur: "ہاتھ کا کام" },
         title: { en: "Cut, stitched and finished by hand", ur: "ہاتھ سے کٹائی، سلائی اور فنشنگ" },
         body: {
-          en: "Every pair starts as a hide in our Peshawar workshop. Our karigars cut the leather, stitch the upper and hand-finish the sole, the way their fathers taught them, then check the size before it is packed.",
-          ur: "ہر جوڑا ہماری پشاور کی ورکشاپ میں چمڑے کی کھال سے شروع ہوتا ہے۔ ہمارے کاریگر چمڑا کاٹتے ہیں، اوپری حصہ سیتے ہیں اور تلا ہاتھ سے تیار کرتے ہیں، جیسے ان کے بزرگوں نے سکھایا، پھر پیک کرنے سے پہلے سائز جانچتے ہیں۔",
+          en: "Every pair starts as a hide in our Charsadda and Multan workshops. Our karigars cut the leather, stitch the upper and hand-finish the sole, the way their fathers taught them, then check the size before it is packed.",
+          ur: "ہر جوڑا چارسدہ اور ملتان کی ہماری ورکشاپس میں چمڑے کی کھال سے شروع ہوتا ہے۔ ہمارے کاریگر چمڑا کاٹتے ہیں، اوپری حصہ سیتے ہیں اور تلا ہاتھ سے تیار کرتے ہیں، جیسے ان کے بزرگوں نے سکھایا، پھر پیک کرنے سے پہلے سائز جانچتے ہیں۔",
         },
+        image: "https://images.unsplash.com/photo-1777980158663-eb1a4fdd230b?w=1200&q=80&auto=format&fit=crop",
+        highlights: [
+          { icon: "Scissors", text: { en: "Leather cut by hand", ur: "ہاتھ سے کٹا چمڑا" } },
+          { icon: "Footprints", text: { en: "Soft, stitched soles", ur: "نرم، سلے ہوئے تلے" } },
+          { icon: "Ruler", text: { en: "Size checked before packing", ur: "پیکنگ سے پہلے سائز کی جانچ" } },
+          { icon: "RefreshCw", text: { en: "7-day size exchange", ur: "7 دن میں سائز تبدیلی" } },
+        ],
+      },
+      // the pack's "As seen on our customers" does not fit product photos of the store's own pairs
+      gallery: { title: { en: "Our handmade pairs", ur: "ہمارے ہاتھ سے بنے جوڑے" } },
+      // workshop numbers instead of the generic "500+ Products" (the demo sells 10 handmade pairs)
+      stats: {
+        items: [
+          { value: "10,000+", label: { en: "Pairs delivered", ur: "جوڑے پہنچائے" } },
+          { value: "25", label: { en: "Karigars", ur: "کاریگر" } },
+          { value: "30+", label: { en: "Years of craft", ur: "سال کا تجربہ" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
       },
       // workshop closing banner instead of the generic "Ready to get started?"
       cta: {
@@ -769,9 +797,16 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Send us your foot size and the colour you like on WhatsApp. Our karigars can make your pair to order.",
           ur: "اپنا سائز اور پسندیدہ رنگ واٹس ایپ پر بھیجیں۔ ہمارے کاریگر آپ کا جوڑا آرڈر پر تیار کر سکتے ہیں۔",
         },
+        // worn leather boots under the leather tint (the seeded photo was the Chukka card's main shot)
+        image: "https://images.unsplash.com/photo-1605812860427-4024433a70fd?w=1600&q=80&auto=format&fit=crop",
       },
-      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      // store footer: a Shop column, "/#about" so the About link also works from inner pages, and the brand's own
+      // line instead of the generic "Comfortable footwear for the whole family"
       footer: {
+        about: {
+          en: "Khussa, Peshawari chappal and leather shoes, cut and stitched by hand. Cash on delivery across Pakistan.",
+          ur: "ہاتھ سے کٹے اور سلے کھسے، پشاوری چپل اور چمڑے کے جوتے۔ پورے پاکستان میں کیش آن ڈیلیوری۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
