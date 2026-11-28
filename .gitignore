@@ -45,3 +45,6 @@ next-env.d.ts
 
 !.env.example
 .audit/
+
+# work logs / audit logs: local only, never committed or pushed (owner rule 2026-11-28)
+/docs/work-log/

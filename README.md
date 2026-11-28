@@ -65,7 +65,7 @@ src/lib/                   pure helpers (i18n, utils, categories, tenant-setting
 src/config/                env validation (env.ts), brand, site URLs
 prisma/                    schema, migrations, seed (seed/ has demo data per category)
 tests/                     Vitest suites (unit, api, templates) + setup/stubs
-docs/                      PLAN, CONVENTIONS, TEMPLATE-GUIDE, DEPLOY, OPERATIONS, work-log/
+docs/                      PLAN, CONVENTIONS, TEMPLATE-GUIDE, DEPLOY, OPERATIONS (work-log/ is local-only, git-ignored)
 ```
 
 ## Quality gates
@@ -85,4 +85,4 @@ docs/                      PLAN, CONVENTIONS, TEMPLATE-GUIDE, DEPLOY, OPERATIONS
 - [`docs/TEMPLATE-GUIDE.md`](docs/TEMPLATE-GUIDE.md) — implementing a template.
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — Supabase, Cloudflare R2, Vercel, DNS, custom domains.
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md) — runbook: health, logs, cron, secrets rotation, incidents, rollback.
-- [`docs/work-log/`](docs/work-log/README.md) — resume-safe multi-agent work log (STATUS board + one file per stream).
+- `docs/work-log/` — resume-safe work log (STATUS board + one file per stream). **Local only:** git-ignored, never committed or pushed.

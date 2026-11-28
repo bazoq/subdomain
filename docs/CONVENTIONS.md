@@ -2,7 +2,7 @@
 
 Next.js 16 App Router · React 19 · TypeScript strict · Tailwind v4 · Prisma 7 (Supabase Postgres) · Cloudflare R2 · Vercel.
 **Never** add dependencies without noting it in your final report. Do not touch `package.json`, `globals.css`, `schema.prisma`, `proxy.ts` unless your task says so.
-Multi-agent work follows the **work-log protocol** in `docs/work-log/README.md`: read `STATUS.md` + your stream file first, log an entry before ("IN PROGRESS") and after ("DONE") every task, edit only inside your ownership boundary, put cross-boundary findings under `## Handoffs`, never `git commit`.
+Multi-agent work follows the **work-log protocol** in `docs/work-log/README.md` (local-only folder, git-ignored — logs are never committed or pushed): read `STATUS.md` + your stream file first, log an entry before ("IN PROGRESS") and after ("DONE") every task, edit only inside your ownership boundary, put cross-boundary findings under `## Handoffs`, never `git commit`.
 
 ## Routing model
 
