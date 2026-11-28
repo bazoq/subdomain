@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Clock } from "lucide-react";
 import { db } from "@/server/db";
 import { getCategory } from "@/lib/categories";
@@ -9,15 +10,26 @@ import { formatDate } from "@/lib/utils";
 import { LeadForm } from "@/components/super-site/lead-form";
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, isMostlyUrdu, pageMetadata, readingTime } from "@/components/super-site/seo";
 
-export const dynamic = "force-dynamic";
+/**
+ * ISR: cached for an hour and refreshed on demand when a post is saved in the super admin
+ * (`revalidateMarketingSite()` in src/server/super/blog-actions.ts).
+ */
+export const revalidate = 3600;
+
+/** Posts render on their first visit and are cached; none at build time, so a build never needs them. */
+export function generateStaticParams() {
+  return [];
+}
 
 function categoryName(key: string) {
   return key === "general" ? "Articles" : (getCategory(key)?.name ?? key);
 }
 
-async function getPost(category: string, slug: string) {
-  return db.blogPost.findFirst({ where: { category, slug, published: true } }).catch(() => null);
-}
+/**
+ * One post, deduped between generateMetadata and the page. No `.catch`: a database error must never be cached
+ * as a 404 — during a revalidation ISR keeps serving the last good page, on a first visit the error boundary shows.
+ */
+const getPost = cache(async (category: string, slug: string) => db.blogPost.findFirst({ where: { category, slug, published: true } }));
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string; slug: string }> }): Promise<Metadata> {
   const { category, slug } = await params;

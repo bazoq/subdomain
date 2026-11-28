@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -70,7 +70,7 @@ export async function upsertTeamMember(id: string | null, input: unknown): Promi
       row = await db.teamMember.create({ data: { ...data, tenantId: ctx.tenant.id } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "team.update" : "team.create", entity: "TeamMember", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Member updated." : "Member added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -84,7 +84,7 @@ export async function deleteTeamMember(id: string): Promise<ActionResult> {
     if (!count) return fail("Not found.");
     await db.classSchedule.updateMany({ where: { tenantId: ctx.tenant.id, trainerId: id }, data: { trainerId: null } });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "team.delete", entity: "TeamMember", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -98,7 +98,7 @@ export async function toggleTeamMember(id: string, isActive: boolean): Promise<A
     const { count } = await db.teamMember.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { isActive } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "team.isActive", entity: "TeamMember", entityId: id, meta: { value: isActive } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(isActive ? "Shown on website." : "Hidden from website.");
   } catch (e) {
     return fail((e as Error).message);
@@ -111,7 +111,7 @@ export async function reorderTeam(ids: unknown): Promise<ActionResult> {
     const parsed = z.array(z.string()).max(500).safeParse(ids);
     if (!parsed.success) return fail("Invalid order.");
     await db.$transaction(parsed.data.map((id, i) => db.teamMember.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { sortOrder: i } })));
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Order updated.");
   } catch (e) {
     return fail((e as Error).message);

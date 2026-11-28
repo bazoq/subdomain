@@ -56,4 +56,23 @@ describe("fieldsSchema (template section DSL)", () => {
     const out = schema.parse({ items: [{ label: { en: "Naan" } }] });
     expect(out.items).toEqual([{ label: { en: "Naan" }, price: 0 }]);
   });
+
+  it("builds each section schema once and reuses it (same fields array → same schema)", () => {
+    expect(fieldsSchema(fields)).toBe(schema);
+    // a structurally equal but different array gets its own schema with identical behaviour
+    const copy = [...fields];
+    const other = fieldsSchema(copy);
+    expect(other).not.toBe(schema);
+    const input = { title: "Hi", count: "3", extra: 1, items: [{ label: { en: "Naan" } }] };
+    expect(other.parse(input)).toEqual(schema.parse(input));
+    expect(fieldsSchema(copy)).toBe(other);
+  });
+
+  it("reused schemas stay stateless across parses", () => {
+    const first = schema.safeParse({ title: "x".repeat(11) });
+    expect(first.success).toBe(false);
+    const second = schema.safeParse({ title: "ok" });
+    expect(second.success).toBe(true);
+    expect(schema.parse({}).title).toBe("");
+  });
 });

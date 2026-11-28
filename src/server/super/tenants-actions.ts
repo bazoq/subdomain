@@ -8,6 +8,7 @@ import { hashPassword, passwordPolicy, PASSWORD_MAX, PASSWORD_MIN } from "@/serv
 import { revokeSessions } from "@/server/auth/session";
 import { audit } from "@/server/audit";
 import { revalidateTenantContent } from "@/server/content/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { deleteObject } from "@/server/storage/r2";
 import { r2Configured } from "@/config/env";
 import { ROOT_DOMAIN } from "@/config/site";
@@ -164,6 +165,7 @@ export async function createTenant(input: unknown): Promise<ActionResult<{ id: s
     // The section rows were written outside src/server/content/actions.ts: expire the tenant's content cache now.
     revalidateTenantContent(tenant.id);
     await superAudit(user, { tenantId: tenant.id, action: "tenant.create", entity: "Tenant", entityId: tenant.id, meta: { slug, templateId: meta.id, hostnames } });
+    revalidateTenant(tenant.id, { hosts: hostnames }); // a host may have been cached as "not set up"
     revalidatePath("/super/tenants");
     return success("Website created.", { id: tenant.id });
   } catch (e) {
@@ -193,7 +195,7 @@ export async function updateTenantBasics(id: string, input: unknown): Promise<Ac
     });
     const revoked = await onSuspended(id, tenant.status, parsed.data.status);
     await superAudit(user, { tenantId: id, action: "tenant.update", entity: "Tenant", entityId: id, meta: { status: parsed.data.status, ...(revoked ? { revokedSessions: revoked } : {}) } });
-    revalidatePath("/", "layout");
+    revalidateTenant(id);
     return success(revoked ? `Website updated and suspended; ${revoked} admin session(s) signed out.` : "Website updated.");
   } catch (e) {
     return fail((e as Error).message);
@@ -209,7 +211,7 @@ export async function setTenantStatus(id: string, status: "DRAFT" | "ACTIVE" | "
     await db.tenant.update({ where: { id }, data: { status } });
     const revoked = await onSuspended(id, tenant.status, status);
     await superAudit(user, { tenantId: id, action: `tenant.status.${status.toLowerCase()}`, entity: "Tenant", entityId: id, meta: { from: tenant.status, ...(revoked ? { revokedSessions: revoked } : {}) } });
-    revalidatePath("/", "layout");
+    revalidateTenant(id);
     return success(revoked ? `Website suspended; ${revoked} admin session(s) signed out.` : `Website is now ${status.toLowerCase()}.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -231,7 +233,7 @@ export async function addDomain(tenantId: string, entry: unknown): Promise<Actio
     if (taken) return fail(taken.tenantId === tenantId ? "This hostname is already attached." : "Hostname is assigned to another website.", { value: "Already in use." });
     await db.domain.create({ data: { tenantId, hostname: r.hostname, isPrimary: tenant._count.domains === 0 } });
     await superAudit(user, { tenantId, action: "domain.add", entity: "Domain", entityId: r.hostname });
-    revalidatePath("/", "layout");
+    revalidateTenant(tenantId, { hosts: [r.hostname] }); // drop a cached "unknown host" for the new name
     return success(`${r.hostname} added.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -253,7 +255,7 @@ export async function removeDomain(tenantId: string, domainId: string): Promise<
       }
     });
     await superAudit(user, { tenantId, action: "domain.remove", entity: "Domain", entityId: target.hostname });
-    revalidatePath("/", "layout");
+    revalidateTenant(tenantId, { hosts: [target.hostname] }); // the removed name must stop serving this site
     return success(`${target.hostname} removed.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -270,7 +272,7 @@ export async function setPrimaryDomain(tenantId: string, domainId: string): Prom
       db.domain.update({ where: { id: domainId }, data: { isPrimary: true } }),
     ]);
     await superAudit(user, { tenantId, action: "domain.primary", entity: "Domain", entityId: target.hostname });
-    revalidatePath("/", "layout");
+    revalidateTenant(tenantId); // canonical URLs / sitemap use the primary hostname
     return success(`${target.hostname} is now the primary hostname.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -295,7 +297,7 @@ export async function changeTemplate(tenantId: string, templateId: string): Prom
     // migrateTenantSections rewrote SiteSection rows: the public site must not serve the old template's sections.
     revalidateTenantContent(tenantId);
     await superAudit(user, { tenantId, action: "tenant.template", entity: "Tenant", entityId: tenantId, meta: { from: tenant.templateId, to: meta.id, ...result } });
-    revalidatePath("/", "layout");
+    revalidateTenant(tenantId);
     return success(`Template changed to ${meta.name}. Kept ${result.kept}, added ${result.added}, removed ${result.removed} section(s).`);
   } catch (e) {
     return fail((e as Error).message);
@@ -379,7 +381,7 @@ export async function toggleTenantUser(tenantId: string, userId: string, isActiv
 export async function deleteTenant(id: string, confirmName: string): Promise<ActionResult> {
   try {
     const user = await requireTenantManager();
-    const tenant = await db.tenant.findUnique({ where: { id }, select: { id: true, name: true, slug: true } });
+    const tenant = await db.tenant.findUnique({ where: { id }, select: { id: true, name: true, slug: true, domains: { select: { hostname: true } } } });
     if (!tenant) return fail("Website not found.");
     if ((confirmName ?? "").trim() !== tenant.name) return fail("Type the website name exactly to confirm.");
 
@@ -399,6 +401,8 @@ export async function deleteTenant(id: string, confirmName: string): Promise<Act
     await db.tenant.delete({ where: { id } });
     // Sections cascaded away with the tenant; drop the cached copy so a re-created host never sees stale rows.
     revalidateTenantContent(id);
+    // Its cached pages and host lookups must stop serving the deleted website at once.
+    revalidateTenant(id, { hosts: tenant.domains.map((d) => d.hostname) });
     await superAudit(user, { tenantId: null, action: "tenant.delete", entity: "Tenant", entityId: id, meta: { slug: tenant.slug, name: tenant.name, objectsDeleted } });
     revalidatePath("/super/tenants");
     return success(`"${tenant.name}" was deleted.`);

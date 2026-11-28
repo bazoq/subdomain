@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   orderData: null as Record<string, unknown> | null,
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/server/db", () => {
   const tx = {
     order: {

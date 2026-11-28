@@ -5,6 +5,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { getGalleryTemplates } from "@/server/super/gallery";
 import { resolveSeoHost } from "@/server/super/host-seo";
 import { buildTenantSitemap } from "@/server/site-seo";
+import { templateOgImagePath } from "@/components/super-site/seo";
 
 /**
  * Host-aware sitemap. This file answers for whichever host the request arrived on:
@@ -54,7 +55,7 @@ async function platformSitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
-      images: [absoluteUrl(`/templates/${meta.category}/${meta.id}/opengraph-image`)],
+      images: [absoluteUrl(templateOgImagePath(meta))],
     });
   }
 

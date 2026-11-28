@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshAdmin, revalidateTenant } from "@/server/revalidate";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { hasModule, moduleUnavailable } from "@/modules/shared/module-gate";
@@ -157,7 +157,7 @@ export async function upsertPackage(id: string | null, input: unknown): Promise<
       row = await db.travelPackage.create({ data: { ...data, tenantId: ctx.tenant.id, sortOrder: count } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "package.update" : "package.create", entity: "TravelPackage", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Package updated." : "Package created.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -171,7 +171,7 @@ export async function deletePackage(id: string): Promise<ActionResult> {
     const { count } = await db.travelPackage.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "package.delete", entity: "TravelPackage", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Package deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -187,7 +187,7 @@ export async function togglePackage(id: string, field: "isActive" | "isFeatured"
     const { count } = await db.travelPackage.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [field]: value } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `package.${field}`, entity: "TravelPackage", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     if (field === "isActive") return success(value ? "Package is now live." : "Package hidden from website.");
     return success(value ? "Marked as featured." : "Removed from featured.");
   } catch (e) {
@@ -213,7 +213,7 @@ export async function updateBookingStatus(id: string, status: string): Promise<A
     }
     await db.booking.update({ where: { id }, data: { status: s.data } });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "booking.status", entity: "Booking", entityId: id, meta: { from, to: s.data } });
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success(`Booking marked ${s.data.toLowerCase()}.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -227,7 +227,7 @@ export async function deleteBooking(id: string): Promise<ActionResult> {
     const { count } = await db.booking.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "booking.delete", entity: "Booking", entityId: id });
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success("Booking deleted.");
   } catch (e) {
     return fail((e as Error).message);

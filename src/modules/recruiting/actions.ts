@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshAdmin, revalidateTenant } from "@/server/revalidate";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { hasModule, moduleUnavailable } from "@/modules/shared/module-gate";
@@ -158,7 +158,7 @@ export async function upsertJob(id: string | null, input: unknown): Promise<Acti
       row = await db.job.create({ data: { ...data, tenantId: ctx.tenant.id } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "job.update" : "job.create", entity: "Job", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Job updated." : "Job posted.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -172,7 +172,7 @@ export async function deleteJob(id: string): Promise<ActionResult> {
     const { count } = await db.job.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "job.delete", entity: "Job", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Job deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -188,7 +188,7 @@ export async function toggleJob(id: string, field: "isActive" | "isFeatured", va
     const { count } = await db.job.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [field]: value } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `job.${field}`, entity: "Job", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     if (field === "isActive") return success(value ? "Job is now live." : "Job hidden from website.");
     return success(value ? "Marked as featured." : "Removed from featured.");
   } catch (e) {
@@ -223,7 +223,7 @@ export async function updateApplicationStatus(id: string, status: string, notes?
     if (from !== s.data) {
       await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "application.status", entity: "Application", entityId: id, meta: { from, to: s.data } });
     }
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success(from === s.data ? "Notes saved." : `Moved to ${s.data.toLowerCase()}.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -243,7 +243,7 @@ export async function deleteApplication(id: string): Promise<ActionResult> {
       if (!stillUsed) await deleteTenantPrivateMedia(ctx.tenant.id, existing.cvMediaId);
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "application.delete", entity: "Application", entityId: id });
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success("Application deleted.");
   } catch (e) {
     return fail((e as Error).message);

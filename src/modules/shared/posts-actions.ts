@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -57,7 +57,7 @@ export async function upsertPost(id: string | null, input: unknown): Promise<Act
     };
     const row = id ? await db.tenantPost.update({ where: { id }, data }) : await db.tenantPost.create({ data: { ...data, tenantId: ctx.tenant.id } });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "post.update" : "post.create", entity: "TenantPost", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     const scheduled = d.published && publishedAt && publishedAt.getTime() > Date.now();
     return success(scheduled ? `Post scheduled for ${publishedAt!.toISOString().slice(0, 10)}.` : id ? "Post updated." : "Post created.", { id: row.id });
   } catch (e) {
@@ -71,7 +71,7 @@ export async function deletePost(id: string): Promise<ActionResult> {
     const { count } = await db.tenantPost.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "post.delete", entity: "TenantPost", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -86,7 +86,7 @@ export async function togglePostPublished(id: string, published: boolean): Promi
     if (!existing) return fail("Not found.");
     await db.tenantPost.update({ where: { id }, data: { published, publishedAt: published ? (existing.publishedAt ?? new Date()) : existing.publishedAt } });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: published ? "post.publish" : "post.unpublish", entity: "TenantPost", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(published ? "Published." : "Moved to drafts.");
   } catch (e) {
     return fail((e as Error).message);

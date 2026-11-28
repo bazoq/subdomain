@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -32,7 +32,7 @@ export async function addGalleryImages(input: unknown): Promise<ActionResult<{ c
       data: parsed.data.urls.map((imageUrl, i) => ({ tenantId: ctx.tenant.id, imageUrl, album: parsed.data.album, caption: {}, sortOrder: start + i })),
     });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "gallery.add", entity: "GalleryItem", meta: { album: parsed.data.album, count: parsed.data.urls.length } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(`${parsed.data.urls.length} image(s) added.`, { count: parsed.data.urls.length });
   } catch (e) {
     return fail((e as Error).message);
@@ -49,7 +49,7 @@ export async function updateGalleryItem(id: string, input: unknown): Promise<Act
     const { count } = await db.galleryItem.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { caption: json(sanitizeLocalized(parsed.data.caption)), album: parsed.data.album } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "gallery.update", entity: "GalleryItem", entityId: id, meta: { album: parsed.data.album } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Saved.");
   } catch (e) {
     return fail((e as Error).message);
@@ -63,7 +63,7 @@ export async function deleteGalleryItems(ids: unknown): Promise<ActionResult> {
     if (!parsed.success) return fail("Nothing selected.");
     const { count } = await db.galleryItem.deleteMany({ where: { id: { in: parsed.data }, tenantId: ctx.tenant.id } });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "gallery.delete", entity: "GalleryItem", meta: { count } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(`${count} image(s) removed.`);
   } catch (e) {
     return fail((e as Error).message);
@@ -83,7 +83,7 @@ export async function moveGalleryItems(input: unknown): Promise<ActionResult> {
       data: { album: toAlbum },
     });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "gallery.move", entity: "GalleryItem", meta: { count, fromAlbum: fromAlbum ?? null, toAlbum } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(`${count} image(s) moved to "${toAlbum}".`);
   } catch (e) {
     return fail((e as Error).message);
@@ -96,7 +96,7 @@ export async function reorderGallery(ids: unknown): Promise<ActionResult> {
     const parsed = z.array(z.string()).max(500).safeParse(ids);
     if (!parsed.success) return fail("Invalid order.");
     await db.$transaction(parsed.data.map((id, i) => db.galleryItem.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { sortOrder: i } })));
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Order updated.");
   } catch (e) {
     return fail((e as Error).message);

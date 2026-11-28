@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { TemplateCard, type TemplateCardData } from "@/components/super-site/template-card";
 import { cn } from "@/lib/utils";
+import { useUrlSearch } from "@/lib/use-url-search";
 
 export interface GalleryCategory {
   key: string;
@@ -12,42 +13,59 @@ export interface GalleryCategory {
   count: number;
 }
 
+/** Filters from a query string, validated against what the gallery can actually show. */
+function filtersFromSearch(search: string, templates: TemplateCardData[], categories: GalleryCategory[]) {
+  const p = new URLSearchParams(search);
+  const cat = p.get("category");
+  const st = p.get("style");
+  return {
+    category: cat && categories.some((c) => c.key === cat) ? cat : "all",
+    style: st && templates.some((t) => t.style.includes(st)) ? st : "",
+    q: (p.get("q") ?? "").slice(0, 60),
+  };
+}
+
 /**
  * Filterable template gallery: text search (name, code, tagline, style), industry chips and style chips.
  * Filtering is instant on the client; the URL is kept in sync (replaceState) so a filtered view can be
- * shared or bookmarked, and the server renders the same view on first load from the same params.
+ * shared or bookmarked. The page itself is static (ISR): it always ships the full gallery, and a deep link's
+ * filters (`?category=…&style=…&q=…`) are applied right after hydration from the browser URL.
  */
-export function TemplateGallery({
-  templates,
-  categories,
-  styles,
-  initial,
-}: {
-  templates: TemplateCardData[];
-  categories: GalleryCategory[];
-  styles: string[];
-  initial: { category?: string; style?: string; q?: string };
-}) {
-  const [category, setCategory] = React.useState(initial.category ?? "all");
-  const [style, setStyle] = React.useState(initial.style ?? "");
-  const [q, setQ] = React.useState(initial.q ?? "");
+export function TemplateGallery({ templates, categories, styles }: { templates: TemplateCardData[]; categories: GalleryCategory[]; styles: string[] }) {
+  const [category, setCategory] = React.useState("all");
+  const [style, setStyle] = React.useState("");
+  const [q, setQ] = React.useState("");
   const searchId = React.useId();
   const chipsRef = React.useRef<HTMLDivElement>(null);
 
-  // On small screens the chip row scrolls; bring the pre-selected industry into view on first load.
+  // Apply the deep-link filters once, as soon as the URL is readable (null during SSR + hydration). Adjusting
+  // state while rendering is React's documented pattern for state derived from an external value.
+  const urlSearch = useUrlSearch();
+  const [appliedUrl, setAppliedUrl] = React.useState(false);
+  if (urlSearch !== null && !appliedUrl) {
+    const f = filtersFromSearch(urlSearch, templates, categories);
+    setAppliedUrl(true);
+    setCategory(f.category);
+    setStyle(f.style);
+    setQ(f.q);
+  }
+
+  // On small screens the chip row scrolls; bring the pre-selected industry into view once the URL is applied.
   React.useEffect(() => {
+    if (!appliedUrl) return;
     const el = chipsRef.current?.querySelector<HTMLElement>("[aria-pressed=true]");
     el?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, []);
+  }, [appliedUrl]);
 
   React.useEffect(() => {
+    if (!appliedUrl) return; // never overwrite the deep link before it has been read
     const params = new URLSearchParams();
     if (category !== "all") params.set("category", category);
     if (style) params.set("style", style);
     if (q.trim()) params.set("q", q.trim());
     const qs = params.toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-  }, [category, style, q]);
+  }, [appliedUrl, category, style, q]);
 
   const nameOf = React.useMemo(() => new Map(categories.map((c) => [c.key, c.name])), [categories]);
   const needle = q.trim().toLowerCase().replace(/^#/, "");

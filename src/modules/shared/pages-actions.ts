@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -61,7 +61,7 @@ export async function upsertPage(id: string | null, input: unknown): Promise<Act
     };
     const row = id ? await db.sitePage.update({ where: { id }, data }) : await db.sitePage.create({ data: { ...data, tenantId: ctx.tenant.id } });
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "page.update" : "page.create", entity: "SitePage", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Page updated." : "Page created.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -74,7 +74,7 @@ export async function deletePage(id: string): Promise<ActionResult> {
     const { count } = await db.sitePage.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "page.delete", entity: "SitePage", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -89,7 +89,7 @@ export async function togglePage(id: string, field: "enabled" | "showInNav", val
     const { count } = await db.sitePage.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [field]: value } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `page.${field}`, entity: "SitePage", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(field === "enabled" ? (value ? "Page enabled." : "Page disabled.") : value ? "Added to navigation." : "Removed from navigation.");
   } catch (e) {
     return fail((e as Error).message);

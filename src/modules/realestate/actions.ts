@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { hasModule, moduleUnavailable } from "@/modules/shared/module-gate";
@@ -71,7 +71,7 @@ export async function upsertProperty(id: string | null, input: unknown): Promise
       row = await db.property.create({ data: { ...data, tenantId: ctx.tenant.id, sortOrder: count } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "property.update" : "property.create", entity: "Property", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Property updated." : "Property listed.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -85,7 +85,7 @@ export async function deleteProperty(id: string): Promise<ActionResult> {
     const { count } = await db.property.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "property.delete", entity: "Property", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Property deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -101,7 +101,7 @@ export async function toggleProperty(id: string, field: "isActive" | "isFeatured
     const { count } = await db.property.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [field]: value } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `property.${field}`, entity: "Property", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     if (field === "isActive") return success(value ? "Listing is now live." : "Listing hidden from website.");
     return success(value ? "Marked as featured." : "Removed from featured.");
   } catch (e) {

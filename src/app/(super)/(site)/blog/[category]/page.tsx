@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import { db } from "@/server/db";
+import { isrRead } from "@/server/isr";
 import { brand } from "@/config/brand";
 import { getCategory, CATEGORIES } from "@/lib/categories";
 import { getGuide } from "@/lib/guides";
@@ -12,7 +13,11 @@ import { LeadForm } from "@/components/super-site/lead-form";
 import { formatDate } from "@/lib/utils";
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, isMostlyUrdu, pageMetadata, readingTime } from "@/components/super-site/seo";
 
-export const dynamic = "force-dynamic";
+/**
+ * ISR: cached for an hour and refreshed on demand when a post is saved in the super admin
+ * (`revalidateMarketingSite()` in src/server/super/blog-actions.ts).
+ */
+export const revalidate = 3600;
 
 /** Posts written in the super admin under "General" live at /blog/general (no built-in guide). */
 const GENERAL = "general";
@@ -59,9 +64,11 @@ export default async function CategoryBlogPage({ params }: { params: Promise<{ c
   const { category } = await params;
 
   if (category === GENERAL) {
-    const posts = await db.blogPost
-      .findMany({ where: { category: GENERAL, published: true }, orderBy: { publishedAt: "desc" }, select: { id: true, slug: true, title: true, excerpt: true, publishedAt: true, content: true } })
-      .catch(() => []);
+    const posts = await isrRead(
+      "blog.general",
+      () => db.blogPost.findMany({ where: { category: GENERAL, published: true }, orderBy: { publishedAt: "desc" }, select: { id: true, slug: true, title: true, excerpt: true, publishedAt: true, content: true } }),
+      [],
+    );
     return (
       <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
         <JsonLd
@@ -99,9 +106,11 @@ export default async function CategoryBlogPage({ params }: { params: Promise<{ c
   if (!c) notFound();
   const guide = getGuide(c.key);
   const [posts, templates] = await Promise.all([
-    db.blogPost
-      .findMany({ where: { category: c.key, published: true }, orderBy: { publishedAt: "desc" }, select: { id: true, slug: true, title: true, excerpt: true, publishedAt: true, content: true } })
-      .catch(() => []),
+    isrRead(
+      "blog.category",
+      () => db.blogPost.findMany({ where: { category: c.key, published: true }, orderBy: { publishedAt: "desc" }, select: { id: true, slug: true, title: true, excerpt: true, publishedAt: true, content: true } }),
+      [],
+    ),
     galleryTemplatesForCategory(c.key).then((l) => l.slice(0, 3)),
   ]);
   const guideText = [guide.intro, ...guide.features, ...guide.sections.flatMap((s) => [s.heading, ...s.body]), ...guide.faq.flatMap((f) => [f.q, f.a])].join(" ");

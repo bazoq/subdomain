@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { revalidateTenant } from "@/server/revalidate";
 import { db, dbErrorMessage, json } from "@/server/db";
 import { revalidateTenantContent } from "@/server/content/cache";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -29,9 +29,10 @@ function resolveSection(ctx: Ctx, key: string): { meta: TemplateMeta; def: Templ
   return { meta, def: meta.sections[index], index };
 }
 
+/** Expire this tenant's section cache and its cached pages (only this website; read-your-own-writes). */
 function afterWrite(tenantId: string) {
   revalidateTenantContent(tenantId);
-  revalidatePath("/", "layout");
+  revalidateTenant(tenantId);
 }
 
 const keySchema = z.string().min(1).max(64);

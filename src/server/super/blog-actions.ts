@@ -2,6 +2,7 @@
 
 import { brand } from "@/config/brand";
 import { revalidatePath } from "next/cache";
+import { revalidateMarketingSite } from "@/server/revalidate";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { requireSuperAction } from "@/server/auth/guards";
@@ -65,7 +66,8 @@ export async function upsertBlogPost(id: string | null, input: unknown): Promise
       row = await db.blogPost.create({ data });
     }
     await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: id ? "blog.update" : "blog.create", entity: "BlogPost", entityId: row.id, meta: { category: row.category, slug: row.slug } });
-    revalidatePath("/", "layout");
+    revalidateMarketingSite();
+    revalidatePath("/super/blog");
     return success(id ? "Post updated." : "Post created.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -78,7 +80,8 @@ export async function deleteBlogPost(id: string): Promise<ActionResult> {
     const { count } = await db.blogPost.deleteMany({ where: { id } });
     if (!count) return fail("Post not found.");
     await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "blog.delete", entity: "BlogPost", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateMarketingSite();
+    revalidatePath("/super/blog");
     return success("Post deleted.");
   } catch (e) {
     return fail((e as Error).message);

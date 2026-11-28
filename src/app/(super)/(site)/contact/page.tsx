@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
-import { brand, pricing } from "@/config/brand";
-import { getCategory } from "@/lib/categories";
-import { LeadForm } from "@/components/super-site/lead-form";
+import { brand } from "@/config/brand";
+import { ContactLeadForm } from "@/components/super-site/contact-lead-form";
 import { Container, Glow, GridTexture, Panel, SectionHeading } from "@/components/super-site/ui";
 import { JsonLd, breadcrumbJsonLd, pageMetadata } from "@/components/super-site/seo";
 
@@ -12,10 +11,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/contact",
 });
 
-export default async function ContactPage({ searchParams }: { searchParams: Promise<{ category?: string; plan?: string }> }) {
-  const { category, plan } = await searchParams;
-  const safeCategory = category && getCategory(category) ? category : undefined;
-  const chosenPlan = pricing.plans.find((p) => p.key === plan);
+/** Static page: the `?category=` / `?plan=` pre-fill is read on the client by `ContactLeadForm`. */
+export default function ContactPage() {
   const channels = [
     { icon: MessageCircle, label: "WhatsApp", value: brand.supportPhone, href: `https://wa.me/${brand.whatsapp}`, external: true, tone: "text-emerald-400" },
     { icon: Phone, label: "Call", value: brand.supportPhone, href: `tel:${brand.supportPhone.replace(/\s/g, "")}` },
@@ -74,7 +71,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <Panel className="self-start p-6 sm:p-10">
           <h2 className="font-display text-3xl text-white">Request your website</h2>
           <p className="mt-2 text-sm text-zinc-500">Takes 30 seconds. No payment needed.</p>
-          <LeadForm className="mt-8" defaultCategory={safeCategory} source={chosenPlan ? `contact:${chosenPlan.key}` : "contact"} defaultMessage={chosenPlan ? `I am interested in the ${chosenPlan.name} plan.` : undefined} />
+          <ContactLeadForm className="mt-8" />
         </Panel>
       </Container>
     </div>

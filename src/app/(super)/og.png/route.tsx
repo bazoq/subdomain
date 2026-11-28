@@ -2,12 +2,18 @@ import { ImageResponse } from "next/og";
 import { brand } from "@/config/brand";
 import { CATEGORIES, TOTAL_TEMPLATES } from "@/lib/categories";
 
-export const alt = `${brand.name} — ${brand.tagline}`;
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+/**
+ * GET /og.png — default social card (Open Graph + Twitter) for every marketing page that does not provide its
+ * own image. A plain Route Handler with a fixed URL instead of the `opengraph-image` file convention: inside the
+ * `(super)` route group Next serves that convention under a hashed name (`/opengraph-image-<hash>`), and the
+ * hand-written `/opengraph-image` links pointed at a soft 404. `force-static` renders it once at build time and
+ * the CDN serves it from then on (the `.png` path also skips proxy.ts). Referenced via `OG_IMAGE_PATH`.
+ */
+export const dynamic = "force-static";
 
-/** Default social card for every marketing page that does not provide its own image. */
-export default function Image() {
+const size = { width: 1200, height: 630 };
+
+export function GET() {
   const chips = ["Cash on delivery", "WhatsApp built in", "English + Urdu", "Your own domain"];
   return new ImageResponse(
     (

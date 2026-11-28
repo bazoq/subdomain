@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -68,7 +68,7 @@ export async function upsertService(id: string | null, input: unknown): Promise<
       row = await db.service.create({ data: { ...data, tenantId: ctx.tenant.id } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "service.update" : "service.create", entity: "Service", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Service updated." : "Service added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -81,7 +81,7 @@ export async function deleteService(id: string): Promise<ActionResult> {
     const { count } = await db.service.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "service.delete", entity: "Service", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -96,7 +96,7 @@ export async function toggleService(id: string, field: "isActive" | "isFeatured"
     const { count } = await db.service.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [field]: value } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `service.${field}`, entity: "Service", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(field === "isActive" ? (value ? "Shown on website." : "Hidden from website.") : value ? "Marked as featured." : "Removed from featured.");
   } catch (e) {
     return fail((e as Error).message);
@@ -109,7 +109,7 @@ export async function reorderServices(ids: unknown): Promise<ActionResult> {
     const parsed = z.array(z.string()).max(500).safeParse(ids);
     if (!parsed.success) return fail("Invalid order.");
     await db.$transaction(parsed.data.map((id, i) => db.service.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { sortOrder: i } })));
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Order updated.");
   } catch (e) {
     return fail((e as Error).message);

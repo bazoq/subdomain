@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -32,7 +32,7 @@ export async function upsertFaq(id: string | null, input: unknown): Promise<Acti
       row = await db.faqItem.create({ data: { ...data, tenantId: ctx.tenant.id, sortOrder: count } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "faq.update" : "faq.create", entity: "FaqItem", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Question updated." : "Question added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -45,7 +45,7 @@ export async function deleteFaq(id: string): Promise<ActionResult> {
     const { count } = await db.faqItem.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "faq.delete", entity: "FaqItem", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -59,7 +59,7 @@ export async function toggleFaq(id: string, isActive: boolean): Promise<ActionRe
     const { count } = await db.faqItem.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { isActive } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "faq.isActive", entity: "FaqItem", entityId: id, meta: { value: isActive } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(isActive ? "Shown on website." : "Hidden from website.");
   } catch (e) {
     return fail((e as Error).message);
@@ -78,7 +78,7 @@ export async function moveFaq(id: string, dir: -1 | 1): Promise<ActionResult> {
     const order = rows.map((r) => r.id);
     [order[i], order[j]] = [order[j], order[i]];
     await db.$transaction(order.map((rid, k) => db.faqItem.updateMany({ where: { id: rid, tenantId: ctx.tenant.id }, data: { sortOrder: k } })));
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success();
   } catch (e) {
     return fail((e as Error).message);

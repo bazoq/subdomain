@@ -4,7 +4,7 @@
  * REFERENCE IMPLEMENTATION of an admin CRUD with server actions.
  * Copy this pattern for every other entity.
  */
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -56,7 +56,7 @@ export async function upsertTestimonial(id: string | null, input: unknown): Prom
       entity: "Testimonial",
       entityId: row.id,
     });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Testimonial updated." : "Testimonial added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -69,7 +69,7 @@ export async function deleteTestimonial(id: string): Promise<ActionResult> {
     const { count } = await db.testimonial.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "testimonial.delete", entity: "Testimonial", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -83,7 +83,7 @@ export async function toggleTestimonial(id: string, isActive: boolean): Promise<
     const { count } = await db.testimonial.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { isActive } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "testimonial.isActive", entity: "Testimonial", entityId: id, meta: { value: isActive } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(isActive ? "Shown on website." : "Hidden from website.");
   } catch (e) {
     return fail((e as Error).message);

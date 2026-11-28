@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { dbErrorMessage } from "@/server/db";
 import { readTenantSettings, updateTenantSettings } from "@/server/settings/store";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -36,7 +36,7 @@ export async function saveSettings(section: SettingsSection, partial: unknown): 
     // section (or the restaurant "accepting orders" switch) is never overwritten with our stale copy.
     const saved = await updateTenantSettings(ctx.tenant.id, (latest) => ({ ...latest, [section]: parsed.data }));
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "settings.update", entity: "Tenant", entityId: ctx.tenant.id, meta: { section } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Settings saved.", { settings: saved });
   } catch (e) {
     return fail(dbErrorMessage(e));

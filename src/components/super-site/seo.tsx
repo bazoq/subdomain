@@ -20,7 +20,8 @@ export function JsonLd({ data }: { data: JsonLdObject | JsonLdObject[] }) {
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
-export const OG_IMAGE_PATH = "/opengraph-image";
+/** Default social card, served by `src/app/(super)/og.png/route.tsx` (prerendered, fixed URL). */
+export const OG_IMAGE_PATH = "/og.png";
 
 export interface PageMetadataInput {
   title: string;
@@ -138,6 +139,11 @@ export function templatePath(t: Pick<TemplateMeta, "category" | "id">) {
   return `/templates/${t.category}/${t.id}`;
 }
 
+/** A template's social card, served by `templates/[category]/[id]/og.png/route.tsx` (prerendered per template). */
+export function templateOgImagePath(t: Pick<TemplateMeta, "category" | "id">) {
+  return `${templatePath(t)}/og.png`;
+}
+
 /** A template is sold as a product (the website package); price = the entry plan. */
 export function templateProductJsonLd(t: TemplateMeta, offer: { monthlyPrice: number; setupPrice: number }): JsonLdObject {
   const category = getCategory(t.category);
@@ -149,7 +155,7 @@ export function templateProductJsonLd(t: TemplateMeta, offer: { monthlyPrice: nu
     sku: String(t.code),
     productID: t.id,
     url: absoluteUrl(templatePath(t)),
-    image: absoluteUrl(`${templatePath(t)}/opengraph-image`),
+    image: absoluteUrl(templateOgImagePath(t)),
     description: t.description,
     category: category?.name ?? t.category,
     brand: { "@type": "Brand", name: brand.name },

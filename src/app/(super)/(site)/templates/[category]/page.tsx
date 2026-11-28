@@ -10,7 +10,8 @@ import { Container, Eyebrow, Glow, GridTexture, IconByName, Panel } from "@/comp
 import { JsonLd, breadcrumbJsonLd, faqJsonLd, itemListJsonLd, pageMetadata } from "@/components/super-site/seo";
 import { getGuide } from "@/lib/guides";
 
-export const revalidate = 3600;
+/** ISR safety net only: super-admin template changes refresh these pages on demand (`revalidateMarketingSite()`). */
+export const revalidate = 86400;
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
   const { category } = await params;

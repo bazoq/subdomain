@@ -10,9 +10,10 @@ import { galleryTemplatesForCategory, getGalleryTemplate } from "@/server/super/
 import { BrowserFrame, PhoneFrame, TemplateCard, TemplateShot, demoHost, demoUrl, hasShot, templateHref, toCardData } from "@/components/super-site/template-card";
 import { LeadForm } from "@/components/super-site/lead-form";
 import { ButtonLink, Container, Eyebrow, Glow, Panel } from "@/components/super-site/ui";
-import { JsonLd, breadcrumbJsonLd, pageMetadata, templateProductJsonLd } from "@/components/super-site/seo";
+import { JsonLd, breadcrumbJsonLd, pageMetadata, templateOgImagePath, templateProductJsonLd } from "@/components/super-site/seo";
 
-export const revalidate = 3600;
+/** ISR safety net only: super-admin template changes refresh these pages on demand (`revalidateMarketingSite()`). */
+export const revalidate = 86400;
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string; id: string }> }): Promise<Metadata> {
   const { category, id } = await params;
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
     title: `${t.name} (#${t.code}) — ${c.name} website template`,
     description: `${t.tagline}. ${t.description}`,
     path: templateHref(t),
-    image: `${templateHref(t)}/opengraph-image`,
+    image: templateOgImagePath(t),
     imageAlt: `${t.name} — ${c.name} website template #${t.code}`,
   });
 }

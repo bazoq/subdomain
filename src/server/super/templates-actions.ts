@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateMarketingSite } from "@/server/revalidate";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { requireSuperAction, requireSuperRole } from "@/server/auth/guards";
@@ -30,7 +31,8 @@ export async function upsertTemplateSetting(templateId: string, input: unknown):
       update: data,
     });
     await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "template.setting", entity: "TemplateSetting", entityId: templateId, meta: data });
-    revalidatePath("/", "layout");
+    revalidateMarketingSite();
+    revalidatePath("/super/templates");
     return success("Template updated.");
   } catch (e) {
     return fail((e as Error).message);

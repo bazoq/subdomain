@@ -6,7 +6,8 @@ import { TemplateGallery } from "@/components/super-site/template-gallery";
 import { Container, Glow, GridTexture, SectionHeading } from "@/components/super-site/ui";
 import { JsonLd, breadcrumbJsonLd, itemListJsonLd, pageMetadata } from "@/components/super-site/seo";
 
-export const revalidate = 3600;
+/** ISR safety net only: super-admin template changes refresh these pages on demand (`revalidateMarketingSite()`). */
+export const revalidate = 86400;
 
 export const metadata: Metadata = pageMetadata({
   title: `All ${TOTAL_TEMPLATES} website templates`,
@@ -17,8 +18,11 @@ export const metadata: Metadata = pageMetadata({
 /** How many style chips to show — the catalog has ~130 distinct style tags, most used once. */
 const STYLE_CHIPS = 14;
 
-export default async function TemplatesIndex({ searchParams }: { searchParams: Promise<{ style?: string; category?: string; q?: string }> }) {
-  const { style: rawStyle, category: rawCategory, q } = await searchParams;
+/**
+ * Static (ISR) gallery page. It does NOT read `searchParams` (that would render every request on the server):
+ * deep-link filters (`?category=&style=&q=`) are applied by `TemplateGallery` on the client.
+ */
+export default async function TemplatesIndex() {
   const all = await getGalleryMetas();
 
   const styleCount = new Map<string, number>();
@@ -57,16 +61,7 @@ export default async function TemplatesIndex({ searchParams }: { searchParams: P
           lead="Every picture is the template's live demo — hover a card to scroll through it. Filter by your industry, then open the demo and click around, admin panel included."
         />
         <div className="mt-12">
-          <TemplateGallery
-            templates={all.map(toCardData)}
-            categories={categories}
-            styles={styles}
-            initial={{
-              category: rawCategory && categories.some((c) => c.key === rawCategory) ? rawCategory : undefined,
-              style: rawStyle && styleCount.has(rawStyle) ? rawStyle : undefined,
-              q: q?.slice(0, 60),
-            }}
-          />
+          <TemplateGallery templates={all.map(toCardData)} categories={categories} styles={styles} />
         </div>
       </Container>
     </div>

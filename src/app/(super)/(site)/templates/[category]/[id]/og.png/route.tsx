@@ -1,16 +1,27 @@
 import { ImageResponse } from "next/og";
 import { brand } from "@/config/brand";
 import { getCategory } from "@/lib/categories";
-import { getTemplateMeta } from "@/templates/registry";
-
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+import { TEMPLATES, getTemplateMeta } from "@/templates/registry";
 
 /**
- * Social card for a template detail page: the template's own palette, name, numeric code and
- * category, so a shared link looks like the template rather than a generic brand card.
+ * GET /templates/<category>/<id>/og.png — social card for a template detail page: the template's own palette,
+ * name, numeric code and category, so a shared link looks like the template rather than a generic brand card.
+ *
+ * Fixed-URL Route Handler (see `src/app/(super)/og.png/route.tsx` for why not the `opengraph-image` convention).
+ * Every template's card is rendered at build time (`generateStaticParams` + `force-static`) and served by the CDN;
+ * unknown category/id pairs are a plain 404 (`dynamicParams = false`), so no request ever renders an image at
+ * runtime. Referenced via `templateOgImagePath()`.
  */
-export default async function Image({ params }: { params: Promise<{ category: string; id: string }> }) {
+export const dynamic = "force-static";
+export const dynamicParams = false;
+
+const size = { width: 1200, height: 630 };
+
+export function generateStaticParams() {
+  return TEMPLATES.map((t) => ({ category: t.category, id: t.id }));
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ category: string; id: string }> }) {
   const { id } = await params;
   const t = getTemplateMeta(id);
   const cat = t ? getCategory(t.category) : undefined;

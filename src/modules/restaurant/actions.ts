@@ -5,7 +5,7 @@
  * Every query is scoped by the tenant resolved from the host (public) or the admin session (admin).
  * COD only, PKR integer rupees. Public order pages are gated by an HMAC token (see ecommerce/order-token.ts).
  */
-import { revalidatePath } from "next/cache";
+import { refreshAdmin, revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, isUniqueViolation, json } from "@/server/db";
 import { requireTenant, currentLang } from "@/server/site";
@@ -329,7 +329,7 @@ export async function placeFoodOrder(input: unknown): Promise<ActionResult<Place
         .join("\n"),
     }).catch(() => undefined);
 
-    revalidatePath("/", "layout");
+    // No public page shows this data and admin pages are dynamic: nothing to invalidate.
     return success(rm("orderReceived", lang), placed(created.number, phone));
   } catch (e) {
     if (e instanceof OrderError) return fail(e.message, e.fieldErrors);
@@ -437,7 +437,7 @@ export async function createReservation(input: unknown): Promise<ActionResult<{ 
       .filter((l) => l !== "")
       .join("\n"),
   }).catch(() => undefined);
-  revalidatePath("/", "layout");
+  // No public page shows this data and admin pages are dynamic: nothing to invalidate.
   return success(rm("reservationReceived", lang), { id: row.id });
 }
 
@@ -489,7 +489,7 @@ export async function updateFoodOrderStatus(id: string, status: string, note?: s
       entityId: order.id,
       meta: { number: order.number, from: order.status, to: s.data, note: cleanNote },
     });
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success(`Order #${order.number} → ${s.data.replace(/_/g, " ")}.`, { status: s.data });
   } catch (e) {
     return fail((e as Error).message);
@@ -515,7 +515,7 @@ export async function setAcceptingOrders(accepting: boolean): Promise<ActionResu
       entity: "Tenant",
       entityId: ctx.tenant.id,
     });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(accepting ? "Online ordering resumed." : "Online ordering paused.", { accepting: !!accepting });
   } catch (e) {
     return fail((e as Error).message);
@@ -601,7 +601,7 @@ export async function upsertMenuItem(id: string | null, input: unknown): Promise
     });
 
     await audit({ tenantId: tid, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "menu_item.update" : "menu_item.create", entity: "MenuItem", entityId: row.id, meta: { slug } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Menu item updated." : "Menu item added.", { id: row.id });
   } catch (e) {
     if (isUniqueViolation(e)) return fail("Another item already uses this URL slug. Choose a different one.", { slug: "Already in use" });
@@ -615,7 +615,7 @@ export async function deleteMenuItem(id: string): Promise<ActionResult> {
     const { count } = await db.menuItem.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "menu_item.delete", entity: "MenuItem", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Menu item deleted. Past orders keep their line items.");
   } catch (e) {
     return fail((e as Error).message);
@@ -630,7 +630,7 @@ export async function toggleMenuItem(id: string, field: "available" | "featured"
     const { count } = await db.menuItem.updateMany({ where: { id, tenantId: ctx.tenant.id }, data });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `menu_item.${field}`, entity: "MenuItem", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     if (field === "available") return success(value ? "Item is now available." : "Item marked unavailable (sold out).");
     return success(value ? "Item is now featured." : "Item removed from featured.");
   } catch (e) {
@@ -670,7 +670,7 @@ export async function upsertMenuCategory(id: string | null, input: unknown): Pro
       row = await db.menuCategory.create({ data: { ...data, tenantId: tid, sortOrder: count }, select: { id: true } });
     }
     await audit({ tenantId: tid, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "menu_category.update" : "menu_category.create", entity: "MenuCategory", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Category updated." : "Category added.", { id: row.id });
   } catch (e) {
     if (isUniqueViolation(e)) return fail("Another category already uses this slug. Choose a different one.", { slug: "Already in use" });
@@ -684,7 +684,7 @@ export async function deleteMenuCategory(id: string): Promise<ActionResult> {
     const { count } = await db.menuCategory.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "menu_category.delete", entity: "MenuCategory", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Category deleted. Its items are now uncategorised.");
   } catch (e) {
     return fail((e as Error).message);
@@ -699,7 +699,7 @@ export async function reorderMenuCategories(ids: unknown): Promise<ActionResult>
     const parsed = idListSchema.safeParse(ids);
     if (!parsed.success) return fail("Invalid order.");
     await db.$transaction(parsed.data.map((id, i) => db.menuCategory.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { sortOrder: i } })));
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Order updated.");
   } catch (e) {
     return fail((e as Error).message);
@@ -772,7 +772,7 @@ export async function upsertModifierGroup(id: string | null, input: unknown): Pr
     });
 
     await audit({ tenantId: tid, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "modifier_group.update" : "modifier_group.create", entity: "ModifierGroup", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Modifier group updated." : "Modifier group added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -785,7 +785,7 @@ export async function deleteModifierGroup(id: string): Promise<ActionResult> {
     const { count } = await db.modifierGroup.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "modifier_group.delete", entity: "ModifierGroup", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Modifier group deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -821,7 +821,7 @@ export async function upsertDeliveryZone(id: string | null, input: unknown): Pro
       row = await db.deliveryZone.create({ data: { ...data, tenantId: tid }, select: { id: true } });
     }
     await audit({ tenantId: tid, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "delivery_zone.update" : "delivery_zone.create", entity: "DeliveryZone", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Delivery zone updated." : "Delivery zone added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -834,7 +834,7 @@ export async function deleteDeliveryZone(id: string): Promise<ActionResult> {
     const { count } = await db.deliveryZone.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "delivery_zone.delete", entity: "DeliveryZone", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Delivery zone deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -861,7 +861,7 @@ export async function updateReservationStatus(id: string, status: string): Promi
     const { count } = await db.reservation.updateMany({ where: { id, tenantId: ctx.tenant.id, status: row.status }, data: { status: s.data } });
     if (!count) return fail("This reservation was just updated by someone else. Refresh and try again.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "reservation.status", entity: "Reservation", entityId: id, meta: { from: row.status, to: s.data } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(`Reservation ${s.data.toLowerCase()}.`, { status: s.data });
   } catch (e) {
     return fail((e as Error).message);

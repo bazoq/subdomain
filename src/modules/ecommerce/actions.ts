@@ -6,7 +6,7 @@
  *  - Tenant admin: products, categories, orders, coupons, shipping zones, prescriptions
  * Every query is scoped by the tenant resolved from the host / session — never from the request body.
  */
-import { revalidatePath } from "next/cache";
+import { revalidateTenant, revalidateTenantSoon } from "@/server/revalidate";
 import { db, isUniqueViolation, json } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireTenant, currentLang } from "@/server/site";
@@ -324,7 +324,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
     }).catch(() => undefined);
 
     // stock changed → storefront availability badges and admin lists must not show stale data
-    revalidatePath("/", "layout");
+    revalidateTenantSoon(tc.tenant.id); // stock badges on public product pages
     return success(t(ui.orderPlaced, lang), result);
   } catch (e) {
     if (e instanceof CheckoutError) return fail(e.message, e.fieldErrors);
@@ -399,7 +399,7 @@ export async function submitPrescription(input: unknown): Promise<ActionResult> 
     subject: `New prescription from ${d.name}`,
     text: [`${d.name} · ${phone}`, `Reply on WhatsApp: ${replyWhatsAppLink(phone, `Assalam o Alaikum ${d.name}, this is ${tc.tenant.name} regarding your prescription.`) ?? phone}`, d.notes ? `\n${d.notes}` : "", "", `Open admin: https://${tc.host}/admin/prescriptions (id ${rx.id})`].filter((l) => l !== "").join("\n"),
   }).catch(() => undefined);
-  revalidatePath("/", "layout");
+  // No public page shows this data and admin pages are dynamic: nothing to invalidate.
   return success(t(ui.thankYou, lang));
 }
 
@@ -472,7 +472,7 @@ export async function upsertProduct(id: string | null, input: unknown): Promise<
     });
 
     await adminAudit(ctx, id ? "product.update" : "product.create", "Product", productId, { slug: d.slug });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Product updated." : "Product created.", { id: productId });
   } catch (e) {
     // two admins saving the same slug at the same time: the pre-check passed for both, the unique index caught the loser
@@ -495,13 +495,13 @@ export async function deleteProduct(id: string): Promise<ActionResult<{ archived
     if (orders > 0) {
       await db.product.updateMany({ where: { id, tenantId: tid }, data: { isActive: false, isFeatured: false } });
       await adminAudit(ctx, "product.archive", "Product", id, { orderItems: orders });
-      revalidatePath("/", "layout");
+      revalidateTenant(ctx.tenant.id);
       return success(`This product is part of ${orders} past order line${orders === 1 ? "" : "s"}, so it was hidden from the shop instead of deleted. Its order history stays intact.`, { archived: true });
     }
     const { count } = await db.product.deleteMany({ where: { id, tenantId: tid } });
     if (!count) return fail("Not found.");
     await adminAudit(ctx, "product.delete", "Product", id);
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Product deleted.", { archived: false });
   } catch (e) {
     return fail((e as Error).message);
@@ -515,7 +515,7 @@ export async function toggleProductFlag(id: string, flag: "isActive" | "isFeatur
     const { count } = await db.product.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [flag]: !!value } });
     if (!count) return fail("Not found.");
     await adminAudit(ctx, `product.${flag}`, "Product", id, { value });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(flag === "isActive" ? (value ? "Product is now visible." : "Product hidden from the shop.") : value ? "Marked as featured." : "Removed from featured.");
   } catch (e) {
     return fail((e as Error).message);
@@ -549,7 +549,7 @@ export async function upsertCategory(id: string | null, input: unknown): Promise
       row = await db.productCategory.create({ data: { ...data, tenantId: tid } });
     }
     await adminAudit(ctx, id ? "product_category.update" : "product_category.create", "ProductCategory", row.id);
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Category updated." : "Category added.", { id: row.id });
   } catch (e) {
     if (isUniqueViolation(e)) return fail("Please fix the highlighted fields.", { slug: "Another category already uses this slug. Choose a different one." });
@@ -563,7 +563,7 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
     const { count } = await db.productCategory.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await adminAudit(ctx, "product_category.delete", "ProductCategory", id);
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Category deleted. Its products are now uncategorised.");
   } catch (e) {
     return fail((e as Error).message);
@@ -622,7 +622,7 @@ export async function updateOrderStatus(id: string, status: string, note?: strin
     if (outcome.kind === "noop") return success("No change.", { status: outcome.current });
 
     await adminAudit(ctx, "order.status", "Order", id, { from: outcome.from, to: next, note: cleanNote || undefined, stockRestored: outcome.restored });
-    revalidatePath("/", "layout"); // admin lists + storefront stock badges (tenant routes are dynamic; this purges the router cache)
+    revalidateTenant(ctx.tenant.id);
     const msg = outcome.from === next ? "Note added to the timeline." : `Order marked as ${pretty(next)}.${outcome.restored ? " Stock for its items has been restored." : ""}`;
     return success(msg, { status: next });
   } catch (e) {
@@ -666,7 +666,7 @@ export async function upsertCoupon(id: string | null, input: unknown): Promise<A
       row = await db.coupon.update({ where: { id }, data });
     } else row = await db.coupon.create({ data: { ...data, tenantId: tid } });
     await adminAudit(ctx, id ? "coupon.update" : "coupon.create", "Coupon", row.id, { code: d.code });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Coupon updated." : "Coupon created.", { id: row.id });
   } catch (e) {
     if (isUniqueViolation(e)) return fail("Please fix the highlighted fields.", { code: "This code already exists. Choose a different code." });
@@ -680,7 +680,7 @@ export async function deleteCoupon(id: string): Promise<ActionResult> {
     const { count } = await db.coupon.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await adminAudit(ctx, "coupon.delete", "Coupon", id);
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Coupon deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -705,7 +705,7 @@ export async function upsertShippingZone(id: string | null, input: unknown): Pro
       row = await db.shippingZone.update({ where: { id }, data });
     } else row = await db.shippingZone.create({ data: { ...data, tenantId: tid } });
     await adminAudit(ctx, id ? "shipping_zone.update" : "shipping_zone.create", "ShippingZone", row.id);
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Zone updated." : "Zone added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -718,7 +718,7 @@ export async function deleteShippingZone(id: string): Promise<ActionResult> {
     const { count } = await db.shippingZone.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await adminAudit(ctx, "shipping_zone.delete", "ShippingZone", id);
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Zone deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -735,7 +735,7 @@ export async function updatePrescriptionStatus(id: string, status: string): Prom
     const { count } = await db.prescription.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { status: s.data } });
     if (!count) return fail("Not found.");
     await adminAudit(ctx, "prescription.status", "Prescription", id, { status: s.data });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(`Prescription marked as ${s.data.toLowerCase()}.`);
   } catch (e) {
     return fail((e as Error).message);

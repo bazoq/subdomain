@@ -10,7 +10,8 @@ import { LeadForm } from "@/components/super-site/lead-form";
 import { ButtonLink, Container, Eyebrow, Glow, GridTexture, IconByName, Panel, SectionHeading } from "@/components/super-site/ui";
 import { JsonLd, itemListJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/components/super-site/seo";
 
-export const revalidate = 3600;
+/** ISR safety net only: super-admin template changes refresh these pages on demand (`revalidateMarketingSite()`). */
+export const revalidate = 86400;
 
 export const metadata: Metadata = pageMetadata({
   title: `${brand.name} — ${brand.tagline}`,

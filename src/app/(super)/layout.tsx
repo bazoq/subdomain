@@ -4,6 +4,7 @@ import "@/app/globals.css";
 import { brand } from "@/config/brand";
 import { SITE_URL } from "@/config/site";
 import { CATEGORIES } from "@/lib/categories";
+import { OG_IMAGE_PATH } from "@/components/super-site/seo";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap", weight: ["500", "600", "700", "800"] });
@@ -39,11 +40,13 @@ export const metadata: Metadata = {
     locale: "en_PK",
     title: defaultTitle,
     description: brand.description,
+    images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: defaultTitle }],
   },
   twitter: {
     card: "summary_large_image",
     title: defaultTitle,
     description: brand.description,
+    images: [{ url: OG_IMAGE_PATH, alt: defaultTitle }],
   },
   robots: {
     index: true,

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import * as Icons from "lucide-react";
 import { db } from "@/server/db";
+import { isrRead } from "@/server/isr";
 import { allGuides } from "@/lib/guides";
 import { getCategory } from "@/lib/categories";
 import { formatDate } from "@/lib/utils";
@@ -13,7 +14,11 @@ export const metadata: Metadata = pageMetadata({
   description: "What each business type gets with its website, how orders and enquiries work in Pakistan, and tips for selling online with cash on delivery.",
   path: "/blog",
 });
-export const dynamic = "force-dynamic";
+/**
+ * ISR: cached for an hour and refreshed on demand when a post is saved in the super admin
+ * (`revalidateMarketingSite()` in src/server/super/blog-actions.ts).
+ */
+export const revalidate = 3600;
 
 /** Label for a blog category key; posts written in the super admin may use "general". */
 function blogCategoryName(key: string): string {
@@ -27,9 +32,17 @@ function CatIcon({ name, className }: { name: string; className?: string }) {
 }
 
 export default async function BlogIndex() {
-  const posts = await db.blogPost
-    .findMany({ where: { published: true }, orderBy: { publishedAt: "desc" }, take: 12, select: { id: true, category: true, slug: true, title: true, excerpt: true, coverUrl: true, publishedAt: true, content: true } })
-    .catch(() => []);
+  const posts = await isrRead(
+    "blog.index",
+    () =>
+      db.blogPost.findMany({
+        where: { published: true },
+        orderBy: { publishedAt: "desc" },
+        take: 12,
+        select: { id: true, category: true, slug: true, title: true, excerpt: true, coverUrl: true, publishedAt: true, content: true },
+      }),
+    [],
+  );
   const guides = allGuides();
   return (
     <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">

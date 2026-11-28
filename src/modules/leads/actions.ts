@@ -5,7 +5,7 @@
  * Tenant from host -> honeypot -> rate limit -> zod -> per-form enrichment/verification
  * -> duplicate guard -> create -> best-effort owner notification.
  */
-import { revalidatePath } from "next/cache";
+import { refreshAdmin } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -202,7 +202,7 @@ export async function updateLeadStatus(id: string, status: string, notes?: strin
     });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "lead.status", entity: "Lead", entityId: id, meta: { status: s.data } });
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success("Updated.");
   } catch (e) {
     return fail((e as Error).message);
@@ -215,7 +215,7 @@ export async function deleteLead(id: string): Promise<ActionResult> {
     const { count } = await db.lead.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "lead.delete", entity: "Lead", entityId: id });
-    revalidatePath("/", "layout");
+    refreshAdmin(); // inbox data only: re-render the admin page, keep public pages cached
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);

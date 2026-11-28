@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateTenant } from "@/server/revalidate";
 import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
@@ -50,7 +50,7 @@ export async function upsertPlan(id: string | null, input: unknown): Promise<Act
       row = await db.membershipPlan.create({ data: { ...data, tenantId: ctx.tenant.id } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "plan.update" : "plan.create", entity: "MembershipPlan", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Plan updated." : "Plan added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -64,7 +64,7 @@ export async function deletePlan(id: string): Promise<ActionResult> {
     const { count } = await db.membershipPlan.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "plan.delete", entity: "MembershipPlan", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -80,7 +80,7 @@ export async function togglePlan(id: string, field: "isActive" | "isPopular", va
     const { count } = await db.membershipPlan.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { [field]: value } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: `plan.${field}`, entity: "MembershipPlan", entityId: id, meta: { value } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(field === "isActive" ? (value ? "Shown on website." : "Hidden from website.") : value ? "Marked as popular." : "Popular badge removed.");
   } catch (e) {
     return fail((e as Error).message);
@@ -153,7 +153,7 @@ export async function upsertClass(id: string | null, input: unknown): Promise<Ac
       row = await db.classSchedule.create({ data: { ...data, tenantId: ctx.tenant.id } });
     }
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: id ? "class.update" : "class.create", entity: "ClassSchedule", entityId: row.id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(id ? "Class updated." : "Class added.", { id: row.id });
   } catch (e) {
     return fail((e as Error).message);
@@ -167,7 +167,7 @@ export async function deleteClass(id: string): Promise<ActionResult> {
     const { count } = await db.classSchedule.deleteMany({ where: { id, tenantId: ctx.tenant.id } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "class.delete", entity: "ClassSchedule", entityId: id });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success("Deleted.");
   } catch (e) {
     return fail((e as Error).message);
@@ -194,7 +194,7 @@ export async function toggleClass(id: string, isActive: boolean): Promise<Action
     const { count } = await db.classSchedule.updateMany({ where: { id, tenantId: ctx.tenant.id }, data: { isActive } });
     if (!count) return fail("Not found.");
     await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "class.isActive", entity: "ClassSchedule", entityId: id, meta: { value: isActive } });
-    revalidatePath("/", "layout");
+    revalidateTenant(ctx.tenant.id);
     return success(isActive ? "Class shown." : "Class hidden.");
   } catch (e) {
     return fail((e as Error).message);
