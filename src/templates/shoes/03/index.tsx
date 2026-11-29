@@ -14,12 +14,12 @@ import { heroSection, statsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
-import { ls, t, type LocalizedString } from "@/lib/i18n";
+import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, sui } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, sui, type ProductCardProps } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
@@ -65,14 +65,15 @@ const SPEED: React.CSSProperties = {
 
 /* ---------- Layout ---------- */
 /**
- * Desktop nav only (`>div>nav`, not the white mobile drawer): semibold white links. The shared active colour
- * (text-t-primary) was blue on the blue gradient, so the current page is a white pill with a cyan underline.
+ * Desktop nav only (`>div>nav`, not the white mobile drawer): semibold white links. The current page is a white
+ * pill with a cyan underline; the shared dark-bar text underline is dropped, or the link showed two underlines.
  */
 const HEADER_CLS = cn(
+  // white focus rings on the gradient bar: the gradient replaces the bar's bg-t-dark (which sets them), so the
+  // brand, language and cart rings fell back to primary blue on blue. The white drawer panel resets them.
+  "[--t-focus:var(--t-primary-fg)] [--t-focus-strong:var(--t-primary-fg)]",
   "[&>div>nav_a]:font-semibold [&>div>nav_a:hover]:bg-t-primary-fg/15",
-  "[&>div>nav_a[aria-current=page]]:!text-t-primary-fg [&>div>nav_a[aria-current=page]]:bg-t-primary-fg/15 [&>div>nav_a[aria-current=page]]:shadow-[inset_0_-2px_0_var(--t-accent)]",
-  // the closed, off-screen drawer panel keeps its shadow-2xl, which leaked a grey band onto the phone's edge
-  "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
+  "[&>div>nav_a[aria-current=page]]:bg-t-primary-fg/15 [&>div>nav_a[aria-current=page]]:no-underline [&>div>nav_a[aria-current=page]]:shadow-[inset_0_-2px_0_var(--t-accent)]",
 );
 
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -108,7 +109,11 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-muted">
       {/* the blue panel sits under the text column: mirrored in RTL, where the text is on the right */}
       <div className={cn("absolute inset-0 lg:[clip-path:polygon(0_0,72%_0,56%_100%,0_100%)] lg:rtl:[clip-path:polygon(28%_0,100%_0,100%_100%,44%_100%)]", GRADIENT)} aria-hidden="true" />
-      <Img src={h.image} alt="" priority className="absolute inset-y-0 end-0 hidden h-full w-1/2 object-cover lg:block" fallback={<span />} />
+      {/* the diagonal split: the photo's inner edge is cut on a slant (58% at the top, 50% at the bottom, so it never
+          reaches into the text column), with a cyan streak along the cut. A straight w-1/2 photo hid the panel's
+          own diagonal and left a plain vertical split. */}
+      <div className="absolute inset-y-0 end-0 hidden w-1/2 -translate-x-2 bg-t-accent [clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)] lg:block rtl:translate-x-2 rtl:[clip-path:polygon(0_0,84%_0,100%_100%,0_100%)]" aria-hidden="true" />
+      <Img src={h.image} alt="" priority className="absolute inset-y-0 end-0 hidden h-full w-1/2 object-cover [clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)] lg:block rtl:[clip-path:polygon(0_0,84%_0,100%_100%,0_100%)]" fallback={<span />} />
       {/* speed lines streak along the panel's bottom edge, below the badges; across the copy they read as strike-throughs */}
       <div className="pointer-events-none absolute bottom-4 start-0 hidden h-20 w-[45%] opacity-70 lg:block rtl:-scale-x-100" style={SPEED} aria-hidden="true" />
       <Container className="relative grid gap-10 py-16 lg:grid-cols-2 lg:py-28">
@@ -119,8 +124,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Zap className="size-4 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 max-w-xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-lg text-base leading-8 text-t-primary-fg/85 sm:text-lg">{t(h.subtitle, lang)}</p>
+          {/* Urdu: more room above the h1, whose tall Nastaliq ascenders (پ، ک) touched the eyebrow pill */}
+          <h1 className="font-heading mt-6 max-w-xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl rtl:mt-9 rtl:leading-[1.5] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          <p className="mt-5 max-w-lg text-base leading-8 text-pretty text-t-primary-fg/85 sm:text-lg rtl:leading-9">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-accent px-7 font-bold text-t-accent-fg shadow-[0_0_24px_var(--t-accent)] hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline border-t-primary-fg/50 px-7 font-bold text-t-primary-fg hover:bg-t-primary-fg/10" />
@@ -181,8 +187,8 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Featured products: cards with a "fast delivery" chip ---------- */
-function StrideCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
-  const name = t(product.name, ctx.lang);
+function StrideCard({ product, lang, className }: { product: ProductDTO; lang: Lang; className?: string }) {
+  const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const hasVariants = product.variants.length > 0;
   const stocked = isInStock(product);
@@ -192,7 +198,7 @@ function StrideCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext })
   const from = hasVariants && lowest < product.price;
   const pct = from ? null : salePercent(product.price, product.comparePrice);
   return (
-    <article className="t-card group flex flex-col overflow-hidden transition hover:-translate-y-1.5 hover:shadow-lg">
+    <article className={cn("t-card group flex flex-col overflow-hidden transition hover:-translate-y-1.5 hover:shadow-lg", className)}>
       {/* the title link below carries the name: the photo link stays out of the tab order and the accessibility tree,
           so keyboard and screen-reader users get one stop per product instead of three */}
       <Link href={href} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
@@ -202,23 +208,32 @@ function StrideCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext })
             -{pct}%
           </span>
         ) : null}
-        {/* bottom corner: at the top it collided with the discount badge on 2-column phone cards */}
-        <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-t-accent-fg shadow-[0_0_12px_var(--t-accent)] rtl:text-[11px] rtl:tracking-normal">
-          <Truck className="size-3 rtl:-scale-x-100" aria-hidden="true" /> {t(FAST, ctx.lang)}
-        </span>
+        {/* bottom corner: at the top it collided with the discount badge on 2-column phone cards. A sold-out pair
+            says so here instead of promising fast delivery (the photo link is hidden from AT, so the title link
+            carries the same state for screen readers) */}
+        {stocked ? (
+          <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-t-accent-fg shadow-[0_0_12px_var(--t-accent)] rtl:text-[11px] rtl:tracking-normal">
+            <Truck className="size-3 rtl:-scale-x-100" aria-hidden="true" /> {t(FAST, lang)}
+          </span>
+        ) : (
+          <span className="absolute bottom-2 start-2 rounded-full bg-t-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-t-secondary-fg rtl:text-[11px] rtl:tracking-normal">{t(ui.outOfStock, lang)}</span>
+        )}
       </Link>
       <div className="flex flex-1 flex-col p-4">
         {/* text-sm in the 4-column tablet grid (md), where the base size cut names like "Platform Sandals – Maroon" */}
         <h3 className="font-heading line-clamp-2 text-sm font-bold leading-snug sm:text-base md:text-sm lg:text-base">
           <Link href={href} className="hover:text-t-primary">
             {name}
+            {stocked ? null : <span className="sr-only"> ({t(ui.outOfStock, lang)})</span>}
           </Link>
         </h3>
         {/* round icon button beside the price: the padded pill wrapped under the price on narrow cards */}
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <PriceTag price={lowest} comparePrice={pct ? product.comparePrice : null} from={from ? t(sui.from, ctx.lang) : undefined} showPercent={false} lang={ctx.lang} className="min-w-0" />
+          <PriceTag price={lowest} comparePrice={pct ? product.comparePrice : null} from={from ? t(sui.from, lang) : undefined} showPercent={false} lang={lang} className="min-w-0" />
           {stocked && !hasVariants ? (
-            <QuickAddButton product={product} lang={ctx.lang} className="size-10 shrink-0 rounded-full !p-0" />
+            // icon-only in the round button: the visible "Add" / "Added" label does not fit 40px (the button keeps its
+            // "Add <name> to cart" aria-label, and the plus turns into a check once added)
+            <QuickAddButton product={product} lang={lang} className="size-10 shrink-0 rounded-full !p-0 [&>span:not([aria-live])]:sr-only" />
           ) : (
             <Link href={href} aria-label={name} className="t-btn t-btn-outline size-10 shrink-0 rounded-full !p-0 text-t-primary">
               <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
@@ -243,7 +258,7 @@ async function Products({ ctx }: TemplatePageProps) {
         {/* 2 then 4 columns: the grid holds 8 products, and a 3-column step left an orphan row on tablets */}
         <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
           {products.map((p) => (
-            <StrideCard key={p.id} product={p} ctx={ctx} />
+            <StrideCard key={p.id} product={p} lang={ctx.lang} />
           ))}
         </div>
         <div className="mt-10 text-center">
@@ -338,11 +353,20 @@ function Home({ ctx }: TemplatePageProps) {
         stats: () => <StatTiles ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
-        // brand-blue wash over the CTA photo: the shared black/60 left the title fighting a busy white-shoe photo
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-16 [&_img+div]:!bg-transparent [&_img+div]:bg-gradient-to-br [&_img+div]:from-t-primary/90 [&_img+div]:to-t-secondary/90" />,
+        // brand-blue wash over the CTA photo: the shared default left the title fighting a busy white-shoe photo
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-16" overlayClassName="bg-gradient-to-br from-t-primary/90 to-t-secondary/90" />,
       })}
     </>
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The Stride card on /shop, category pages and "You may also like" too (ProductGrid renders the template's
+ * ProductCard), so the inner pages match the home grid. The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <StrideCard product={props.product} lang={props.ctx.lang} className={cn("h-full", props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

@@ -840,7 +840,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Sporty, fast, performance",
     description: "Electric blue and white, diagonal cuts and motion lines for running, training and school shoes.",
     style: ["sporty", "dynamic", "clean"],
-    theme: theme({ primary: "#2563eb", primaryFg: "#fff", secondary: "#0f172a", accent: "#22d3ee", accentFg: "#0f172a", bg: "#ffffff", fg: "#0f172a", muted: "#eff6ff", mutedFg: "#64748b", heading: "Sora", body: "Sora", radius: "lg", dark: "#0f172a" }),
+    // mutedFg #5b6b80: slate #64748b was 4.37:1 on the #eff6ff bands (About text, FAQ answers, breadcrumbs); now 5.0:1
+    theme: theme({ primary: "#2563eb", primaryFg: "#fff", secondary: "#0f172a", accent: "#22d3ee", accentFg: "#0f172a", bg: "#ffffff", fg: "#0f172a", muted: "#eff6ff", mutedFg: "#5b6b80", heading: "Sora", body: "Sora", radius: "lg", dark: "#0f172a" }),
     brief: {
       header: "Blue gradient header, white nav, glowing cart pill.",
       hero: "Diagonal split (clip-path) hero: blue panel with headline, photo panel right; speed-line decoration.",
@@ -884,8 +885,24 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "اپنا عام سائز یا پاؤں کی لمبائی واٹس ایپ پر بھیجیں، ہم بتا دیں گے کون سا جوڑا فٹ آئے گا۔ غلط سائز 7 دن میں مفت تبدیل ہوتا ہے۔",
         },
       },
-      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      // the lookbook shows studio and lifestyle shots, not customer photos ("As seen on our customers")
+      gallery: { title: { en: "Built for every stride", ur: "ہر قدم کے لیے تیار" } },
+      // "500+ Products" did not fit a store with a dozen styles: pairs delivered instead
+      stats: {
+        items: [
+          { value: "10,000+", label: { en: "Happy customers", ur: "خوش گاہک" } },
+          { value: "25,000+", label: { en: "Pairs delivered", ur: "جوڑے پہنچائے" } },
+          { value: "120+", label: { en: "Cities served", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      // store footer: sporty tagline instead of the pack's "whole family" line, a Shop column, and "/#about" so the
+      // About link also works from inner pages
       footer: {
+        about: {
+          en: "Running, training and everyday shoes from Sialkot, delivered across Pakistan with cash on delivery.",
+          ur: "سیالکوٹ سے رننگ، ٹریننگ اور روزمرہ کے جوتے، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
