@@ -56,9 +56,11 @@ function lookbookTake(n: number): number {
 }
 
 /** stitched dashed border on every product card (home grid, /shop, categories, "You may also like"). Important: the
- *  unlayered .t-card border otherwise wins. The discount badge (the accent pill) is LTR so Urdu reads "-13%". */
+ *  unlayered .t-card border otherwise wins. The discount badge (the accent pill) is LTR so Urdu reads "-13%".
+ *  PDP: the shared "Order on WhatsApp" outline label (#128C7E on its 10% green tint over the cream page) is 3.6:1,
+ *  below AA for 16px text; WhatsApp's dark teal reads 6.7:1 on the same tint. */
 const STITCHED_CARDS =
-  "[&_article.t-card]:border-2! [&_article.t-card]:border-dashed! [&_article.t-card]:border-t-primary/40! [&_article.t-card_span.bg-t-accent]:[direction:ltr]";
+  "[&_article.t-card]:border-2! [&_article.t-card]:border-dashed! [&_article.t-card]:border-t-primary/40! [&_article.t-card_span.bg-t-accent]:[direction:ltr] [&_a.t-btn[class*='128C7E']]:text-[#075E54]";
 
 /** leather-brown band: remap the "dark" surface onto the primary brown */
 const BROWN = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
@@ -239,7 +241,9 @@ async function Craft({ ctx }: TemplatePageProps) {
             <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-4" />
             <RichText value={d.body} lang={ctx.lang} className="text-t-muted-fg" />
             {d.highlights?.length ? (
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              // two columns only for an even count (4 = 2x2): 3 or 5 highlights in two columns left a hole at the end of the
+              // last row, so an odd count stays one stacked list
+              <ul className={cn("mt-6 grid gap-3", d.highlights.length % 2 === 0 && "sm:grid-cols-2")}>
                 {d.highlights.map((hl, i) => (
                   <li key={i} className="flex items-center gap-3 text-sm font-medium text-t-secondary">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary [&_svg]:size-4" aria-hidden="true">
@@ -349,7 +353,7 @@ function Home({ ctx }: TemplatePageProps) {
           </>
         ),
         // leather-tinted overlay: the plain black/60 wash left white text weak over the light photo
-        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-16 [&_img+div]:bg-t-secondary/80" />,
+        cta: () => <CtaBlock ctx={ctx} variant="card" className="pb-16" overlayClassName="bg-t-secondary/80" />,
       })}
     </>
   );

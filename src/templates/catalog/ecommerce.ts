@@ -712,7 +712,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Handmade leather, artisan warmth",
     description: "Earthy leather tones and craft storytelling for khussa, chappal and handmade leather footwear brands.",
     style: ["artisan", "earthy", "story"],
-    theme: theme({ primary: "#7c4a1e", primaryFg: "#fff", secondary: "#3f2a14", accent: "#d4a373", accentFg: "#3f2a14", bg: "#fdf8f1", fg: "#2f2415", muted: "#f3e9dc", mutedFg: "#7a6752", border: "#e8dccb", heading: "Libre Baskerville", body: "Nunito Sans", radius: "md", dark: "#3f2a14" }),
+    // mutedFg #73604c: the earlier #7a6752 was 4.497:1 on the muted paper (#f3e9dc) behind the banner copy, FAQ
+    // answers and breadcrumbs, a hair under AA; this is 5.0:1 there and 5.7:1 on the page background
+    theme: theme({ primary: "#7c4a1e", primaryFg: "#fff", secondary: "#3f2a14", accent: "#d4a373", accentFg: "#3f2a14", bg: "#fdf8f1", fg: "#2f2415", muted: "#f3e9dc", mutedFg: "#73604c", border: "#e8dccb", heading: "Libre Baskerville", body: "Nunito Sans", radius: "md", dark: "#3f2a14" }),
     brief: {
       header: "Cream header, serif logotype, nav with small leather-brown underline.",
       hero: "Image-left, text-right hero with stitched-border card effect (dashed border), craft badges.",
