@@ -52,8 +52,12 @@ const FOOTER_CAP_CLS = "bg-t-bg [:has(>main>section:last-child.bg-t-muted)>&]:bg
 const EYEBROW_GAP_CLS = "rtl:[&_.t-eyebrow+h2]:mt-4 rtl:[&_.t-eyebrow+h1]:mt-4";
 /* Form grids: the single phone column is an `auto` track, so it grew to the min-content width of the CV upload
    button (its label does not wrap). At 320 in Urdu the job-apply fields were 289px wide in a 246px card body and ran
-   6px off the screen. Grid items may shrink, so the button label truncates inside the card instead. */
+   6px off the screen. Grid items may shrink, so the button stays inside the card (its label wraps, see FILE_BTN_CLS). */
 const FORM_GRID_CLS = "[&_form_.grid>*]:min-w-0";
+/* CV upload button (job apply): its label is `text-left`, so in Urdu the text sat at the far left, ~90px away from
+   the paperclip icon on the right; and it is one truncated line, so "سی وی اپ لوڈ کریں (PDF یا Word)" was cut at
+   320/360 and in the 1024 sidebar. The label now follows the reading direction and wraps (long file names too). */
+const FILE_BTN_CLS = "[&_form_button.t-input]:text-start [&_form_button.t-input_span.truncate]:whitespace-normal [&_form_button.t-input_span.truncate]:[overflow-wrap:anywhere]";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -63,7 +67,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div data-page-hero="muted" className="flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <SiteHeader ctx={ctx} variant="light" className={cn(HEADER_CLS, latinBrand && LATIN_BRAND_CLS)} cta={{ label: { en: "Submit your CV", ur: "اپنا سی وی جمع کریں" }, href: "/jobs" }} />
-      <main id="main" className={cn("flex-1", EYEBROW_GAP_CLS, FORM_GRID_CLS)}>{children}</main>
+      <main id="main" className={cn("flex-1", EYEBROW_GAP_CLS, FORM_GRID_CLS, FILE_BTN_CLS)}>{children}</main>
       <div className={FOOTER_CAP_CLS}>
         <SiteFooter ctx={ctx} variant="dark" className={cn("rounded-t-[3rem]", latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       </div>
