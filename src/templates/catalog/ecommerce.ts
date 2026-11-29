@@ -1767,15 +1767,20 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     overrides: {
       // cricket-first hero (brief: bat-and-ball action photo). The demo image filler has no cricket topic and gave a football.
-      hero: { image: "https://images.unsplash.com/photo-1593341646782-e0b495cff86d?w=1600&q=80&auto=format&fit=crop" },
-      // category tiles for cricket, football and fitness (the template description), instead of New arrivals / Best sellers / Sale under a "Shop by category" heading
+      // The sports pack subtitle says "and sportswear", which this store does not sell (Cricket / Football / Fitness only).
+      hero: {
+        image: "https://images.unsplash.com/photo-1593341646782-e0b495cff86d?w=1600&q=80&auto=format&fit=crop",
+        subtitle: { en: "Cricket, football and fitness gear from Sialkot's finest makers and global brands.", ur: "سیالکوٹ کے بہترین کاریگروں اور عالمی برانڈز کا کرکٹ، فٹبال اور فٹنس کا سامان۔" },
+      },
+      // category tiles for cricket, football and fitness (the template description), instead of New arrivals / Best sellers / Sale under a "Shop by category" heading.
+      // Tile photos are not any product's main photo (the Hard Ball and Dumbbell cards sit right below in Top picks).
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
         title: { en: "Shop by sport", ur: "کھیل کے لحاظ سے خریداری" },
         items: [
-          { title: { en: "Cricket", ur: "کرکٹ" }, subtitle: { en: "Bats, balls & pads", ur: "بیٹ، گیندیں اور پیڈز" }, image: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=900&q=80&auto=format&fit=crop", href: "/shop/c/cricket" },
+          { title: { en: "Cricket", ur: "کرکٹ" }, subtitle: { en: "Bats, balls & pads", ur: "بیٹ، گیندیں اور پیڈز" }, image: "https://images.unsplash.com/photo-1785906359814-d4c467499076?w=900&q=80&auto=format&fit=crop", href: "/shop/c/cricket" },
           { title: { en: "Football", ur: "فٹبال" }, subtitle: { en: "Match balls & kits", ur: "میچ بال اور کٹس" }, image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=900&q=80&auto=format&fit=crop", href: "/shop/c/football" },
-          { title: { en: "Fitness", ur: "فٹنس" }, subtitle: { en: "Home gym gear", ur: "گھریلو جم کا سامان" }, image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?w=900&q=80&auto=format&fit=crop", href: "/shop/c/fitness" },
+          { title: { en: "Fitness", ur: "فٹنس" }, subtitle: { en: "Home gym gear", ur: "گھریلو جم کا سامان" }, image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900&q=80&auto=format&fit=crop", href: "/shop/c/fitness" },
         ],
       },
       featuredProducts: { eyebrow: { en: "Featured gear", ur: "نمایاں سامان" }, title: { en: "Top picks this season", ur: "اس سیزن کے بہترین انتخاب" } },
@@ -1786,23 +1791,28 @@ export const ecommerceBlueprints: Blueprint[] = [
         title: { en: "Kit up for the new season", ur: "نئے سیزن کے لیے مکمل کٹ" },
         text: { en: "English willow bats, hard balls, pads and gloves, tested by club players and delivered anywhere in Pakistan with cash on delivery.", ur: "انگلش ولو بیٹ، ہارڈ بال، پیڈز اور گلوز، کلب کھلاڑیوں کے آزمودہ، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔" },
         cta: { label: { en: "Shop cricket gear", ur: "کرکٹ کا سامان خریدیں" }, href: "/shop/c/cricket" },
-        image: "https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?w=1600&q=80&auto=format&fit=crop",
+        // a match-day batsman; the earlier photo was the English Willow Bat's main photo, the first Top picks card
+        image: "https://images.unsplash.com/photo-1785906359458-a03460ad7073?w=1600&q=80&auto=format&fit=crop",
       },
-      // store-specific closing band instead of the generic "Ready to get started?"
+      // store-specific closing band instead of the generic "Ready to get started?"; photo pinned (a player choosing a bat)
       cta: {
         title: { en: "Not sure which bat or ball to pick?", ur: "کون سا بیٹ یا گیند لیں، طے نہیں کر پا رہے؟" },
         text: { en: "Tell us your level and budget on WhatsApp. We help you choose the right bat weight, ball or football size before you order.", ur: "واٹس ایپ پر اپنا لیول اور بجٹ بتائیں۔ آرڈر سے پہلے ہم صحیح وزن کا بیٹ، گیند یا فٹبال کا سائز چننے میں مدد کرتے ہیں۔" },
         cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
+        image: "https://images.unsplash.com/photo-1593766821405-f605e0f9535f?w=1600&q=80&auto=format&fit=crop",
       },
-      // real starter copy instead of the generic "Tell your story…" instruction
+      // real starter copy instead of the generic "Tell your story…" instruction. The photo is pinned to a cricket ball
+      // (the story is bats and balls); the filler gave the Training Footballs product photo.
       about: {
+        image: "https://images.unsplash.com/photo-1602151831496-60a6c9520b52?w=1200&q=80&auto=format&fit=crop",
         body: {
           en: "We started in Sialkot, the home of Pakistan's sports makers, supplying bats and balls to local clubs. Today we stock cricket, football and fitness gear from local workshops and trusted global brands, all checked before dispatch.",
           ur: "ہم نے سیالکوٹ سے آغاز کیا، جو پاکستان کے کھیلوں کے سامان کا گھر ہے، اور مقامی کلبوں کو بیٹ اور گیندیں فراہم کیں۔ آج ہمارے پاس مقامی ورکشاپس اور معتبر عالمی برانڈز کا کرکٹ، فٹبال اور فٹنس کا سامان موجود ہے، ہر چیز بھیجنے سے پہلے جانچی جاتی ہے۔",
         },
       },
-      // brands strip is the template's signature: names render as text until the owner uploads logos
-      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports", image: "" }, { name: "MB Malik", image: "" }, { name: "Ihsan", image: "" }, { name: "Gray-Nicolls", image: "" }, { name: "Kookaburra", image: "" }, { name: "Adidas", image: "" }, { name: "Puma", image: "" }, { name: "Yonex", image: "" }] },
+      // brands strip is the template's signature: names render as text until the owner uploads logos. Cricket, football
+      // and fitness brands only (Forward: the Sialkot football maker; Yonex is badminton, which this store does not sell).
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "CA Sports", image: "" }, { name: "MB Malik", image: "" }, { name: "Ihsan", image: "" }, { name: "Gray-Nicolls", image: "" }, { name: "Kookaburra", image: "" }, { name: "Adidas", image: "" }, { name: "Puma", image: "" }, { name: "Forward", image: "" }] },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
         columns: [

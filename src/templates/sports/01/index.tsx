@@ -8,7 +8,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Trophy } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { brandsSection, heroSection } from "@/templates/shared/sections";
+import { heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
@@ -50,13 +50,6 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   return (await getProducts(ctx.tenant.id, { sort: d.mode === "newest" ? "newest" : "featured", take })).items;
 }
 
-/** Shown when the brands section is enabled but has no logos yet, so the brief's brands strip still appears (names render as text). */
-const FALLBACK_BRANDS = ["CA Sports", "MB Malik", "Ihsan", "Gray-Nicolls", "Kookaburra", "Adidas", "Puma", "Yonex"].map((name) => ({ name, image: "" }));
-function Brands({ ctx }: TemplatePageProps) {
-  const logos = sectionData<{ logos?: unknown[] }>(ctx, brandsSection)?.logos;
-  return <BrandsMarquee ctx={ctx} data={logos?.length ? undefined : { logos: FALLBACK_BRANDS }} />;
-}
-
 /** Remap the "dark" surface to the primary green so kit blocks render as green bands (tokens only). */
 const GREEN_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const ANGLE_BOTTOM = "[clip-path:polygon(0_0,100%_0,100%_calc(100%-2.5rem),0_100%)]";
@@ -77,9 +70,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            // Yellow active link on the green bar only (lg+, where the desktop nav shows). Below lg the only nav is the
-            // white mobile drawer, where yellow on white is unreadable, so it keeps the shared primary-green active state.
-            className="[&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-wide lg:[&_nav_a[aria-current=page]]:text-t-accent [&>div:first-child_:focus-visible]:outline-t-accent!"
+            // Active link on the green bar (lg+, where the desktop nav shows): white text with a yellow underline. Yellow
+            // text was only 3.3:1 on the green at 14px (white is 4.9:1). Below lg the only nav is the white mobile drawer,
+            // which keeps the shared primary-green active state.
+            className="[&_nav_a]:font-bold [&_nav_a]:uppercase [&_nav_a]:tracking-wide lg:[&_nav_a[aria-current=page]]:decoration-t-accent [&>div:first-child_:focus-visible]:outline-t-accent!"
             // Yellow cart only (brief). "Shop" is already the first nav item, so no duplicate Shop button here.
             // Count bubble: deep ink with a green ring, so it reads as a badge on the green bar instead of blending into it.
             rightSlot={<CartButton ctx={lang} mode="drawer" className="bg-t-accent text-t-accent-fg hover:bg-t-accent/90 [&>span]:bg-t-secondary [&>span]:text-t-secondary-fg [&>span]:ring-2 [&>span]:ring-t-primary" />}
@@ -204,8 +198,10 @@ async function TopPicks({ ctx }: TemplatePageProps) {
           labels={{ prev: t(ROW_LABELS.prev, ctx.lang), next: t(ROW_LABELS.next, ctx.lang), region: t(d.title, ctx.lang) || t(ROW_LABELS.next, ctx.lang) }}
         >
           {products.map((p) => (
-            // Price and Add button always stack, whether or not a compare price widens the price row.
-            <ProductCard key={p.id} product={p} ctx={ctx} showQuickAdd className="w-64 shrink-0 snap-start sm:w-72 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
+            // Price and Add button always stack, whether or not a compare price widens the price row. The section is
+            // already "Featured gear", so the per-card "Featured" badge (on the flagged cards only) is hidden unless the
+            // owner switched the section to newest products.
+            <ProductCard key={p.id} product={p} ctx={ctx} showQuickAdd hideFeaturedBadge={d.mode !== "newest"} className="w-64 shrink-0 snap-start sm:w-72 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start" />
           ))}
         </PicksRow>
         <div className="mt-6 sm:hidden">{more}</div>
@@ -244,7 +240,10 @@ function Banner({ ctx }: TemplatePageProps) {
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
-    <>
+    // Every home button is bold uppercase (the hero, Top picks and banner CTAs set it themselves). The `.t-btn` tokens
+    // bring the shared blocks in line: About "Contact us", the closing "Ask on WhatsApp" and the cards' "Add". Inner shop
+    // pages keep the shared style, so the checkout button never reads "PLACE ORDER · RS 8,400".
+    <div className="contents [--t-btn-case:uppercase] [--t-btn-weight:700]">
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         promo: () => <PromoStrip ctx={ctx} />,
@@ -253,18 +252,21 @@ function Home({ ctx }: TemplatePageProps) {
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted" />,
-        brands: () => <Brands ctx={ctx} />,
+        // the sports pack and this template's catalog entry ship brand names (shown as text until logos are uploaded);
+        // an owner who empties the list gets no strip instead of hard-coded names
+        brands: () => <BrandsMarquee ctx={ctx} />,
         stats: () => (
           <div className="contents" style={GREEN_BAND}>
-            {/* row-end dividers are cleared by StatsBlock itself (2 / 3 / 4 per row) */}
-            <StatsBlock ctx={ctx} variant="row" light className={cn("py-20 sm:py-24", ANGLE_BOTH)} />
+            {/* row-end dividers are cleared by StatsBlock itself (2 / 3 / 4 per row). The shared 70% label colour is
+                tuned for the near-black band; on this green band it is 3.3:1, so the labels use full white (4.9:1). */}
+            <StatsBlock ctx={ctx} variant="row" light className={cn("py-20 sm:py-24 [&_dt]:text-t-dark-fg", ANGLE_BOTH)} />
           </div>
         ),
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className={ACCENT_FOCUS} />,
       })}
-    </>
+    </div>
   );
 }
 
