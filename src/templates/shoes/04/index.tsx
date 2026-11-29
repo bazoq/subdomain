@@ -5,7 +5,6 @@
  * gold-framed portraits; lookbook in an oversized two-column grid; square corners, gold hairlines and a
  * black footer with champagne headings.
  */
-import * as React from "react";
 import Link from "next/link";
 import { Gem, Sparkle } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
@@ -18,7 +17,7 @@ import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
-import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, ProductCard, ProductGrid, type ProductCardProps } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
@@ -40,12 +39,7 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   return [...featured, ...rest].slice(0, take);
 }
 
-/** a variant saved with a price of 0 has no price of its own: use the base price so cards never read "Rs 0" */
-function withRealVariantPrices(products: ProductDTO[]): ProductDTO[] {
-  return products.map((p) => ({ ...p, variants: p.variants.map((v) => (v.price != null && v.price <= 0 ? { ...v, price: null } : v)) }));
-}
-
-/** the gallery section's album, or every album when that one is empty (the pack points at "lookbook") */
+/** the gallery section's album, or every album when that one is empty (older stores still point at "lookbook") */
 async function galleryAlbum(ctx: SiteContext): Promise<string> {
   const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
   return (await getGallery(ctx.tenant.id, album, 1)).length ? album : "all";
@@ -140,14 +134,17 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className={BLACK_BTN} />
           </div>
           {badges.length ? (
-            <p className={cn(MICRO, "mt-8 text-t-muted-fg")}>
+            // one wrapping item per badge, each with its own gold diamond: a narrow panel breaks between badges instead
+            // of inside one (the inline "A · B" run left "DELIVERY" alone on a line); a badge longer than the panel
+            // still wraps inside its item
+            <ul className={cn(MICRO, "mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-t-muted-fg")}>
               {badges.map((b, i) => (
-                <React.Fragment key={i}>
-                  {i ? " · " : null}
+                <li key={i} className="flex items-center gap-2">
+                  <span className="size-1 shrink-0 rotate-45 bg-t-accent" aria-hidden="true" />
                   <bdi>{b}</bdi>
-                </React.Fragment>
+                </li>
               ))}
-            </p>
+            </ul>
           ) : null}
         </div>
         <Img src={pics[1] || pics[0]} alt="" className="order-3 aspect-[3/4] w-full object-cover" fallback={<Gem className="size-12 text-t-accent" aria-hidden="true" />} />
@@ -191,21 +188,21 @@ function Collections({ ctx }: TemplatePageProps) {
 async function Products({ ctx }: TemplatePageProps) {
   const d = sectionData<FeaturedData>(ctx, featuredProductsSection);
   if (!d) return null;
-  const products = withRealVariantPrices(await loadProducts(ctx, d));
+  const products = await loadProducts(ctx, d);
   if (!products.length) return null;
   return (
     <section id="featured" className="border-y border-t-accent/60 bg-t-muted py-16 sm:py-24">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className={cn("mb-12", HEADING)} />
-        {/* two-line uppercase names (one line cut "LEATHER FORMAL OXFORD –…"); the "Featured" chip is hidden here because
-            it only repeats the section title (the discount badge stays) */}
+        {/* the template card (ShopCard below) carries the centred two-line names; the "Featured" chip is hidden */}
         <ProductGrid
           products={products}
           ctx={ctx}
           layout="minimal"
           columns={4}
+          hideFeaturedBadge
           // even columns only (2 → 4 from md): the shared sm:3-column step left 8 products as 3 + 3 + an orphan pair
-          className="gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-4 [&_article]:text-center [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:min-h-10 [&_h3]:text-xs [&_h3]:leading-5 [&_h3]:uppercase [&_h3]:tracking-[0.15em] rtl:[&_h3]:min-h-14 rtl:[&_h3]:text-sm rtl:[&_h3]:leading-7 rtl:[&_h3]:tracking-normal [&_article_a>div>span.inline-flex]:hidden"
+          className="gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-4"
         />
         <div className="mt-14 text-center">
           <CtaButton value={d.cta} ctx={ctx} className={BLACK_BTN} />
@@ -321,4 +318,23 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/**
+ * The minimal boutique card (square photo, centred two-line uppercase name, no "Featured" chip) on the home grid, /shop,
+ * category pages and "You may also like" alike: ProductGrid renders the template ProductCard everywhere. Before, the
+ * inner pages fell back to the generic bordered card with black "Choose options" bars and sparkle chips, a different
+ * shop from the home page. Names get two lines (the shared line-clamp-1 cut "LEATHER FORMAL OXFORD –…"). The card is a
+ * column that fills its grid row and the price sits at its foot (mt-auto), so prices line up across a row when one
+ * name wraps, without the fixed two-line name box that left an empty band under the one-line Urdu names.
+ * The list layout keeps the shared row card.
+ */
+const CARD = cn(
+  "flex flex-col items-center pb-2 text-center [&>a]:self-stretch [&>span:last-child]:mt-auto",
+  "[&_h3]:mb-2 [&_h3]:mt-3 [&_h3]:line-clamp-2 [&_h3]:text-xs [&_h3]:leading-5 [&_h3]:uppercase [&_h3]:tracking-[0.15em]",
+  "rtl:[&_h3]:text-sm rtl:[&_h3]:leading-7 rtl:[&_h3]:tracking-normal",
+);
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <ProductCard {...props} layout="minimal" hideFeaturedBadge className={cn(CARD, props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

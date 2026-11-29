@@ -957,14 +957,15 @@ export const ecommerceBlueprints: Blueprint[] = [
         ],
       },
       // real categories and searches that return products: /shop ignores the pack's "?tags=sale", and a
-      // "?q=khussa" tile led to "No products found" (the store has no khussa product until the owner adds one)
+      // "?q=khussa" tile led to "No products found" (the store has no khussa product until the owner adds one).
+      // Pinned portraits: the seed fills empty tiles in pool order, which put a red khussa on "Heels & pumps".
       collections: {
         eyebrow: { en: "Find your pair", ur: "اپنا جوڑا چنیں" },
         title: { en: "Shop the collections", ur: "کلیکشنز دیکھیں" },
         items: [
-          { title: { en: "Heels & pumps", ur: "ہیلز اور پمپس" }, subtitle: { en: "Pumps, boots & flats", ur: "پمپس، بوٹس اور فلیٹس" }, image: "", href: "/shop/c/women" },
-          { title: { en: "Sandals", ur: "سینڈل" }, subtitle: { en: "Platform & strappy", ur: "پلیٹ فارم اور اسٹریپ" }, image: "", href: "/shop?q=sandals" },
-          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+          { title: { en: "Heels & pumps", ur: "ہیلز اور پمپس" }, subtitle: { en: "Pumps, stilettos & boots", ur: "پمپس، اسٹیلیٹوز اور بوٹس" }, image: "https://images.unsplash.com/photo-1591884807537-0bce39888fe0?w=800&q=80&auto=format&fit=crop", href: "/shop/c/women" },
+          { title: { en: "Sandals", ur: "سینڈل" }, subtitle: { en: "Flat, platform & strappy", ur: "فلیٹ، پلیٹ فارم اور اسٹریپ" }, image: "https://images.unsplash.com/photo-1777979925976-723230e37453?w=800&q=80&auto=format&fit=crop", href: "/shop?q=sandals" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "https://images.unsplash.com/photo-1551489186-ccb95a1ea6a3?w=800&q=80&auto=format&fit=crop", href: "/shop?sort=newest" },
         ],
       },
       // bridal season banner instead of the pack's clothing copy ("Eid collection is here… fresh styles"); the copy
@@ -989,16 +990,37 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
         cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
       },
-      // real starter copy instead of the generic "Tell your story…" instruction
+      // real starter copy instead of the generic "Tell your story…" instruction. It must not name the demo brand:
+      // these are the section defaults every new store on this template starts with.
       about: {
         title: { en: "Crafted in Lahore, made to be worn all night", ur: "لاہور میں تیار، پوری رات پہننے کے لیے" },
         body: {
-          en: "Maison Heel began as a small studio for bridal footwear. Every pair is cut, stitched and finished by hand, with cushioned insoles so you can dance through the wedding. We check the size and finish before it ships, with cash on delivery across Pakistan.",
-          ur: "میزون ہیل برائیڈل جوتوں کے ایک چھوٹے اسٹوڈیو سے شروع ہوا۔ ہر جوڑا ہاتھ سے کاٹا، سلا اور تیار کیا جاتا ہے، نرم انسول کے ساتھ تاکہ آپ پوری تقریب آرام سے گزار سکیں۔ بھیجنے سے پہلے سائز اور فنشنگ چیک کی جاتی ہے، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+          en: "We began as a small studio for bridal footwear. Every pair is cut, stitched and finished by hand, with cushioned insoles so you can dance through the wedding. We check the size and finish before it ships, with cash on delivery across Pakistan.",
+          ur: "ہمارا آغاز برائیڈل جوتوں کے ایک چھوٹے اسٹوڈیو سے ہوا۔ ہر جوڑا ہاتھ سے کاٹا، سلا اور تیار کیا جاتا ہے، نرم انسول کے ساتھ تاکہ آپ پوری تقریب آرام سے گزار سکیں۔ بھیجنے سے پہلے سائز اور فنشنگ چیک کی جاتی ہے، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
         },
+        // the pack's "Cushioned, durable soles" is sneaker copy; heels are about the insole
+        highlights: [
+          { text: { en: "Cushioned insoles", ur: "نرم انسول" }, icon: "Footprints" },
+          { text: { en: "Free size exchange", ur: "سائز کی مفت تبدیلی" }, icon: "RefreshCw" },
+          { text: { en: "Cash on delivery nationwide", ur: "ملک بھر میں کیش آن ڈیلیوری" }, icon: "Truck" },
+        ],
       },
-      // store footer: a Shop column, and "/#about" so the About link also works from inner pages
+      // a boutique does not stock "500+ products": the size run is the useful number here
+      stats: {
+        items: [
+          { value: "10,000+", label: { en: "Happy customers", ur: "خوش گاہک" } },
+          { value: "36–41", label: { en: "Sizes in every style", ur: "ہر ڈیزائن میں سائز" } },
+          { value: "120+", label: { en: "Cities served", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      // store footer: heels & bridal tagline (the pack's says "footwear for the whole family"), a Shop column, and
+      // "/#about" so the About link also works from inner pages
       footer: {
+        about: {
+          en: "Heels, bridal khussa and formal footwear, hand-finished in Lahore and delivered across Pakistan.",
+          ur: "ہیلز، برائیڈل کھسے اور فارمل جوتے، لاہور میں ہاتھ سے تیار اور پورے پاکستان میں ڈیلیوری۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
