@@ -22,6 +22,8 @@ export function ConsultationFormClient({ lang, practiceAreas, defaultPracticeAre
       formKey="consultation"
       className={className}
       compact={compact}
+      // the practice-area select below says what the matter is about; a free-text Subject would repeat it
+      hideSubject
       submitLabel={ur ? "مشاورت کی درخواست بھیجیں" : "Request consultation"}
       extraFields={
         <div className="grid gap-4 sm:grid-cols-2">
@@ -63,7 +65,8 @@ export function ConsultationFormClient({ lang, practiceAreas, defaultPracticeAre
           </div>
           <label className="flex items-center gap-2 self-end pb-3 text-sm">
             <input type="checkbox" name="x_urgent" value={ur ? "ہاں" : "Yes"} className="size-4 accent-[var(--t-primary)]" />
-            {ur ? "فوری معاملہ (اگلی سماعت / گرفتاری)" : "Urgent matter (upcoming hearing / arrest)"}
+            {/* practice-neutral: a hearing for litigation firms, a filing or notice deadline for corporate / tax practices */}
+            {ur ? "فوری معاملہ (سماعت یا آخری تاریخ قریب ہے)" : "Urgent: a hearing or deadline is near"}
           </label>
         </div>
       }

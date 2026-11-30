@@ -32,7 +32,15 @@ function consultationTitle(ctx: SiteContext): string {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: consultationTitle(ctx), description: ctx.lang === "ur" ? `${ctx.tenant.name} سے قانونی مشاورت کی درخواست کریں۔` : `Request a legal consultation with ${ctx.tenant.name}.`, path: "/consultation" });
+  const title = consultationTitle(ctx);
+  const name = ctx.tenant.name;
+  // the site's own call-to-action wording ("Book advisory call" on a corporate practice) and the page promise, not
+  // a fixed "legal consultation" line
+  const description =
+    ctx.lang === "ur"
+      ? `${name}: ${title}۔ اپنے معاملے کی تفصیل بتائیں، ہم 24 گھنٹوں میں آپ سے رابطہ کریں گے۔`
+      : `${title} with ${name}: tell us about your matter and we will call you back within 24 hours.`;
+  return tenantPageMetadata(tc, ctx.lang, { title, description, path: "/consultation" });
 }
 
 export default async function ConsultationPage({ searchParams }: Props) {
@@ -53,7 +61,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
             <ConsultationForm ctx={ctx} defaultPracticeArea={area} />
             <p className="mt-5 flex items-start gap-2 text-xs text-t-muted-fg">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-t-primary" />
-              {ur ? "آپ کی معلومات مکمل طور پر خفیہ رکھی جائیں گی۔ فارم بھیجنے سے وکیل-موکل تعلق قائم نہیں ہوتا۔" : "Everything you share is strictly confidential. Submitting this form does not create an attorney–client relationship."}
+              {ur ? "آپ کی معلومات مکمل طور پر خفیہ رکھی جائیں گی۔ فارم بھیجنے سے وکیل-موکل تعلق قائم نہیں ہوتا۔" : "Everything you share is strictly confidential. Submitting this form does not create an advocate–client relationship."}
             </p>
           </div>
           <div className="space-y-6 lg:col-span-2">

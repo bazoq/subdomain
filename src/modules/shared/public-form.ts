@@ -14,8 +14,12 @@ import { errorFields, log } from "@/lib/log";
  */
 export const publicMessages = {
   tooMany: ls("Too many submissions from this connection. Please try again in a few minutes.", "اس کنکشن سے بہت زیادہ درخواستیں موصول ہوئیں۔ براہ کرم چند منٹ بعد دوبارہ کوشش کریں۔"),
-  fixFields: ls("Please fix the highlighted fields.", "براہ کرم نشان زد خانوں کو درست کریں۔"),
-  invalidPhone: ls("Please enter a valid mobile number (03XX-XXXXXXX).", "براہ کرم درست موبائل نمبر درج کریں (03XX-XXXXXXX)۔"),
+  // same Urdu wording as the checkout forms (ecommerce / restaurant messages.ts)
+  fixFields: ls("Please fix the highlighted fields.", "براہ کرم نشان زد خانے درست کریں۔"),
+  // Urdu: the pattern sits mid-sentence as a left-to-right isolate (U+2066 … U+2069) with a word joiner (U+2060) after
+  // its hyphen. At the sentence end the Nastaliq full stop next to ")" read as "(03XX-XXXXXXX)-", and narrow
+  // phones broke the line after "03XX-".
+  invalidPhone: ls("Please enter a valid mobile number (03XX-XXXXXXX).", "براہ کرم درست موبائل نمبر (⁦03XX-⁠XXXXXXX⁩) درج کریں۔"),
   enterName: ls("Please enter your name.", "براہ کرم اپنا نام درج کریں۔"),
   invalidEmail: ls("Please enter a valid email address.", "براہ کرم درست ای میل ایڈریس درج کریں۔"),
   tooLong: ls("This entry is too long.", "یہ اندراج بہت طویل ہے۔"),

@@ -4,7 +4,8 @@
  * REFERENCE public form (theme-agnostic; uses t-* classes).
  * Accessibility contract: every control has a `<label htmlFor>` (visually hidden when the design is
  * placeholder-led), field errors are `role="alert"` and linked via aria-describedby/aria-invalid,
- * the result banner is `role="alert"` on failure and `role="status"` on success.
+ * the result banner is `role="alert"` on failure and `role="status"` on success. After each result focus
+ * moves to the first highlighted field, or else to the banner (which also scrolls it back into view).
  */
 import * as React from "react";
 import { useActionState } from "react";
@@ -14,55 +15,111 @@ import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const CORE_FIELDS = new Set(["name", "phone", "email", "subject", "message"]);
+const NO_KEYS: ReadonlySet<string> = new Set();
 /**
  * Error text mixed with the theme foreground: deep red on light cards, light red on dark cards
  * (plain red-600 is about 4:1 or worse on dark themes). Same recipe as the ecommerce checkout form.
  */
 const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
 
+/** The subject option a `?subject=` value or `defaultSubject` points at: exact text first (any case), then the first option containing it. */
+function matchSubject(options: string[] | undefined, wanted: string | null | undefined): string | undefined {
+  const q = wanted?.trim().toLocaleLowerCase();
+  if (!options?.length || !q || q.length < 2) return undefined;
+  return options.find((o) => o.toLocaleLowerCase() === q) ?? options.find((o) => o.toLocaleLowerCase().includes(q));
+}
+
+/** Fields of the form that can take focus (not hidden inputs, disabled controls or cells hidden with CSS). */
+function focusable(el: Element): el is HTMLInputElement {
+  const input = el as HTMLInputElement;
+  return !!input.name && input.type !== "hidden" && !input.disabled && el.getClientRects().length > 0;
+}
+
 export function ContactForm({
   lang,
   formKey = "contact",
   subjectOptions,
+  defaultSubject,
+  hideSubject,
   className,
   extraFields,
   submitLabel,
   compact,
+  fluid,
   showLabels = false,
 }: {
   lang: Lang;
   formKey?: string;
   subjectOptions?: string[];
+  /**
+   * Preselected subject (an option's text, or a word of it). Without it a `?subject=` query on the page URL is
+   * used (read on the client, so ISR pages stay static): `/contact?subject=corporate` picks "Custom / corporate gifts".
+   */
+  defaultSubject?: string;
+  /** no Subject field (the caller's own fields already say what the request is about, e.g. a practice-area select) */
+  hideSubject?: boolean;
   className?: string;
   /** extra rendered inputs; their values are collected into `extra` JSON by name prefix "x_" */
   extraFields?: React.ReactNode;
   submitLabel?: string;
   compact?: boolean;
+  /**
+   * Pair the fields by the form's own width (container query, from 24rem) instead of the viewport (`sm`): for
+   * cards that are narrower than the screen, e.g. the half-width form of a stacked ContactBlock at tablet width.
+   */
+  fluid?: boolean;
   /** render visible labels above inputs instead of placeholder-only (labels are always present for AT) */
   showLabels?: boolean;
 }) {
   const [state, action, pending] = useActionState(submitLead, idle);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const bannerRef = React.useRef<HTMLDivElement>(null);
   const uid = React.useId();
   const fid = (k: string) => `${uid}-${k}`;
   const ur = lang === "ur";
-  // Field keys the visitor has edited since the last result: their server error is hidden at once
-  // (reset whenever a new result arrives, so a re-submitted invalid value shows its error again).
-  const [edited, setEdited] = React.useState<{ for: typeof state; keys: ReadonlySet<string> }>({ for: state, keys: new Set() });
-  const editedKeys = edited.for === state ? edited.keys : null;
-  if (edited.for !== state) setEdited({ for: state, keys: new Set() });
+  // Field keys the visitor has edited: `keys` since the current result (their server error is hidden at once) and
+  // `sinceSubmit` since the last submit. A new result starts from `sinceSubmit`, so a field fixed while the request
+  // was in flight does not show its stale error when the answer arrives, while a re-submitted invalid value that
+  // was not touched shows its error again.
+  const [edits, setEdits] = React.useState<{ for: typeof state; keys: ReadonlySet<string>; sinceSubmit: ReadonlySet<string> }>({ for: state, keys: NO_KEYS, sinceSubmit: NO_KEYS });
+  if (edits.for !== state) setEdits({ for: state, keys: edits.sinceSubmit, sinceSubmit: edits.sinceSubmit });
+  const editedKeys = edits.for === state ? edits.keys : edits.sinceSubmit;
   function onFieldInput(e: React.FormEvent<HTMLFormElement>) {
     const name = (e.target as HTMLInputElement).name;
     if (!name) return;
     const key = name.startsWith("x_") ? name.slice(2) : name;
-    if (state.ok || !state.fieldErrors?.[key] || editedKeys?.has(key)) return;
-    setEdited({ for: state, keys: new Set(editedKeys ?? []).add(key) });
+    if (edits.keys.has(key) && edits.sinceSubmit.has(key)) return; // already recorded: no re-render per keystroke
+    setEdits((p) => (p.keys.has(key) && p.sinceSubmit.has(key) ? p : { ...p, keys: new Set(p.keys).add(key), sinceSubmit: new Set(p.sinceSubmit).add(key) }));
   }
 
-  // Clear the form only after a successful submission (every new result object, so a second success clears too).
   React.useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    const form = formRef.current;
+    if (!form || state === idle) return;
+    // Clear the form only after a successful submission (every new result object, so a second success clears too).
+    if (state.ok) form.reset();
+    // The submit button is disabled while pending, so focus dropped to <body>; bring it to the outcome unless the
+    // visitor has moved on elsewhere meanwhile: the first highlighted field after a validation error, otherwise the
+    // banner. focus() also scrolls the target into view (on phones the banner sits far above the submit button).
+    const active = document.activeElement;
+    if (active && active !== document.body && !form.contains(active)) return;
+    const errors = state.ok ? undefined : state.fieldErrors;
+    const field = errors
+      ? Array.from(form.elements).find((el) => focusable(el) && (el.getAttribute("aria-invalid") === "true" || (el.name.startsWith("x_") && !!errors[el.name.slice(2)])))
+      : undefined;
+    ((field as HTMLElement | undefined) ?? bannerRef.current)?.focus();
   }, [state]);
+
+  // `?subject=` preselect (client-side only, so the page stays ISR-cached); never overrides a value already chosen.
+  React.useEffect(() => {
+    if (hideSubject || defaultSubject) return;
+    const el = formRef.current?.elements.namedItem("subject");
+    const wanted = new URLSearchParams(window.location.search).get("subject")?.trim();
+    if (!wanted) return;
+    if (el instanceof HTMLSelectElement && !el.value) {
+      const hit = matchSubject(subjectOptions, wanted);
+      if (hit) el.value = hit;
+    } else if (el instanceof HTMLInputElement && !el.value) el.value = wanted.slice(0, 150);
+  }, [hideSubject, defaultSubject, subjectOptions]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     // React 19 resets an uncontrolled <form action> after every action, so a server validation error
@@ -80,10 +137,11 @@ export function ContactForm({
     }
     (form.elements.namedItem("extra") as HTMLInputElement).value = JSON.stringify(extra);
     const fd = new FormData(form);
+    setEdits((p) => (p.sinceSubmit.size ? { ...p, sinceSubmit: NO_KEYS } : p));
     React.startTransition(() => action(fd));
   }
 
-  const fieldError = (k: string) => (!state.ok && !editedKeys?.has(k) && state.fieldErrors?.[k]) || null;
+  const fieldError = (k: string) => (!state.ok && !editedKeys.has(k) && state.fieldErrors?.[k]) || null;
   const err = (k: string) => {
     const msg = fieldError(k);
     return msg ? (
@@ -97,25 +155,28 @@ export function ContactForm({
   const subjectLabel = ur ? "موضوع" : "Subject";
   // errors for required extra fields (x_goal …) have no inline slot of their own; list them under extraFields
   // unless the banner already says the same thing
-  const extraErrors = !state.ok && state.fieldErrors ? Object.entries(state.fieldErrors).filter(([k, m]) => !CORE_FIELDS.has(k) && !editedKeys?.has(k) && m !== state.message) : [];
+  const extraErrors = !state.ok && state.fieldErrors ? Object.entries(state.fieldErrors).filter(([k, m]) => !CORE_FIELDS.has(k) && !editedKeys.has(k) && m !== state.message) : [];
   // once every highlighted field has been edited, the generic "please fix the highlighted fields" banner goes too
   const fieldErrorKeys = !state.ok && state.fieldErrors ? Object.keys(state.fieldErrors) : [];
-  const showBanner = !!state.message && !(fieldErrorKeys.length > 0 && fieldErrorKeys.every((k) => editedKeys?.has(k)));
+  const showBanner = !!state.message && !(fieldErrorKeys.length > 0 && fieldErrorKeys.every((k) => editedKeys.has(k)));
+  const pairCls = compact ? null : fluid ? "@sm:grid-cols-2" : "sm:grid-cols-2";
 
   return (
-    <form ref={formRef} action={action} onSubmit={onSubmit} onChange={onFieldInput} className={cn("space-y-4", className)} noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} onChange={onFieldInput} className={cn("space-y-4", fluid && "@container", className)} noValidate>
       <input type="hidden" name="formKey" value={formKey} />
       <input type="hidden" name="extra" value="" />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {showBanner ? (
         <div
+          ref={bannerRef}
+          tabIndex={-1}
           role={state.ok ? "status" : "alert"}
           className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}
         >
           {state.message}
         </div>
       ) : null}
-      <div className={cn("grid gap-4", !compact && "sm:grid-cols-2")}>
+      <div className={cn("grid gap-4", pairCls)}>
         <div>
           <label htmlFor={fid("name")} className={labelCls}>
             {t(ui.name, lang)} *
@@ -131,7 +192,7 @@ export function ContactForm({
           {err("phone")}
         </div>
       </div>
-      <div className={cn("grid gap-4", !compact && "sm:grid-cols-2")}>
+      <div className={cn("grid gap-4", !hideSubject && pairCls)}>
         <div>
           <label htmlFor={fid("email")} className={labelCls}>
             {t(ui.email, lang)}
@@ -139,26 +200,28 @@ export function ContactForm({
           <input id={fid("email")} name="email" type="email" autoComplete="email" maxLength={120} placeholder={t(ui.email, lang)} className="t-input" {...aria("email")} />
           {err("email")}
         </div>
-        <div>
-          <label htmlFor={fid("subject")} className={labelCls}>
-            {subjectLabel}
-          </label>
-          {subjectOptions?.length ? (
-            <select id={fid("subject")} name="subject" className="t-input" defaultValue="" {...aria("subject")}>
-              <option value="" disabled>
-                {ur ? "موضوع منتخب کریں" : "Select a subject"}
-              </option>
-              {subjectOptions.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+        {hideSubject ? null : (
+          <div>
+            <label htmlFor={fid("subject")} className={labelCls}>
+              {subjectLabel}
+            </label>
+            {subjectOptions?.length ? (
+              <select id={fid("subject")} name="subject" className="t-input" defaultValue={matchSubject(subjectOptions, defaultSubject) ?? ""} {...aria("subject")}>
+                <option value="" disabled>
+                  {ur ? "موضوع منتخب کریں" : "Select a subject"}
                 </option>
-              ))}
-            </select>
-          ) : (
-            <input id={fid("subject")} name="subject" dir="auto" maxLength={150} placeholder={subjectLabel} className="t-input" {...aria("subject")} />
-          )}
-          {err("subject")}
-        </div>
+                {subjectOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input id={fid("subject")} name="subject" dir="auto" maxLength={150} placeholder={subjectLabel} defaultValue={defaultSubject?.slice(0, 150)} className="t-input" {...aria("subject")} />
+            )}
+            {err("subject")}
+          </div>
+        )}
       </div>
       {extraFields}
       {extraErrors.map(([k, m]) => (

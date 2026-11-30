@@ -141,7 +141,12 @@ export function ContactInfo({
               rel="noreferrer"
               aria-label={it.alt.label}
               title={it.alt.label}
-              className={cn("-my-0.5 inline-flex shrink-0 items-center justify-center rounded-full p-0.5 transition hover:opacity-80 [&_svg]:size-5", light ? "text-t-dark-fg/80" : "text-t-primary")}
+              // icon-only control: AA-safe primary shade (`text-t-primary` stays as the hook template recolours
+              // match) and the radius rule, so square themes get a square hit area / focus ring
+              className={cn(
+                "-my-0.5 inline-flex shrink-0 items-center justify-center rounded-[calc(var(--t-radius,9999px)*1000)] p-0.5 transition hover:opacity-80 [&_svg]:size-5",
+                light ? "text-t-dark-fg/80" : "text-t-primary [--t-primary:var(--t-ink,var(--t-primary-ink))]",
+              )}
             >
               {it.alt.icon}
             </a>
