@@ -45,7 +45,8 @@ export function OpenBadgeView({
           <span className={cn("size-2 shrink-0 rounded-full", open ? "bg-emerald-500" : "bg-red-500")} />
           {open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}
           {showHours && today && !today.closed ? (
-            <span className="inline-flex items-center gap-1 font-normal opacity-80">
+            // opacity-90, not 80: today's hours at 80% were 4.3:1 on the pill (12px text needs 4.5:1)
+            <span className="inline-flex items-center gap-1 font-normal opacity-90">
               <span aria-hidden="true">·</span>
               <TimeRange open={today.open} close={today.close} lang={lang} />
             </span>

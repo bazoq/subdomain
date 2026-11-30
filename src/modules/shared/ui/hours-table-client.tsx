@@ -40,6 +40,7 @@ export function HoursTableView({
   serverTime,
   showStatus,
   light,
+  darkTheme,
   compact,
   title,
   headingLevel,
@@ -51,6 +52,8 @@ export function HoursTableView({
   serverTime: KarachiTime;
   showStatus: boolean;
   light?: boolean;
+  /** The page background is dark (dark-theme template): the status pill uses its dark-surface tones, as on `light` panels. */
+  darkTheme?: boolean;
   compact?: boolean;
   title?: string;
   headingLevel: "h2" | "h3";
@@ -63,6 +66,10 @@ export function HoursTableView({
   const opens = open === false ? nextOpening(hours, lang, now) : null;
   const ur = lang === "ur";
   const Heading = headingLevel;
+  const onDark = light || darkTheme;
+  // Urdu: Nastaliq ink rises far above the Latin line box (صبح, منگل) and touched the divider above while leaving
+  // room below, so Urdu rows get more padding on top (the ink then sits centred between the dividers).
+  const cellPad = ur ? (compact ? "pt-2.5 pb-1.5" : "pt-3 pb-2") : compact ? "py-1.5" : "py-2";
   return (
     <div className={cn(className)}>
       {(title || showStatus) && (
@@ -77,25 +84,34 @@ export function HoursTableView({
           {showStatus && open !== null ? (
             <span
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-                // on dark panels -600 text on a /15 tint was ~2.5:1; use the -300 tints there
+                // the OpenBadge radius rule: a pill, square on radius-none themes
+                "inline-flex shrink-0 items-center gap-1.5 rounded-[calc(var(--t-radius,9999px)*1000)] px-2.5 py-1 text-xs font-semibold",
+                // 12px text needs 4.5:1. Light surfaces: -800 on the /15 tint (5.4:1 or more on every theme's bg, muted
+                // and card; -600 was 3.1–4.0:1). Dark panels and dark themes: the -300 tones (5.7:1 or more).
                 open
-                  ? light
+                  ? onDark
                     ? "bg-emerald-400/20 text-emerald-300"
-                    : "bg-emerald-500/15 text-emerald-600"
-                  : light
+                    : "bg-emerald-500/15 text-emerald-800"
+                  : onDark
                     ? "bg-red-400/20 text-red-300"
-                    : "bg-red-500/15 text-red-600",
+                    : "bg-red-500/15 text-red-800",
               )}
             >
-              <span className={cn("size-1.5 rounded-full", open ? (light ? "bg-emerald-300" : "bg-emerald-500") : light ? "bg-red-300" : "bg-red-500")} />
-              {open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}
-              {opens ? (
-                <span className="font-normal">
-                  {ur ? "، " : " · "}
-                  <bdi>{opens}</bdi>
-                </span>
-              ) : null}
+              <span
+                className={cn("size-1.5 shrink-0 rounded-full", open ? (onDark ? "bg-emerald-300" : "bg-emerald-500") : onDark ? "bg-red-300" : "bg-red-500")}
+                aria-hidden="true"
+              />
+              {/* Status and next opening in one text run: as separate flex items the pill's gap showed as a space
+                  before the Urdu comma ("بند ہے ، صبح 10:00 کھلے گا"). */}
+              <span>
+                {open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}
+                {opens ? (
+                  <span className="font-normal">
+                    {ur ? "، " : " · "}
+                    <bdi>{opens}</bdi>
+                  </span>
+                ) : null}
+              </span>
             </span>
           ) : null}
         </div>
@@ -110,16 +126,25 @@ export function HoursTableView({
                 className={cn(
                   "border-b last:border-0",
                   light ? "border-white/10" : "border-t-border",
-                  isToday && (light ? "font-semibold text-t-dark-fg" : "font-semibold text-t-primary"),
+                  isToday && (light ? "font-semibold text-t-dark-fg" : "font-semibold"),
                 )}
               >
-                <td className={cn("py-2", compact ? "py-1.5" : "")}>
+                <td className={cellPad}>
                   <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span>{dayName(h.day, lang)}</span>
+                    <span
+                      className={cn(
+                        // Today's day name in the AA primary ink (raw text-t-primary was 2.8:1 for light primaries such as
+                        // orange). It keeps the `text-t-primary` class that templates restyle (`[&_.text-t-primary]:…`)
+                        // and points that class at the ink (`--t-ink` = the raw primary on dark bands, see globals.css).
+                        isToday && !light && "text-t-primary [--t-primary:var(--t-ink,var(--t-primary-ink))]",
+                      )}
+                    >
+                      {dayName(h.day, lang)}
+                    </span>
                     {isToday ? (
                       <span
                         className={cn(
-                          "inline-flex shrink-0 items-center rounded-full px-2 py-0.5",
+                          "inline-flex shrink-0 items-center rounded-[calc(var(--t-radius,9999px)*1000)] px-2 py-0.5",
                           // solid chip: t-primary text on a t-primary/15 tint was only ~4.3:1
                           light ? "bg-white/15" : "bg-t-primary text-t-primary-fg",
                           // Urdu: a taller line box so the madda of "آج" is not clipped (it read "اج")
@@ -131,7 +156,7 @@ export function HoursTableView({
                     ) : null}
                   </span>
                 </td>
-                <td className={cn("py-2 text-end", compact ? "py-1.5" : "", light ? "text-t-dark-fg/80" : "text-t-muted-fg")}>
+                <td className={cn(cellPad, "text-end", light ? "text-t-dark-fg/80" : "text-t-muted-fg")}>
                   {h.closed ? (ur ? "بند" : "Closed") : <TimeRange open={h.open} close={h.close} lang={lang} />}
                 </td>
               </tr>

@@ -23,7 +23,8 @@ export function FooterTodayHoursView({ hours, lang, light, serverTime }: { hours
         <span className={cn("block font-medium", light ? "text-t-dark-fg" : "text-t-fg")}>
           {ur ? "آج" : "Today"} {today && !today.closed ? <TimeRange open={today.open} close={today.close} lang={lang} /> : ur ? "بند" : "closed"}
         </span>
-        {open !== null ? (
+        {/* on a closed day the first line already says "closed" — a second "● Closed" would only repeat it */}
+        {open !== null && !today?.closed ? (
           <span className={cn("mt-1 flex items-center gap-1.5 text-xs", light ? "text-t-dark-fg/80" : "text-t-muted-fg")}>
             <span className={cn("size-2 shrink-0 rounded-full", open ? "bg-emerald-500" : "bg-red-500")} aria-hidden="true" />
             {open ? t(ui.openNow, lang) : t(ui.closedNow, lang)}

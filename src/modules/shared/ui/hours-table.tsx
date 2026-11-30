@@ -2,6 +2,7 @@ import type { SiteContext } from "@/templates/types";
 import { t } from "@/lib/i18n";
 import { karachiNow } from "@/lib/utils";
 import { HoursTableView } from "@/modules/shared/ui/hours-table-client";
+import { luminance, themeColor } from "@/modules/shared/ui/section-blocks";
 
 export { formatTime12h, TimeRange } from "@/modules/shared/ui/time-range";
 
@@ -36,6 +37,9 @@ export function HoursTable({
   if (!hours.length) return null;
   const note = ctx.sections.hours?.enabled ? (ctx.sections.hours.data as { note?: { en: string; ur?: string } }).note : undefined;
   const noteText = note ? t(note, ctx.lang) : "";
+  // Dark-theme templates (dark page background) render the table on their own dark surfaces without `light`; the
+  // status pill needs its dark-surface tones there too (the light-surface ones were ~3:1). Same split as primaryInk().
+  const darkTheme = luminance(themeColor(ctx, "bg")) <= 0.18;
   return (
     <HoursTableView
       hours={hours}
@@ -43,6 +47,7 @@ export function HoursTable({
       serverTime={karachiNow()}
       showStatus={showStatus}
       light={light}
+      darkTheme={darkTheme}
       compact={compact}
       title={title}
       headingLevel={headingLevel}
