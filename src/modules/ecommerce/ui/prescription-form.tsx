@@ -4,11 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { FileField } from "@/components/admin/uploader";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { submitPrescription } from "../actions";
 import type { StoreCtx } from "../types";
 import { sui } from "./strings";
+
+/** File picker text under the visible "Prescription file" label. */
+const chooseFile = ls("Choose a file", "فائل منتخب کریں");
 
 /** Standalone prescription upload (medical stores): name, phone, notes, private file → Prescription row. */
 export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?: string }) {
@@ -74,9 +77,12 @@ export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?
         <input id="rx-phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="03XX-XXXXXXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="t-input" />
         {err("phone")}
       </div>
-      <div>
-        <span className={label}>{t(sui.rxFile, lang)} *</span>
-        <FileField value={file.id} onChange={(id, name) => setFile({ id, name })} folder="prescriptions" accept=".pdf,.jpg,.jpeg,.png" label={t(sui.rxFile, lang)} />
+      {/* the picker says "Choose a file" (it repeated the field label right above it); the group keeps the field name for screen readers */}
+      <div role="group" aria-labelledby="rx-file-label">
+        <span id="rx-file-label" className={label}>
+          {t(sui.rxFile, lang)} *
+        </span>
+        <FileField value={file.id} onChange={(id, name) => setFile({ id, name })} folder="prescriptions" accept=".pdf,.jpg,.jpeg,.png" label={t(chooseFile, lang)} />
         {file.id ? (
           <p className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-700">
             <CheckCircle2 className="size-4" /> {file.name}

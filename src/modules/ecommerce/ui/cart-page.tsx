@@ -61,9 +61,11 @@ export function CartPage({ ctx, className }: { ctx: StoreCtx; className?: string
         </dl>
         {ctx.commerce.freeShippingAbove ? <p className="mt-3 text-xs text-emerald-700">{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(ctx.commerce.freeShippingAbove, { lang }) })}</p> : null}
         {belowMin ? <p className="mt-3 text-xs text-amber-700">{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(minOrder, { lang }) })}</p> : null}
-        <Link href="/checkout" aria-disabled={belowMin} className={cn("t-btn t-btn-primary mt-5 w-full", belowMin && "pointer-events-none opacity-50")}>
+        {/* below 360px (246px button) the label steps down to text-sm with less padding and no arrow, so an
+            uppercase / tracked template label ("PROCEED TO CHECKOUT") stays on one line instead of a 64px block */}
+        <Link href="/checkout" aria-disabled={belowMin} className={cn("t-btn t-btn-primary mt-5 w-full max-[359px]:px-4 max-[359px]:text-sm", belowMin && "pointer-events-none opacity-50")}>
           {t(sui.proceedToCheckout, lang)}
-          <ArrowRight className="size-4 rtl:rotate-180" />
+          <ArrowRight className="size-4 max-[359px]:hidden rtl:rotate-180" aria-hidden="true" />
         </Link>
         <Link href="/shop" className="mt-3 block text-center text-sm text-t-muted-fg hover:text-t-fg">
           {t(ui.continueShopping, lang)}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PackageSearch } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { LangCtx, ProductDTO } from "../types";
 import { ProductCard, type ProductCardLayout, type ProductCardProps } from "./product-card";
@@ -24,6 +24,9 @@ async function templateCard(ctx: LangCtx): Promise<ProductCardComponent | undefi
     return undefined;
   }
 }
+
+/** Default visually hidden heading of a page-level grid (`srHeading`). */
+const productsHeading = ls("Products", "مصنوعات");
 
 /** last card of an odd count centred in a 2-column grid (phones: gap-3; sm and up: gap-5) */
 const CENTER_LAST_PHONE = "max-sm:[&>:last-child:nth-child(odd)]:col-span-2 max-sm:[&>:last-child:nth-child(odd)]:w-[calc((100%-0.75rem)/2)] max-sm:[&>:last-child:nth-child(odd)]:justify-self-center";
@@ -64,6 +67,7 @@ export async function ProductGrid({
   emptyText,
   hideFeaturedBadge,
   card,
+  srHeading,
   className,
 }: {
   products: ProductDTO[];
@@ -77,6 +81,11 @@ export async function ProductGrid({
   hideFeaturedBadge?: boolean;
   /** card component; defaults to the site template's `ProductCard` when it has one, else the shared card. `null` forces the shared card. */
   card?: ProductCardComponent | null;
+  /**
+   * Visually hidden h2 before the grid, for pages whose only visible heading is the h1 (/shop, /shop/c/*), so the
+   * cards' h3 names do not skip a level. `true` = "Products" / "مصنوعات". Leave it off under a section heading.
+   */
+  srHeading?: boolean | string;
   className?: string;
 }) {
   if (!products.length) {
@@ -89,11 +98,19 @@ export async function ProductGrid({
   }
   const Card: ProductCardComponent = (card === undefined ? await templateCard(ctx) : card) ?? ProductCard;
   const hideFeatured = hideFeaturedBadge ?? (products.length > 1 && products.every((p) => p.isFeatured));
-  return (
+  const grid = (
     <div className={cn(layout === "list" ? "flex flex-col gap-3" : cn("grid grid-cols-2 gap-3 sm:gap-5", gridColumns(columns, products.length, className)), className)}>
       {products.map((p) => (
         <Card key={p.id} product={p} ctx={ctx} layout={layout} showQuickAdd={showQuickAdd} hideFeaturedBadge={hideFeatured} />
       ))}
     </div>
+  );
+  if (!srHeading) return grid;
+  // a sibling, not a grid child: the odd-last-card rules count children; sr-only is absolutely positioned (no gap)
+  return (
+    <>
+      <h2 className="sr-only">{typeof srHeading === "string" ? srHeading : t(productsHeading, ctx.lang)}</h2>
+      {grid}
+    </>
   );
 }

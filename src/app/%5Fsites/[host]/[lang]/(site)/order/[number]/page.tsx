@@ -36,14 +36,16 @@ export default async function OrderRoute({ params, searchParams }: { params: Pro
   const store = toStoreCtx(ctx);
   const label = Number.isFinite(n) && n > 0 ? orderLabel(ctx.settings.commerce.orderPrefix, n) : "";
   const isNew = firstParam(sp.new) === "1";
+  const title = order ? t(isNew ? sui.orderConfirmation : sui.orderStatus, ctx.lang) : t(sui.trackTitle, ctx.lang);
 
   return (
     <EcommerceProviders ctx={ctx}>
       <PageTitle
         // the order number itself is shown (once, unbreakable) in the success banner / summary card, not repeated in the h1
-        title={order ? t(isNew ? sui.orderConfirmation : sui.orderStatus, ctx.lang) : t(sui.trackTitle, ctx.lang)}
+        title={title}
         subtitle={order ? undefined : t(sui.verifyPhone, ctx.lang)}
-        crumbs={[{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.trackOrder, ctx.lang) }]}
+        // the last crumb is the page's own title ("Order confirmation", not "Track order" above it)
+        crumbs={[{ label: t(ui.home, ctx.lang), href: "/" }, { label: title }]}
       />
       <div className="t-container py-8 sm:py-10">
         {order ? isNew ? <OrderSuccess order={order} ctx={store} /> : <OrderSummary order={order} ctx={ctx} prefix={ctx.settings.commerce.orderPrefix} /> : <OrderTracker ctx={store} initialNumber={label} />}

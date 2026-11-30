@@ -187,8 +187,10 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
         </p>
       ) : null}
 
+      {/* label = WhatsApp teal mixed with the theme text colour: deep teal on light pages, light teal on dark ones
+          (plain #128C7E on the 10% green tint was 3.6-4.3:1 on both) */}
       {ctx.commerce.whatsappOrders && waNumber ? (
-        <a href={whatsappLink(waNumber, waText)} target="_blank" rel="noreferrer" className="t-btn w-full border border-[#25D366] bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366]/20">
+        <a href={whatsappLink(waNumber, waText)} target="_blank" rel="noreferrer" className="t-btn w-full border border-[#25D366] bg-[#25D366]/10 text-[color-mix(in_srgb,#128C7E_60%,var(--t-fg))] hover:bg-[#25D366]/20">
           <MessageCircle className="size-5" />
           {t(sui.orderOnWhatsApp, lang)}
         </a>

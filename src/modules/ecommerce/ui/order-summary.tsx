@@ -13,6 +13,8 @@ const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
 const OK_TEXT = "text-[color-mix(in_srgb,#047857_70%,var(--t-fg))]";
 
 const FLOW = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"] as const;
+/** Step discs and timeline dots follow the theme corners: circles on rounded themes, squares on radius-none ones. */
+const DISC_RADIUS = "rounded-[calc(var(--t-radius,9999px)*1000)]";
 
 export function statusLabel(status: string, lang: LangCtx["lang"]): string {
   const key = STATUS_LABEL[status];
@@ -30,20 +32,23 @@ export function OrderStatusSteps({ status, ctx, className }: { status: string; c
     );
   }
   const idx = Math.max(0, FLOW.indexOf(status as (typeof FLOW)[number]));
+  // data-fab-avoid: on phones the WhatsApp float fades out while it would cover the last label ("Delivere…")
   return (
-    <ol className={cn("grid grid-cols-5 gap-0.5 sm:gap-1", className)} aria-label={t(sui.orderStatus, lang)}>
+    <ol data-fab-avoid className={cn("grid grid-cols-5 gap-0.5 sm:gap-1", className)} aria-label={t(sui.orderStatus, lang)}>
       {FLOW.map((s, i) => {
         const done = i <= idx;
         return (
           <li key={s} className="flex min-w-0 flex-col items-center text-center" aria-current={i === idx ? "step" : undefined}>
             <div className="flex w-full items-center">
               <span className={cn("h-0.5 flex-1", i === 0 ? "bg-transparent" : done ? "bg-t-primary" : "bg-t-border")} />
-              <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold", done ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border bg-t-card text-t-muted-fg")}>
+              <span className={cn("flex size-7 shrink-0 items-center justify-center border-2 text-xs font-bold", DISC_RADIUS, done ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border bg-t-card text-t-muted-fg")}>
                 {done && i < idx ? <Check className="size-3.5" /> : i + 1}
               </span>
               <span className={cn("h-0.5 flex-1", i === FLOW.length - 1 ? "bg-transparent" : i < idx ? "bg-t-primary" : "bg-t-border")} />
             </div>
-            <span className={cn("mt-1.5 max-w-full text-[10px] leading-tight [overflow-wrap:anywhere] min-[400px]:text-[11px] sm:text-xs rtl:leading-normal", done ? "font-semibold" : "text-t-muted-fg")}>{statusLabel(s, lang)}</span>
+            {/* labels wrap between words, never inside one ("Delivere/d"): a word wider than its column (320px, wide
+                fonts) is hyphenated where the language allows, else it stays whole and overhangs both sides evenly */}
+            <span className={cn("mt-1.5 text-[10px] leading-tight hyphens-auto min-[400px]:text-[11px] sm:text-xs rtl:leading-normal", done ? "font-semibold" : "text-t-muted-fg")}>{statusLabel(s, lang)}</span>
           </li>
         );
       })}
@@ -176,7 +181,7 @@ export function OrderSummary({
               <ol className="space-y-3 text-sm">
                 {[...order.timeline].reverse().map((e, i) => (
                   <li key={i} className="flex gap-3">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-t-primary" />
+                    <span className={cn("mt-1.5 size-2 shrink-0 bg-t-primary", DISC_RADIUS)} />
                     <div>
                       <p className="font-medium">{statusLabel(e.status, lang)}</p>
                       {e.note ? <p className="text-xs text-t-muted-fg">{timelineNote(e.note, lang)}</p> : null}

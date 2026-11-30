@@ -226,7 +226,8 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <label htmlFor="co-address" className={label}>
               {t(ui.address, lang)} *
             </label>
-            <textarea id="co-address" required rows={3} autoComplete="street-address" placeholder={t(sui.addressPlaceholder, lang)} value={form.address} onChange={set("address")} className="t-input" />
+            {/* dir="auto" on the free-text fields: a Latin address / note on an Urdu page keeps its own direction and punctuation */}
+            <textarea id="co-address" dir="auto" required rows={3} autoComplete="street-address" placeholder={t(sui.addressPlaceholder, lang)} value={form.address} onChange={set("address")} className="t-input" />
             {err("address")}
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -277,7 +278,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <label htmlFor="co-notes" className={label}>
               {t(ui.notes, lang)}
             </label>
-            <textarea id="co-notes" rows={2} value={form.notes} onChange={set("notes")} className="t-input" />
+            <textarea id="co-notes" dir="auto" rows={2} value={form.notes} onChange={set("notes")} className="t-input" />
             {err("notes")}
           </div>
           {showGiftMessage ? (
@@ -285,7 +286,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               <label htmlFor="co-gift" className={label}>
                 {t(sui.giftMessage, lang)}
               </label>
-              <textarea id="co-gift" rows={2} maxLength={300} value={form.giftMessage} onChange={set("giftMessage")} className="t-input" />
+              <textarea id="co-gift" dir="auto" rows={2} maxLength={300} value={form.giftMessage} onChange={set("giftMessage")} className="t-input" />
               <p className="mt-1 text-xs text-t-muted-fg">{t(sui.giftMessageHelp, lang)}</p>
               {err("giftMessage")}
             </div>
@@ -390,6 +391,13 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                     setCouponInput(e.target.value.toUpperCase());
                     clearError("couponCode");
                   }}
+                  // the field sits inside the order form: Enter applies the code instead of placing the order
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    if (!couponBusy) void applyCoupon();
+                  }}
+                  enterKeyHint="done"
                   className="t-input uppercase placeholder:normal-case"
                   placeholder={t(sui.couponPlaceholder, lang)}
                 />

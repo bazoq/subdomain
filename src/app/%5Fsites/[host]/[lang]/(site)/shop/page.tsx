@@ -66,7 +66,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <div className="t-container space-y-6 py-8 sm:py-10">
         <CategoryChips categories={categories} ctx={ctx} pageLevel />
         <ShopFilters ctx={ctx} categories={categories} current={{ q, sort, category: null, tags }} total={result.total} />
-        <ProductGrid products={result.items} ctx={ctx} showQuickAdd />
+        <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading />
         <ShopPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => shopHref("/shop", { q, sort, tags, page: p })} ctx={ctx} />
       </div>
     </EcommerceProviders>

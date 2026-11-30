@@ -57,7 +57,8 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
         </span>
       ) : null}
       {product.requiresPrescription ? (
-        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+        // theme secondary (a fixed sky-600 clashed with green / amber pharmacy palettes); distinct from the primary "Featured" badge
+        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-secondary px-2 py-0.5 text-[11px] font-semibold text-t-secondary-fg">
           <FileHeart className="size-3" /> {t(rxLabel, lang)}
         </span>
       ) : null}
@@ -138,18 +139,26 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
             {name}
           </Link>
         </h3>
-        {/* price and button side by side from 16rem of card width, stacked (full-width button) below it, so a long
-            price never meets "آپشن منتخب کریں"; cards in one grid row share a width, so the row stays uniform */}
-        <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 @[16rem]:flex-row @[16rem]:items-end @[16rem]:justify-between">
+        {/* price and button side by side from 15.5rem of card width, stacked (full-width button) below it, so a long
+            price never meets "آپشن منتخب کریں"; cards in one grid row share a width, so the row stays uniform. 15.5rem
+            (not 16rem) so the 4-column desktop grid (255px) matches the 3-column one (home teasers vs /shop) */}
+        <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 @[15.5rem]:flex-row @[15.5rem]:items-end @[15.5rem]:justify-between">
           {/* the discount already shows as the image badge */}
           <PriceTag price={lowest} comparePrice={comparePrice} from={from} showPercent={false} lang={lang} className="min-w-0" />
           {showQuickAdd ? (
             inStock && !hasVariants ? (
               <QuickAddButton product={product} lang={lang} className="shrink-0" />
             ) : inStock ? (
-              // filled like "Add", so one grid row never mixes outlined and filled actions; shown on phones too
-              <Link href={href} className="t-btn t-btn-primary shrink-0 px-3 py-2 text-sm" aria-label={`${t(chooseOptions, lang)}: ${name}`}>
-                <SlidersHorizontal className="size-4" aria-hidden="true" />
+              // filled like "Add", so one grid row never mixes outlined and filled actions; shown on phones too. Stacked
+              // (full-width, ~150px on 2-column phones) it drops the icon and side padding, and below 8rem (320px
+              // phones) the type steps down (2px less font = 1px x leading more padding per side), so the label stays
+              // on one line exactly as tall as "+ Add" in the next card, in English and Urdu
+              <Link
+                href={href}
+                className="t-btn t-btn-primary shrink-0 px-3 py-2 text-sm @max-[15.5rem]:px-2 @max-[8rem]:py-[calc(0.5rem+var(--tw-leading,1.25)*1px)] @max-[8rem]:text-xs"
+                aria-label={`${t(chooseOptions, lang)}: ${name}`}
+              >
+                <SlidersHorizontal className="size-4 @max-[15.5rem]:hidden" aria-hidden="true" />
                 <span>{t(chooseOptions, lang)}</span>
               </Link>
             ) : null

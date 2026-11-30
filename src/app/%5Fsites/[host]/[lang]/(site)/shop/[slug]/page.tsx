@@ -118,7 +118,8 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
           <ProductGallery images={images} alt={name} lang={lang} />
           <div>
             {product.category ? (
-              <Link href={`/shop/c/${product.category.slug}`} className="t-eyebrow">
+              // rtl:mb-2: the Nastaliq h1's tall ascenders otherwise touch the category label above it
+              <Link href={`/shop/c/${product.category.slug}`} className="t-eyebrow rtl:mb-2">
                 {t(product.category.name, lang)}
               </Link>
             ) : null}
