@@ -6,17 +6,18 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Dumbbell, Flame, Weight } from "lucide-react";
+import { ArrowRight, Dumbbell, Flame, SlidersHorizontal, Weight } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { brandsSection, featuresSection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat, badgeLabel } from "@/templates/ui";
-import { t, ui, type Lang } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
+import { optionLabel } from "@/modules/ecommerce/ui/strings";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
@@ -26,9 +27,37 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return featured.length ? featured : (await getProducts(ctx.tenant.id, { sort: "featured", take })).items;
 }
 
-/** Weight / size chips from the spec table (dumbbells, plates and racks are sold by these). */
-function specChips(p: ProductDTO): { key: string; value: string; valueUr?: string }[] {
-  return [...p.specs, ...p.attributes].filter((x) => x.value && /weight|kg|size|length|load|resistance|material/i.test(x.key)).slice(0, 2);
+const SPEC_KEY = /weight|kg|size|length|load|resistance|material/i;
+
+/**
+ * Weight / size chips (dumbbells, plates and racks are sold by these): from the spec table, else a summary of a
+ * weight/size variant option ("5 kg", "7.5 kg", "10 kg" → "5–10 kg"), so variant products get their chip too.
+ */
+function specChips(p: ProductDTO, lang: Lang): { key: string; label: string }[] {
+  const specs = [...p.specs, ...p.attributes].filter((x) => x.value && SPEC_KEY.test(x.key)).slice(0, 2);
+  if (specs.length) return specs.map((c) => ({ key: c.key, label: chipLabel(c, lang) }));
+  const variants = p.variants.filter((v) => v.isActive);
+  const option = Object.keys(variants[0]?.options ?? {}).find((k) => SPEC_KEY.test(k));
+  if (!option) return [];
+  const values = [...new Set(variants.map((v) => v.options[option]?.trim()).filter((v): v is string => !!v))];
+  if (!values.length) return [];
+  return [{ key: `option-${option}`, label: optionSummary(values, lang) }];
+}
+
+/** "5 kg" … "10 kg" → "5–10 kg" (one unit, numeric); up to three other values are listed ("S / M / L"). */
+function optionSummary(values: string[], lang: Lang): string {
+  const parsed = values.map((v) => v.match(/^(\d+(?:\.\d+)?)\s*([a-z]+)$/i));
+  const unit = parsed[0]?.[2]?.toLowerCase();
+  if (values.length > 1 && unit && parsed.every((m) => m && m[2].toLowerCase() === unit)) {
+    const nums = parsed.map((m) => Number(m![1]));
+    const lo = nums.indexOf(Math.min(...nums));
+    const hi = nums.indexOf(Math.max(...nums));
+    // Urdu: each end through the shared option labels ("5 کلو – 10 کلو"), numbers isolated as LTR runs
+    if (lang === "ur") return `${optionLabel(values[lo], lang)} – ${optionLabel(values[hi], lang)}`;
+    return `${parsed[lo]![1]}–${parsed[hi]![1]} ${parsed[lo]![2]}`;
+  }
+  const shown = values.length > 3 ? [values[0], values[values.length - 1]] : values;
+  return shown.map((v) => optionLabel(v, lang)).join(values.length > 3 ? " – " : " / ");
 }
 
 /*
@@ -37,8 +66,22 @@ function specChips(p: ProductDTO): { key: string; value: string; valueUr?: strin
  * titles, prices). Pin every heading-font element to its real weight and normal tracking.
  */
 const ANTON = "[&_.font-heading]:font-normal [&_.font-heading]:tracking-normal";
-/** `.t-btn` is an unlayered rule (border-radius: var(--t-radius)), so square buttons need `!`. */
+/** Caps page and section titles everywhere, the shared inner pages too (shop, product, cart, checkout, contact, 404). */
+const CAPS_TITLES = "[&_main_h1]:uppercase [&_main_h2]:uppercase";
+/** `.t-btn` sets border-radius: var(--t-radius), so square buttons need `!` over it. */
 const SQUARE_BTN = "[&_.t-btn]:rounded-none!";
+/*
+ * Uppercase, tracked labels on every `.t-btn`, the shared-module ones too (quick add, PDP, cart, checkout, contact,
+ * 404), through the button tokens. Urdu drops the tracking in globals.css (letter-spacing breaks Nastaliq joins).
+ */
+const BTN_LABEL = "[--t-btn-case:uppercase] [--t-btn-tracking:0.05em]";
+/*
+ * Red on near-black. The #dc2626 primary keeps white labels on red at AA (4.8:1), but as small text it is only
+ * 4.0:1 on the page and 4.3:1 on the charcoal bands. Small red text therefore uses a lighter ink, 80% primary +
+ * 20% white (4.6:1 or more on #000 to #1a1a1a): eyebrows and outline buttons through `--t-primary-ink`, and the
+ * shared modules' raw `text-t-primary` (404 links, "View on Google Maps", today's hours row). Red fills are unchanged.
+ */
+const RED_INK = "[--t-primary-ink:color-mix(in_srgb,var(--t-primary)_80%,white)] [&_.text-t-primary]:text-[var(--t-primary-ink)]";
 /*
  * Red-underline caps nav, scoped to the desktop bar (`>div>nav`): the phone drawer keeps its own
  * readable 16px links (the old `[&_nav_a]` turned them into 12px tracked caps with a full-width red
@@ -49,7 +92,11 @@ const HEADER_CLS = [
   "[&>div>a>span]:uppercase [&_#mobile-nav_[role=dialog]>div:first-child>span]:uppercase",
   "[&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-[3px] [&>div>nav_a]:border-transparent [&>div>nav_a]:text-xs [&>div>nav_a]:font-bold [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em]",
   "rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
-  "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-t-primary",
+  // drawer: the active link in AA red ink on the near-black panel
+  "[&_[role=dialog]_nav_a[aria-current=page]]:text-[var(--t-primary-ink)]",
+  // active item: the red bar only (no second text underline) and the AA red ink for the 12px label; the black bar
+  // resets `--t-ink` to the raw primary (4.3:1 here), so the ink variable is used directly
+  "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-[var(--t-primary-ink)] [&>div>nav_a[aria-current=page]]:no-underline",
 ].join(" ");
 
 const SPEC_UR: Record<string, string> = { size: "سائز", weight: "وزن", length: "لمبائی", load: "لوڈ", resistance: "مزاحمت", material: "میٹیریل" };
@@ -66,7 +113,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", ANTON, SQUARE_BTN)}>
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", ANTON, CAPS_TITLES, SQUARE_BTN, BTN_LABEL, RED_INK)}>
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
@@ -109,8 +156,8 @@ function Hero({ ctx }: TemplatePageProps) {
           {/* sits on the red stripe on most widths: muted grey was unreadable there */}
           <p className="mt-6 max-w-xl text-lg leading-8 text-t-secondary/90 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-none uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-none uppercase tracking-wider text-t-secondary" />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-secondary" />
           </div>
         </div>
       </Container>
@@ -142,7 +189,7 @@ function Collections({ ctx }: TemplatePageProps) {
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:uppercase" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" />
         {/* 3 tiles sit in one row from sm (a 2-col tablet grid left the third tile orphaned); larger odd counts let the last tile span.
             Phones stack the tiles full width, so they use a 16:9 crop (three 4:3 tiles were ~1000px of scrolling). */}
         <ul
@@ -160,7 +207,7 @@ function Collections({ ctx }: TemplatePageProps) {
                   <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover opacity-80 sm:aspect-[4/3] transition group-hover:opacity-100" fallback={<Dumbbell className="size-12 text-t-primary/40" />} />
                   {sub ? <span className="absolute start-0 top-4 bg-t-primary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-t-primary-fg rtl:text-xs rtl:leading-loose rtl:tracking-normal">{sub}</span> : null}
                   <div className="p-5">
-                    <h3 className="font-heading text-xl uppercase leading-none text-t-secondary group-hover:text-t-primary">{t(it.title, lang)}</h3>
+                    <h3 className="font-heading text-xl uppercase leading-none text-t-secondary group-hover:text-t-primary-ink">{t(it.title, lang)}</h3>
                   </div>
                 </SmartLink>
               </li>
@@ -173,16 +220,22 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card with weight / size chips ---------- */
-function IronCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
-  const lang = ctx.lang;
+/** Card button for products with variants (they open the detail page to pick one), worded like the shared card. */
+const chooseOptions = ls("Choose options", "آپشن منتخب کریں");
+
+function IronCard({ product, lang, showQuickAdd = true }: { product: ProductDTO; lang: Lang; showQuickAdd?: boolean }) {
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
-  const chips = specChips(product);
+  const chips = specChips(product, lang);
+  /* The card is a row subgrid of its grid (image / name + chips / footer; phones split the footer into price and
+     button rows), so the names, prices and buttons of one grid row line up whatever the name length, the chips, or
+     a price that wraps over its compare price and "-11%" pill. Outside a grid it is a plain one-column stack. */
+  const btn = "whitespace-nowrap max-sm:mx-4 max-sm:mb-4 max-sm:self-end";
   return (
-    <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary">
+    <article className="group relative row-span-4 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-0 border border-t-border bg-t-card transition hover:border-t-primary sm:row-span-3">
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Weight className="size-12 text-t-primary/40" />} />
         {!inStock ? (
@@ -191,9 +244,9 @@ function IronCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           </span>
         ) : null}
       </Link>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="px-4 pt-4">
         <h3 className="font-heading line-clamp-2 text-base uppercase leading-tight text-t-secondary">
-          <Link href={href} className="hover:text-t-primary">
+          <Link href={href} className="hover:text-t-primary-ink">
             {name}
           </Link>
         </h3>
@@ -201,24 +254,46 @@ function IronCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {chips.map((c) => (
               <li key={c.key} className="inline-flex items-center gap-1 border border-t-border bg-t-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg rtl:tracking-normal">
-                <Weight className="size-3 text-t-accent" aria-hidden="true" /> <bdi>{chipLabel(c, lang)}</bdi>
+                <Weight className="size-3 text-t-accent" aria-hidden="true" /> <bdi>{c.label}</bdi>
               </li>
             ))}
           </ul>
         ) : null}
-        {/* wraps instead of squeezing: "Rs 12,500" and the Urdu "Add" label used to break over two lines */}
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-3 pt-4">
-          <PriceTag
-            price={lowest}
-            comparePrice={hasVariants ? null : product.comparePrice}
-            from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined}
-            className="[&>.font-heading]:whitespace-nowrap [&>.font-heading]:text-lg [&>.font-heading]:text-t-accent"
-          />
-          {inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="whitespace-nowrap max-sm:w-full" /> : null}
-        </div>
+      </div>
+      {/* wraps instead of squeezing: "Rs 12,500" and the Urdu "Add" label used to break over two lines.
+          Phones: `display: contents`, so the price and the full-width button are rows of the card's subgrid. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-3 p-4 max-sm:contents">
+        <PriceTag
+          price={lowest}
+          comparePrice={hasVariants ? null : product.comparePrice}
+          from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined}
+          lang={lang}
+          className="max-sm:content-start max-sm:px-4 max-sm:pb-4 max-sm:pt-3 [&>.font-heading]:whitespace-nowrap [&>.font-heading]:text-lg [&>.font-heading]:text-t-accent"
+        />
+        {showQuickAdd && inStock ? (
+          hasVariants ? (
+            // phones: the caps label wraps and drops the icon ("CHOOSE OPTIONS" is wider than a 141px card body)
+            <Link href={href} className={cn("t-btn t-btn-primary px-3 py-2 text-sm", btn, "max-sm:whitespace-normal max-sm:text-center")} aria-label={`${t(chooseOptions, lang)}: ${name}`}>
+              <SlidersHorizontal className="size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+              <span>{t(chooseOptions, lang)}</span>
+            </Link>
+          ) : (
+            <QuickAddButton product={product} lang={lang} className={btn} />
+          )
+        ) : null}
       </div>
     </article>
   );
+}
+
+/**
+ * The iron card on /shop, category pages and the product page's "You may also like" as well (ProductGrid renders the
+ * template's ProductCard), so the inner pages keep the home grid's caps names, amber prices and weight chips.
+ * The stacked list layout keeps the shared row card.
+ */
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <IronCard product={props.product} lang={props.ctx.lang} showQuickAdd={props.showQuickAdd} />;
 }
 
 /** Column count that avoids a half-empty last row (e.g. 3 products in a 4-column grid). */
@@ -236,7 +311,7 @@ async function Products({ ctx }: TemplatePageProps) {
   return (
     <section id="products" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="[&_h2]:uppercase" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" />
         <div
           className={cn(
             "grid grid-cols-2 gap-3 sm:gap-4",
@@ -246,11 +321,11 @@ async function Products({ ctx }: TemplatePageProps) {
           )}
         >
           {products.map((p) => (
-            <IronCard key={p.id} product={p} ctx={ctx} />
+            <IronCard key={p.id} product={p} lang={ctx.lang} />
           ))}
         </div>
         <div className="mt-10">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-none uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
       </Container>
     </section>
@@ -269,11 +344,12 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("grid items-stretch border border-t-border lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
           <div className="bg-t-primary p-8 text-t-primary-fg sm:p-12">
-            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] opacity-80 rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
+            {/* full-strength white: at opacity 80/90 the eyebrow and text fell under 4.5:1 on the red slab */}
+            {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-3 text-3xl uppercase leading-none sm:text-5xl">{title}</h2>
-            <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
+            <p className="mt-4 max-w-lg">{t(d.text, lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-none uppercase tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           {/* stacked below lg: a wide crop (a 4:3 image was ~580px tall on tablets); beside the slab from lg it fills the row height */}
@@ -292,7 +368,7 @@ function NumberedFeatures({ ctx }: TemplatePageProps) {
   return (
     <section id="features" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
-        <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} align="left" className="[&_h2]:uppercase" />
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} align="left" />
         <ol className="divide-y divide-t-border border-y border-t-border">
           {d.items.map((it, i) => (
             <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-6 sm:flex-nowrap sm:gap-8">
@@ -343,20 +419,20 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-bold [&_p]:uppercase [&_p]:tracking-wider" />,
+        promo: () => <PromoStrip ctx={ctx} className="[&_p]:font-bold [&_p]:uppercase [&_p]:tracking-wider rtl:[&_p]:tracking-normal" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <NumberedFeatures ctx={ctx} />,
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_.t-btn]:uppercase [&_.t-btn]:tracking-wider [&_h2]:uppercase [&_img]:rounded-none" />,
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_img]:rounded-none" />,
         brands: () => <BrandBoxes ctx={ctx} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted [&_h2]:uppercase sm:[&_.grid>*:last-child:nth-child(odd)]:col-span-2" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="[&_h2]:uppercase" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className="bg-t-muted sm:[&_.grid>*:last-child:nth-child(odd)]:col-span-2" />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" />,
       })}
     </>
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

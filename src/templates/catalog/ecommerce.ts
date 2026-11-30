@@ -1845,7 +1845,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Fitness equipment, dark & heavy",
     description: "Charcoal and red for gym equipment and fitness stores: dumbbells, racks, supplements.",
     style: ["dark", "fitness", "heavy"],
-    theme: theme({ primary: "#ef4444", primaryFg: "#fff", secondary: "#f5f5f5", secondaryFg: "#0a0a0a", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0f0f0f", fg: "#f5f5f5", muted: "#1a1a1a", mutedFg: "#a3a3a3", card: "#161616", border: "#2a2a2a", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
+    // primary #dc2626 (was #ef4444): white button / chip / badge labels reach 4.8:1 (3.8:1 before); small red text
+    // on the near-black page uses the template's lighter ink (RED_INK in src/templates/sports/02/index.tsx)
+    theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#f5f5f5", secondaryFg: "#0a0a0a", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0f0f0f", fg: "#f5f5f5", muted: "#1a1a1a", mutedFg: "#a3a3a3", card: "#161616", border: "#2a2a2a", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
     brief: {
       header: "Black header, Anton logo, red underline nav.",
       hero: "Dark gym photo, red diagonal stripe, huge headline, stats row under hero.",
@@ -1861,6 +1863,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Dumbbells, plates, racks, benches and cardio machines for home and commercial gyms, delivered and installed across Pakistan with cash on delivery.",
           ur: "گھریلو اور کمرشل جم کے لیے ڈمبلز، پلیٹس، ریک، بینچ اور کارڈیو مشینیں، پورے پاکستان میں کیش آن ڈیلیوری اور انسٹالیشن کے ساتھ۔",
         },
+        // a home-gym corner (rack, bench, dumbbells) pinned: the seed filled the hero with cricket tape balls on grass
+        image: "https://images.unsplash.com/photo-1558611848-73f7eb4001a1?w=1600&q=80&auto=format&fit=crop",
       },
       // gym-equipment offer instead of the pack's cricket "Get match-ready" season sale
       banner: {
@@ -1872,20 +1876,29 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
         cta: { label: { en: "Shop equipment", ur: "سامان دیکھیں" }, href: "/shop" },
       },
-      // gym-equipment store story instead of the pack's "Direct from Sialkot makers" cricket/football copy
+      // gym-equipment store story instead of the pack's "Direct from Sialkot makers" cricket/football copy.
+      // It must not name the demo brand: these are the section defaults every new store on this template starts with.
       about: {
         title: { en: "Equipment built for heavy use", ur: "بھاری استعمال کے لیے بنا سامان" },
         body: {
-          en: "IronWorks started in Lahore supplying plates and dumbbells to local gyms. Today we equip home gyms, commercial gyms and clubs with tested strength and cardio equipment, and our team helps you plan the right setup for your space.",
-          ur: "آئرن ورکس کا آغاز لاہور میں مقامی جموں کو پلیٹس اور ڈمبلز فراہم کرنے سے ہوا۔ آج ہم ہوم جم، کمرشل جم اور کلبوں کو آزمودہ اسٹرینتھ اور کارڈیو سامان فراہم کرتے ہیں، اور ہماری ٹیم آپ کی جگہ کے مطابق صحیح سیٹ اپ پلان کرنے میں مدد کرتی ہے۔",
+          en: "We started in Lahore supplying plates and dumbbells to local gyms. Today we equip home gyms, commercial gyms and clubs with tested strength and cardio equipment, and our team helps you plan the right setup for your space.",
+          ur: "ہمارا آغاز لاہور میں مقامی جموں کو پلیٹس اور ڈمبلز فراہم کرنے سے ہوا۔ آج ہم ہوم جم، کمرشل جم اور کلبوں کو آزمودہ اسٹرینتھ اور کارڈیو سامان فراہم کرتے ہیں، اور ہماری ٹیم آپ کی جگہ کے مطابق صحیح سیٹ اپ پلان کرنے میں مدد کرتی ہے۔",
         },
         highlights: [
           { text: { en: "Commercial-grade steel", ur: "کمرشل گریڈ اسٹیل" }, icon: "ShieldCheck" },
           { text: { en: "Free setup in Lahore", ur: "لاہور میں مفت سیٹ اپ" }, icon: "Wrench" },
           { text: { en: "Cash on delivery nationwide", ur: "ملک بھر میں کیش آن ڈیلیوری" }, icon: "Truck" },
         ],
+        // a dark commercial gym floor (dumbbell racks, benches) pinned: the seed gave this store story a football photo
+        image: "https://images.unsplash.com/photo-1637666062717-1c6bcfa4a4df?w=1200&q=80&auto=format&fit=crop",
       },
-      // fitness brands instead of the pack's cricket/football makers
+      // the sports pack tagline ("Match-quality gear from Sialkot makers…") does not fit a Lahore gym-equipment store
+      footer: {
+        about: {
+          en: "Strength and cardio equipment for home and commercial gyms, delivered across Pakistan with cash on delivery.",
+          ur: "گھریلو اور کمرشل جم کے لیے اسٹرینتھ اور کارڈیو سامان، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+        },
+      },
       // equipment categories (the demo catalogue's strength / cardio / accessories) instead of New / Best / Sale:
       // the seed filled the pack's "Sale" tile with a cricket-ball photo, so the photos are pinned to gym shots
       collections: {
@@ -1904,8 +1917,10 @@ export const ecommerceBlueprints: Blueprint[] = [
         cta: { label: { en: "WhatsApp us", ur: "واٹس ایپ کریں" }, href: "whatsapp" },
         image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80&auto=format&fit=crop",
       },
+      // fitness brands instead of the pack's cricket/football makers
       brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Reebok", image: "" }, { name: "Life Fitness", image: "" }, { name: "Technogym", image: "" }, { name: "Kettler", image: "" }, { name: "ProForm", image: "" }, { name: "Everlast", image: "" }] },
-      seo: { title: { en: "" }, description: { en: "IronWorks Fitness Store, Lahore: dumbbells, plates, racks, benches and cardio machines for home and commercial gyms. Cash on delivery across Pakistan.", ur: "آئرن ورکس فٹنس اسٹور، لاہور: گھر اور کمرشل جم کے لیے ڈمبلز، پلیٹس، ریکس، بینچز اور کارڈیو مشینیں۔ پورے پاکستان میں کیش آن ڈیلیوری۔" } },
+      // no fixed home meta description: it named "IronWorks Fitness Store, Lahore", which every new store on this
+      // template would inherit. Left empty, site-seo builds it from the store's own name and the gym hero subtitle.
     },
     features: ["Dark heavy-metal hero", "Weight/size chips on product cards", "Red-numbered features list"],
     demo: { name: "IronWorks Fitness Store", city: "Lahore" },
