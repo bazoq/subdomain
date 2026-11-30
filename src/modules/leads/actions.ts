@@ -99,7 +99,8 @@ async function enrichExtra(tc: TenantContext, formKey: string, extra: Record<str
 
 /** Extra fields each form marks as required (`*`), keyed by the `extra` key (input name without "x_"). */
 const REQUIRED_EXTRA: Record<string, { key: string; msg: LocalizedString; ok?: (x: Record<string, string>) => boolean }[]> = {
-  gym_trial: [{ key: "goal", msg: ls("Please select your fitness goal.", "براہ کرم اپنا مقصد منتخب کریں۔") }],
+  // not "fitness goal": yoga/wellness studios use the same form (their field label is "Your goal")
+  gym_trial: [{ key: "goal", msg: ls("Please select your goal.", "براہ کرم اپنا مقصد منتخب کریں۔") }],
   quote: [
     { key: "service", msg: ls("Please choose what you need printed.", "براہ کرم منتخب کریں کہ کیا پرنٹ کروانا ہے۔"), ok: (x) => !!(x.serviceId || x.service) },
     { key: "quantity", msg: ls("Please enter the quantity.", "براہ کرم تعداد درج کریں۔"), ok: (x) => Number.parseInt(x.quantity ?? "", 10) > 0 },

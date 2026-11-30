@@ -307,7 +307,8 @@ export const plansSection = defineSection({
   label: "Membership plans heading",
   description: "Plans are managed under Membership plans. This controls the heading.",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.localized("subtitle", "Subtitle")],
-  defaults: { eyebrow: ls("Pricing", "قیمتیں"), title: ls("Membership plans", "ممبرشپ پلانز"), subtitle: ls("No hidden fees. Cancel anytime.", "کوئی پوشیدہ فیس نہیں۔ کبھی بھی منسوخ کریں۔") },
+  // not "Cancel anytime": that contradicts prepaid quarterly/annual plans; /plans says "Upgrade or pause any time"
+  defaults: { eyebrow: ls("Pricing", "قیمتیں"), title: ls("Membership plans", "ممبرشپ پلانز"), subtitle: ls("No hidden fees. Upgrade or pause any time.", "کوئی پوشیدہ فیس نہیں۔ کسی بھی وقت اپ گریڈ یا روکیں۔") },
 });
 
 export const classesSection = defineSection({
@@ -350,8 +351,8 @@ export const transformationsSection = defineSection({
 });
 
 /**
- * Contact section that also stores the contact-form subjects (travel, printing and real-estate templates offer niche ones:
- * "Visit visa", "Signboards" …). ContactBlock's `sectionSubjects` reads `data.subjects`, so the home contact block and
+ * Contact section that also stores the contact-form subjects (travel, printing, real-estate and gym templates offer niche
+ * ones: "Visit visa", "Signboards", "Pilates" …). ContactBlock's `sectionSubjects` reads `data.subjects`, so the home contact block and
  * the shared /contact page offer the same list. Each item is `{ en, ur }`, the LocalizedString shape that reader takes
  * (a repeater of `{ label }` would not match it). Empty means the template's / category's standard list. Saved rows
  * without the key get the catalog default through the defaults merge, so no re-seed is needed.
@@ -721,7 +722,8 @@ export function gymPack(): Pack {
       faqSection,
       // the hero and FAQ promise a free first session, not a free week
       withDefaults(ctaSection, { title: ls("Your first session is free", "پہلا سیشن مفت ہے"), text: ls("No commitment. Walk in or book online.", "کوئی پابندی نہیں۔ خود آئیں یا آن لائن بک کریں۔"), cta: { label: ls("Book free trial", "مفت ٹرائل بک کریں"), href: "/join" } }),
-      contactSection,
+      // with subjects: a yoga or CrossFit studio's catalog `contact.subjects` reach /contact too (empty = the template's list)
+      contactWithSubjectsSection,
       footerWith([HOME, ["Plans", "/plans", "پلانز"], ["Classes", "/classes", "کلاسز"], ["Free trial", "/join", "مفت ٹرائل"], ABOUT, CONTACT], ls("Modern equipment, certified trainers and a community that keeps you going.", "جدید مشینیں، سرٹیفائیڈ ٹرینرز اور ایک کمیونٹی جو آپ کو آگے بڑھاتی ہے۔")),
       seoSection,
     ],
@@ -751,7 +753,8 @@ export function lawPack(): Pack {
       faqSection,
       withDefaults(ctaSection, { title: ls("Need legal advice today?", "آج قانونی مشورہ درکار ہے؟"), text: ls("Book a consultation online or call our office.", "آن لائن مشاورت بک کریں یا ہمارے دفتر کال کریں۔"), cta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" } }),
       withDefaults(contactSection, { title: ls("Speak to an advocate", "کسی وکیل سے بات کریں"), subtitle: ls("Tell us briefly about your matter.", "اپنے معاملے کے بارے میں مختصراً بتائیں۔") }),
-      footerWith([HOME, ["Practice areas", "/services", "شعبہ جات"], ["Attorneys", "/team", "وکلاء"], ["Book a consultation", "/consultation", "مشاورت بک کریں"], ABOUT, CONTACT], ls("Proudly serving clients across Pakistan.", "پاکستان بھر میں کلائنٹس کی خدمت پر فخر۔")),
+      // what the firm offers, city- and practice-neutral (the old "Proudly serving clients across Pakistan." said nothing)
+      footerWith([HOME, ["Practice areas", "/services", "شعبہ جات"], ["Attorneys", "/team", "وکلاء"], ["Book a consultation", "/consultation", "مشاورت بک کریں"], ABOUT, CONTACT], ls("Experienced advocates, clear advice and fees agreed in writing.", "تجربہ کار وکلاء، واضح مشورہ اور تحریری طور پر طے شدہ فیس۔")),
       seoSection,
     ],
     nav: nav([HOME, ["Practice areas", "/services", "شعبہ جات"], ["Attorneys", "/team", "وکلاء"], ["Consultation", "/consultation", "مشاورت"], ["Contact", "/contact", "رابطہ"]]),

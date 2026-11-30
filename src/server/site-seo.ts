@@ -250,11 +250,12 @@ export function buildTenantManifest(tc: TenantContext, lang: Lang = "en"): Metad
 
 /**
  * Kind of business for default titles/descriptions in `lang`: the template's niche label when it has one (a chef-knife
- * store is not "Swords & Knives", a yoga studio not "Gym & Fitness"), else the category name.
+ * store is not "Swords & Knives", a yoga studio not "Gym & Fitness"), else the category's site label ("Shoe Store",
+ * not the catalogue's "Shoes Brand"), else the category name.
  */
 function categoryName(tc: TenantContext, lang: Lang): string {
-  const niche = getTemplateMeta(tc.tenant.templateId)?.businessType;
-  if (niche) return (lang === "ur" && niche.ur?.trim()) || niche.en;
+  const label = getTemplateMeta(tc.tenant.templateId)?.businessType ?? tc.category.businessType;
+  if (label) return (lang === "ur" && label.ur?.trim()) || label.en;
   return lang === "ur" ? tc.category.nameUr : tc.category.name;
 }
 
@@ -284,36 +285,58 @@ export function customSeoText(value: string | undefined, lang: Lang): string | u
   return lang === "ur" && !/[؀-ۿ]/.test(v) ? undefined : v;
 }
 
+/** A sentence saying what a visitor can do on the site, and (`said`) the words that show page copy already says it. */
+type SiteAction = { text: string; said?: RegExp };
+
+/** "…Order online, or book boxes…" / "آن لائن آرڈر کریں…": the copy already tells visitors to order online. */
+const ORDER_ONLINE = /\border(?:ing)? online\b|\bonline order|آن لائن آرڈر/iu;
+
+/**
+ * Copy that already says where a store delivers ("delivered the same day in the city", "nationwide", "پاکستان بھر میں"):
+ * the action then makes no area claim of its own, so a same-day city florist's meta does not end "…across Pakistan".
+ */
+const DELIVERY_AREA =
+  /\bsame[- ]day\b|\b(?:in|across|within) the city\b|\bcity[- ]wide\b|\bnationwide\b|\bacross Pakistan\b|\banywhere in Pakistan\b|\bworldwide\b|اسی دن|شہر میں|شہر بھر|پاکستان بھر|پورے پاکستان|ملک بھر|دنیا بھر|پاکستان میں کہیں بھی/iu;
+
 /**
  * What a visitor can do on the site, by category module (first match wins), in `lang`. Commerce sites say how to
  * order (cash on delivery only when it is on); nothing promises opening hours, which several templates hide.
+ * `intro` is the page copy the sentence follows (if any): a cash-on-delivery or delivery-area promise it already
+ * makes is not repeated.
  */
-function actionSentence(tc: TenantContext, lang: Lang, codSaid = false): string {
+function siteAction(tc: TenantContext, lang: Lang, intro = ""): SiteAction {
   const ur = lang === "ur";
+  // Copy that already promises cash on delivery gets the plain "order online" sentence, not a second COD mention.
+  const codSaid = /cash on delivery|کیش آن ڈیلیوری|\bCOD\b/i.test(intro);
   const cod = tc.settings.commerce.codEnabled && !codSaid;
   if (hasModule(tc, "restaurant")) {
     const { delivery, pickup } = tc.settings.restaurant;
-    if (delivery && pickup) return ur ? "آن لائن آرڈر کریں — ڈیلیوری یا پک اپ۔" : "Order online for delivery or pickup.";
-    if (delivery) return ur ? "آن لائن آرڈر کریں، گھر پر ڈیلیوری۔" : "Order online for home delivery.";
-    if (pickup) return ur ? "آن لائن آرڈر کریں اور خود لے جائیں۔" : "Order online for pickup.";
-    return ur ? "مینو اور ڈیلز دیکھیں۔" : "See the menu and deals.";
+    if (delivery && pickup) return { text: ur ? "آن لائن آرڈر کریں — ڈیلیوری یا پک اپ۔" : "Order online for delivery or pickup.", said: ORDER_ONLINE };
+    if (delivery) return { text: ur ? "آن لائن آرڈر کریں، گھر پر ڈیلیوری۔" : "Order online for home delivery.", said: ORDER_ONLINE };
+    if (pickup) return { text: ur ? "آن لائن آرڈر کریں اور خود لے جائیں۔" : "Order online for pickup.", said: ORDER_ONLINE };
+    return { text: ur ? "مینو اور ڈیلز دیکھیں۔" : "See the menu and deals." };
   }
   if (hasModule(tc, "medical")) {
-    if (ur) return cod ? "دوائیں آن لائن آرڈر کریں یا نسخہ اپلوڈ کریں، کیش آن ڈیلیوری۔" : "دوائیں آن لائن آرڈر کریں یا نسخہ اپلوڈ کریں۔";
-    return cod ? "Order medicines online or upload a prescription, with cash on delivery." : "Order medicines online or upload a prescription.";
+    if (ur) return { text: cod ? "دوائیں آن لائن آرڈر کریں یا نسخہ اپلوڈ کریں، کیش آن ڈیلیوری۔" : "دوائیں آن لائن آرڈر کریں یا نسخہ اپلوڈ کریں۔" };
+    return { text: cod ? "Order medicines online or upload a prescription, with cash on delivery." : "Order medicines online or upload a prescription." };
   }
   if (hasModule(tc, "ecommerce")) {
-    if (codSaid) return ur ? "ابھی آن لائن آرڈر کریں۔" : "Order online today.";
-    if (ur) return cod ? "کیش آن ڈیلیوری کے ساتھ آن لائن آرڈر کریں، پورے پاکستان میں ڈیلیوری۔" : "آن لائن آرڈر کریں، پورے پاکستان میں ڈیلیوری۔";
-    return cod ? "Order online with cash on delivery across Pakistan." : "Order online with delivery across Pakistan.";
+    if (codSaid) return { text: ur ? "ابھی آن لائن آرڈر کریں۔" : "Order online today.", said: ORDER_ONLINE };
+    if (DELIVERY_AREA.test(intro)) {
+      if (ur) return { text: cod ? "کیش آن ڈیلیوری کے ساتھ آن لائن آرڈر کریں۔" : "آن لائن آرڈر کریں، گھر پر ڈیلیوری۔" };
+      return { text: cod ? "Order online with cash on delivery." : "Order online for home delivery." };
+    }
+    if (ur) return { text: cod ? "کیش آن ڈیلیوری کے ساتھ آن لائن آرڈر کریں، پورے پاکستان میں ڈیلیوری۔" : "آن لائن آرڈر کریں، پورے پاکستان میں ڈیلیوری۔" };
+    return { text: cod ? "Order online with cash on delivery across Pakistan." : "Order online with delivery across Pakistan." };
   }
-  if (hasModule(tc, "recruiting")) return ur ? "تازہ نوکریاں دیکھیں اور آن لائن اپلائی کریں۔" : "Browse current jobs and apply online.";
-  if (hasModule(tc, "travel")) return ur ? "ٹور پیکجز دیکھیں اور آن لائن یا واٹس ایپ پر بکنگ کریں۔" : "Browse tour packages and book online or on WhatsApp.";
-  if (hasModule(tc, "realestate")) return ur ? "فروخت اور کرایے کی جائیدادیں دیکھیں۔" : "Browse properties for sale and rent.";
-  if (hasModule(tc, "gym")) return ur ? "ممبرشپ پلانز اور کلاسز دیکھیں اور آن لائن جوائن کریں۔" : "See membership plans and classes, and join online.";
-  if (hasModule(tc, "law")) return ur ? "آن لائن مشاورت بک کریں۔" : "Book a consultation online.";
-  if (hasModule(tc, "printing")) return ur ? "آن لائن پرنٹنگ کا کوٹ حاصل کریں۔" : "Get a printing quote online.";
-  return ur ? "خدمات اور رابطے کی تفصیلات۔" : "Services and contact details.";
+  if (hasModule(tc, "recruiting")) return { text: ur ? "تازہ نوکریاں دیکھیں اور آن لائن اپلائی کریں۔" : "Browse current jobs and apply online.", said: /\bapply online\b|آن لائن اپلائی|آن لائن درخواست/iu };
+  if (hasModule(tc, "travel")) return { text: ur ? "ٹور پیکجز دیکھیں اور آن لائن یا واٹس ایپ پر بکنگ کریں۔" : "Browse tour packages and book online or on WhatsApp.", said: /\bbook (?:online|on whatsapp)\b|آن لائن بک/iu };
+  if (hasModule(tc, "realestate")) return { text: ur ? "فروخت اور کرایے کی جائیدادیں دیکھیں۔" : "Browse properties for sale and rent." };
+  if (hasModule(tc, "gym")) return { text: ur ? "ممبرشپ پلانز اور کلاسز دیکھیں اور آن لائن جوائن کریں۔" : "See membership plans and classes, and join online.", said: /\bjoin online\b|آن لائن جوائن/iu };
+  if (hasModule(tc, "law")) return { text: ur ? "آن لائن مشاورت بک کریں۔" : "Book a consultation online.", said: /\bbook (?:a |an |your )?(?:free |online )?consultation|مشاورت بک/iu };
+  // "…get a quote in minutes." / "…منٹوں میں کوٹ حاصل کریں۔" (not "کوٹنگ", a print finish)
+  if (hasModule(tc, "printing")) return { text: ur ? "آن لائن پرنٹنگ کا کوٹ حاصل کریں۔" : "Get a printing quote online.", said: /\bquotes?\b|کوٹ(?!\p{L})/iu };
+  return { text: ur ? "خدمات اور رابطے کی تفصیلات۔" : "Services and contact details." };
 }
 
 /** Ends a sentence with a full stop in the script of `lang` unless it already ends with punctuation. */
@@ -326,7 +349,7 @@ function sentence(text: string, lang: Lang): string {
  * Default meta description when the tenant has not written one in Settings › SEO (or wrote it in the other
  * language). `lead` is page copy that describes the business (e.g. the home hero sub-headline, in `lang`);
  * without it the description is "<name> — <kind> in <city>, Pakistan." Both end with what a visitor can do on
- * the site (category-aware, see `actionSentence`).
+ * the site (category-aware, see `siteAction`).
  */
 export function describeTenant(tc: TenantContext, lang: Lang, lead?: string | null): string {
   const custom = customSeoText(tc.settings.seo.description, lang);
@@ -335,19 +358,20 @@ export function describeTenant(tc: TenantContext, lang: Lang, lead?: string | nu
   // trimmed form only matches copy that already names the business with or without that period.
   const name = displayName(tc, lang).trim();
   const intro = customSeoText(lead ?? undefined, lang);
-  // Copy that already promises cash on delivery gets the plain "order online" sentence, not a second COD mention.
-  const action = actionSentence(tc, lang, !!intro && /cash on delivery|کیش آن ڈیلیوری|\bCOD\b/i.test(intro));
+  const action = siteAction(tc, lang, intro);
   if (intro) {
     const withName = intro.toLowerCase().includes(nameInSentence(name).toLowerCase()) ? intro : `${name} — ${intro}`;
-    // Skip the action when the copy already says it ("…order online for delivery or pickup." + "Order online…").
-    const actionKey = action.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).slice(0, 3).join(" ");
-    const said = intro.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").includes(actionKey);
-    return truncate(said ? sentence(withName, lang) : `${sentence(withName, lang)} ${action}`, 300);
+    // Skip the action when the copy already says it: its keyword ("…Order online, or book boxes…" + "Order online for
+    // delivery or pickup.", "…get a quote in minutes." + "Get a printing quote online."), else its first three words.
+    const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+    const actionKey = plain(action.text).split(" ").slice(0, 3).join(" ");
+    const said = !!action.said?.test(intro) || plain(intro).includes(actionKey);
+    return truncate(said ? sentence(withName, lang) : `${sentence(withName, lang)} ${action.text}`, 300);
   }
   const city = cityName(tc, lang);
   const cat = categoryName(tc, lang);
-  if (lang === "ur") return city ? `${name} — ${city} میں ${cat}۔ ${action}` : `${name} — ${cat}، پاکستان۔ ${action}`;
-  return city ? `${name} — ${cat} in ${city}, Pakistan. ${action}` : `${name} — ${cat} in Pakistan. ${action}`;
+  if (lang === "ur") return city ? `${name} — ${city} میں ${cat}۔ ${action.text}` : `${name} — ${cat}، پاکستان۔ ${action.text}`;
+  return city ? `${name} — ${cat} in ${city}, Pakistan. ${action.text}` : `${name} — ${cat} in Pakistan. ${action.text}`;
 }
 
 /** Default document title (used when a page sets none). */

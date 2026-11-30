@@ -52,6 +52,12 @@ export interface BusinessCategory {
   /** primary commercial flow used on the super site and in blogs */
   kind: "ecommerce" | "restaurant" | "service" | "listing";
   icon: string; // lucide icon name
+  /**
+   * How a tenant site of this category names its kind of business in default titles and meta descriptions
+   * ("Stride Footwear — Shoe Store, Sialkot") when `name`, the platform's catalogue label, does not read naturally
+   * there. A template's own `businessType` (TemplateMeta) still wins.
+   */
+  businessType?: { en: string; ur: string };
 }
 
 const shared: ModuleKey[] = ["testimonials", "faq", "gallery", "leads", "posts"];
@@ -60,7 +66,7 @@ export const CATEGORIES: BusinessCategory[] = [
   { key: "kitchen", name: "Kitchen Accessories", nameUr: "کچن کے لوازمات", plural: "Kitchen accessory stores", description: "Cookware, crockery, appliances and kitchen tools sold online with cash on delivery.", templateCount: 4, series: 100, kind: "ecommerce", modules: ["ecommerce", ...shared], icon: "CookingPot" },
   { key: "printing", name: "Printing Shop", nameUr: "پرنٹنگ شاپ", plural: "Printing shops", description: "Business cards, flyers, banners, packaging and custom printing with online quotes and file upload.", templateCount: 4, series: 200, kind: "service", modules: ["printing", "services", ...shared], icon: "Printer" },
   { key: "clothing", name: "Clothing Brand", nameUr: "کپڑوں کا برانڈ", plural: "Clothing brands", description: "Lawn, pret, unstitched, menswear and kids fashion with size and colour variants.", templateCount: 4, series: 300, kind: "ecommerce", modules: ["ecommerce", ...shared], icon: "Shirt" },
-  { key: "shoes", name: "Shoes Brand", nameUr: "جوتوں کا برانڈ", plural: "Shoe brands", description: "Footwear stores with size charts, variants and cash on delivery nationwide.", templateCount: 4, series: 400, kind: "ecommerce", modules: ["ecommerce", ...shared], icon: "Footprints" },
+  { key: "shoes", name: "Shoes Brand", nameUr: "جوتوں کا برانڈ", plural: "Shoe brands", description: "Footwear stores with size charts, variants and cash on delivery nationwide.", templateCount: 4, series: 400, kind: "ecommerce", modules: ["ecommerce", ...shared], icon: "Footprints", businessType: { en: "Shoe Store", ur: "جوتوں کی دکان" } },
   { key: "gifts", name: "Gift Shop", nameUr: "گفٹ شاپ", plural: "Gift shops", description: "Gift boxes, flowers, personalised items with gift messages and occasion-based browsing.", templateCount: 4, series: 500, kind: "ecommerce", modules: ["ecommerce", ...shared], icon: "Gift" },
   { key: "blades", name: "Swords & Knives", nameUr: "تلواریں اور چاقو", plural: "Sword & knife makers", description: "Handcrafted blades, Damascus steel, custom orders and export-ready catalogues.", templateCount: 4, series: 600, kind: "ecommerce", modules: ["ecommerce", ...shared], icon: "Sword" },
   { key: "recruiting", name: "Recruiting Agency", nameUr: "ریکروٹنگ ایجنسی", plural: "Recruiting agencies", description: "Job boards, overseas employment, CV submission, employer requests and candidate pipeline.", templateCount: 10, series: 700, kind: "listing", modules: ["recruiting", "services", "team", ...shared], icon: "Briefcase" },

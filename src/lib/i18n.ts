@@ -121,8 +121,12 @@ export const ui = {
   classes: ls("Classes", "کلاسز"),
   trainers: ls("Trainers", "ٹرینرز"),
   practiceAreas: ls("Practice areas", "شعبہ جات"),
-  attorneys: ls("Our Attorneys", "ہمارے وکلاء"),
+  // sentence case, like the law pack's home heading "Our attorneys" and realestate's "Our agents"
+  attorneys: ls("Our attorneys", "ہمارے وکلاء"),
+  /** Travel wording (travel-01/04 headers; travel heroes say "قیمت معلوم کریں" too). Printing uses `printQuote`. */
   getQuote: ls("Get a quote", "قیمت معلوم کریں"),
+  /** Printing wording: the printing nav, hero, /quote title and footer say "کوٹ حاصل کریں". */
+  printQuote: ls("Get a quote", "کوٹ حاصل کریں"),
   bookConsultation: ls("Book a consultation", "مشاورت بک کریں"),
   uploadPrescription: ls("Upload prescription", "نسخہ اپ لوڈ کریں"),
   prescriptionRequired: ls("Prescription required", "نسخہ درکار ہے"),
