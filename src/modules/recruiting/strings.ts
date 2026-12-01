@@ -15,7 +15,8 @@ export const rs = {
   anyType: ls("Any type", "کوئی بھی قسم"),
   country: ls("Country", "ملک"),
   anyCountry: ls("Any country", "کوئی بھی ملک"),
-  findJobs: ls("Find Jobs", "نوکریاں تلاش کریں"),
+  /** CTAs are sentence case like the shared `ui.*` ones ("Apply now", "Book now"); `--t-btn-case` can uppercase them */
+  findJobs: ls("Find jobs", "نوکریاں تلاش کریں"),
   clearFilters: ls("Clear filters", "فلٹرز ہٹائیں"),
   resultsFound: ls("jobs found", "نوکریاں ملیں"),
   resultFound: ls("job found", "نوکری ملی"),
@@ -32,7 +33,7 @@ export const rs = {
   company: ls("Company", "کمپنی"),
   description: ls("Job Description", "نوکری کی تفصیل"),
   requirements: ls("Requirements", "تقاضے"),
-  applyNow: ls("Apply Now", "ابھی درخواست دیں"),
+  applyNow: ls("Apply now", "ابھی درخواست دیں"),
   applyForJob: ls("Apply for this job", "اس نوکری کے لیے درخواست دیں"),
   shareWhatsApp: ls("Share on WhatsApp", "واٹس ایپ پر شیئر کریں"),
   askWhatsApp: ls("Ask on WhatsApp", "واٹس ایپ پر پوچھیں"),
@@ -47,8 +48,10 @@ export const rs = {
   selectExperience: ls("Select experience", "تجربہ منتخب کریں"),
   coverLetter: ls("Cover letter / short intro (optional)", "تعارفی خط (اختیاری)"),
   uploadCv: ls("Upload CV (PDF or Word)", "سی وی اپ لوڈ کریں (PDF یا Word)"),
+  /** text of the CV upload button: the field label above it already says what to upload */
+  chooseFile: ls("Choose file", "فائل منتخب کریں"),
   cvRequired: ls("Please upload your CV.", "براہ کرم اپنا سی وی اپ لوڈ کریں۔"),
-  submitApplication: ls("Submit Application", "درخواست جمع کریں"),
+  submitApplication: ls("Submit application", "درخواست جمع کریں"),
   applied: ls("Your application has been received. We will contact shortlisted candidates.", "آپ کی درخواست موصول ہو گئی ہے۔ ہم منتخب امیدواروں سے رابطہ کریں گے۔"),
   applyAnother: ls("Browse more jobs", "مزید نوکریاں دیکھیں"),
   alreadyApplied: ls("We already have your application for this job. We will contact shortlisted candidates.", "اس نوکری کے لیے آپ کی درخواست پہلے ہی موصول ہو چکی ہے۔ ہم منتخب امیدواروں سے رابطہ کریں گے۔"),
@@ -56,8 +59,10 @@ export const rs = {
   jobClosed: ls("Applications for this job are closed.", "اس نوکری کے لیے درخواستیں بند ہو چکی ہیں۔"),
   cvInvalid: ls("Your CV could not be verified. Please upload it again.", "آپ کے سی وی کی تصدیق نہیں ہو سکی۔ براہ کرم دوبارہ اپ لوڈ کریں۔"),
   cvWrongType: ls("Please upload your CV as a PDF or Word document.", "براہ کرم سی وی PDF یا Word فائل کی صورت میں اپ لوڈ کریں۔"),
-  // employer form
-  employerTitle: ls("Hire staff through us", "ہمارے ذریعے عملہ بھرتی کریں"),
+  // employer form. Neutral for every agency type (a "staff" / "manpower" request read as labour export on hospital
+  // and executive-search brands); the /employers page also takes `employersCta.pageTitle` / `formTitle`.
+  employerTitle: ls("Hire through us", "ہمارے ذریعے بھرتی کریں"),
+  employerFormTitle: ls("Send your requirement", "اپنی ضرورت بھیجیں"),
   companyName: ls("Company name", "کمپنی کا نام"),
   contactPerson: ls("Contact person", "رابطہ شخص"),
   positionsNeeded: ls("Positions needed", "درکار آسامیاں"),
@@ -67,5 +72,5 @@ export const rs = {
   headcount: ls("Number of staff", "عملے کی تعداد"),
   workLocation: ls("Work location (city / country)", "کام کا مقام (شہر / ملک)"),
   employerMessage: ls("Tell us about the roles, salary range and timeline", "کردار، تنخواہ اور مدت کے بارے میں بتائیں"),
-  sendRequest: ls("Send Request", "درخواست بھیجیں"),
+  sendRequest: ls("Send request", "درخواست بھیجیں"),
 } as const;

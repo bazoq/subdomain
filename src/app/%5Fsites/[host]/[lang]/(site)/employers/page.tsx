@@ -14,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   requireModulePage(ctx, "recruiting");
   return tenantPageMetadata(tc, ctx.lang, {
-    title: t(rs.employerTitle, ctx.lang),
+    title: t(employersCopy(ctx).pageTitle, ctx.lang),
     description:
       ctx.lang === "ur"
-        ? `${ctx.tenant.name} کے ذریعے عملہ بھرتی کریں۔ اپنی ضرورت بھیجیں اور ہم جانچے گئے امیدواروں کی فہرست دیں گے۔`
-        : `Hire staff through ${ctx.tenant.name}. Send us your requirement and we will share a shortlist of screened candidates.`,
+        ? `${ctx.tenant.name} کے ذریعے بھرتی کریں۔ اپنی ضرورت بھیجیں اور ہم جانچے گئے امیدواروں کی فہرست دیں گے۔`
+        : `Hire through ${ctx.tenant.name}. Send us your requirement and we will share a shortlist of screened candidates.`,
     path: "/employers",
   });
 }
@@ -39,9 +39,11 @@ const DEFAULT_STEPS: Step[] = [
 
 /**
  * /employers copy from the template's employersCta section (catalog overrides or the tenant's own edits), so an IT,
- * hospital, executive-search or Gulf-manpower agency each reads right. Optional keys beyond the editable fields:
- * `pageIntro`, `steps` ({icon,title,text}[]), `positionsExample`, `locationExample`. The band's `text` is the
- * intro unless it is still the pack default (labour-export wording: "medical and document processing … visa").
+ * hospital, executive-search or Gulf-manpower agency each reads right: `pageIntro`, `steps` ({icon,title,text}[]),
+ * `positionsExample`, `locationExample`. The band's `text` is the intro unless it is still the pack default
+ * (labour-export wording: "medical and document processing … visa"). The h1 and the form heading default to neutral
+ * copy ("Hire through us", "Send your requirement"); `pageTitle` / `formTitle` override them once the section
+ * declares those fields (packs.ts employersCtaSection; undeclared keys are stripped from the section data).
  */
 function employersCopy(ctx: SiteContext) {
   const d = (ctx.sections.employersCta?.data ?? {}) as Record<string, unknown>;
@@ -50,6 +52,8 @@ function employersCopy(ctx: SiteContext) {
   const bandText = text && text.en !== employersCtaSection.defaults.text.en ? text : null;
   const steps = Array.isArray(d.steps) ? (d.steps as Step[]).filter((s) => loc(s?.title)) : [];
   return {
+    pageTitle: loc(d.pageTitle) ?? rs.employerTitle,
+    formTitle: loc(d.formTitle) ?? rs.employerFormTitle,
     intro: loc(d.pageIntro) ?? bandText,
     steps: steps.length ? steps : DEFAULT_STEPS,
     positionsExample: loc(d.positionsExample),
@@ -64,7 +68,7 @@ export default async function EmployersPage() {
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   const copy = employersCopy(ctx);
   const replyNote = lang === "ur" ? "فارم بھریں اور ہماری ٹیم ایک کاروباری دن میں آپ سے رابطہ کرے گی۔" : "Send us your requirement and our team will get back within one working day.";
-  const title = t(rs.employerTitle, lang);
+  const title = t(copy.pageTitle, lang);
   const intro = copy.intro
     ? `${t(copy.intro, lang)} ${replyNote}`
     : lang === "ur"
@@ -108,7 +112,7 @@ export default async function EmployersPage() {
             ) : null}
           </div>
           <div className="t-card p-5 sm:p-8">
-            <h2 className="font-heading text-xl font-bold">{lang === "ur" ? "عملے کی درخواست بھیجیں" : "Send a manpower request"}</h2>
+            <h2 className="font-heading text-xl font-bold">{t(copy.formTitle, lang)}</h2>
             <EmployerRequestForm
               ctx={ctx}
               className="mt-5"

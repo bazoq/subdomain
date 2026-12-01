@@ -22,6 +22,8 @@ export interface JobFilterValues {
 /**
  * Filter bar for /jobs. A plain GET form (works without JS); selects auto-submit when JS is on.
  * Current values come from the server page's searchParams.
+ * Layout: one column on phones; from md three columns (keyword over two of them, then location / type, country,
+ * button), the single row only from xl: at 768 a `1fr + 3×160px + button` row left the keyword field 0px wide.
  */
 export function JobFilters({ ctx, facets, current, className }: { ctx: SiteContext; facets: JobFacets; current: JobFilterValues; className?: string }) {
   const lang = ctx.lang;
@@ -32,8 +34,8 @@ export function JobFilters({ ctx, facets, current, className }: { ctx: SiteConte
   return (
     <form ref={formRef} method="get" action="/jobs" className={cn("t-card p-4 sm:p-5", className)} role="search" aria-label={t(rs.findJobs, lang)}>
       {current.department ? <input type="hidden" name="department" value={current.department} /> : null}
-      <div className="grid gap-3 md:grid-cols-[1fr_repeat(3,minmax(0,160px))_auto]">
-        <label className="relative block">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,160px))_auto]">
+        <label className="relative block md:col-span-2 xl:col-span-1">
           <span className="sr-only">{t(rs.keyword, lang)}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-t-muted-fg rtl:left-auto rtl:right-3" aria-hidden="true" />
           <input name="q" defaultValue={current.q ?? ""} placeholder={t(rs.keyword, lang)} className="t-input pl-9 rtl:pl-3 rtl:pr-9" />

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Paperclip, Trash2, X } from "lucide-react";
+import type { Lang } from "@/lib/i18n";
 import { uploadFile } from "@/lib/upload-client";
 import { cn } from "@/lib/utils";
 
@@ -269,7 +270,33 @@ export function ImagesField({
   );
 }
 
-/** Private document upload (CV, prescription, print file). Value is the Media id. */
+/** FileField's own visitor-facing text (it sits on public tenant forms) per page language. */
+const FILE_TEXT = {
+  en: {
+    uploading: (pct: number) => `Uploading… ${pct}%`,
+    uploadingSr: (pct: number) => `Uploading ${pct}%`,
+    uploaded: (file: string) => `${file} uploaded`,
+    selected: (label: string, file: string) => `${label}: ${file} selected. Choose a different file`,
+  },
+  ur: {
+    uploading: (pct: number) => `اپ لوڈ ہو رہی ہے… ${pct}%`,
+    uploadingSr: (pct: number) => `فائل اپ لوڈ ہو رہی ہے ${pct}%`,
+    uploaded: (file: string) => `${file} اپ لوڈ ہو گئی`,
+    selected: (label: string, file: string) => `${label}: ${file} منتخب ہے۔ دوسری فائل منتخب کریں`,
+  },
+} as const;
+
+/** Language of the page around an element (`<html lang="ur-PK">` on Urdu tenant pages). */
+function langOf(el: Element | null): Lang {
+  return el?.closest("[lang]")?.getAttribute("lang")?.toLowerCase().startsWith("ur") ? "ur" : "en";
+}
+
+/**
+ * Private document upload (CV, prescription, print file) on public forms. Value is the Media id.
+ * The button text (`label`) wraps instead of being cut and follows the reading direction. Its busy/status text is
+ * in `lang`; without the prop it follows the page language (read when a file is picked, so the server HTML and
+ * hydration never depend on it).
+ */
 export function FileField({
   value,
   onChange,
@@ -277,6 +304,9 @@ export function FileField({
   accept = ".pdf,.doc,.docx,.jpg,.jpeg,.png",
   label = "Choose file",
   name,
+  lang,
+  invalid,
+  describedBy: extraDescribedBy,
 }: {
   value: string;
   onChange: (mediaId: string, fileName: string) => void;
@@ -284,17 +314,29 @@ export function FileField({
   accept?: string;
   label?: string;
   name?: string;
+  /** language of the busy/status text (default: the page language) */
+  lang?: Lang;
+  /**
+   * the form flagged this field (e.g. "Please upload your CV."): marks the button `data-invalid` so the form can move
+   * focus to it (`aria-invalid` is not allowed on a button); pass the message id as `describedBy` for AT
+   */
+  invalid?: boolean;
+  /** id(s) of the form's own error message for this field, added to the button's description */
+  describedBy?: string;
 }) {
   const [busy, setBusy] = React.useState(false);
   const [pct, setPct] = React.useState(0);
   const [fileName, setFileName] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
+  const [pageLang, setPageLang] = React.useState<Lang>("en");
   const inputRef = React.useRef<HTMLInputElement>(null);
   const id = React.useId();
   const errorId = `${id}-error`;
   const statusId = `${id}-status`;
+  const tx = FILE_TEXT[lang ?? pageLang];
 
   async function handle(file: File) {
+    if (!lang) setPageLang(langOf(inputRef.current));
     setBusy(true);
     setError(null);
     setPct(0);
@@ -309,7 +351,7 @@ export function FileField({
     }
   }
 
-  const describedBy = [error ? errorId : null, fileName || busy ? statusId : null].filter(Boolean).join(" ") || undefined;
+  const describedBy = [extraDescribedBy, error ? errorId : null, fileName || busy ? statusId : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <div>
@@ -317,19 +359,21 @@ export function FileField({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="t-input flex min-h-10 items-center gap-2 text-left"
+        className="t-input flex min-h-10 items-center gap-2 text-start"
         disabled={busy}
-        aria-label={fileName ? `${label}: ${fileName} selected. Choose a different file` : label}
+        aria-label={fileName ? tx.selected(label, fileName) : label}
         aria-describedby={describedBy}
+        data-invalid={invalid || undefined}
         aria-busy={busy || undefined}
       >
-        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Paperclip className="size-4" aria-hidden="true" />}
-        <span className="flex-1 truncate" aria-hidden="true">
-          {busy ? `Uploading… ${pct}%` : fileName || label}
+        {busy ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : <Paperclip className="size-4 shrink-0" aria-hidden="true" />}
+        {/* wraps (a long Urdu label or file name was cut to "…(PDF یا Word" at 320 and in 1024 two-column forms) */}
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" aria-hidden="true">
+          {busy ? tx.uploading(pct) : fileName || label}
         </span>
       </button>
       <span id={statusId} className="sr-only" role="status" aria-live="polite">
-        {busy ? `Uploading ${pct}%` : fileName ? `${fileName} uploaded` : ""}
+        {busy ? tx.uploadingSr(pct) : fileName ? tx.uploaded(fileName) : ""}
       </span>
       <input
         ref={inputRef}
@@ -345,7 +389,8 @@ export function FileField({
         }}
       />
       {error ? (
-        <p id={errorId} className="mt-1 text-xs text-red-600" role="alert">
+        // mixed with the theme text colour like the public form errors: plain red-600 is ~3.7:1 on dark themes
+        <p id={errorId} className="mt-1 text-xs text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg,#0f172a))]" role="alert">
           {error}
         </p>
       ) : null}

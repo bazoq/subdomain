@@ -9,10 +9,15 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { rs } from "../strings";
 
+/** Error text mixed with the theme foreground (plain red-600 is 3.5–3.7:1 on dark themes), as in ContactForm. */
+const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
+
 /**
  * Employers asking the agency to source staff → Lead(formKey "employer_request") with company/positions in `data`.
  * The examples are placeholders (a "(e.g. …)" in the label wrapped to 2 lines and pushed its input below the one
  * beside it); the /employers page passes the template's own (an IT, hospital or Gulf-manpower agency) or neutral ones.
+ * Fields pair by the form's own width (container query, from 32rem), not the viewport: in the half-width card of
+ * /employers at 1024 two columns left 196px inputs that cut every placeholder.
  */
 export function EmployerRequestForm({
   ctx,
@@ -30,9 +35,18 @@ export function EmployerRequestForm({
   const lang = ctx.lang;
   const [state, action, pending] = useActionState(submitLead, idle);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const bannerRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    const form = formRef.current;
+    if (!form || state === idle) return;
+    if (state.ok) form.reset();
+    // The submit button is disabled while pending, so focus dropped to <body>: move it to the first flagged field,
+    // else to the result banner (focus() scrolls it into view), unless the visitor has moved focus elsewhere.
+    const active = document.activeElement;
+    if (active && active !== document.body && !form.contains(active)) return;
+    const field = state.ok ? null : form.querySelector<HTMLElement>('[aria-invalid="true"]');
+    (field ?? bannerRef.current)?.focus();
   }, [state]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -58,7 +72,7 @@ export function EmployerRequestForm({
   const err = (k: string) => {
     const msg = fieldError(k);
     return msg ? (
-      <p id={`${fid(k)}-err`} className="mt-1 text-xs text-red-600" role="alert">
+      <p id={`${fid(k)}-err`} className={cn("mt-1 text-xs", ERR_TEXT)} role="alert">
         {msg}
       </p>
     ) : null;
@@ -75,17 +89,17 @@ export function EmployerRequestForm({
   );
 
   return (
-    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-4", className)} noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("@container space-y-4", className)} noValidate>
       <input type="hidden" name="formKey" value="employer_request" />
       <input type="hidden" name="extra" value="" />
       <input type="hidden" name="subject" value="" />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {state.message ? (
-        <div role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
+        <div ref={bannerRef} tabIndex={-1} role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg outline-none", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
           {state.message}
         </div>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @lg:grid-cols-2">
         {field("company", `${t(rs.companyName, lang)} *`, <input id={fid("company")} name="x_company" required maxLength={120} autoComplete="organization" className="t-input" {...aria("company")} />, "company")}
         {field("name", `${t(rs.contactPerson, lang)} *`, <input id={fid("name")} name="name" required autoComplete="name" maxLength={80} className="t-input" {...aria("name")} />, "name")}
         {field("phone", `${t(rs.yourPhone, lang)} *`, <input id={fid("phone")} name="phone" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder="03XX-XXXXXXX" className="t-input" {...aria("phone")} />, "phone")}

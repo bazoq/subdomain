@@ -40,6 +40,8 @@ export function JobList({
   }
   return (
     <div className={className}>
+      {/* the page h1 is followed by the h3 card titles: a hidden h2 keeps the heading outline in order */}
+      <h2 className="sr-only">{t(rs.openPositions, lang)}</h2>
       <p className="mb-4 text-sm text-t-muted-fg" aria-live="polite">
         <bdi className="font-semibold text-t-fg">{result.total}</bdi> {t(result.total === 1 ? rs.resultFound : rs.resultsFound, lang)}
       </p>
