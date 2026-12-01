@@ -38,9 +38,11 @@ export async function FaqBlock({
 
   const body =
     variant === "two-column" ? (
-      // min-w-0 lets each column shrink below its content width, so long questions wrap inside the grid
+      // min-w-0 lets each column shrink below its content width, so long questions wrap inside the grid. All
+      // items start closed: an open first item made the left column (which also gets the odd item) end ~120px
+      // below the right one at lg.
       <div className="grid gap-x-10 lg:grid-cols-2 [&>*]:min-w-0">
-        <FaqAccordion items={items.filter((_, i) => i % 2 === 0)} light={light} />
+        <FaqAccordion items={items.filter((_, i) => i % 2 === 0)} light={light} defaultOpen={null} />
         <FaqAccordion items={items.filter((_, i) => i % 2 === 1)} light={light} defaultOpen={null} />
       </div>
     ) : (

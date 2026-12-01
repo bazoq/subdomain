@@ -154,8 +154,12 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
   const arrow = cn("t-card flex size-10 items-center justify-center transition hover:bg-t-muted disabled:opacity-40", light && "border-white/20 bg-white/5 text-t-dark-fg hover:bg-white/10");
   return (
     <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      {/* tabIndex: a scrollable region must be reachable by keyboard (axe scrollable-region-focusable) so the slides
+          can be scrolled with the arrow keys; focusing it also pauses auto-advance. The ring is the global
+          `[tabindex]:focus-visible` outline. */}
       <div
         ref={ref}
+        tabIndex={0}
         className={cn("flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", !reducedMotion && "scroll-smooth")}
         role="region"
         aria-roledescription="carousel"

@@ -39,12 +39,15 @@ export function ServicePrice({
   lang,
   className,
   stacked = false,
+  noteClassName,
 }: {
   service: PricedService;
   lang: "en" | "ur";
   className?: string;
   /** Put the note on its own smaller line under the amount (large price displays). */
   stacked?: boolean;
+  /** With `stacked`: classes of the note line under an amount (default: smaller, 75% opacity). */
+  noteClassName?: string;
 }) {
   const note = localizedText(s.priceNote, lang);
   if (s.priceFrom == null && !note) return null;
@@ -54,7 +57,7 @@ export function ServicePrice({
       {amount ? lang === "ur" ? <>{amount} سے</> : <>From {amount}</> : null}
       {stacked ? (
         note ? (
-          <span className={cn("block", amount && "mt-1 text-sm font-medium opacity-75")}>
+          <span className={cn("block", amount && (noteClassName ?? "mt-1 text-sm font-medium opacity-75"))}>
             <bdi>{note}</bdi>
           </span>
         ) : null
@@ -79,6 +82,7 @@ export function ServiceCard({
   showFeatures = false,
   showPrice = true,
   compact = false,
+  hideFeaturedBadge = false,
 }: {
   ctx: SiteContext;
   service: Service;
@@ -89,6 +93,8 @@ export function ServiceCard({
   showPrice?: boolean;
   /** list variant only: price always stacked under the title and no summary (narrow sidebars). */
   compact?: boolean;
+  /** image variant: no "Featured" pill (pass it when every listed service is featured, where it tells nothing). */
+  hideFeaturedBadge?: boolean;
 }) {
   const href = `/services/${service.slug}`;
   const name = t(service.name as LocalizedString, ctx.lang);
@@ -98,7 +104,13 @@ export function ServiceCard({
   const rawSummary = service.summary as LocalizedString | string | null;
   const summaryDir =
     ctx.lang === "ur" && !(rawSummary && typeof rawSummary === "object" && rawSummary.ur?.trim()) ? "auto" : undefined;
-  const price = showPrice && hasServicePrice(service) ? <ServicePrice service={service} lang={ctx.lang} /> : null;
+  const priced = showPrice && hasServicePrice(service);
+  const price = priced ? <ServicePrice service={service} lang={ctx.lang} /> : null;
+  // Image / icon cards: the note goes on its own muted line under the amount, so a long "From Rs 5,000 · service
+  // fee, excl. embassy fee" no longer wraps a lone word onto a second line on narrow cards.
+  const cardPrice = priced ? <ServicePrice service={service} lang={ctx.lang} stacked noteClassName={cn("mt-0.5 font-medium", light ? "text-t-dark-fg/70" : "text-t-muted-fg")} /> : null;
+  // Small primary text (price, "View details"): the AA ink shade on light cards; raw primary on dark bands.
+  const ink = light ? "text-t-primary" : "text-t-primary-ink";
   const features = showFeatures ? asLocalizedList(service.features).slice(0, 4) : [];
 
   if (variant === "list") {
@@ -114,10 +126,10 @@ export function ServiceCard({
               {summary}
             </span>
           ) : null}
-          {price ? <span className={cn("mt-1 block text-sm font-semibold text-t-primary rtl:leading-7", !compact && "sm:hidden")}>{price}</span> : null}
+          {price ? <span className={cn("mt-1 block text-sm font-semibold rtl:leading-7", ink, !compact && "sm:hidden")}>{price}</span> : null}
         </span>
         <span className="flex shrink-0 items-center gap-3 self-center">
-          {price && !compact ? <span className="hidden text-sm font-semibold text-t-primary sm:inline rtl:leading-7">{price}</span> : null}
+          {price && !compact ? <span className={cn("hidden text-sm font-semibold sm:inline rtl:leading-7", ink)}>{price}</span> : null}
           <ArrowRight aria-hidden className={cn("size-5 text-t-muted-fg group-hover:text-t-primary", ARROW_MOTION)} />
         </span>
       </Link>
@@ -129,7 +141,7 @@ export function ServiceCard({
       <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
         <Link href={href} className="relative block overflow-hidden">
           <Img src={service.imageUrl} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
-          {service.isFeatured ? <span className="absolute start-3 top-3 rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{t(ui.featured, ctx.lang)}</span> : null}
+          {service.isFeatured && !hideFeaturedBadge ? <span className="absolute start-3 top-3 rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{t(ui.featured, ctx.lang)}</span> : null}
         </Link>
         <div className="flex flex-1 flex-col p-5">
           <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
@@ -153,8 +165,8 @@ export function ServiceCard({
           ) : null}
           {/* The price always sits above "View details", so every card's footer has the same shape whatever the price length */}
           <div className="mt-auto flex flex-col gap-2 pt-4">
-            {price ? <span className="min-w-0 text-sm font-bold text-t-primary rtl:leading-7">{price}</span> : null}
-            <Link href={href} className="inline-flex shrink-0 self-end items-center gap-1 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline">
+            {cardPrice ? <span className={cn("min-w-0 text-sm font-bold rtl:leading-7", ink)}>{cardPrice}</span> : null}
+            <Link href={href} className={cn("inline-flex shrink-0 self-end items-center gap-1 whitespace-nowrap text-sm font-semibold hover:underline", ink)}>
               {t(ui.viewDetails, ctx.lang)} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
             </Link>
           </div>
@@ -182,8 +194,8 @@ export function ServiceCard({
           ))}
         </ul>
       ) : null}
-      <span className="mt-auto flex items-end justify-between gap-3 pt-4 text-sm font-semibold text-t-primary rtl:leading-7">
-        {price ?? t(ui.readMore, ctx.lang)}
+      <span className={cn("mt-auto flex items-end justify-between gap-3 pt-4 text-sm font-semibold rtl:leading-7", ink)}>
+        {cardPrice ?? t(ui.readMore, ctx.lang)}
         <ArrowRight aria-hidden className={cn("size-4 shrink-0", ARROW_MOTION)} />
       </span>
     </Link>
@@ -256,6 +268,8 @@ export async function ServicesBlock({
   if (!rows.length) return null;
   const h = heading ?? ((ctx.sections.services?.data as HeadingData | undefined) ?? { title: ui.services });
   const cols = columns === 2 ? "sm:grid-cols-2" : columns === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3";
+  // A "Featured" pill on every card (all listed services featured, or a featured-only list) carries no information.
+  const hideFeaturedBadge = rows.every((s) => s.isFeatured);
   const body =
     variant === "list" ? (
       <div className="mx-auto max-w-4xl">
@@ -266,7 +280,7 @@ export async function ServicesBlock({
     ) : (
       <div className={cn("grid gap-6", cols, orphanFreeGrid(columns, className))}>
         {rows.map((s) => (
-          <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} light={light} showFeatures={showFeatures} showPrice={showPrice} />
+          <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} light={light} showFeatures={showFeatures} showPrice={showPrice} hideFeaturedBadge={hideFeaturedBadge} />
         ))}
       </div>
     );

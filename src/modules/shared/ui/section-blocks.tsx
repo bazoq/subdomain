@@ -59,6 +59,18 @@ export function primaryHoverText(ctx: SiteContext, group = false): string {
 
 type Common = { ctx: SiteContext; className?: string; light?: boolean; id?: string; bare?: boolean };
 
+/**
+ * Icon discs and step markers: a circle on rounded themes, a square on square-corner ones (`--t-radius: 0px` →
+ * 0 × 1000 = 0). Any non-zero radius × 1000 overshoots, which the browser clamps to a full circle.
+ */
+const DISC = "rounded-[calc(var(--t-radius,9999px)*1000)]";
+/**
+ * `shadow-lg` whose offsets and blur scale with `min(--t-radius, 1px)`: the usual shadow on rounded themes, none on
+ * square-corner (flat print / editorial) themes, where a floating photo clashed with the flat frames.
+ */
+const PHOTO_SHADOW =
+  "shadow-[0_calc(min(var(--t-radius),1px)*10)_calc(min(var(--t-radius),1px)*15)_calc(min(var(--t-radius),1px)*-3)_rgb(0_0_0/0.1),0_calc(min(var(--t-radius),1px)*4)_calc(min(var(--t-radius),1px)*6)_calc(min(var(--t-radius),1px)*-4)_rgb(0_0_0/0.1)]";
+
 /* ---------------- Stat values ---------------- */
 /** Common English units typed after a stat number ("15 yrs", "24 hr", "12,000 sq ft") and their Urdu words. */
 const STAT_UNITS_UR: [RegExp, string][] = [
@@ -208,8 +220,10 @@ export function FeaturesBlock({
     const cols =
       columns === 2 ? "sm:grid-cols-2" : columns === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : ctx.lang === "ur" ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-4";
     // Phones: an even number of short cards (e.g. 4 one-line reasons) made a long, mostly empty single-column
-    // stack. They go 2 per row from 360px with tighter padding; longer copy keeps the single column.
-    const compact = d.items.length % 2 === 0 && d.items.every((it) => t(it.title, ctx.lang).length <= 24 && t(it.text, ctx.lang).length <= 70);
+    // stack. They go 2 per row from 360px with tighter padding; longer copy keeps the single column. Not in Urdu:
+    // in ~140px Nastaliq columns the titles wrapped and the descriptions ran 3-4 lines.
+    const compact =
+      ctx.lang !== "ur" && d.items.length % 2 === 0 && d.items.every((it) => t(it.title, ctx.lang).length <= 24 && t(it.text, ctx.lang).length <= 70);
     body = (
       <ul className={cn("grid gap-6", compact && "min-[360px]:max-sm:grid-cols-2 min-[360px]:max-sm:gap-3", cols)}>
         {d.items.map((it, i) => (
@@ -255,7 +269,7 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
             key={i}
             className="relative [border-color:inherit] after:absolute after:-start-[calc(2rem+2px)] after:top-9 after:-bottom-8 after:border-s-2 after:[border-color:inherit] last:after:hidden"
           >
-            <span className="absolute -start-[calc(3.125rem+1px)] top-0 flex size-9 items-center justify-center rounded-full bg-t-primary text-sm font-bold text-t-primary-fg ring-4 ring-t-bg">{i + 1}</span>
+            <span className={cn("absolute -start-[calc(3.125rem+1px)] top-0 flex size-9 items-center justify-center bg-t-primary text-sm font-bold text-t-primary-fg ring-4 ring-t-bg", DISC)}>{i + 1}</span>
             <h3 className="font-heading flex items-center gap-2 text-lg font-bold">
               <Icon name={s.icon} className="size-5 text-t-primary" /> {t(s.title, ctx.lang)}
             </h3>
@@ -267,7 +281,7 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
       <ol className={cn("grid gap-8", d.steps.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
         {d.steps.map((s, i) => (
           <li key={i} className="relative text-center">
-            <span className={cn("mx-auto flex size-16 items-center justify-center rounded-full [&_svg]:size-7", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
+            <span className={cn("mx-auto flex size-16 items-center justify-center [&_svg]:size-7", DISC, light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
               <Icon name={s.icon} />
             </span>
             {/* Nastaliq needs a taller line and no letter-spacing, or "مرحلہ N" sits on the title below */}
@@ -298,6 +312,12 @@ export function ProcessBlock({ ctx, variant = "steps", className, light, id = "p
 const CTA_OVERLAY = "bg-[color-mix(in_srgb,color-mix(in_srgb,var(--t-dark)_82%,var(--t-primary))_78%,transparent)]";
 /** A light primary (yellow, lime) mixed into the dark wash reads as an olive/khaki band: plain dark wash instead. */
 const CTA_OVERLAY_PLAIN = "bg-[color-mix(in_srgb,var(--t-dark)_78%,transparent)]";
+/**
+ * `t-cta-title`: a stable hook for the CTA heading (like SectionHeading's `t-section-title`), so templates restyle
+ * it without `[&_h2]`. A separate name because some templates resize every `.t-section-title` on the page
+ * (kitchen-02), which would shrink the closing band's larger heading.
+ */
+const CTA_TITLE = "t-cta-title font-heading font-bold";
 
 /** HSL saturation (0–1) of a hex colour: separates neutral greys/whites from brand hues. */
 function saturation(hex: string): number {
@@ -333,10 +353,11 @@ export function CtaBlock({
   const title = t(d.title, ctx.lang);
   const text = t(d.text, ctx.lang);
   if (!title && !text) return null;
+  // A photo that fails to load (dead URL, CDN timeout) is replaced by an empty, transparent box, so the dark band
+  // under the wash shows instead of the browser's broken-image glyph (the card and split boxes get `bg-t-dark` too).
   const bg = d.image ? (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <Img src={d.image} alt="" className="absolute inset-0 h-full w-full bg-transparent object-cover" fallback={false} />
       <div className={cn("absolute inset-0", overlay)} />
     </>
   ) : null;
@@ -352,10 +373,10 @@ export function CtaBlock({
   let body: React.ReactNode;
   if (variant === "card") {
     body = (
-      <div className={cn("relative overflow-hidden rounded-[var(--t-radius)] p-8 text-center sm:p-12", d.image ? "text-white" : "bg-t-primary text-t-primary-fg")}>
+      <div className={cn("relative overflow-hidden rounded-[var(--t-radius)] p-8 text-center sm:p-12", d.image ? "bg-t-dark text-white" : "bg-t-primary text-t-primary-fg")}>
         {bg}
         <div className="relative">
-          <h2 className="font-heading text-2xl font-bold sm:text-3xl">{title}</h2>
+          <h2 className={cn(CTA_TITLE, "text-2xl sm:text-3xl")}>{title}</h2>
           {text ? <p className="mx-auto mt-3 max-w-xl opacity-85 rtl:leading-[2.2]">{text}</p> : null}
           <div className="mt-6">{btn}</div>
         </div>
@@ -363,10 +384,10 @@ export function CtaBlock({
     );
   } else if (variant === "split") {
     body = (
-      <div className={cn("relative flex flex-col items-start gap-6 overflow-hidden rounded-[var(--t-radius)] p-8 sm:flex-row sm:items-center sm:justify-between sm:p-10", d.image ? "text-white" : "bg-t-secondary text-t-secondary-fg")}>
+      <div className={cn("relative flex flex-col items-start gap-6 overflow-hidden rounded-[var(--t-radius)] p-8 sm:flex-row sm:items-center sm:justify-between sm:p-10", d.image ? "bg-t-dark text-white" : "bg-t-secondary text-t-secondary-fg")}>
         {bg}
         <div className="relative">
-          <h2 className="font-heading text-2xl font-bold sm:text-3xl">{title}</h2>
+          <h2 className={cn(CTA_TITLE, "text-2xl sm:text-3xl")}>{title}</h2>
           {text ? <p className="mt-2 max-w-xl opacity-85 rtl:leading-[2.2]">{text}</p> : null}
         </div>
         <div className="relative shrink-0">{btn}</div>
@@ -377,7 +398,7 @@ export function CtaBlock({
       <section id={id} className={cn("relative overflow-hidden py-16 text-center sm:py-20", d.image ? "bg-t-dark text-white" : "bg-t-primary text-t-primary-fg", className)}>
         {bg}
         <Container className="relative">
-          <h2 className="font-heading text-3xl font-bold sm:text-4xl">{title}</h2>
+          <h2 className={cn(CTA_TITLE, "text-3xl sm:text-4xl")}>{title}</h2>
           {text ? <p className="mx-auto mt-4 max-w-2xl text-lg opacity-85 rtl:leading-[2.2]">{text}</p> : null}
           <div className="mt-8">{btn}</div>
         </Container>
@@ -412,7 +433,7 @@ export function AboutBlock({ ctx, variant = "split", className, light, id = "abo
     <ul className={cn("mt-6 grid gap-3", hlCols)}>
       {hl.map((h, i) => (
         <li key={i} className={cn("flex items-center gap-3 text-sm font-medium", ctx.lang === "ur" && "leading-loose")}>
-          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
+          <span className={cn("flex size-9 shrink-0 items-center justify-center [&_svg]:size-4", DISC, light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
             <Icon name={h.icon} />
           </span>
           {t(h.text, ctx.lang)}
@@ -430,7 +451,7 @@ export function AboutBlock({ ctx, variant = "split", className, light, id = "abo
       </div>
     </div>
   );
-  const image = d.image ? <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-lg md:max-lg:aspect-video" /> : null;
+  const image = d.image ? <Img src={d.image} alt="" className={cn("aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover md:max-lg:aspect-video", PHOTO_SHADOW)} /> : null;
   const body =
     variant === "centered" ? (
       <div className="mx-auto max-w-3xl text-center">
@@ -465,21 +486,27 @@ export function BrandsMarquee({ ctx, className, light, id = "brands", bare, data
   const d = sectionData<BrandsData>(ctx, brandsSection, data);
   if (!d || !d.logos.length) return null;
   const logos = [...d.logos, ...d.logos];
+  // The scroller is always laid out LTR: `.t-marquee` slides the w-max track left by half its width, and in an RTL
+  // box the track starts at the right edge, so it slid out of view (an empty strip in Urdu). `relative` keeps the
+  // absolutely positioned sr-only list inside the box. Logos sit in fixed 8rem boxes; text-only names keep at
+  // least that width (so the loop stays as long as before) but grow on one line instead of wrapping.
   const body = (
-    <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+    <div dir="ltr" className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
       <ul className={cn("t-marquee flex w-max items-center gap-12", speed === "slow" && "[animation-duration:60s]")} aria-hidden="true">
         {logos.map((l, i) => (
-          <li key={i} className="flex h-12 w-32 items-center justify-center">
+          <li key={i} className={cn("flex h-12 items-center justify-center", l.image ? "w-32" : "min-w-32 whitespace-nowrap")}>
             {l.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={l.image} alt={l.name} className={cn("max-h-12 max-w-full object-contain opacity-70 transition hover:opacity-100", light && "brightness-0 invert")} loading="lazy" />
             ) : (
-              <span className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{l.name}</span>
+              <span dir="auto" className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
+                {l.name}
+              </span>
             )}
           </li>
         ))}
       </ul>
-      <ul className="sr-only">
+      <ul className="sr-only" dir={ctx.lang === "ur" ? "rtl" : undefined}>
         {d.logos.map((l, i) => (
           <li key={i}>{l.name}</li>
         ))}
