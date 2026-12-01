@@ -17,7 +17,8 @@ export const rs = {
   noMin: ls("No min", "کوئی حد نہیں"),
   noMax: ls("No max", "کوئی حد نہیں"),
   beds: ls("Beds", "بیڈ"),
-  anyBeds: ls("Any beds", "کوئی بھی"),
+  /** Urdu names the field like the "1+ بیڈ" options; "کوئی بھی بیڈ روم" was clipped in the 8rem select at 1024 */
+  anyBeds: ls("Any beds", "کوئی بھی بیڈ"),
   keyword: ls("Area, society or keyword (e.g. DHA Phase 6)", "علاقہ یا کلیدی لفظ (مثلاً DHA فیز 6)"),
   search: ls("Search", "تلاش کریں"),
   sortBy: ls("Sort by", "ترتیب"),
@@ -57,6 +58,13 @@ export const rs = {
   yourPhone: ls("Mobile number", "موبائل نمبر"),
   yourEmail: ls("Email (optional)", "ای میل (اختیاری)"),
   message: ls("Message", "پیغام"),
+  /** Photo gallery (accessible names); `{n}` is the photo number */
+  openGallery: ls("Open photo gallery", "تصاویر کی گیلری کھولیں"),
+  showImage: ls("Show image {n}", "تصویر {n} دکھائیں"),
+  galleryPhotos: ls("{title} photos", "{title} کی تصاویر"),
+  closeGallery: ls("Close", "بند کریں"),
+  prevImage: ls("Previous image", "پچھلی تصویر"),
+  nextImage: ls("Next image", "اگلی تصویر"),
 } as const;
 
 /** "1 property found" / "5 properties found" (Urdu: "پراپرٹی ملی" / "پراپرٹیز ملیں"); the number is rendered by the caller. */

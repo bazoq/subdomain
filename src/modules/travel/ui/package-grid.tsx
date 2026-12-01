@@ -36,8 +36,8 @@ export function PackageGrid({
       </div>
     );
   }
-  // "{n} packages found": the count is a bidi-isolated number with a little inline padding, because the Urdu
-  // Nastaliq space is so narrow that "10 پیکجز" read as one glued word.
+  // "{n} packages found": the count is a bidi-isolated number with a little inline padding in Urdu only, because
+  // the Nastaliq space is so narrow that "10 پیکجز" read as one glued word (English keeps its plain space).
   const [before, after = ""] = t(result.total === 1 ? ts.packageFoundOne : ts.packagesFound, lang).split("{n}");
   // 3 columns: a short last row is balanced on a 6-track grid (cards span 2 tracks; the cards of an unbalanced
   // tail span 3 so 10 packages read 3/3/2/2 and 8 read 3/3/2) instead of leaving a lone or off-centre card.
@@ -47,7 +47,7 @@ export function PackageGrid({
     <div className={className}>
       <p className="mb-4 text-sm text-t-muted-fg" aria-live="polite">
         {before}
-        <bdi className="px-1 font-semibold text-t-fg">{result.total}</bdi>
+        <bdi className="font-semibold text-t-fg rtl:px-1">{result.total}</bdi>
         {after}
       </p>
       <div className={cn("grid gap-5 sm:grid-cols-2", columns === 3 && "lg:grid-cols-6", columns === 4 && "lg:grid-cols-4")}>

@@ -23,19 +23,34 @@ const headings = {
   RENT: ls("Properties for rent", "کرائے کی پراپرٹیز"),
 } as const;
 
-function metaDescription(name: string, lang: Lang): string {
-  return lang === "ur"
-    ? `${name} کی تصدیق شدہ لسٹنگز دیکھیں: فروخت اور کرائے کے لیے گھر، فلیٹ، پلاٹ اور کمرشل پراپرٹی۔`
-    : `Houses, flats, plots and commercial property for sale and rent — browse verified listings from ${name}.`;
+type Purpose = "SALE" | "RENT" | "";
+const purposeOf = (v: string): Purpose => (v === "SALE" || v === "RENT" ? v : "");
+
+/** Follows the Buy/Rent filter like the h1 (plots are sold, not rented). */
+function metaDescription(name: string, lang: Lang, purpose: Purpose): string {
+  if (lang === "ur") {
+    const what = purpose === "RENT" ? "کرائے کے لیے گھر، فلیٹ اور کمرشل پراپرٹی" : purpose === "SALE" ? "فروخت کے لیے گھر، فلیٹ، پلاٹ اور کمرشل پراپرٹی" : "فروخت اور کرائے کے لیے گھر، فلیٹ، پلاٹ اور کمرشل پراپرٹی";
+    return `${name} کی تصدیق شدہ لسٹنگز دیکھیں: ${what}۔`;
+  }
+  const what = purpose === "RENT" ? "Houses, flats and commercial property for rent" : purpose === "SALE" ? "Houses, flats, plots and commercial property for sale" : "Houses, flats, plots and commercial property for sale and rent";
+  return `${what} — browse verified listings from ${name}.`;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
+/** Listing cards are h3: a visually hidden h2 keeps the outline h1 → h2 → h3. */
+const listingsHeading = ls("Listings", "لسٹنگز");
+
+/**
+ * The title, description and canonical follow `?purpose=` like the h1 ("Properties for rent" is its own landing
+ * page). The page already renders per request (searchParams), so reading them here costs no caching.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const [ctx, tc, sp] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
   requireModulePage(ctx, "realestate");
+  const purpose = purposeOf(str(sp.purpose).toUpperCase());
   return tenantPageMetadata(tc, ctx.lang, {
-    title: t(rs.properties, ctx.lang),
-    description: metaDescription(ctx.tenant.name, ctx.lang),
-    path: "/properties",
+    title: t(purpose ? headings[purpose] : rs.properties, ctx.lang),
+    description: metaDescription(ctx.tenant.name, ctx.lang, purpose),
+    path: purpose ? `/properties?purpose=${purpose}` : "/properties",
   });
 }
 
@@ -53,7 +68,8 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
     q: str(sp.q),
     sort: str(sp.sort),
   };
-  const heading = current.purpose === "SALE" || current.purpose === "RENT" ? headings[current.purpose] : rs.allListings;
+  const purpose = purposeOf(current.purpose);
+  const heading = purpose ? headings[purpose] : rs.allListings;
   const page = Math.max(1, Number.parseInt(str(sp.page) || "1", 10) || 1);
   const result = await getProperties(ctx.tenant.id, {
     ...current,
@@ -71,6 +87,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
         <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(heading, ctx.lang)}</h1>
       </header>
       <PropertySearch ctx={ctx} cities={result.facets.cities} current={current} defaultPurpose="" className="mb-8" />
+      <h2 className="sr-only">{t(listingsHeading, ctx.lang)}</h2>
       <PropertyGrid result={result} ctx={ctx} params={current} />
     </Container>
   );

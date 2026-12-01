@@ -113,7 +113,8 @@ export function BookingForm({
         <label htmlFor={fid("phone")} className="sr-only">
           {t(ts.yourPhone, lang)}
         </label>
-        <input id={fid("phone")} required inputMode="tel" autoComplete="tel" placeholder={`${t(ts.yourPhone, lang)} * (03XX-XXXXXXX)`} value={value.phone} onChange={(e) => set("phone", e.target.value)} className="t-input" {...aria("phone")} />
+        {/* type="tel" (not only inputMode): the global `[dir=rtl] input[type=tel]` rule keeps the number LTR in Urdu */}
+        <input id={fid("phone")} required type="tel" inputMode="tel" autoComplete="tel" placeholder={`${t(ts.yourPhone, lang)} * (03XX-XXXXXXX)`} value={value.phone} onChange={(e) => set("phone", e.target.value)} className="t-input" {...aria("phone")} />
         {err("phone")}
       </div>
       <div>

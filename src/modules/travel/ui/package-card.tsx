@@ -9,6 +9,9 @@ import { localizedText } from "@/modules/shared/content-types";
 import { durationText, kindLabel, packageDestination, parseDepartures } from "../helpers";
 import { ts } from "../strings";
 
+/** Badge/chip corners: a pill on rounded themes, square on radius-none themes (any radius x 1000 is a pill). */
+export const PILL = "rounded-[calc(var(--t-radius,9999px)*1000)]";
+
 /** Format an ISO departure date ("2026-10-28") in the site language; UTC so the day never shifts. */
 export function formatDeparture(iso: string, lang: Lang, weekday = false): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "ur" ? "ur-PK" : "en-PK", {
@@ -31,10 +34,10 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
       <div className="relative aspect-[4/3] overflow-hidden">
         <Img src={pkg.images[0]} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3">
-          <span className="rounded-full bg-t-primary px-2 py-0.5 text-t-primary-fg">{kindLabel(pkg.kind, lang)}</span>
-          {pkg.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg">{t(ui.featured, lang)}</span> : null}
+          <span className={cn(PILL, "bg-t-primary px-2 py-0.5 text-t-primary-fg")}>{kindLabel(pkg.kind, lang)}</span>
+          {pkg.isFeatured ? <span className={cn(PILL, "bg-t-accent px-2 py-0.5 text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
         </div>
-        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur rtl:left-3 rtl:right-auto">
+        <span className={cn(PILL, "absolute bottom-3 right-3 inline-flex items-center gap-1 bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur rtl:left-3 rtl:right-auto")}>
           <Moon className="size-3" aria-hidden="true" />
           <bdi>{lang === "ur" ? durationText(pkg, lang) : `${pkg.days}D / ${pkg.nights}N`}</bdi>
         </span>
@@ -56,11 +59,13 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
           </p>
         ) : null}
         <div className="mt-auto pt-2">
-          <div className="flex items-end justify-between gap-2">
+          {/* The price never breaks inside the amount ("Rs" / "245,000"): on a narrow card "View package" wraps
+              under it instead of squeezing it. */}
+          <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
             <div className="min-w-0">
               {/* Urdu "سے شروع" reads after the amount (never split over two lines); English "From" sits above it */}
               {lang === "ur" ? null : <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(ts.from, lang)}</p>}
-              <p className="font-heading text-xl font-bold text-t-primary">
+              <p className="font-heading whitespace-nowrap text-xl font-bold text-t-primary">
                 <bdi>{formatPKR(pkg.price, { lang })}</bdi>
                 {lang === "ur" ? <span className="ms-1.5 whitespace-nowrap font-sans text-xs font-medium text-t-muted-fg">{t(ts.from, lang)}</span> : null}
               </p>

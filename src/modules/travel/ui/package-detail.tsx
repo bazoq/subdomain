@@ -1,17 +1,17 @@
-import Link from "next/link";
-import { ArrowLeft, CalendarDays, Check, MapPin, Moon, Sun, X } from "lucide-react";
+import { CalendarDays, Check, MapPin, Moon, Sun, X } from "lucide-react";
 import type { TravelPackage } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
 import { RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { localizedText } from "@/modules/shared/content-types";
+import { Breadcrumbs } from "@/modules/shared/ui/breadcrumbs";
 import { kindLabel, packageDestination, parseDepartures, parseItinerary, parseLocalizedList } from "../helpers";
 import { ts } from "../strings";
 import { PackageGallery } from "./gallery";
 import { ItineraryAccordion } from "./itinerary-accordion";
 import { BookingForm } from "./booking-form";
-import { formatDeparture } from "./package-card";
+import { PILL, formatDeparture } from "./package-card";
 
 export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx: SiteContext; className?: string }) {
   const lang = ctx.lang;
@@ -27,14 +27,12 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
   return (
     <div className={cn("grid gap-8 lg:grid-cols-[1fr_360px]", className)}>
       <div className="min-w-0">
-        <Link href="/packages" className="inline-flex items-center gap-1 text-sm text-t-muted-fg hover:text-t-primary">
-          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
-          {t(ts.backToPackages, lang)}
-        </Link>
+        {/* Home › Packages › title, like the product and blog pages (the listing above it is a PageHero with crumbs) */}
+        <Breadcrumbs items={[{ label: t(ts.packages, lang), href: "/packages" }, { label: title }]} lang={lang} />
         <header className="mt-4 mb-6">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
-            <span className="rounded-full bg-t-primary px-2 py-0.5 text-t-primary-fg">{kindLabel(pkg.kind, lang)}</span>
-            {pkg.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg">{t(ui.featured, lang)}</span> : null}
+            <span className={cn(PILL, "bg-t-primary px-2 py-0.5 text-t-primary-fg")}>{kindLabel(pkg.kind, lang)}</span>
+            {pkg.isFeatured ? <span className={cn(PILL, "bg-t-accent px-2 py-0.5 text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
           </div>
           <h1 className="font-heading mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-t-muted-fg">
@@ -106,7 +104,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
           {departures.length ? (
             <ul className="mt-3 flex flex-wrap gap-2">
               {departures.map((d) => (
-                <li key={d} className="inline-flex items-center gap-1.5 rounded-full border border-t-border bg-t-card px-3 py-1.5 text-sm">
+                <li key={d} className={cn(PILL, "inline-flex items-center gap-1.5 border border-t-border bg-t-card px-3 py-1.5 text-sm")}>
                   <CalendarDays className="size-3.5 text-t-primary" aria-hidden="true" />
                   <bdi>{formatDeparture(d, lang, true)}</bdi>
                 </li>

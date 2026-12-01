@@ -2,15 +2,19 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight, ImageIcon, X } from "lucide-react";
+import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { rs } from "../strings";
 
 /**
  * Cover photo + up to 4 thumbnails of the other photos, with a full-screen lightbox. Handles 0..n images.
  * The cover is always the first photo, so the thumbnails never repeat it; any click opens the lightbox there.
  * From md the thumbnail block is absolutely sized to the cover's height (it never makes the row taller) and fills
  * its area: 1 photo spans it, 2 stack, 3 put the first across the top, 4 make a 2×2.
+ * `lang` localizes the buttons' accessible names, so Urdu pages announce them in Urdu.
  */
-export function PropertyGallery({ images, alt, className }: { images: string[]; alt: string; className?: string }) {
+export function PropertyGallery({ images, alt, lang = "en", className }: { images: string[]; alt: string; lang?: Lang; className?: string }) {
+  const showLabel = (k: number) => t(rs.showImage, lang).replace("{n}", String(k + 1));
   const [i, setI] = React.useState(0);
   const [open, setOpen] = React.useState(false);
   const n = images.length;
@@ -50,7 +54,7 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
   return (
     <div className={className}>
       <div className="grid gap-2 md:grid-cols-[2fr_1fr]">
-        <button type="button" onClick={() => show(0)} className="group relative aspect-[16/10] overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label="Open photo gallery">
+        <button type="button" onClick={() => show(0)} className="group relative aspect-[16/10] overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label={t(rs.openGallery, lang)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={images[0]} alt={`${alt} — 1 / ${n}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
           <span dir="ltr" className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
@@ -68,7 +72,7 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
                     key={src + k}
                     type="button"
                     onClick={() => show(k)}
-                    aria-label={`Show image ${k + 1}`}
+                    aria-label={showLabel(k)}
                     className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] bg-t-muted md:aspect-auto", m === 1 && "md:row-span-2", m === 3 && j === 0 && "md:col-span-2")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -83,12 +87,12 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
       </div>
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-label={`${alt} photos`}>
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-label={t(rs.galleryPhotos, lang).replace("{title}", () => alt)}>
           <div className="flex items-center justify-between p-3">
             <span dir="ltr" className="text-sm">
               {i + 1} / {n}
             </span>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-full p-2 hover:bg-white/10">
+            <button type="button" onClick={() => setOpen(false)} aria-label={t(rs.closeGallery, lang)} className="rounded-full p-2 hover:bg-white/10">
               <X className="size-6" />
             </button>
           </div>
@@ -97,10 +101,10 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
             <img src={images[i]} alt={`${alt} — ${i + 1} / ${n}`} className="max-h-full max-w-full object-contain" />
             {n > 1 ? (
               <>
-                <button type="button" onClick={() => go(-1)} aria-label="Previous image" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20">
+                <button type="button" onClick={() => go(-1)} aria-label={t(rs.prevImage, lang)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20">
                   <ChevronLeft className="size-6" />
                 </button>
-                <button type="button" onClick={() => go(1)} aria-label="Next image" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20">
+                <button type="button" onClick={() => go(1)} aria-label={t(rs.nextImage, lang)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20">
                   <ChevronRight className="size-6" />
                 </button>
               </>
@@ -108,7 +112,7 @@ export function PropertyGallery({ images, alt, className }: { images: string[]; 
           </div>
           <div className="no-scrollbar flex gap-2 overflow-x-auto p-3">
             {images.map((src, k) => (
-              <button key={src + k} type="button" onClick={() => setI(k)} aria-label={`Show image ${k + 1}`} className={cn("h-14 w-20 shrink-0 overflow-hidden rounded border-2", k === i ? "border-white" : "border-transparent opacity-60 hover:opacity-100")}>
+              <button key={src + k} type="button" onClick={() => setI(k)} aria-label={showLabel(k)} className={cn("h-14 w-20 shrink-0 overflow-hidden rounded border-2", k === i ? "border-white" : "border-transparent opacity-60 hover:opacity-100")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" className="h-full w-full object-cover" />
               </button>

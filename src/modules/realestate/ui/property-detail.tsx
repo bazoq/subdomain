@@ -58,7 +58,8 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
               <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{typeLabel(p.type, lang)}</span>
               {p.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg">{t(ui.featured, lang)}</span> : null}
             </div>
-            <h1 className="font-heading mt-3 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{title}</h1>
+            {/* text-balance: a long title never leaves a one-word (or one-letter) last line */}
+            <h1 className="font-heading mt-3 text-balance text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{title}</h1>
             <p className="mt-2 inline-flex items-center gap-1.5 text-t-muted-fg">
               <MapPin className="size-4" aria-hidden="true" />
               {place}
@@ -69,7 +70,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
           </p>
         </header>
 
-        <PropertyGallery images={p.images} alt={title} />
+        <PropertyGallery images={p.images} alt={title} lang={lang} />
 
         <section className="mt-8">
           <h2 className="font-heading text-xl font-bold">{t(rs.keyFacts, lang)}</h2>
@@ -142,7 +143,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
 
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         {resolvedAgent ? (
-          <div className="t-card p-5">
+          <div className="t-card @container p-5">
             <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(rs.agent, lang)}</p>
             <div className="mt-2 flex items-center gap-3">
               <Img src={resolvedAgent.imageUrl ?? undefined} alt={localizedText(resolvedAgent.name, lang)} className="size-14 shrink-0 rounded-full object-cover" />
@@ -152,7 +153,9 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
               </div>
             </div>
             {resolvedAgent.phone ? (
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              // side by side from 17rem of card width; stacked below (320px phones), where the Urdu labels wrapped.
+              // auto-rows-fr: the stacked buttons stay the same height (the icon made "Call" 4px taller in Urdu).
+              <div className="mt-4 grid auto-rows-fr grid-cols-1 gap-2 @min-[17rem]:grid-cols-2">
                 <a href={`tel:${resolvedAgent.phone}`} className="t-btn t-btn-outline text-sm">
                   <Phone className="size-4" aria-hidden="true" />
                   {t(rs.callAgent, lang)}
@@ -190,7 +193,8 @@ function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; va
       </span>
       <div className="min-w-0">
         <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg">{label}</dt>
-        <dd className="truncate text-sm font-semibold">{value}</dd>
+        {/* wraps instead of truncating: an Urdu date ("01 اکتوبر 2026") or a long type is never clipped */}
+        <dd className="text-sm font-semibold break-words">{value}</dd>
       </div>
     </div>
   );

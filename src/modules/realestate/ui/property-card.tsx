@@ -7,6 +7,7 @@ import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { asLocalized } from "@/modules/shared/content-types";
 import { areaText, cityLabel, propertyPrice, purposeLabel, typeLabel } from "../helpers";
+import { rs } from "../strings";
 
 /**
  * "DHA Phase 6, Lahore" — the city is appended only when the location does not already name it.
@@ -61,14 +62,14 @@ export function PropertyCard({ property: p, ctx, className }: { property: Proper
             <li className="inline-flex items-center gap-1">
               <BedDouble className="size-4" aria-hidden="true" />
               {p.bedrooms}
-              <span className="sr-only">bedrooms</span>
+              <span className="sr-only"> {t(rs.bedrooms, lang)}</span>
             </li>
           ) : null}
           {p.bathrooms != null ? (
             <li className="inline-flex items-center gap-1">
               <Bath className="size-4" aria-hidden="true" />
               {p.bathrooms}
-              <span className="sr-only">bathrooms</span>
+              <span className="sr-only"> {t(rs.bathrooms, lang)}</span>
             </li>
           ) : null}
           {area ? (
