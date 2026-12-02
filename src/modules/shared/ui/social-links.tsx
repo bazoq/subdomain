@@ -1,4 +1,5 @@
 import * as React from "react";
+import type { Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { SocialLinksValue } from "@/modules/shared/content-types";
 
@@ -21,12 +22,15 @@ export function SocialLinks({
   size = "md",
   light,
   variant = "ghost",
+  lang = "en",
 }: {
   social: SocialLinksValue;
   className?: string;
   size?: "sm" | "md" | "lg";
   light?: boolean;
   variant?: "ghost" | "outline" | "solid";
+  /** page language, for the list's accessible name (also usable from client components) */
+  lang?: Lang;
 }) {
   const entries = (Object.keys(GLYPHS) as (keyof SocialLinksValue)[]).filter((k) => social[k]);
   if (!entries.length) return null;
@@ -40,16 +44,17 @@ export function SocialLinks({
           ? "text-t-dark-fg/80 hover:bg-white/10 hover:text-t-dark-fg"
           : "text-t-muted-fg hover:bg-t-muted hover:text-t-fg";
   return (
-    <ul className={cn("flex flex-wrap items-center gap-1.5", className)} aria-label="Social media">
+    <ul className={cn("flex flex-wrap items-center gap-1.5", className)} aria-label={lang === "ur" ? "سوشل میڈیا" : "Social media"}>
       {entries.map((k) => (
         <li key={k}>
+          {/* circles, square on radius-none themes (0 × 1000 = 0; any other radius caps at a circle) */}
           <a
             href={social[k]}
             target="_blank"
             rel="noreferrer"
             aria-label={GLYPHS[k].label}
             title={GLYPHS[k].label}
-            className={cn("inline-flex items-center justify-center rounded-full transition", dim, skin)}
+            className={cn("inline-flex items-center justify-center rounded-[calc(var(--t-radius,9999px)*1000)] transition", dim, skin)}
           >
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={GLYPHS[k].path} />

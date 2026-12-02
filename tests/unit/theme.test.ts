@@ -67,7 +67,19 @@ describe("themeVars", () => {
     expect(vars["--t-primary"]).toBe("#b91c1c");
     expect(vars["--t-bg"]).toBe("#fff7ed");
     expect(vars["--t-radius"]).toBe("0.875rem");
-    expect(vars["--t-font-heading"]).toBe("\"Playfair Display\", ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif");
+    // serif families fall back to a serif while the web font loads, sans families to the system sans
+    expect(vars["--t-font-heading"]).toBe("\"Playfair Display\", Georgia, 'Times New Roman', serif");
+    expect(vars["--t-font-body"]).toBe("\"Inter\", ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif");
+    expect(themeVars({ ...theme, fonts: { heading: "DM Serif Display", body: "PT Sans" } })["--t-font-heading"]).toMatch(/serif$/);
+    expect(themeVars({ ...theme, fonts: { heading: "DM Serif Display", body: "IBM Plex Sans" } })["--t-font-body"]).toMatch(/ui-sans-serif/);
+  });
+
+  it("deepens a muted text colour that misses AA on the page, card or muted band, and keeps one that passes", () => {
+    const slate = { ...DEFAULT_THEME, colors: { ...DEFAULT_THEME.colors, mutedFg: "#64748b" } };
+    expect(themeVars(slate)["--t-muted-fg"]).toBe("#5f6e84"); // 4.34 → 4.73:1 on #f1f5f9
+    expect(themeVars(null)["--t-muted-fg"]).toBe(DEFAULT_THEME.colors.mutedFg);
+    const dark = { ...DEFAULT_THEME, colors: { ...DEFAULT_THEME.colors, bg: "#0f172a", card: "#111827", muted: "#1e293b", mutedFg: "#94a3b8" } };
+    expect(themeVars(dark)["--t-muted-fg"]).toBe("#94a3b8");
   });
 
   it("lets valid branding colours override the template, ignores invalid ones", () => {

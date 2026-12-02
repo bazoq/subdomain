@@ -47,17 +47,58 @@ export function HeaderNav({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [variant]);
+  const toggleRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  // Closing without navigating (Escape, close button, backdrop) hands focus back to the hamburger. Drawer links and
+  // the CTA navigate, so they only close it (closeDrawer below).
+  const dismiss = React.useCallback(() => {
+    setOpen(false);
+    toggleRef.current?.focus({ preventScroll: true });
+  }, []);
   React.useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // `role=dialog aria-modal`: focus moves into the drawer and Tab / Shift+Tab cycle inside it. preventScroll: the
+    // panel is still sliding in, and scrolling it into view would shift the overflow-hidden overlay. A template that
+    // re-adds a visibility transition on open keeps the drawer hidden for 150ms (focus() on a hidden element is a
+    // no-op), so it is retried after that unless focus is in the drawer by then.
+    const focusClose = () => closeRef.current?.focus({ preventScroll: true });
+    focusClose();
+    const retry =
+      document.activeElement === closeRef.current
+        ? 0
+        : window.setTimeout(() => {
+            if (!panelRef.current?.contains(document.activeElement)) focusClose();
+          }, 200);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        dismiss();
+        return;
+      }
+      const panel = panelRef.current;
+      if (e.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(
+        (el) => el.getClientRects().length > 0,
+      );
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && panel.contains(active);
+      if (e.shiftKey ? !inside || active === first : !inside || active === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(retry);
       document.body.style.overflow = prev;
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, dismiss]);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const dark = variant === "dark" || (variant === "transparent" && !scrolled);
@@ -175,6 +216,7 @@ export function HeaderNav({
             )
           ) : null}
           <button
+            ref={toggleRef}
             type="button"
             onClick={() => setOpen(true)}
             className={cn("inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] lg:hidden", dark ? "hover:bg-white/10" : "hover:bg-t-muted")}
@@ -187,20 +229,21 @@ export function HeaderNav({
         </div>
       </div>
 
-      {/* mobile drawer */}
+      {/* mobile drawer. Visible at once on open (focus can move in right away); on close `visibility` waits 150ms
+          so the panel can slide out. */}
       <div
         id="mobile-nav"
-        className={cn("fixed inset-0 z-[60] overflow-hidden transition-[visibility] duration-150 lg:hidden", open ? "visible" : "pointer-events-none invisible")}
+        className={cn("fixed inset-0 z-[60] overflow-hidden lg:hidden", open ? "visible" : "pointer-events-none invisible transition-[visibility] duration-150")}
         aria-hidden={!open}
         inert={!open}
       >
-        <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, lang)}>
+        <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={dismiss} />
+        <div ref={panelRef} className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, lang)}>
           <div className="flex items-center justify-between gap-3 border-b border-t-border px-4 py-3">
             <span dir="auto" className="font-heading min-w-0 truncate text-lg font-bold">
               {brand.name}
             </span>
-            <button type="button" onClick={() => setOpen(false)} className="shrink-0 rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(ui.closeMenu, lang)}>
+            <button ref={closeRef} type="button" onClick={dismiss} className="shrink-0 rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(ui.closeMenu, lang)}>
               <X className="size-6" />
             </button>
           </div>

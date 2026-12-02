@@ -67,7 +67,8 @@
   --t-bg: #ffffff;
   --t-fg: #0f172a;
   --t-muted: #f1f5f9;
-  --t-muted-fg: #64748b;
+  /* AA on the muted surface too (5.0:1; slate #64748b was 4.34:1). Tenant sites get their value from themeVars(). */
+  --t-muted-fg: #5b6a80;
   --t-card: #ffffff;
   --t-border: #e2e8f0;
   --t-dark: #0f172a;
@@ -238,11 +239,14 @@ body {
   }
   /* Brand-coloured by default (AA-safe primary ink). On dark/primary/secondary/accent bands and inside
      light-text containers it keeps the surrounding text colour (`--t-outline`, set further down); any
-     `text-*` utility on the button still sets the colour. */
+     `text-*` utility on the button still sets the colour. The 2px border comes out of the default padding, so an
+     outline button is as tall and wide as a filled one with the same label (it was 48 vs 44px: uneven when the two
+     wrap onto separate lines or sit in an `items-center` row). `p*-*` utilities on the button still win. */
   .t-btn-outline {
     color: var(--t-outline, var(--t-primary-ink, var(--t-primary)));
     border: 2px solid currentColor;
     background: transparent;
+    padding: calc(0.75rem - 2px) calc(1.5rem - 2px);
   }
   .t-btn-outline:hover {
     background: color-mix(in srgb, currentColor 8%, transparent);
@@ -375,21 +379,26 @@ body {
  * nearest surface wins; a focusable element that is itself such a surface (a `bg-t-primary` button) keeps
  * its parent's colours, because its ring is drawn on the parent's background.
  */
-/* Layered (base) so a template's `[--t-focus:…]` utility on one of these surfaces wins without `!`. */
+/*
+ * Gradient bands count by their first stop (`from-t-dark`, `from-t-primary`, `from-t-secondary`: the hero / CTA
+ * gradients with light text). A surface the classes cannot describe (arbitrary or color-mix() stops, photo heroes)
+ * opts in with `data-surface="dark" | "primary" | "secondary"`, and `data-surface="light"` switches back.
+ * Layered (base) so a template's `[--t-focus:…]` utility on one of these surfaces wins without `!`.
+ */
 @layer base {
-  :where(.bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95) {
+  :where(.bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95, .from-t-dark, .from-t-dark\/90, .from-t-dark\/95, [data-surface="dark"]) {
     --t-focus: var(--t-dark-fg);
     --t-focus-strong: var(--t-dark-fg);
   }
-  :where(.bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95) {
+  :where(.bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95, .from-t-primary, [data-surface="primary"]) {
     --t-focus: var(--t-primary-fg);
     --t-focus-strong: var(--t-primary-fg);
   }
-  :where(.bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95) {
+  :where(.bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95, .from-t-secondary, .from-t-secondary\/90, [data-surface="secondary"]) {
     --t-focus: var(--t-secondary-fg);
     --t-focus-strong: var(--t-secondary-fg);
   }
-  :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white) {
+  :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white, [data-surface="light"]) {
     --t-focus: initial;
     --t-focus-strong: initial;
   }
@@ -398,20 +407,27 @@ body {
       .bg-t-dark\/80,
       .bg-t-dark\/90,
       .bg-t-dark\/95,
+      .from-t-dark,
+      .from-t-dark\/90,
+      .from-t-dark\/95,
       .bg-t-primary,
       .bg-t-primary\/80,
       .bg-t-primary\/85,
       .bg-t-primary\/90,
       .bg-t-primary\/95,
+      .from-t-primary,
       .bg-t-secondary,
       .bg-t-secondary\/80,
       .bg-t-secondary\/90,
       .bg-t-secondary\/95,
+      .from-t-secondary,
+      .from-t-secondary\/90,
       .bg-t-bg,
       .bg-t-card,
       .bg-t-muted,
       .t-card,
-      .bg-white
+      .bg-white,
+      [data-surface]
     ) {
     --t-focus: inherit;
     --t-focus-strong: inherit;
@@ -424,16 +440,17 @@ body {
    * switch back to the page values.
    */
   :where(
-      .bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95,
-      .bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95,
-      .bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95,
+      .bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95, .from-t-dark, .from-t-dark\/90, .from-t-dark\/95,
+      .bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95, .from-t-primary,
+      .bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95, .from-t-secondary, .from-t-secondary\/90,
       .bg-t-accent, .bg-t-fg, .bg-black,
-      .text-white, .text-t-dark-fg, .text-t-primary-fg, .text-t-secondary-fg, .text-t-accent-fg
+      .text-white, .text-t-dark-fg, .text-t-primary-fg, .text-t-secondary-fg, .text-t-accent-fg,
+      [data-surface="dark"], [data-surface="primary"], [data-surface="secondary"]
     ) {
     --t-ink: var(--t-primary);
     --t-outline: currentColor;
   }
-  :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white) {
+  :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white, [data-surface="light"]) {
     --t-ink: initial;
     --t-outline: initial;
   }
@@ -531,6 +548,11 @@ body {
     padding-top: 0.5625rem;
     padding-bottom: 0.4375rem;
     letter-spacing: normal;
+  }
+  /* same 9/7 split minus the outline's 2px border (see .t-btn-outline) */
+  [dir="rtl"] .t-btn-outline {
+    padding-top: calc(0.5625rem - 2px);
+    padding-bottom: calc(0.4375rem - 2px);
   }
   /* Native <select> and fixed-height inputs clip Nastaliq and break its joins ("موضوع منتخب کریں"), so Urdu
      form controls use the Latin body face, then a Naskh face. Naskh needs no Nastaliq leading: 1.5 (also under

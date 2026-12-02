@@ -22,7 +22,7 @@ export function PublicPagination({
   for (let p = Math.max(1, page - 2); p <= Math.min(pageCount, page + 2); p++) pages.push(p);
   const btn = "inline-flex h-10 min-w-10 items-center justify-center rounded-[var(--t-radius)] border border-t-border px-3 text-sm font-medium transition hover:bg-t-muted";
   return (
-    <nav aria-label="Pagination" className={cn("flex flex-wrap items-center justify-center gap-2", className)}>
+    <nav aria-label={lang === "ur" ? "صفحات" : "Pagination"} className={cn("flex flex-wrap items-center justify-center gap-2", className)}>
       {page > 1 ? (
         <Link href={hrefFor(page - 1)} className={btn} aria-label={lang === "ur" ? "پچھلا" : "Previous"}>
           <ChevronLeft className="size-4 rtl:rotate-180" />

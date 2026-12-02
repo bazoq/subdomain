@@ -9,7 +9,7 @@ export function ShopPagination({ page, pageCount, hrefFor, ctx, className }: { p
   if (pageCount <= 1) return null;
   const btn = "t-btn t-btn-outline px-4 py-2 text-sm";
   return (
-    <nav aria-label="Pagination" className={cn("mt-10 flex items-center justify-between gap-4", className)}>
+    <nav aria-label={ctx.lang === "ur" ? "صفحات" : "Pagination"} className={cn("mt-10 flex items-center justify-between gap-4", className)}>
       <span className="text-sm text-t-muted-fg">
         {t(sui.page, ctx.lang)} {page} {t(sui.of, ctx.lang)} {pageCount}
       </span>

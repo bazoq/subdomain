@@ -57,7 +57,8 @@ export default async function SiteNotFound() {
           <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             {popular.map((p) => (
               <li key={p.link.href}>
-                <Link href={p.link.href as Route} className="font-medium text-t-primary underline-offset-4 hover:underline">
+                {/* AA ink (bright primaries were 2.8:1); the `text-t-primary` class stays as the template hook */}
+                <Link href={p.link.href as Route} className="font-medium text-t-primary underline-offset-4 hover:underline [--t-primary:var(--t-ink,var(--t-primary-ink))]">
                   {p.label}
                 </Link>
               </li>

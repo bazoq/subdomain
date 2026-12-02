@@ -51,7 +51,8 @@ export const DEFAULT_THEME: TemplateTheme = {
     bg: "#ffffff",
     fg: "#0f172a",
     muted: "#f1f5f9",
-    mutedFg: "#64748b",
+    // 5.0:1 on muted, 5.5:1 on white (slate #64748b was 4.34:1 on muted)
+    mutedFg: "#5b6a80",
     card: "#ffffff",
     border: "#e2e8f0",
   },
@@ -63,6 +64,27 @@ export const DEFAULT_THEME: TemplateTheme = {
 
 function fontStack(name: string | null, generic: string) {
   return name ? `"${name}", ${generic}` : generic;
+}
+
+/**
+ * Google Fonts serif families (lowercase) used or likely in templates. While such a family loads (`display=swap`)
+ * the text shows in the generic fallback, so a serif heading must fall back to a serif, not a bold system sans.
+ * Any family named "… Serif …" (DM Serif Display, Noto Serif, PT Serif…) counts too.
+ */
+const SERIF_FONTS = new Set(
+  [
+    "Abril Fatface", "Alegreya", "Amiri", "Baskervville", "Bodoni Moda", "Cardo", "Cinzel", "Cinzel Decorative", "Cormorant",
+    "Cormorant Garamond", "Cormorant Infant", "Crimson Pro", "Crimson Text", "EB Garamond", "Fraunces", "Gilda Display",
+    "Libre Baskerville", "Libre Caslon Text", "Lora", "Marcellus", "Marcellus SC", "Markazi Text", "Merriweather", "Newsreader",
+    "Noticia Text", "Old Standard TT", "Playfair", "Playfair Display", "Playfair Display SC", "Prata", "Spectral", "Vollkorn",
+    "Yeseva One",
+  ].map((f) => f.toLowerCase()),
+);
+
+function isSerifFont(name: string | null): boolean {
+  if (!name) return false;
+  const key = name.toLowerCase();
+  return SERIF_FONTS.has(key) || (/\bserif\b/.test(key) && !/\bsans\b/.test(key));
 }
 
 /**
@@ -130,18 +152,39 @@ function contrast(a: [number, number, number], b: [number, number, number]): num
  * it does. Bright primaries (orange, yellow, lime) get a deeper shade of the same hue; others are unchanged.
  */
 export function primaryInk(primary: string, bg: string): string {
-  const p = hexRgb(primary);
-  const b = hexRgb(bg);
-  if (contrast(p, b) >= 4.5) return primary;
-  const target = luminance(b) > 0.18 ? 0 : 255;
+  return aaOn(primary, [bg]);
+}
+
+/**
+ * `color` mixed with black (light page) or white (dark page) in 5% steps until it reaches 4.5:1 on every surface
+ * on the same side as the first one (the page background); unchanged when it already does.
+ */
+function aaOn(color: string, surfaces: string[]): string {
+  const p = hexRgb(color);
+  const page = hexRgb(surfaces[0]);
+  const lightPage = luminance(page) > 0.18;
+  const on = surfaces.map(hexRgb).filter((s) => luminance(s) > 0.18 === lightPage);
+  const passes = (c: [number, number, number]) => on.every((s) => contrast(c, s) >= 4.5);
+  if (passes(p)) return color;
+  const target = lightPage ? 0 : 255;
   for (let pct = 5; pct <= 100; pct += 5) {
     const mixed = p.map((v) => Math.round(v + (target - v) * (pct / 100))) as [number, number, number];
-    if (contrast(mixed, b) >= 4.5 || pct === 100) return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    if (passes(mixed) || pct === 100) return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   }
-  return primary;
+  return color;
+}
+
+/**
+ * Muted text (subtitles, FAQ answers, job tags, breadcrumbs) sits on the page, on cards and on the muted bands, so
+ * `--t-muted-fg` gets the smallest shift of the template's shade that is AA (4.5:1) on all three: 16 templates had
+ * 4.0–4.45:1 on their muted band (slate #64748b on #f1f5f9: 4.34 → #5f6e84, 4.73).
+ */
+export function mutedInk(mutedFg: string, bg: string, muted: string, card: string): string {
+  return aaOn(mutedFg, [bg, muted, card]);
 }
 
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const SERIF = "Georgia, 'Times New Roman', serif";
 const URDU_FALLBACK = `"${DEFAULT_URDU_FONT}", "Noto Naskh Arabic", "Jameel Noori Nastaleeq", serif`;
 
 /**
@@ -197,14 +240,15 @@ export function themeVars(
     "--t-bg": c.bg,
     "--t-fg": c.fg,
     "--t-muted": c.muted,
-    "--t-muted-fg": c.mutedFg,
+    "--t-muted-fg": mutedInk(c.mutedFg, c.bg, c.muted, c.card),
     "--t-card": c.card,
     "--t-border": c.border,
     "--t-dark": c.dark,
     "--t-dark-fg": c.darkFg,
     "--t-radius": RADIUS[base.radius] ?? RADIUS.md,
-    "--t-font-heading": fontStack(heading, SANS),
-    "--t-font-body": fontStack(body, SANS),
+    // serif families fall back to a serif while they load (a bold sans flashed on Playfair/Lora/Cormorant headings)
+    "--t-font-heading": fontStack(heading, isSerifFont(heading) ? SERIF : SANS),
+    "--t-font-body": fontStack(body, isSerifFont(body) ? SERIF : SANS),
     "--t-font-urdu": urduStack,
     // RTL puts these before the Urdu stack (globals.css); omitted for Arabic-script families.
     ...(headingLatin ? { "--t-font-heading-latin": headingLatin } : {}),

@@ -116,7 +116,7 @@ export function SiteFooter({
           </Link>
           {/* Urdu: Nastaliq needs a taller line, and its swash overhangs the line end by a few px */}
           {about ? <p className={cn("mt-4 max-w-xs text-sm", ur ? "pe-1 leading-[1.9]" : "leading-relaxed", muted)}>{about}</p> : null}
-          <SocialLinks social={ctx.settings.social} light={light} className="mt-5" variant="outline" />
+          <SocialLinks social={ctx.settings.social} light={light} className="mt-5" variant="outline" lang={ctx.lang} />
         </div>
 
         {columns.map((col, i) => (

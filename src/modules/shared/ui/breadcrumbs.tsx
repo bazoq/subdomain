@@ -29,7 +29,7 @@ export function Breadcrumbs({
   const mode = tone ?? (light ? "light" : "default");
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={lang === "ur" ? "صفحے کا راستہ" : "Breadcrumb"}
       className={cn("text-sm", mode === "light" && "text-t-dark-fg/70", mode === "default" && "text-t-muted-fg", mode === "inherit" && "text-inherit", className)}
     >
       <ol className="flex flex-wrap items-center gap-1.5">
