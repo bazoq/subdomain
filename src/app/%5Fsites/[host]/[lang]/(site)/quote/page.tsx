@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { tenantPageMetadata } from "@/server/site-seo";
 import { Container } from "@/templates/ui";
-import { t, ls } from "@/lib/i18n";
+import { t, ui } from "@/lib/i18n";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { QuoteForm } from "@/modules/printing/ui/quote-form";
 import { PriceEstimator } from "@/modules/printing/ui/price-estimator";
@@ -15,12 +15,9 @@ export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ service?: string; qty?: string }> };
 
-/** Matches the printing nav/CTA label "کوٹ حاصل کریں" (the shared `ui.getQuote` Urdu is "قیمت معلوم کریں"). */
-const QUOTE_TITLE = ls("Get a quote", "کوٹ حاصل کریں");
-
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(QUOTE_TITLE, ctx.lang), description: ctx.lang === "ur" ? `${ctx.tenant.name} سے پرنٹنگ کی قیمت معلوم کریں۔ اپنا ڈیزائن اپ لوڈ کریں اور واٹس ایپ پر قیمت حاصل کریں۔` : `Request a printing quote from ${ctx.tenant.name}. Upload your design and get a price on WhatsApp.`, path: "/quote" });
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.printQuote, ctx.lang), description: ctx.lang === "ur" ? `${ctx.tenant.name} سے پرنٹنگ کی قیمت معلوم کریں۔ اپنا ڈیزائن اپ لوڈ کریں اور واٹس ایپ پر قیمت حاصل کریں۔` : `Request a printing quote from ${ctx.tenant.name}. Upload your design and get a price on WhatsApp.`, path: "/quote" });
 }
 
 export default async function QuotePage({ searchParams }: Props) {
@@ -31,7 +28,7 @@ export default async function QuotePage({ searchParams }: Props) {
   const qtyNum = Number(qty);
   const defaultQty = Number.isInteger(qtyNum) && qtyNum > 0 && qtyNum <= 10_000_000 ? qtyNum : undefined;
   const ur = ctx.lang === "ur";
-  const title = t(QUOTE_TITLE, ctx.lang);
+  const title = t(ui.printQuote, ctx.lang);
   return (
     <>
       <PageHero ctx={ctx} title={title} subtitle={ur ? "اپنی ضرورت بتائیں اور ڈیزائن اپ لوڈ کریں – قیمت چند گھنٹوں میں۔" : "Tell us what you need and upload your artwork – we reply with a price within hours."} breadcrumbs={[{ label: title }]} variant="gradient" />

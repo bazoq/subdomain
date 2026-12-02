@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { optionLabel, variantLabel } from "@/modules/ecommerce/ui/strings";
+import { etaDaysLabel, optionLabel, variantLabel } from "@/modules/ecommerce/ui/strings";
 import { propertySchema, emptyProperty } from "@/modules/realestate/schema";
 import { employersCtaSection, areasSection } from "@/templates/shared/packs";
 import { fieldsSchema } from "@/templates/fields";
@@ -53,5 +53,39 @@ describe("round-3 follow-up schemas", () => {
     }) as { steps: unknown[]; positionsExample: { en: string } };
     expect(parsed.steps).toHaveLength(1);
     expect(parsed.positionsExample.en).toBe("e.g. React developers");
+  });
+
+  it("employersCta keeps the /employers title and form heading; rows saved before them still parse", () => {
+    const schema = fieldsSchema(employersCtaSection.fields);
+    const parsed = schema.parse({
+      ...employersCtaSection.defaults,
+      pageTitle: { en: "Retain us for a search", ur: "تلاش کے لیے ہماری خدمات لیں" },
+      formTitle: { en: "Brief us on the role" },
+    }) as { pageTitle: { en: string; ur?: string }; formTitle: { en: string } };
+    expect(parsed.pageTitle.en).toBe("Retain us for a search");
+    expect(parsed.formTitle.en).toBe("Brief us on the role");
+    const legacy = Object.fromEntries(Object.entries(employersCtaSection.defaults).filter(([k]) => k !== "pageTitle" && k !== "formTitle"));
+    expect(legacy).not.toHaveProperty("pageTitle");
+    const old = schema.parse(legacy) as { pageTitle: { en: string }; formTitle: { en: string } };
+    expect(old.pageTitle.en).toBe("");
+    expect(old.formTitle.en).toBe("");
+  });
+});
+
+describe("shipping ETA label", () => {
+  it("reads 0 and 0-1 as same / next day", () => {
+    expect(etaDaysLabel("0", "en")).toBe("Same day");
+    expect(etaDaysLabel("0", "ur")).toBe("اسی دن");
+    expect(etaDaysLabel("0-1", "en")).toBe("Same or next day");
+    expect(etaDaysLabel(" 0 – 1 ", "ur")).toBe("اسی دن یا اگلے دن");
+  });
+
+  it("keeps other values as <n> days", () => {
+    expect(etaDaysLabel("2-3", "en")).toBe("2-3 days");
+    expect(etaDaysLabel("2-3", "ur")).toBe("2-3 دن");
+    expect(etaDaysLabel("5", "en")).toBe("5 days");
+    expect(etaDaysLabel("1", "en")).toBe("1 day");
+    expect(etaDaysLabel("1-2", "en")).toBe("1-2 days");
+    expect(etaDaysLabel("3-5 days", "en")).toBe("3-5 days");
   });
 });

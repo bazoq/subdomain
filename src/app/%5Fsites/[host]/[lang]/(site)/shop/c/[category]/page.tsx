@@ -40,7 +40,7 @@ export default async function ShopCategoryPage({ params, searchParams }: { param
   return (
     <EcommerceProviders ctx={ctx}>
       <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(ui.shop, ctx.lang), path: "/shop" }, { name: t(cat.name, ctx.lang), path: base }])} />
-      <PageTitle
+      <PageTitle lang={ctx.lang}
         title={t(cat.name, ctx.lang)}
         crumbs={[{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang), href: "/shop" }, { label: t(cat.name, ctx.lang) }]}
       />

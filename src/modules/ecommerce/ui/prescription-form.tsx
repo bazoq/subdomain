@@ -53,7 +53,7 @@ export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?
       </div>
     );
   }
-  const err = (k: string) => (errors[k] ? <p className="mt-1 text-xs text-red-600">{errors[k]}</p> : null);
+  const err = (k: string, id?: string) => (errors[k] ? <p id={id} className="mt-1 text-xs text-red-600">{errors[k]}</p> : null);
   const label = "mb-1 block text-sm font-medium";
   return (
     <form onSubmit={onSubmit} className={cn("t-card mx-auto max-w-lg space-y-4 p-5 sm:p-6", className)} noValidate>
@@ -82,13 +82,22 @@ export function PrescriptionForm({ ctx, className }: { ctx: StoreCtx; className?
         <span id="rx-file-label" className={label}>
           {t(sui.rxFile, lang)} *
         </span>
-        <FileField value={file.id} onChange={(id, name) => setFile({ id, name })} folder="prescriptions" accept=".pdf,.jpg,.jpeg,.png" label={t(chooseFile, lang)} />
+        <FileField
+          value={file.id}
+          onChange={(id, name) => setFile({ id, name })}
+          folder="prescriptions"
+          accept=".pdf,.jpg,.jpeg,.png"
+          label={t(chooseFile, lang)}
+          lang={lang}
+          invalid={Boolean(errors.mediaId)}
+          describedBy={errors.mediaId ? "rx-file-err" : undefined}
+        />
         {file.id ? (
           <p className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-700">
             <CheckCircle2 className="size-4" /> {file.name}
           </p>
         ) : null}
-        {err("mediaId")}
+        {err("mediaId", "rx-file-err")}
       </div>
       <div>
         <label htmlFor="rx-notes" className={label}>

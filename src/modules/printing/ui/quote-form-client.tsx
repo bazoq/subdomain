@@ -260,6 +260,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
               folder="print-files"
               accept=".pdf,.ai,.psd,.jpg,.jpeg,.png,.zip,.doc,.docx"
               label={s.addFile}
+              lang={lang}
               onChange={(id, name) => setFiles((x) => (x.some((y) => y.id === id) ? x : [...x, { id, name }]))}
             />
           ) : null}

@@ -24,7 +24,7 @@ export default async function CheckoutRoute() {
   const zones = await getShippingZones(ctx.tenant.id);
   return (
     <EcommerceProviders ctx={ctx}>
-      <PageTitle title={t(sui.checkoutTitle, ctx.lang)} subtitle={t(ui.cashOnDelivery, ctx.lang)} crumbs={[{ label: t(ui.cart, ctx.lang), href: "/cart" }, { label: t(ui.checkout, ctx.lang) }]} />
+      <PageTitle lang={ctx.lang} title={t(sui.checkoutTitle, ctx.lang)} subtitle={t(ui.cashOnDelivery, ctx.lang)} crumbs={[{ label: t(ui.cart, ctx.lang), href: "/cart" }, { label: t(ui.checkout, ctx.lang) }]} />
       <div className="t-container py-8 sm:py-10">
         <CheckoutForm ctx={toStoreCtx(ctx)} zones={zones} showGiftMessage={ctx.category.key === "gifts"} />
       </div>

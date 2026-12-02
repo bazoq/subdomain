@@ -12,7 +12,7 @@ import { placeOrder, validateCoupon } from "../actions";
 import { computeShipping, couponDiscount } from "../pricing";
 import { PK_CITIES, cartKey, type ShippingZoneDTO, type StoreCtx } from "../types";
 import { useCart } from "./cart-provider";
-import { cityLabel, fmt, sui, variantLabel } from "./strings";
+import { cityLabel, etaDaysLabel, fmt, sui, variantLabel } from "./strings";
 
 type AppliedCoupon = { code: string; type: string; value: number };
 const OTHER = "__other";
@@ -176,7 +176,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     );
   }
 
-  const err = (k: string, text?: string) => (errors[k] ? <p className={cn("mt-1 text-xs", ERR_TEXT)}>{text ?? errors[k]}</p> : null);
+  const err = (k: string, text?: string, id?: string) => (errors[k] ? <p id={id} className={cn("mt-1 text-xs", ERR_TEXT)}>{text ?? errors[k]}</p> : null);
   // the city is typed (no zones, or "Other city"): the schema's "Please select your city" would point at the wrong control
   const typedCity = !useSelect || form.citySel === OTHER;
   const cityErr = () => err("city", typedCity && form.cityOther.trim().length < 2 ? t(sui.enterCityError, lang) : undefined);
@@ -307,13 +307,16 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 folder="prescriptions"
                 accept=".pdf,.jpg,.jpeg,.png"
                 label={t(sui.rxFile, lang)}
+                lang={lang}
+                invalid={Boolean(errors.prescriptionMediaId)}
+                describedBy={errors.prescriptionMediaId ? "co-rx-err" : undefined}
               />
               {rx.id ? (
                 <p className={cn("mt-2 inline-flex items-center gap-1 text-xs", OK_TEXT)}>
                   <CheckCircle2 className="size-4" /> {rx.fileName}
                 </p>
               ) : null}
-              {err("prescriptionMediaId")}
+              {err("prescriptionMediaId", undefined, "co-rx-err")}
             </div>
           </section>
         ) : null}
@@ -427,9 +430,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             {quote.etaDays ? (
               <div className="flex justify-between text-xs text-t-muted-fg">
                 <dt>{t(sui.estimatedDelivery, lang)}</dt>
-                <dd>
-                  {quote.etaDays} {t(sui.days, lang)}
-                </dd>
+                <dd>{etaDaysLabel(quote.etaDays, lang)}</dd>
               </div>
             ) : null}
             {discount > 0 ? (

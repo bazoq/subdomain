@@ -61,6 +61,9 @@ export const sui = {
   free: ls("Free", "مفت"),
   estimatedDelivery: ls("Estimated delivery", "متوقع ترسیل"),
   days: ls("days", "دن"),
+  day: ls("day", "دن"),
+  sameDay: ls("Same day", "اسی دن"),
+  sameOrNextDay: ls("Same or next day", "اسی دن یا اگلے دن"),
   minOrderNotice: ls("Minimum order is {amount}.", "کم از کم آرڈر {amount} ہے۔"),
   freeShippingHint: ls("Free shipping on orders above {amount}.", "{amount} سے زیادہ کے آرڈر پر مفت ترسیل۔"),
   couponApplied: ls("Coupon applied", "کوپن لگ گیا"),
@@ -256,6 +259,19 @@ export function variantLabel(name: string, lang: Lang): string {
 export function cityLabel(city: string, lang: Lang): string {
   if (lang === "en") return city;
   return CITY_UR[city.trim().toLowerCase().replace(/\s+/g, " ")] ?? city;
+}
+
+/**
+ * Shipping-zone delivery estimate (`etaDays`, free text such as "2-3"): "0" reads "Same day", "0-1" "Same or next day",
+ * "1" "1 day", anything else "<value> days". A value that already ends in "day(s)" / "دن" is shown as typed.
+ */
+export function etaDaysLabel(etaDays: string, lang: Lang): string {
+  const raw = etaDays.trim();
+  const v = raw.replace(/\s*[-–—]\s*/g, "-");
+  if (v === "0") return t(sui.sameDay, lang);
+  if (v === "0-1") return t(sui.sameOrNextDay, lang);
+  if (/(days?|دن)$/i.test(v)) return raw;
+  return `${raw} ${t(v === "1" ? sui.day : sui.days, lang)}`;
 }
 
 export function fmt(template: string, vars: Record<string, string | number>): string {

@@ -217,15 +217,18 @@ export const industriesSection = defineSection({
 export const employersCtaSection = defineSection({
   key: "employersCta",
   label: "For employers",
-  // The band on the home page, plus the /employers page copy: its intro (blank: the band text, unless that is still
-  // this pack default), its hiring steps (none: neutral employer-side steps) and the request-form examples.
+  // The band on the home page, plus the /employers page copy: its title and form heading (blank: neutral "Hire through
+  // us" / "Send your requirement"), its intro (blank: the band text, unless that is still this pack default), its
+  // hiring steps (none: neutral employer-side steps) and the request-form examples.
   fields: [
     f.localized("title", "Title"),
     f.localized("text", "Text", { multiline: true }),
     f.link("cta", "Button"),
     f.image("image", "Image"),
+    f.localized("pageTitle", "Employers page: title", { help: "Heading of the /employers page. Leave blank for “Hire through us”." }),
     f.localized("pageIntro", "Employers page: intro", { multiline: true, help: "Shown under the /employers title. Leave blank to use the text above." }),
     f.repeater("steps", "Employers page: hiring steps", [f.icon("icon", "Icon"), f.localized("title", "Step"), f.localized("text", "Text")], { max: 6, help: "Leave empty for the standard four steps." }),
+    f.localized("formTitle", "Employers page: form heading", { help: "Heading above the request form. Leave blank for “Send your requirement”." }),
     f.localized("positionsExample", "Request form: positions example", { help: "Placeholder of the positions field, e.g. “e.g. Drivers, Electricians”." }),
     f.localized("locationExample", "Request form: location example", { help: "Placeholder of the location field, e.g. “e.g. Lahore, Dubai or remote”." }),
   ],
@@ -234,8 +237,10 @@ export const employersCtaSection = defineSection({
     text: ls("Pre-screened candidates, medical and document processing, and full visa support for Gulf and local employers.", "پہلے سے جانچے گئے امیدوار، میڈیکل اور دستاویزات کی پروسیسنگ، اور خلیجی و مقامی آجروں کے لیے مکمل ویزا سپورٹ۔"),
     cta: { label: ls("Request staff", "عملہ درکار ہے"), href: "/employers" },
     image: "",
+    pageTitle: ls(""),
     pageIntro: ls(""),
     steps: [] as { icon: string; title: LocalizedString; text: LocalizedString }[],
+    formTitle: ls(""),
     positionsExample: ls(""),
     locationExample: ls(""),
   },

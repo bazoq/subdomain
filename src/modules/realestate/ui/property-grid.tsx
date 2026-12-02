@@ -81,7 +81,7 @@ export function PropertiesPagination({ page, pageCount, hrefFor, lang = "en" }: 
   return (
     <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label={lang === "ur" ? "صفحات" : "Pagination"}>
       {page > 1 ? (
-        <Link href={hrefFor(page - 1)} className={cls} rel="prev">
+        <Link href={hrefFor(page - 1)} className={cls} rel="prev" aria-label={lang === "ur" ? "پچھلا" : "Previous"}>
           ‹
         </Link>
       ) : null}
@@ -100,7 +100,7 @@ export function PropertiesPagination({ page, pageCount, hrefFor, lang = "en" }: 
         </span>
       ))}
       {page < pageCount ? (
-        <Link href={hrefFor(page + 1)} className={cls} rel="next">
+        <Link href={hrefFor(page + 1)} className={cls} rel="next" aria-label={lang === "ur" ? "اگلا" : "Next"}>
           ›
         </Link>
       ) : null}

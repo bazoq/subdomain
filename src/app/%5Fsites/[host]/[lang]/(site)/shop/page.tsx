@@ -58,7 +58,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   return (
     <EcommerceProviders ctx={ctx}>
       <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(ui.shop, ctx.lang), path: "/shop" }])} />
-      <PageTitle
+      <PageTitle lang={ctx.lang}
         title={title}
         subtitle={t(sui.shopSubtitle, ctx.lang)}
         crumbs={isCollection ? [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang), href: "/shop" }, { label: title }] : [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang) }]}

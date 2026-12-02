@@ -167,7 +167,7 @@ export function CustomCakeForm({ ctx, className }: { ctx: RestaurantCtx; classNa
 
       <div>
         <p className="mb-1 block text-sm font-medium">{t(rs.referenceImage, lang)}</p>
-        <FileField value={fileId} onChange={(id) => setFileId(id)} folder="cake-refs" accept=".jpg,.jpeg,.png,.webp,.pdf" label={t(copy.chooseImage, lang)} />
+        <FileField value={fileId} onChange={(id) => setFileId(id)} folder="cake-refs" accept=".jpg,.jpeg,.png,.webp,.pdf" label={t(copy.chooseImage, lang)} lang={lang} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SearchX } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
-import { t } from "@/lib/i18n";
+import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PackageListResult } from "../queries";
 import { packagesHref } from "../helpers";
@@ -64,19 +64,19 @@ export function PackageGrid({
           />
         ))}
       </div>
-      <PackagesPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => packagesHref({ ...params, page: p })} />
+      <PackagesPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => packagesHref({ ...params, page: p })} lang={lang} />
     </div>
   );
 }
 
-export function PackagesPagination({ page, pageCount, hrefFor }: { page: number; pageCount: number; hrefFor: (p: number) => string }) {
+export function PackagesPagination({ page, pageCount, hrefFor, lang = "en" }: { page: number; pageCount: number; hrefFor: (p: number) => string; lang?: Lang }) {
   if (pageCount <= 1) return null;
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1).filter((p) => p === 1 || p === pageCount || Math.abs(p - page) <= 1);
   const cls = "inline-flex min-w-9 items-center justify-center rounded-[var(--t-radius)] border border-t-border px-3 py-2 text-sm font-medium hover:bg-t-muted";
   return (
-    <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+    <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label={lang === "ur" ? "صفحات" : "Pagination"}>
       {page > 1 ? (
-        <Link href={hrefFor(page - 1)} className={cls} rel="prev">
+        <Link href={hrefFor(page - 1)} className={cls} rel="prev" aria-label={lang === "ur" ? "پچھلا" : "Previous"}>
           ‹
         </Link>
       ) : null}
@@ -95,7 +95,7 @@ export function PackagesPagination({ page, pageCount, hrefFor }: { page: number;
         </span>
       ))}
       {page < pageCount ? (
-        <Link href={hrefFor(page + 1)} className={cls} rel="next">
+        <Link href={hrefFor(page + 1)} className={cls} rel="next" aria-label={lang === "ur" ? "اگلا" : "Next"}>
           ›
         </Link>
       ) : null}

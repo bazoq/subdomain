@@ -42,8 +42,8 @@ const DEFAULT_STEPS: Step[] = [
  * hospital, executive-search or Gulf-manpower agency each reads right: `pageIntro`, `steps` ({icon,title,text}[]),
  * `positionsExample`, `locationExample`. The band's `text` is the intro unless it is still the pack default
  * (labour-export wording: "medical and document processing … visa"). The h1 and the form heading default to neutral
- * copy ("Hire through us", "Send your requirement"); `pageTitle` / `formTitle` override them once the section
- * declares those fields (packs.ts employersCtaSection; undeclared keys are stripped from the section data).
+ * copy ("Hire through us", "Send your requirement"); the section's `pageTitle` / `formTitle` override them when
+ * filled in (blank by default in packs.ts employersCtaSection).
  */
 function employersCopy(ctx: SiteContext) {
   const d = (ctx.sections.employersCta?.data ?? {}) as Record<string, unknown>;

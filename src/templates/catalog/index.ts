@@ -126,7 +126,7 @@ export function theme(
     bg: "#ffffff",
     fg: "#0f172a",
     muted: "#f1f5f9",
-    mutedFg: "#64748b",
+    mutedFg: "#5b6a80",
     card: "#ffffff",
     border: "#e2e8f0",
     ...t,

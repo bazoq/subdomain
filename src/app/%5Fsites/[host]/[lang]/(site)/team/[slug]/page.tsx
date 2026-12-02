@@ -103,7 +103,7 @@ export default async function TeamMemberPage({ params }: Props) {
                     <Mail className="size-4 text-t-primary" /> {m.email}
                   </a>
                 ) : null}
-                <SocialLinks social={asSocials(m.socials)} size="sm" variant="outline" />
+                <SocialLinks social={asSocials(m.socials)} size="sm" variant="outline" lang={ctx.lang} />
                 {wa ? (
                   <a href={whatsappLink(wa, `Hi ${localizedText(m.name, "en")}, I found you on ${ctx.tenant.name}'s website.`)} target="_blank" rel="noreferrer" className="t-btn t-btn-primary w-full">
                     <MessageCircle className="size-4" /> {t(ui.whatsapp, ctx.lang)}

@@ -9,6 +9,7 @@ import { ActionButton } from "@/components/admin/action-button";
 import { ShippingZoneFormButton } from "@/components/admin/ecommerce/shipping-zone-form";
 import { deleteShippingZone } from "@/modules/ecommerce/actions";
 import { formatPKR } from "@/lib/utils";
+import { etaDaysLabel } from "@/modules/ecommerce/ui/strings";
 
 export default async function ShippingPage() {
   const ctx = await requireTenantAdmin();
@@ -61,7 +62,7 @@ export default async function ShippingPage() {
                 </TD>
                 <TD className="font-semibold">{formatPKR(z.fee)}</TD>
                 <TD>{z.freeAbove != null ? formatPKR(z.freeAbove) : <span className="text-slate-400">—</span>}</TD>
-                <TD>{z.etaDays ? `${z.etaDays} days` : <span className="text-slate-400">—</span>}</TD>
+                <TD>{z.etaDays ? etaDaysLabel(z.etaDays, "en") : <span className="text-slate-400">—</span>}</TD>
                 <TD>
                   <Badge tone={z.isActive ? "success" : "default"}>{z.isActive ? "Active" : "Inactive"}</Badge>
                 </TD>

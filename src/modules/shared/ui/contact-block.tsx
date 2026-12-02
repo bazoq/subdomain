@@ -61,7 +61,7 @@ export function ContactBlock({
   const info = (
     <div className="space-y-8">
       <ContactInfo ctx={ctx} light={light} />
-      {showSocial ? <SocialLinks social={ctx.settings.social} light={light} variant="outline" /> : null}
+      {showSocial ? <SocialLinks social={ctx.settings.social} light={light} variant="outline" lang={ctx.lang} /> : null}
       {showHours && ctx.settings.hours.length ? <HoursTable ctx={ctx} light={light} compact title={ctx.lang === "ur" ? "اوقات کار" : "Opening hours"} /> : null}
     </div>
   );

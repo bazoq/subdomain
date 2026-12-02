@@ -94,7 +94,7 @@ export function TeamCard({
             {role}
           </p>
         ) : null}
-        {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="mt-2 justify-center" /> : null}
+        {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="mt-2 justify-center" lang={ctx.lang} /> : null}
       </div>
     );
   }
@@ -139,7 +139,7 @@ export function TeamCard({
                   <Mail className="size-4" /> {member.email}
                 </a>
               ) : null}
-              {hasSocials ? <SocialLinks social={socials} size="sm" light={light} className="ms-auto" /> : null}
+              {hasSocials ? <SocialLinks social={socials} size="sm" light={light} className="ms-auto" lang={ctx.lang} /> : null}
             </div>
           ) : null}
         </div>
@@ -164,7 +164,7 @@ export function TeamCard({
           </p>
         ) : null}
         {chips}
-        {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="mt-auto pt-3" /> : null}
+        {showSocials ? <SocialLinks social={socials} size="sm" light={light} className="mt-auto pt-3" lang={ctx.lang} /> : null}
       </div>
     </article>
   );

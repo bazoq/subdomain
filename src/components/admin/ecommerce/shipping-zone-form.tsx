@@ -96,7 +96,7 @@ export function ShippingZoneFormButton({ id, initial, variant = "default", label
             <Field label="Free above (Rs)" error={errors.freeAbove} help="Blank = never free">
               <Input type="number" min={0} value={value.freeAbove ?? ""} onChange={(e) => setValue({ ...value, freeAbove: e.target.value === "" ? null : Math.max(0, Number(e.target.value) || 0) })} />
             </Field>
-            <Field label="Delivery ETA (days)" error={errors.etaDays}>
+            <Field label="Delivery ETA (days)" error={errors.etaDays} help="e.g. 2-3. 0 shows “Same day”, 0-1 “Same or next day”">
               <Input value={value.etaDays} onChange={(e) => setValue({ ...value, etaDays: e.target.value })} placeholder="2-3" />
             </Field>
           </div>

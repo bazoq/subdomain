@@ -25,8 +25,9 @@ export function OrderSuccess({ order, ctx, className }: { order: OrderDTO; ctx: 
           <bdi dir="ltr">{label}</bdi>
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {/* add-to-cart's WhatsApp treatment: teal mixed with the theme text, AA on light and dark (white on #25D366 was ~2:1) */}
           {wa ? (
-            <a href={whatsappLink(wa, `Assalam o Alaikum, I just placed order ${label} on ${ctx.tenantName}.`)} target="_blank" rel="noreferrer" className="t-btn bg-[#25D366] text-white">
+            <a href={whatsappLink(wa, `Assalam o Alaikum, I just placed order ${label} on ${ctx.tenantName}.`)} target="_blank" rel="noreferrer" className="t-btn border border-[#25D366] bg-[#25D366]/10 text-[color-mix(in_srgb,#128C7E_60%,var(--t-fg))] hover:bg-[#25D366]/20">
               <MessageCircle className="size-4" /> {t(ui.whatsapp, lang)}
             </a>
           ) : null}

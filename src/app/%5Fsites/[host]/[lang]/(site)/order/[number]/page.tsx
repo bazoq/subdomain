@@ -40,7 +40,7 @@ export default async function OrderRoute({ params, searchParams }: { params: Pro
 
   return (
     <EcommerceProviders ctx={ctx}>
-      <PageTitle
+      <PageTitle lang={ctx.lang}
         // the order number itself is shown (once, unbreakable) in the success banner / summary card, not repeated in the h1
         title={title}
         subtitle={order ? undefined : t(sui.verifyPhone, ctx.lang)}
