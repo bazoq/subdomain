@@ -48,11 +48,13 @@ export const PAGE_HERO_SAFELIST = [
  *    heavy, or to match pages that have no band (/jobs, /employers).
  *  - `data-page-hero-gap`: a gap between a floating/rounded header and the band, so the two never read as one block.
  * "image" heroes (a photo) are not changed by the band hooks.
+ * The "gradient" band is a `data-surface="primary"` focus surface (globals.css; its darkened color-mix() stops are not
+ * recognised by class), so the hooks also set the focus-ring and ink variables of the surface they turn it into.
  */
 const DARK_HOOK =
-  "in-data-[page-hero=dark]:bg-none in-data-[page-hero=dark]:bg-t-dark in-data-[page-hero=dark]:text-t-dark-fg in-data-[page-hero=dark]:border-b in-data-[page-hero=dark]:border-t-primary/40 in-data-[page-hero=dark]:[&_h1]:text-t-primary in-data-[page-hero=dark]:[&>.blur-3xl]:hidden";
+  "in-data-[page-hero=dark]:bg-none in-data-[page-hero=dark]:bg-t-dark in-data-[page-hero=dark]:text-t-dark-fg in-data-[page-hero=dark]:border-b in-data-[page-hero=dark]:border-t-primary/40 in-data-[page-hero=dark]:[&_h1]:text-t-primary in-data-[page-hero=dark]:[&>.blur-3xl]:hidden in-data-[page-hero=dark]:[--t-focus:var(--t-dark-fg)] in-data-[page-hero=dark]:[--t-focus-strong:var(--t-dark-fg)]";
 const MUTED_HOOK =
-  "in-data-[page-hero=muted]:bg-none in-data-[page-hero=muted]:bg-t-muted in-data-[page-hero=muted]:text-t-fg in-data-[page-hero=muted]:border-b in-data-[page-hero=muted]:border-t-border in-data-[page-hero=muted]:[&>.blur-3xl]:hidden in-data-[page-hero=muted]:[&_nav]:text-t-muted-fg in-data-[page-hero=muted]:[&_[aria-current]]:text-t-fg in-data-[page-hero=muted]:[&_h1+p]:text-t-muted-fg";
+  "in-data-[page-hero=muted]:bg-none in-data-[page-hero=muted]:bg-t-muted in-data-[page-hero=muted]:text-t-fg in-data-[page-hero=muted]:border-b in-data-[page-hero=muted]:border-t-border in-data-[page-hero=muted]:[&>.blur-3xl]:hidden in-data-[page-hero=muted]:[&_nav]:text-t-muted-fg in-data-[page-hero=muted]:[&_[aria-current]]:text-t-fg in-data-[page-hero=muted]:[&_h1+p]:text-t-muted-fg in-data-[page-hero=muted]:[--t-focus:initial] in-data-[page-hero=muted]:[--t-focus-strong:initial] in-data-[page-hero=muted]:[--t-ink:initial] in-data-[page-hero=muted]:[--t-outline:initial]";
 const GAP_HOOK = "in-data-[page-hero-gap]:mt-3 sm:in-data-[page-hero-gap]:mt-4";
 
 /** Hero for inner pages (services, team, blog …). */
@@ -86,6 +88,7 @@ export function PageHero({
   const light = v !== "simple";
   return (
     <section
+      data-surface={v === "gradient" ? "primary" : undefined}
       className={cn(
         "relative overflow-hidden",
         GAP_HOOK,
@@ -98,8 +101,10 @@ export function PageHero({
     >
       {v === "image" && image ? (
         <>
+          {/* The band is short and wide, so a centred crop of a portrait or people photo showed only a chin: the
+              crop sits a quarter of the way down, where faces and the subject usually are. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover object-[center_25%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30" />
         </>
       ) : null}

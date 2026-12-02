@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { serviceJsonLd } from "@/modules/shared/jsonld";
 import { Container, Icon, RichText } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { formatNumber, formatPKR, whatsappLink } from "@/lib/utils";
+import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
+import { cn, formatNumber, formatPKR, whatsappLink } from "@/lib/utils";
 import { getService, getServices } from "@/modules/shared/queries";
 import { asLocalizedList, asPriceTiers } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -18,6 +18,8 @@ import type { CtaData, HeroData, ProcessData } from "@/modules/shared/ui/section
 import { ctaSection, heroSection, processSection } from "@/templates/shared/sections";
 import type { SiteContext } from "@/templates/types";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
+import { servicePerSqFt, tiersAreUnitRates } from "@/modules/printing/tiers";
+import { VisaCountryField, VisaCountryNote } from "./visa-country";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -52,6 +54,22 @@ const DEFAULT_STEPS: Record<"law" | "printing" | "other", Step[]> = {
     step("Get started", "آغاز کریں", "Confirm a time that suits you and we take it from there.", "اپنی سہولت کا وقت طے کریں، باقی ہم سنبھال لیتے ہیں۔", "CalendarCheck"),
   ],
 };
+
+/**
+ * Sidebar card heading. It used to repeat the service name right under the h1 hero; it now says what the card is for
+ * (the price and the buttons to act on it).
+ */
+const SIDEBAR_TITLE: Record<"law" | "printing" | "other", LocalizedString> = {
+  law: ls("Discuss your matter", "اپنے معاملے پر بات کریں"),
+  printing: ls("Ready to print?", "پرنٹ کروانا ہے؟"),
+  other: ls("Interested in this service?", "اس سروس میں دلچسپی ہے؟"),
+};
+
+/**
+ * Template opt-in for the printing "Get a quote" button: `data-quote-cta="accent"` on an ancestor (the template's
+ * Layout wrapper) gives it the accent colour of the template's own quote buttons instead of the primary.
+ */
+const QUOTE_CTA_HOOK = "in-data-[quote-cta=accent]:bg-t-accent in-data-[quote-cta=accent]:text-t-accent-fg";
 
 /** The site's own wording for its /consultation link (CTA band, then hero), so the sidebar button matches the template. */
 function consultationLabel(ctx: SiteContext): string {
@@ -91,19 +109,25 @@ export default async function ServiceDetailPage({ params }: Props) {
   const features = asLocalizedList(s.features);
   const isLaw = ctx.category.key === "law";
   const isPrinting = ctx.category.key === "printing";
+  // a travel visa service's features are its document checklist (passport, bank statement, photos)
+  const isVisa = ctx.category.key === "travel" && /visa/.test(s.slug);
   const showPrice = !isLaw && hasServicePrice(s);
-  // printing stores `[{ qty, price }]` tiers in `features` (price = total for that quantity)
+  // printing stores `[{ qty, price }]` tiers in `features`: the total for that quantity, or a per-unit rate with
+  // volume breaks (per sq ft signage, boxes from 500), told apart by `tiersAreUnitRates`
   const tiers = showPrice ? asPriceTiers(s.features) : [];
+  const unitRates = tiersAreUnitRates(tiers);
+  const perSqFt = servicePerSqFt(s.priceNote);
+  const kind = isLaw ? "law" : isPrinting ? "printing" : "other";
   const others = (await getServices(ctx.tenant.id, { take: 4 })).filter((x) => x.id !== s.id).slice(0, 3);
   const listLabel = isLaw ? t(ui.practiceAreas, ctx.lang) : t(ui.services, ctx.lang);
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   const waText = ur ? `السلام علیکم ${ctx.tenant.name}، مجھے ${name} میں دلچسپی ہے۔` : `Hi ${ctx.tenant.name}, I am interested in ${name}.`;
   const ctaHref = isLaw ? `/consultation?area=${encodeURIComponent(name)}` : isPrinting ? `/quote?service=${encodeURIComponent(s.id)}` : "#enquire";
-  const ctaLabel = isLaw ? consultationLabel(ctx) : isPrinting ? t(ui.getQuote, ctx.lang) : t(ui.contactUs, ctx.lang);
+  const ctaLabel = isLaw ? consultationLabel(ctx) : isPrinting ? t(ui.printQuote, ctx.lang) : t(ui.contactUs, ctx.lang);
   // A one- or two-line body leaves the main column empty beside the sidebar: show how the service works (the site's own
   // process section when it has one, else category defaults).
   const process = body.trim().length < SHORT_BODY ? sectionData<ProcessData>(ctx, processSection) : null;
-  const steps = body.trim().length < SHORT_BODY ? (process?.steps?.length ? process.steps : DEFAULT_STEPS[isLaw ? "law" : isPrinting ? "printing" : "other"]) : [];
+  const steps = body.trim().length < SHORT_BODY ? (process?.steps?.length ? process.steps : DEFAULT_STEPS[kind]) : [];
   const stepsTitle = process?.steps?.length && process.title && t(process.title, ctx.lang).trim() ? t(process.title, ctx.lang) : ur ? "طریقہ کار" : "How it works";
 
   return (
@@ -126,7 +150,8 @@ export default async function ServiceDetailPage({ params }: Props) {
             <RichText value={body} lang={ctx.lang} className="text-base leading-relaxed" />
             {features.length ? (
               <div className="mt-8">
-                <h2 className="font-heading text-xl font-bold">{ur ? "کیا شامل ہے" : "What's included"}</h2>
+                <h2 className="font-heading text-xl font-bold">{isVisa ? (ur ? "درکار دستاویزات" : "Documents required") : ur ? "کیا شامل ہے" : "What's included"}</h2>
+                {isVisa ? <VisaCountryNote lang={ctx.lang} /> : null}
                 <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                   {features.map((f, i) => (
                     <li key={i} className="flex items-start gap-2.5 text-sm">
@@ -141,13 +166,16 @@ export default async function ServiceDetailPage({ params }: Props) {
             ) : null}
             {tiers.length ? (
               <div className="mt-10">
-                <h2 className="font-heading text-xl font-bold">{ur ? "مقدار کے حساب سے قیمت" : "Price by quantity"}</h2>
+                <h2 className="font-heading text-xl font-bold">{perSqFt && unitRates ? (ur ? "رقبے کے حساب سے قیمت" : "Price by area") : ur ? "مقدار کے حساب سے قیمت" : "Price by quantity"}</h2>
                 <div className="t-card mt-4 overflow-hidden">
                   <table className="w-full text-sm">
                     <thead className="bg-t-muted text-start text-xs font-semibold uppercase tracking-wide text-t-muted-fg rtl:normal-case rtl:tracking-normal">
                       <tr>
-                        <th scope="col" className="px-4 py-3 text-start">{ur ? "مقدار" : "Quantity"}</th>
-                        <th scope="col" className="px-4 py-3 text-end">{ur ? "کل قیمت" : "Total price"}</th>
+                        <th scope="col" className="px-4 py-3 text-start">{perSqFt && unitRates ? (ur ? "رقبہ (مربع فٹ)" : "Area (sq ft)") : ur ? "مقدار" : "Quantity"}</th>
+                        {/* rate tiers (per sq ft signage, boxes from 500) are a price each, not the total */}
+                        <th scope="col" className="px-4 py-3 text-end">
+                          {unitRates ? (perSqFt ? (ur ? "ریٹ فی مربع فٹ" : "Rate per sq ft") : ur ? "فی پیس قیمت" : "Price each") : ur ? "کل قیمت" : "Total price"}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-t-border">
@@ -164,7 +192,15 @@ export default async function ServiceDetailPage({ params }: Props) {
                     </tbody>
                   </table>
                 </div>
-                <p className="mt-2 text-xs text-t-muted-fg rtl:leading-loose">{ur ? "حتمی قیمت کاغذ، فنشنگ اور ڈیزائن کے مطابق کوٹ میں بتائی جاتی ہے۔" : "The final price depends on paper, finish and design, and is confirmed in your quote."}</p>
+                <p className="mt-2 text-xs text-t-muted-fg rtl:leading-loose">
+                  {perSqFt
+                    ? ur
+                      ? "حتمی قیمت درست سائز، میٹیریل اور فٹنگ کے مطابق کوٹ میں بتائی جاتی ہے۔"
+                      : "The final price depends on the exact size, material and fitting, and is confirmed in your quote."
+                    : ur
+                      ? "حتمی قیمت میٹیریل، فنشنگ اور ڈیزائن کے مطابق کوٹ میں بتائی جاتی ہے۔"
+                      : "The final price depends on material, finish and design, and is confirmed in your quote."}
+                </p>
               </div>
             ) : null}
             {steps.length ? (
@@ -194,7 +230,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--t-radius)] bg-t-primary/10 text-t-primary [&_svg]:size-6">
                   <Icon name={s.icon ?? undefined} />
                 </span>
-                <p className="font-heading min-w-0 text-lg font-bold leading-snug text-t-fg">{name}</p>
+                <p className="font-heading min-w-0 text-lg font-bold leading-snug text-t-fg rtl:leading-relaxed">{t(SIDEBAR_TITLE[kind], ctx.lang)}</p>
               </div>
               {showPrice ? (
                 <div className="mt-4 border-t border-t-border pt-4">
@@ -202,7 +238,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                   <ServicePrice service={s} lang={ctx.lang} stacked className="font-heading mt-1 block text-xl font-extrabold leading-snug text-t-primary" />
                 </div>
               ) : null}
-              <Link href={ctaHref} className="t-btn t-btn-primary mt-5 w-full">
+              <Link href={ctaHref} className={cn("t-btn t-btn-primary mt-5 w-full", isPrinting && QUOTE_CTA_HOOK)}>
                 {ctaLabel}
               </Link>
               {wa ? (
@@ -230,7 +266,7 @@ export default async function ServiceDetailPage({ params }: Props) {
           <Container className="max-w-3xl">
             <h2 className="font-heading text-2xl font-bold sm:text-3xl">{ur ? `${name} کے بارے میں پوچھیں` : `Enquire about ${name}`}</h2>
             <div className="t-card mt-6 p-6 sm:p-8">
-              <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[name]} />
+              <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[name]} extraFields={isVisa ? <VisaCountryField lang={ctx.lang} /> : undefined} />
             </div>
           </Container>
         </section>

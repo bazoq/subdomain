@@ -9,7 +9,24 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FileField } from "@/components/admin/uploader";
 
-export type QuoteServiceOption = { id: string; label: string };
+/** `area`: priced per sq ft (signage, flex, vinyl), so the size, material and finishing choices are signage ones. */
+export type QuoteServiceOption = { id: string; label: string; area?: boolean };
+
+/** Signage wording for per-sq-ft services (quantity is the number of signs; the area comes from the size). */
+const SIGN_OPTS = {
+  en: {
+    sizes: ["10 × 4 ft", "8 × 3 ft", "20 × 6 ft", "2 × 1 ft", "Custom size"],
+    material: "Material",
+    materials: ["Flex (front-lit)", "Flex (backlit)", "Panaflex", "Vinyl", "One-way vision", "ACP", "Acrylic", "Other"],
+    finishings: ["None", "Steel frame", "LED lighting", "Installation / fitting", "Lamination"],
+  },
+  ur: {
+    sizes: ["10 × 4 فٹ", "8 × 3 فٹ", "20 × 6 فٹ", "2 × 1 فٹ", "کسٹم سائز"],
+    material: "میٹیریل",
+    materials: ["فلیکس (فرنٹ لِٹ)", "فلیکس (بیک لِٹ)", "پینافلیکس", "وینائل", "ون وے وژن", "اے سی پی", "ایکریلک", "دیگر"],
+    finishings: ["کوئی نہیں", "اسٹیل فریم", "ایل ای ڈی لائٹنگ", "انسٹالیشن / فٹنگ", "لیمینیشن"],
+  },
+};
 
 const OPTS = {
   en: {
@@ -28,7 +45,6 @@ const OPTS = {
     notes: "Details (colours, text, special instructions)",
     files: "Design files (PDF, AI, PSD, JPG, PNG · max 25 MB each · up to 3)",
     addFile: "Attach design file",
-    submit: "Request quote",
     urgent: "Rush job (priority)",
   },
   ur: {
@@ -47,7 +63,6 @@ const OPTS = {
     notes: "تفصیلات (رنگ، متن، خاص ہدایات)",
     files: "ڈیزائن فائلیں (PDF, AI, PSD, JPG, PNG · زیادہ سے زیادہ 3)",
     addFile: "ڈیزائن فائل منسلک کریں",
-    submit: "قیمت معلوم کریں",
     urgent: "فوری کام (ترجیحی)",
   },
 };
@@ -63,7 +78,12 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
   const formRef = React.useRef<HTMLFormElement>(null);
   const [files, setFiles] = React.useState<Attached[]>([]);
   const [serviceId, setServiceId] = React.useState(defaultServiceId && services.some((x) => x.id === defaultServiceId) ? defaultServiceId : "");
-  const serviceLabel = services.find((x) => x.id === serviceId)?.label ?? "";
+  const chosen = services.find((x) => x.id === serviceId);
+  const serviceLabel = chosen?.label ?? "";
+  // signage wording for a per-sq-ft service (banners at a print shop), and for every choice at a shop that mostly sells
+  // by area (a neon sign or roll-up at a signage house is not "A4" on "Paper")
+  const sign = !!chosen?.area || services.filter((x) => x.area).length * 2 > services.length;
+  const g = SIGN_OPTS[lang];
   const today = new Date().toISOString().slice(0, 10);
 
   // clear attached files once a submission succeeds (state adjustment during render)
@@ -150,27 +170,27 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
           <label htmlFor={fid("qty")} className={lbl}>
             {s.qty} *
           </label>
-          <input id={fid("qty")} name="x_quantity" type="number" min={1} max={10_000_000} inputMode="numeric" required className="t-input" placeholder="500" defaultValue={defaultQty} {...aria("quantity")} />
+          <input id={fid("qty")} name="x_quantity" type="number" min={1} max={10_000_000} inputMode="numeric" required className="t-input" placeholder={sign ? "1" : "500"} defaultValue={defaultQty} {...aria("quantity")} />
           {err("quantity")}
         </div>
         <div>
           <label htmlFor={fid("size")} className={lbl}>
             {s.size}
           </label>
-          <input id={fid("size")} name="x_size" className="t-input" list={fid("sizes")} maxLength={80} placeholder={s.sizes[0]} />
+          <input id={fid("size")} name="x_size" className="t-input" list={fid("sizes")} maxLength={80} placeholder={(sign ? g.sizes : s.sizes)[0]} />
           <datalist id={fid("sizes")}>
-            {s.sizes.map((x) => (
+            {(sign ? g.sizes : s.sizes).map((x) => (
               <option key={x} value={x} />
             ))}
           </datalist>
         </div>
         <div>
           <label htmlFor={fid("material")} className={lbl}>
-            {s.paper}
+            {sign ? g.material : s.paper}
           </label>
           <select id={fid("material")} name="x_material" className="t-input" defaultValue="">
             <option value="">—</option>
-            {s.papers.map((x) => (
+            {(sign ? g.materials : s.papers).map((x) => (
               <option key={x} value={x}>
                 {x}
               </option>
@@ -195,7 +215,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
           </label>
           <select id={fid("finishing")} name="x_finishing" className="t-input" defaultValue="">
             <option value="">—</option>
-            {s.finishings.map((x) => (
+            {(sign ? g.finishings : s.finishings).map((x) => (
               <option key={x} value={x}>
                 {x}
               </option>
@@ -275,7 +295,7 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
       </fieldset>
 
       <button type="submit" disabled={pending} className="t-btn t-btn-primary w-full sm:w-auto disabled:opacity-60">
-        {pending ? t(ui.loading, lang) : s.submit}
+        {pending ? t(ui.loading, lang) : t(ui.printQuote, lang)}
       </button>
     </form>
   );

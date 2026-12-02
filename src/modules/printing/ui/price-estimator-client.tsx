@@ -5,15 +5,22 @@ import Link from "next/link";
 import { Calculator } from "lucide-react";
 import { cn, formatPKR } from "@/lib/utils";
 import type { PriceTier } from "@/modules/shared/content-types";
+import { isPerSqFt, tiersAreUnitRates } from "@/modules/printing/tiers";
 
 export type EstimatorService = { id: string; label: string; tiers: PriceTier[]; priceFrom: number | null; priceNote: string | null };
 
 /**
- * Price estimate from `Service.features` tiers `[{ qty, price }]` (price = total for that qty).
- * Between tiers we interpolate linearly; beyond the last tier we extrapolate with the last unit price.
+ * Price estimate from `Service.features` tiers `[{ qty, price }]`.
+ * Totals (price = total for that qty): between tiers we interpolate linearly; beyond the last tier we extrapolate
+ * with the last unit price. Unit rates (`perUnit`, see `tiersAreUnitRates`: 1 sq ft → Rs 180, 50 → Rs 166): the
+ * quantity times the rate of the highest break it reaches (below the first break, the first rate as an estimate).
  */
-export function estimate(tiers: PriceTier[], qty: number): { total: number; exact: boolean } | null {
+export function estimate(tiers: PriceTier[], qty: number, perUnit = false): { total: number; exact: boolean } | null {
   if (!tiers.length || qty <= 0) return null;
+  if (perUnit) {
+    const rate = tiers.reduce((r, x) => (qty >= x.qty ? x.price : r), tiers[0].price);
+    return { total: Math.round(rate * qty), exact: qty >= tiers[0].qty };
+  }
   const hit = tiers.find((t) => t.qty === qty);
   if (hit) return { total: hit.price, exact: true };
   const first = tiers[0];
@@ -36,7 +43,10 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
   const [sid, setSid] = React.useState(usable[0]?.id ?? "");
   const [qty, setQty] = React.useState(usable[0]?.tiers[0]?.qty ?? 100);
   const svc = usable.find((s) => s.id === sid);
-  const est = svc ? estimate(svc.tiers, qty) : null;
+  const unitRates = !!svc && tiersAreUnitRates(svc.tiers);
+  const est = svc ? estimate(svc.tiers, qty, unitRates) : null;
+  // per-sq-ft services (signage, flex): the quantity is an area, not a piece count
+  const area = isPerSqFt(svc?.priceNote);
   const id = React.useId();
 
   if (!usable.length) return null;
@@ -69,7 +79,7 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
           </select>
         </label>
         <label htmlFor={`${id}-q`} className="block text-sm font-medium">
-          {ur ? "تعداد" : "Quantity"}
+          {area ? (ur ? "رقبہ (مربع فٹ)" : "Area (sq ft)") : ur ? "تعداد" : "Quantity"}
           <input id={`${id}-q`} type="number" min={1} inputMode="numeric" className="t-input mt-1.5 text-t-fg" value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} list={`${id}-tiers`} />
           {svc?.tiers.length ? (
             <datalist id={`${id}-tiers`}>
@@ -95,7 +105,9 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
             <p className="text-sm opacity-70">{est.exact ? (ur ? "قیمت" : "Price") : ur ? "تخمینی قیمت" : "Estimated price"}</p>
             <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(est.total, { lang })}</p>
             <p className="mt-1 text-xs opacity-70">
-              ≈ {formatPKR(Math.round((est.total / qty) * 100) / 100, { lang })} {ur ? "فی پیس" : "per piece"} · {qty.toLocaleString("en-PK")} {ur ? "پیس" : "pcs"}
+              {/* a listed unit rate is the real rate, not an average */}
+              {unitRates && est.exact ? "" : "≈ "}
+              {formatPKR(Math.round((est.total / qty) * 100) / 100, { lang })} {area ? (ur ? "فی مربع فٹ" : "per sq ft") : ur ? "فی پیس" : "per piece"} · {qty.toLocaleString("en-PK")} {area ? (ur ? "مربع فٹ" : "sq ft") : ur ? "پیس" : "pcs"}
             </p>
           </>
         ) : svc?.priceFrom != null ? (
@@ -107,9 +119,18 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
         ) : (
           <p className="text-sm">{ur ? "اس پروڈکٹ کی قیمت کے لیے ہم سے رابطہ کریں۔" : "Contact us for pricing on this product."}</p>
         )}
-        <p className="mt-3 text-xs opacity-70">{ur ? "حتمی قیمت کاغذ، فنشنگ اور ڈیزائن پر منحصر ہے۔ GST لاگو ہو سکتا ہے۔" : "Final price depends on paper, finishing and artwork. GST may apply."}</p>
+        <p className="mt-3 text-xs opacity-70">
+          {area
+            ? ur
+              ? "حتمی قیمت سائز، میٹیریل اور فٹنگ پر منحصر ہے۔ GST لاگو ہو سکتا ہے۔"
+              : "Final price depends on size, material and fitting. GST may apply."
+            : ur
+              ? "حتمی قیمت میٹیریل، فنشنگ اور ڈیزائن پر منحصر ہے۔ GST لاگو ہو سکتا ہے۔"
+              : "Final price depends on material, finishing and artwork. GST may apply."}
+        </p>
       </div>
-      <Link href={`${quoteHref}?service=${encodeURIComponent(sid)}&qty=${qty}`} className="t-btn t-btn-primary mt-5 w-full sm:w-auto">
+      {/* an area (sq ft) is not the quote form's piece count, so only a piece quantity is passed on */}
+      <Link href={`${quoteHref}?service=${encodeURIComponent(sid)}${area ? "" : `&qty=${qty}`}`} className="t-btn t-btn-primary mt-5 w-full sm:w-auto">
         {ur ? "درست قیمت حاصل کریں" : "Get an exact quote"}
       </Link>
     </div>

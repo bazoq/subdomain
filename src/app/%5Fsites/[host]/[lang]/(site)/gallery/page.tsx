@@ -4,7 +4,7 @@ import { getSiteContext, requireTenant } from "@/server/site";
 import { nameInSentence, tenantPageMetadata } from "@/server/site-seo";
 import { db } from "@/server/db";
 import { Container } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { GalleryGrid } from "@/modules/shared/ui/gallery-grid";
@@ -19,8 +19,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return tenantPageMetadata(tc, ctx.lang, { title: t(ui.gallery, ctx.lang), description: ctx.lang === "ur" ? `${nameInSentence(ctx.tenant.name)} کی تصاویر۔` : `Photos from ${nameInSentence(ctx.tenant.name)}.`, path: "/gallery" });
 }
 
-function albumLabel(a: string) {
-  return a.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+/** Album keys the seed, section defaults and the admin's examples use; any other key is shown title-cased. */
+const ALBUM_LABELS: Record<string, LocalizedString> = {
+  general: ls("General", "عمومی"),
+  portfolio: ls("Portfolio", "پورٹ فولیو"),
+  lookbook: ls("Lookbook", "لُک بُک"),
+  transformations: ls("Transformations", "تبدیلیاں"),
+  shop: ls("Shop", "دکان"),
+  products: ls("Products", "پروڈکٹس"),
+  events: ls("Events", "تقریبات"),
+};
+
+function albumLabel(a: string, lang: Lang) {
+  const known = ALBUM_LABELS[a.toLowerCase()];
+  return known ? t(known, lang) : a.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export default async function GalleryPage({ searchParams }: Props) {
@@ -39,7 +51,8 @@ export default async function GalleryPage({ searchParams }: Props) {
       // pill on rounded themes, square on radius-none ones (the OpenBadge rule: the radius scaled up, clamped to a pill)
       className={cn("inline-flex items-center gap-1.5 rounded-[calc(var(--t-radius,9999px)*1000)] border px-4 py-2 text-sm font-medium transition", current === name ? "border-t-primary bg-t-primary text-t-primary-fg" : "border-t-border hover:bg-t-muted")}
     >
-      {label} <span className="text-xs opacity-70">{count}</span>
+      {/* bdi: a custom (Latin) album name keeps its count on the correct side in Urdu */}
+      <bdi>{label}</bdi> <span className="text-xs opacity-70">{count}</span>
     </Link>
   );
 
@@ -49,9 +62,9 @@ export default async function GalleryPage({ searchParams }: Props) {
       <section className="py-12 sm:py-16">
         <Container>
           {albums.length > 1 ? (
-            <nav aria-label="Albums" className="mb-8 flex flex-wrap gap-2">
+            <nav aria-label={ctx.lang === "ur" ? "البمز" : "Albums"} className="mb-8 flex flex-wrap gap-2">
               {tab("all", t(ui.all, ctx.lang), total)}
-              {albums.map((a) => tab(a.name, albumLabel(a.name), a.count))}
+              {albums.map((a) => tab(a.name, albumLabel(a.name, ctx.lang), a.count))}
             </nav>
           ) : null}
           {rows.length === 0 ? (
