@@ -37,7 +37,8 @@ export default async function MenuPage() {
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{t(ui.menu, ctx.lang)}</h1>
-            <p className="mt-1 text-t-muted-fg">{ctx.lang === "ur" ? "اپنی پسندیدہ ڈشز منتخب کریں اور آرڈر کریں۔" : "Pick your favourites and order in a few taps."}</p>
+            <p className="mt-1 text-t-muted-fg">{/* neutral wording: "ڈشز" (dishes) was wrong on bakery tenants */}
+            {ctx.lang === "ur" ? "اپنی پسند کی چیزیں منتخب کریں اور آسانی سے آرڈر کریں۔" : "Pick your favourites and order in a few taps."}</p>
           </div>
           <OpenBadge ctx={ctx} />
         </div>

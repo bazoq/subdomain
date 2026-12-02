@@ -3,11 +3,26 @@
 /** Modal: size, modifier groups (min/max/required), quantity, note, live price → add to order. */
 import * as React from "react";
 import { Minus, Plus, X } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { ls, t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { rs } from "../strings";
 import type { CartLineInput, MenuItemDto, MenuModifierGroupDto, RestaurantCtx } from "../types";
 import { TagBadges } from "./tag-badges";
+
+/** Theme radius for small discs and chips: square on radius-none themes, a full pill/circle otherwise. */
+const DISC = "rounded-[calc(var(--t-radius,9999px)*1000)]";
+
+const L = {
+  close: ls("Close", "بند کریں"),
+  decrease: ls("Decrease quantity", "تعداد کم کریں"),
+  increase: ls("Increase quantity", "تعداد بڑھائیں"),
+};
+
+/** Special-instructions hint: "less spicy, no onions" does not fit a cake or mithai order. */
+const NOTE_PLACEHOLDER = {
+  bakery: ls("e.g. less sugar, message on the cake", "مثلاً: کم میٹھا، کیک پر پیغام"),
+  food: ls("e.g. less spicy, no onions", "مثلاً: کم مرچ"),
+};
 
 export function buildCartLine(item: MenuItemDto, opts: { sizeName?: string; modifierIds?: string[]; qty?: number; note?: string }, lang: RestaurantCtx["lang"]): CartLineInput {
   const size = item.sizes.length ? (item.sizes.find((s) => s.name === opts.sizeName) ?? item.sizes[0]) : null;
@@ -96,6 +111,7 @@ export function ItemCustomizer({
   const [note, setNote] = React.useState("");
   const [touched, setTouched] = React.useState(false);
   const bodyRef = React.useRef<HTMLDivElement>(null);
+  const noteId = React.useId();
 
   React.useEffect(() => {
     if (!open) return;
@@ -149,7 +165,8 @@ export function ItemCustomizer({
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={name} dir={ctx.dir}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-t-card text-t-fg shadow-2xl sm:rounded-[var(--t-radius)]">
+      {/* bottom sheet on phones: top corners follow the theme radius (square on radius-none themes), capped like the dialog */}
+      <div className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[min(var(--t-radius),1rem)] bg-t-card text-t-fg shadow-2xl sm:rounded-[min(var(--t-radius),1.25rem)]">
         {item.imageUrl ? (
           <div className="relative h-44 w-full shrink-0 sm:h-52">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -157,7 +174,7 @@ export function ItemCustomizer({
             <TagBadges tags={item.tags} lang={lang} className="absolute start-3 top-3" />
           </div>
         ) : null}
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute end-3 top-3 z-20 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70">
+        <button type="button" onClick={onClose} aria-label={t(L.close, lang)} className={cn("absolute end-3 top-3 z-20 bg-black/50 p-1.5 text-white hover:bg-black/70", DISC)}>
           <X className="size-4" />
         </button>
 
@@ -170,7 +187,7 @@ export function ItemCustomizer({
             <fieldset className="mt-5">
               <legend className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 {t(rs.size, lang)}
-                <span className="rounded-full bg-t-muted px-2 py-0.5 text-[10px] font-medium uppercase text-t-muted-fg">{t(rs.required, lang)}</span>
+                <span className={cn("bg-t-muted px-2 py-0.5 text-[10px] font-medium uppercase text-t-muted-fg", DISC)}>{t(rs.required, lang)}</span>
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {item.sizes.map((s) => {
@@ -202,7 +219,7 @@ export function ItemCustomizer({
               <fieldset key={g.id} data-group={g.id} className="mt-5 scroll-mt-4">
                 <legend className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
                   {t(g.name, lang)}
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium uppercase", min > 0 ? "bg-t-primary/10 text-t-primary" : "bg-t-muted text-t-muted-fg")}>
+                  <span className={cn("px-2 py-0.5 text-[10px] font-medium uppercase", DISC, min > 0 ? "bg-t-primary/10 text-t-primary" : "bg-t-muted text-t-muted-fg")}>
                     {min > 0 ? t(rs.required, lang) : t(rs.optional, lang)}
                   </span>
                   <span className="text-xs font-normal text-t-muted-fg">
@@ -245,18 +262,27 @@ export function ItemCustomizer({
           })}
 
           <div className="mt-5">
-            <label className="mb-1 block text-sm font-semibold">{t(rs.specialNote, lang)}</label>
-            <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} rows={2} className="t-input" placeholder={lang === "ur" ? "مثلاً: کم مرچ" : "e.g. less spicy, no onions"} />
+            <label htmlFor={noteId} className="mb-1 block text-sm font-semibold">
+              {t(rs.specialNote, lang)}
+            </label>
+            <textarea
+              id={noteId}
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, 200))}
+              rows={2}
+              className="t-input"
+              placeholder={t(ctx.categoryKey === "bakery" ? NOTE_PLACEHOLDER.bakery : NOTE_PLACEHOLDER.food, lang)}
+            />
           </div>
         </div>
 
         <div className="flex items-center gap-3 border-t border-t-border px-5 py-3">
           <div className="flex items-center rounded-[var(--t-radius)] border border-t-border">
-            <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex size-10 items-center justify-center hover:bg-t-muted" aria-label="Decrease">
+            <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex size-10 items-center justify-center hover:bg-t-muted" aria-label={t(L.decrease, lang)}>
               <Minus className="size-4" />
             </button>
             <span className="w-8 text-center text-sm font-semibold tabular-nums">{qty}</span>
-            <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} className="flex size-10 items-center justify-center hover:bg-t-muted" aria-label="Increase">
+            <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} className="flex size-10 items-center justify-center hover:bg-t-muted" aria-label={t(L.increase, lang)}>
               <Plus className="size-4" />
             </button>
           </div>

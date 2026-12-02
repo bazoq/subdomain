@@ -11,6 +11,26 @@ import type { RestaurantCtx } from "../types";
 /** ui.notes reads "Order Notes (optional)", which is wrong on a table booking */
 const notesLabel = ls("Notes (optional)", "نوٹس (اختیاری)");
 
+/** createReservation accepts bookings up to 60 days ahead; the date picker offers the same window. */
+const MAX_DAYS_AHEAD = 60;
+
+/** Asia/Karachi calendar date ("YYYY-MM-DD") `addDays` from now (Pakistan has no DST, so whole days are exact). */
+function karachiYmd(addDays = 0): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(Date.now() + addDays * 86_400_000));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/* The /reserve page is ISR-cached: the date window comes from the visitor's clock after hydration (none in the cached
+ * HTML, so a page rendered yesterday never offers yesterday) and rolls over at midnight while the form is open. */
+const subscribeMinute = (cb: () => void) => {
+  const id = window.setInterval(cb, 60_000);
+  return () => window.clearInterval(id);
+};
+const noDate = () => "";
+const todayYmd = () => karachiYmd(0);
+const lastYmd = () => karachiYmd(MAX_DAYS_AHEAD);
+
 export function ReservationForm({ ctx, className }: { ctx: RestaurantCtx; className?: string }) {
   const lang = ctx.lang;
   const [pending, setPending] = React.useState(false);
@@ -19,8 +39,8 @@ export function ReservationForm({ ctx, className }: { ctx: RestaurantCtx; classN
   const formRef = React.useRef<HTMLFormElement>(null);
   const uid = React.useId();
   const fid = (k: string) => `${uid}-${k}`;
-  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
-  const minDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const minDate = React.useSyncExternalStore(subscribeMinute, todayYmd, noDate);
+  const maxDate = React.useSyncExternalStore(subscribeMinute, lastYmd, noDate);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,7 +94,8 @@ export function ReservationForm({ ctx, className }: { ctx: RestaurantCtx; classN
         </div>
         <div>
           {label("phone", t(ui.phone, lang))}
-          <input {...field("phone")} required inputMode="tel" className="t-input" placeholder="03XX-XXXXXXX" autoComplete="tel" />
+          {/* type="tel": the global RTL rule keeps the digits left-to-right in Urdu (inputMode alone missed it) */}
+          <input {...field("phone")} type="tel" required inputMode="tel" className="t-input" placeholder="03XX-XXXXXXX" autoComplete="tel" />
           {err("phone")}
         </div>
       </div>
@@ -86,7 +107,7 @@ export function ReservationForm({ ctx, className }: { ctx: RestaurantCtx; classN
         </div>
         <div>
           {label("date", t(rs.date, lang))}
-          <input {...field("date")} type="date" min={minDate} required className="t-input" />
+          <input {...field("date")} type="date" min={minDate || undefined} max={maxDate || undefined} required className="t-input" />
           {err("date")}
         </div>
         <div>

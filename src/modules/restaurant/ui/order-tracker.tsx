@@ -23,6 +23,8 @@ export function OrderSizeLabel({ name, lang }: { name: string; lang: RestaurantC
 const ETA_PREP = ls("prep", "تیاری");
 const ETA_DELIVERY = ls("delivery", "ڈیلیوری");
 const STEP = ls("Step", "مرحلہ");
+/** Step discs follow the theme radius: square on radius-none themes, circles otherwise. */
+const DISC = "rounded-[calc(var(--t-radius,9999px)*1000)]";
 
 export function OrderTracker({
   ctx,
@@ -95,7 +97,8 @@ export function OrderTracker({
                     {i > 0 ? <span className={cn("absolute end-1/2 h-0.5 w-full", i <= idx ? "bg-t-primary" : "bg-t-border")} /> : null}
                     <span
                       className={cn(
-                        "relative z-10 flex size-8 items-center justify-center rounded-full border-2 text-xs font-bold transition",
+                        "relative z-10 flex size-8 items-center justify-center border-2 text-xs font-bold transition",
+                        DISC,
                         done ? "border-t-primary bg-t-primary text-t-primary-fg" : current ? "border-t-primary bg-t-card text-t-primary ring-4 ring-t-primary/20" : "border-t-border bg-t-card text-t-muted-fg",
                       )}
                     >

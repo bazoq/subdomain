@@ -6,13 +6,15 @@
  */
 import * as React from "react";
 import { Search, X } from "lucide-react";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { rs } from "../strings";
 import type { MenuCategoryDto, MenuItemDto, RestaurantCtx } from "../types";
-import { useOrder } from "./order-provider";
+import { useOrder, useOrderTypeFromUrl } from "./order-provider";
 import { MenuItemCard, needsCustomizer, type MenuLayout } from "./menu-item-card";
 import { ItemCustomizer, buildCartLine } from "./item-customizer";
+
+const CLEAR_SEARCH = ls("Clear search", "تلاش صاف کریں");
 
 export function MenuBrowser({
   ctx,
@@ -35,6 +37,8 @@ export function MenuBrowser({
 }) {
   const lang = ctx.lang;
   const order = useOrder();
+  // /menu?type=pickup from a pickup-first CTA preselects the checkout's order type
+  useOrderTypeFromUrl(order.setOrderType);
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState<string>(categories[0]?.id ?? "");
   const [selected, setSelected] = React.useState<{ item: MenuItemDto; session: number } | null>(null);
@@ -133,14 +137,16 @@ export function MenuBrowser({
 
   // cards: centred flex rows (fixed card widths = the old grid tracks). Per category the desktop column count avoids a
   // last row with a single card (4 items in 3 columns left one card alone): one column more, else one fewer, else the
-  // requested count (the lone card is then centred).
+  // requested count (the lone card is then centred). A category shorter than one row (2 items in 3 columns) starts at
+  // the heading's edge instead: centred, it left an empty gap on both sides under a start-aligned heading.
   const gridCls = (count: number) => {
     if (layout === "list") return "grid gap-3 md:grid-cols-2";
     if (layout !== "cards") return "";
     const orphan = (n: number) => count > n && count % n === 1;
     const cols = !orphan(columns) ? columns : columns < 4 && !orphan(columns + 1) ? columns + 1 : columns > 2 && !orphan(columns - 1) ? columns - 1 : columns;
     return cn(
-      "flex flex-wrap justify-center gap-4 [&>*]:w-full sm:[&>*]:w-[calc((100%-1rem)/2)]",
+      "flex flex-wrap gap-4 [&>*]:w-full sm:[&>*]:w-[calc((100%-1rem)/2)]",
+      count < cols ? "justify-start" : "justify-center",
       cols === 2 ? "" : cols === 4 ? "lg:[&>*]:w-[calc((100%-3rem)/4)]" : "lg:[&>*]:w-[calc((100%-2rem)/3)]",
     );
   };
@@ -178,7 +184,7 @@ export function MenuBrowser({
                 className="t-input h-9 ps-8 pe-7 text-sm"
               />
               {query ? (
-                <button type="button" onClick={() => setQuery("")} className="absolute end-2 top-1/2 -translate-y-1/2 text-t-muted-fg" aria-label="Clear">
+                <button type="button" onClick={() => setQuery("")} className="absolute end-2 top-1/2 -translate-y-1/2 text-t-muted-fg" aria-label={t(CLEAR_SEARCH, lang)}>
                   <X className="size-4" />
                 </button>
               ) : null}

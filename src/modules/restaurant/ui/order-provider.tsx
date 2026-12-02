@@ -228,3 +228,24 @@ export function useOrder(): OrderContextValue {
 export function useOrderOptional(): OrderContextValue | null {
   return React.useContext(OrderContext);
 }
+
+const URL_ORDER_TYPES: Record<string, OrderType> = { delivery: "DELIVERY", pickup: "PICKUP", "dine-in": "DINE_IN", dine_in: "DINE_IN", dinein: "DINE_IN" };
+
+/**
+ * `?type=pickup` (or `delivery` / `dine-in`) in the page URL selects that order type when the page mounts, so a
+ * template CTA such as "Order for pickup" can link to `/menu?type=pickup`. Read from `window.location` after
+ * hydration: /menu and /menu/checkout are ISR-cached, so the server never reads the query. The checkout falls back to
+ * the first enabled type when the requested one is switched off.
+ */
+export function useOrderTypeFromUrl(setOrderType: (type: OrderType) => void) {
+  React.useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = new URLSearchParams(window.location.search).get("type");
+    } catch {
+      return;
+    }
+    const type = raw ? URL_ORDER_TYPES[raw.trim().toLowerCase()] : undefined;
+    if (type) setOrderType(type);
+  }, [setOrderType]);
+}

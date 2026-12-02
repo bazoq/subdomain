@@ -7,7 +7,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Bike, Clock, Store, UtensilsCrossed } from "lucide-react";
-import { t, ui } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { isOpenNow, type DayHours, type KarachiTime } from "@/lib/hours";
 import { useKarachiNow } from "@/lib/use-karachi-now";
 import { cn, formatPKR } from "@/lib/utils";
@@ -15,8 +15,13 @@ import { localizedValidityProps } from "@/lib/form-validity";
 import { placeFoodOrder } from "../actions";
 import { rs } from "../strings";
 import { orderTypeLabel, type DeliveryZoneDto, type OrderType, type RestaurantCtx } from "../types";
-import { useOrder } from "./order-provider";
+import { useOrder, useOrderTypeFromUrl } from "./order-provider";
 import { sizeLabel } from "./item-customizer";
+
+/* the estimate is kitchen prep + the zone's travel time (the zone list shows travel time only), spelled out as on the tracker */
+const ETA_PREP = ls("prep", "تیاری");
+const ETA_DELIVERY = ls("delivery", "ڈیلیوری");
+const SWITCH_TO_PICKUP = ls("Choose pickup instead (no minimum)", "اس کے بجائے پک اپ منتخب کریں (کم از کم آرڈر کی شرط نہیں)");
 
 function localDateTimeValue(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -53,6 +58,8 @@ export function CheckoutForm({
   const lang = ctx.lang;
   const router = useRouter();
   const order = useOrder();
+  // /menu/checkout?type=pickup (pickup-first CTAs)
+  useOrderTypeFromUrl(order.setOrderType);
   const rest = ctx.restaurant;
   const uid = React.useId();
   const fid = (k: string) => `${uid}-${k}`;
@@ -94,16 +101,29 @@ export function CheckoutForm({
   const minOrder = type === "DELIVERY" ? (zone && zone.minOrder > 0 ? zone.minOrder : rest.minDeliveryOrder) : 0;
   const total = order.subtotal + deliveryFee;
   const belowMin = type === "DELIVERY" && order.subtotal < minOrder;
-  const eta = rest.prepTimeMins + (type === "DELIVERY" ? (zone?.etaMins ?? 0) : 0);
-  // delivery before an area is picked: the range over the zones' travel times, so the estimate never reads as prep
-  // time only ("~30 min") and then jumps on the tracking page ("~65 min")
-  const zoneEtas = zones.map((z) => z.etaMins ?? 0);
-  const etaText =
-    type === "DELIVERY" && !zone && zones.length && Math.max(...zoneEtas) > 0
-      ? Math.min(...zoneEtas) === Math.max(...zoneEtas)
-        ? `~${rest.prepTimeMins + zoneEtas[0]}`
-        : `${rest.prepTimeMins + Math.min(...zoneEtas)}–${rest.prepTimeMins + Math.max(...zoneEtas)}`
-      : `~${eta}`;
+  // estimate = kitchen prep + the zone's travel time (placeFoodOrder stores the same sum). Delivery before an area is
+  // picked: the range over the zones' travel times, so the estimate never reads as prep time only ("~30 min") and then
+  // jumps on the tracking page ("~65 min"). The parts are spelled out ("prep 30 + delivery 35"), because the zone list
+  // and the template's delivery chips show the travel time alone.
+  const prep = rest.prepTimeMins;
+  const travel = type === "DELIVERY" ? (zone ? [zone.etaMins ?? 0] : zones.map((z) => z.etaMins ?? 0)) : [];
+  const travelMin = travel.length ? Math.min(...travel) : 0;
+  const travelMax = travel.length ? Math.max(...travel) : 0;
+  const span = (a: number, b: number) => (a === b ? String(a) : `${a}–${b}`);
+  const etaNode = (
+    <>
+      {/* a "~" before the number reads as a minus in Urdu ("~65" → "-65"): spell out "about" there */}
+      {travelMin === travelMax ? (lang === "ur" ? "تقریباً " : "~") : null}
+      <bdi dir="ltr">{span(prep + travelMin, prep + travelMax)}</bdi> {t(rs.mins, lang)}
+      {prep > 0 && travelMin > 0 ? (
+        <>
+          {" ("}
+          {t(ETA_PREP, lang)} <bdi dir="ltr">{prep}</bdi> + {t(ETA_DELIVERY, lang)} <bdi dir="ltr">{span(travelMin, travelMax)}</bdi>
+          {")"}
+        </>
+      ) : null}
+    </>
+  );
   const blocked = !rest.acceptingOrders || (isOpen === false && !schedule);
 
   const err = (k: string) =>
@@ -233,7 +253,12 @@ export function CheckoutForm({
               {zone ? (
                 <p className="mt-1 text-xs text-t-muted-fg">
                   {t(rs.minOrder, lang)}: {formatPKR(minOrder, { lang })}
-                  {zone.etaMins ? ` · ${t(rs.eta, lang)}: ~${eta} ${t(rs.mins, lang)}` : ""}
+                  {zone.etaMins ? (
+                    <>
+                      {" · "}
+                      {t(rs.eta, lang)}: {etaNode}
+                    </>
+                  ) : null}
                 </p>
               ) : null}
             </div>
@@ -358,16 +383,25 @@ export function CheckoutForm({
             </div>
           </dl>
           {belowMin ? (
-            <p className="mt-2 text-xs text-red-600">
-              {t(rs.minOrder, lang)}: {formatPKR(minOrder, { lang })}
-            </p>
+            <div className="mt-2 text-xs">
+              <p className="text-red-600">
+                {t(rs.minOrder, lang)}: {formatPKR(minOrder, { lang })}
+              </p>
+              {/* the place-order button is disabled below the delivery minimum: offer the way out (pickup has no minimum) */}
+              {enabledTypes.includes("PICKUP") ? (
+                // an underline cuts through the Nastaliq descenders: Urdu relies on the AA primary ink instead
+                <button type="button" onClick={() => order.setOrderType("PICKUP")} className="mt-1 text-start font-semibold text-t-primary-ink underline underline-offset-2 hover:no-underline rtl:no-underline rtl:hover:opacity-80">
+                  {t(SWITCH_TO_PICKUP, lang)}
+                </button>
+              ) : null}
+            </div>
           ) : null}
           <p className="mt-3 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs text-t-muted-fg">
             <strong>{t(ui.cashOnDelivery, lang)}{lang === "ur" ? "۔" : "."}</strong> {t(rs.codNotice, lang)}
           </p>
           {!schedule ? (
             <p className="mt-2 text-xs text-t-muted-fg">
-              {t(rs.estimated, lang)}: <bdi>{etaText}</bdi> {t(rs.mins, lang)}
+              {t(rs.estimated, lang)}: {etaNode}
             </p>
           ) : null}
           {error ? <div className="mt-3 rounded-[var(--t-radius)] bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
