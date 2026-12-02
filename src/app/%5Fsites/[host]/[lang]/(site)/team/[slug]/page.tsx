@@ -8,12 +8,12 @@ import { JsonLd } from "@/components/site/json-ld";
 import { personJsonLd } from "@/modules/shared/jsonld";
 import { Container, Img, RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { whatsappLink } from "@/lib/utils";
+import { cn, whatsappLink } from "@/lib/utils";
 import { getTeam, getTeamMember } from "@/modules/shared/queries";
 import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
-import { TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
+import { TEAM_CARD_COMPACT, TEAM_GRID_ORPHAN, TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
 import { TimeRange } from "@/modules/shared/ui/hours-table";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 import { db } from "@/server/db";
@@ -30,17 +30,15 @@ function firstName(name: string): string {
 
 /**
  * Related-members grid: columns follow the count, so 3 cards never sit in 4 columns. Phones get two smaller cards
- * per row: one full-width 4:5 portrait per row made the gym trainer page ~5,100px tall at 390.
+ * per row: one full-width 4:5 portrait per row made the gym trainer page ~5,100px tall at 390. The odd last card
+ * of 3 (two columns below lg) is centred at column width instead of sitting alone at the start edge.
  */
 function othersGridClass(n: number): string {
-  if (n === 1) return "grid max-w-sm grid-cols-2 gap-4 sm:grid-cols-1 sm:gap-6";
-  if (n === 2) return "grid max-w-3xl grid-cols-2 gap-4 sm:gap-6";
-  if (n === 3) return "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3";
-  return "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4";
+  if (n === 1) return "grid max-w-sm grid-cols-2 gap-3 sm:grid-cols-1 sm:gap-6";
+  if (n === 2) return "grid max-w-3xl grid-cols-2 gap-3 sm:gap-6";
+  if (n === 3) return cn("grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3", TEAM_GRID_ORPHAN);
+  return "grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4";
 }
-
-/** Phone-size TeamCard: tighter body padding and a smaller name so two cards fit a 390px row. */
-const COMPACT_CARD = "max-sm:[&>div]:p-3.5 max-sm:[&_h3]:text-base max-sm:[&_p]:text-xs";
 
 /** ISR: rendered on its first visit per host + language, then cached (nothing at build time). */
 export function generateStaticParams() {
@@ -118,7 +116,8 @@ export default async function TeamMemberPage({ params }: Props) {
             {specialties.length ? (
               <ul className="mb-6 flex flex-wrap gap-2">
                 {specialties.map((s) => (
-                  <li key={s} className="rounded-full bg-t-primary/10 px-3 py-1 text-sm font-medium text-t-primary">
+                  // pill radius follows the theme (square on square-corner themes)
+                  <li key={s} className="rounded-[calc(var(--t-radius,9999px)*1000)] bg-t-primary/10 px-3 py-1 text-sm font-medium text-t-primary">
                     {s}
                   </li>
                 ))}
@@ -145,7 +144,8 @@ export default async function TeamMemberPage({ params }: Props) {
               </div>
             ) : null}
             <div className="mt-10 rounded-[var(--t-radius)] bg-t-muted p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${name} سے رابطہ کریں` : `Contact ${firstName(name)}`}</h2>
+              {/* law: the full display name ("Contact Adv. Ahmed Raza"); a first name alone read too informal for counsel */}
+              <h2 className="font-heading text-xl font-bold">{ctx.lang === "ur" ? `${name} سے رابطہ کریں` : `Contact ${ctx.category.key === "law" ? name : firstName(name)}`}</h2>
               <ContactForm lang={ctx.lang} formKey="contact" subjectOptions={[ctx.lang === "ur" ? `${name} کے لیے` : `For ${name}`]} className="mt-5" />
             </div>
           </div>
@@ -157,7 +157,7 @@ export default async function TeamMemberPage({ params }: Props) {
             <h2 className="font-heading mb-6 text-2xl font-bold">{ctx.lang === "ur" ? "ٹیم کے دیگر افراد" : `More from our ${listLabel.replace(/^our\s+/i, "").toLowerCase()}`}</h2>
             <div className={othersGridClass(others.length)}>
               {others.map((o) => (
-                <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} className={COMPACT_CARD} />
+                <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} className={TEAM_CARD_COMPACT} />
               ))}
             </div>
           </Container>

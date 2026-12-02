@@ -17,8 +17,22 @@ export function bmiCategory(bmi: number): "under" | "normal" | "over" | "obese" 
   return "obese";
 }
 
-export function BmiCalculator({ lang = "en", className, ctaHref = "/join", light }: { lang?: "en" | "ur"; className?: string; ctaHref?: string; light?: boolean }) {
+export function BmiCalculator({
+  lang = "en",
+  className,
+  ctaHref = "/join",
+  light,
+  headingLevel = 3,
+}: {
+  lang?: "en" | "ur";
+  className?: string;
+  ctaHref?: string;
+  light?: boolean;
+  /** Title tag (default h3, under a home section's h2). Pass 2 where the card follows the page h1 directly (/join). */
+  headingLevel?: 2 | 3;
+}) {
   const s = L[lang];
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const [height, setHeight] = React.useState("");
   const [weight, setWeight] = React.useState("");
   const [bmi, setBmi] = React.useState<number | null>(null);
@@ -40,9 +54,9 @@ export function BmiCalculator({ lang = "en", className, ctaHref = "/join", light
 
   return (
     <form onSubmit={calc} className={cn("t-card p-6 sm:p-8", light && "border-white/10 bg-white/5 text-t-dark-fg", className)} aria-labelledby={`${id}-title`} {...localizedValidityProps(lang)}>
-      <h3 id={`${id}-title`} className="font-heading text-xl font-bold">
+      <Heading id={`${id}-title`} className="font-heading text-xl font-bold">
         {s.title}
-      </h3>
+      </Heading>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           {s.height}

@@ -155,6 +155,12 @@ export interface TemplateComponents {
    * cards, or a signature pill above the grid). Render it without a heading: the page hero already names the page.
    */
   Plans?: (props: TemplatePageProps) => ReactNode | Promise<ReactNode>;
+  /**
+   * Optional reviews section in the template's own style (e.g. light stars on a dark band, or borderless serif
+   * quotes) for shared inner pages that end with reviews (gym /join), so they match the home page. Render the
+   * full section with its heading (h2). Without it those pages use the stock `TestimonialsBlock` carousel.
+   */
+  Testimonials?: (props: TemplatePageProps) => ReactNode | Promise<ReactNode>;
 }
 
 export interface TemplateModule {

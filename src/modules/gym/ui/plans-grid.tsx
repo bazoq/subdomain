@@ -20,6 +20,9 @@ export function periodLabel(period: string, lang: "en" | "ur"): string {
   return lang === "ur" ? m[1] : m[0];
 }
 
+/** Pill/disc radius that follows the theme: round on rounded themes, square when `--t-radius` is 0. */
+const PILL = "rounded-[calc(var(--t-radius,9999px)*1000)]";
+
 export function PlanCard({ ctx, plan, ctaHref = "/join", light, className }: { ctx: SiteContext; plan: MembershipPlan; ctaHref?: string; light?: boolean; className?: string }) {
   const name = t(plan.name as LocalizedString, ctx.lang);
   const features = asLocalizedList(plan.features);
@@ -35,7 +38,7 @@ export function PlanCard({ ctx, plan, ctaHref = "/join", light, className }: { c
       )}
     >
       {popular ? (
-        <span className="absolute -top-3.5 start-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:translate-x-1/2">
+        <span className={cn("absolute -top-3.5 start-1/2 inline-flex -translate-x-1/2 items-center gap-1 bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:translate-x-1/2", PILL)}>
           <Sparkles className="size-3.5" /> {ctx.lang === "ur" ? "مقبول ترین" : "Most popular"}
         </span>
       ) : null}
@@ -48,7 +51,7 @@ export function PlanCard({ ctx, plan, ctaHref = "/join", light, className }: { c
         <ul className="mt-6 flex-1 space-y-2.5 text-sm">
           {features.map((f, i) => (
             <li key={i} className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
+              <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center bg-t-primary/10 text-t-primary", PILL)}>
                 <Check className="size-3.5" aria-hidden="true" />
               </span>
               <bdi className="min-w-0">{t(f, ctx.lang)}</bdi>

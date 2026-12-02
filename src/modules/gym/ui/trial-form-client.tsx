@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 
 export type TrialPlanOption = { id: string; label: string };
@@ -53,10 +52,14 @@ export function TrialFormClient({ lang, plans, defaultPlanId, className, compact
     <ContactForm
       lang={lang}
       formKey="gym_trial"
-      // The generic free-text "Subject" field is redundant here (goal + plan say why), so hide its cell
-      // and let the email field take the full row. Hidden inputs still submit (empty), which is valid.
-      className={cn("[&_div:has(>[name=subject])]:hidden", !compact && "sm:[&_div:has(>[name=email])]:col-span-2", className)}
+      // The generic free-text "Subject" field is redundant here (goal + plan say why); without it the email field
+      // takes the full row.
+      hideSubject
+      className={className}
       compact={compact}
+      // visible labels on the name/phone/email fields too, like the goal/plan/time fields below (the form mixed
+      // placeholder-only fields with labelled ones); the same label style as `lbl`
+      showLabels
       submitLabel={ur ? "مفت ٹرائل بک کریں" : "Book my free trial"}
       extraFields={
         <div className="grid gap-4 sm:grid-cols-2">
