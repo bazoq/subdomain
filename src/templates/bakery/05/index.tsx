@@ -3,6 +3,7 @@
  * Cozy cafe-bakery: cream and sage with DM Serif headings, pickup-first ordering, featured
  * bakes shown as coffee-pairing cards and a hanging cafe-sign block for hours and location.
  */
+import type { ReactNode } from "react";
 import { ArrowRight, Coffee, Croissant, MapPin, Plus, ShoppingBag, Timer } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
@@ -40,7 +41,14 @@ function pairingLabel(drink: LocalizedString, lang: Lang) {
   return lang === "ur" ? `${d} کے ساتھ لاجواب` : `Pairs with ${d}`;
 }
 
+/** Accessible name of a card's Add link: "Add Chicken Patties" / "چکن پیٹیز شامل کریں" (Urdu puts the verb last). */
+function addLabel(name: string, lang: Lang) {
+  return lang === "ur" ? `${name} ${t(rs.add, lang)}` : `${t(rs.add, lang)} ${name}`;
+}
+
 const HEADER_CTA: LocalizedString = { en: "Order for pickup", ur: "پک اپ آرڈر کریں" };
+/** /menu with the order type preset to Pickup (read on the client by useOrderTypeFromUrl, so ISR pages stay cached). */
+const PICKUP_MENU = "/menu?type=pickup";
 const FREE: LocalizedString = { en: "Free", ur: "مفت" };
 const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری" };
 const STRIP_LINE: LocalizedString = { en: "Fresh coffee and bakes every morning", ur: "ہر صبح تازہ کافی اور بیکری" };
@@ -69,14 +77,19 @@ const CENTER_ORPHAN =
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
+  const r = ctx.settings.restaurant;
+  // pickup-first cafe: a fresh visitor's checkout starts on Pickup (no delivery minimum blocking a coffee + croissant
+  // order), and "Order for pickup" also switches a returning visitor's stored Delivery to Pickup (?type=pickup).
+  // When the cafe turns pickup off, the provider falls back as usual and the CTA is a plain "Order now".
+  const pickup = r.pickup;
   return (
-    <OrderProvider host={ctx.host}>
+    <OrderProvider host={ctx.host} defaultOrderType={pickup ? "PICKUP" : r.delivery ? "DELIVERY" : "DINE_IN"}>
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-synthesis:none]">
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={{ label: HEADER_CTA, href: "/menu" }}
+          cta={pickup ? { label: HEADER_CTA, href: PICKUP_MENU } : { label: ui.orderNow, href: "/menu" }}
           /* icon-only; the localized label becomes the link's accessible name (the default was English "Your order") */
           rightSlot={<CartCountLink host={ctx.host} label={t(rs.yourOrder, ctx.lang)} className="shrink-0 px-2 py-2 text-sm font-medium text-t-primary [&>span:not(.absolute)]:sr-only" />}
           className={HEADER_CLS}
@@ -93,26 +106,30 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
 }
 
 /* ---------- Hero: calm serif headline + cozy cafe photo ---------- */
-function Hero({ ctx }: TemplatePageProps) {
+function Hero({ ctx, bandBelow }: TemplatePageProps & { bandBelow?: boolean }) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
   const prep = ctx.settings.restaurant.prepTimeMins;
   return (
     <section className="bg-t-bg">
-      {/* bottom padding is kept short: the next section brings its own top padding on the same cream */}
-      <Container className="grid items-center gap-12 pt-12 pb-8 sm:pt-16 lg:grid-cols-[1fr_1.05fr] lg:pt-20 lg:pb-12">
+      {/* bottom padding is kept short when the next section continues on the same cream (it brings its own top
+          padding); above a muted band the hero mirrors its top padding, so the photo does not sit on the band edge */}
+      <Container className={cn("grid items-center gap-12 pt-12 sm:pt-16 lg:grid-cols-[1fr_1.05fr] lg:pt-20", bandBelow ? "pb-12 sm:pb-16 lg:pb-20" : "pb-8 lg:pb-12")}>
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className={EYEBROW}>{t(h.eyebrow, lang)}</span> : null}
           {/* Nastaliq swashes overhang the start edge: Urdu gets a little start padding and one size down on desktop */}
-          <h1 className="font-heading mt-5 text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl rtl:leading-[1.6] rtl:ps-3 rtl:lg:text-[3.25rem]">{t(h.title, lang)}</h1>
+          <h1 className="font-heading mt-5 text-balance text-4xl font-normal leading-[1.15] sm:text-5xl lg:text-6xl rtl:leading-[1.6] rtl:ps-3 rtl:lg:text-[3.25rem]">{t(h.title, lang)}</h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-muted-fg rtl:leading-9">{t(h.subtitle, lang)}</p>
           {/* below 360px the long "Order ahead, skip the queue" label wrapped to two lines: tighter padding and text-sm there */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-6 py-3 max-[359px]:px-4! max-[359px]:text-sm!" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
+            {/* the .t-btn padding as is: an extra py-3 overrode its taller-text RTL split and made the Urdu button 54px
+                against 46px for every other button */}
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary max-[359px]:px-4! max-[359px]:text-sm!" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="inline-flex items-center gap-1 text-sm font-semibold text-t-primary underline-offset-4 hover:underline" />
           </div>
-          <ul className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-t-muted-fg">
+          {/* two aligned columns (one below 360px): a wrapping row left "Halal certified" alone on a second line (640, 1280-1440) */}
+          <ul className="mt-9 grid w-fit grid-cols-[repeat(2,auto)] items-center gap-x-3 gap-y-3 text-sm text-t-muted-fg max-[359px]:grid-cols-1 min-[400px]:gap-x-8">
             {ctx.settings.restaurant.pickup ? (
               <li className="inline-flex items-center gap-2">
                 <ShoppingBag className="size-4 text-t-primary" aria-hidden="true" /> {t(ui.pickup, lang)}
@@ -156,8 +173,6 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
   const items = await getFeaturedItems(ctx.tenant.id, d.count || 6);
   if (!items.length) return null;
   const lang = ctx.lang;
-  // when some cards carry tag badges, the others reserve the badge row (side-by-side layouts) so titles line up
-  const anyTags = items.some((item) => item.tags.length > 0);
   return (
     <section id="menu" className="bg-t-muted py-16 sm:py-20">
       <Container>
@@ -173,7 +188,7 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
               <li
                 key={item.id}
                 className={cn(
-                  "flex w-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:shadow-md sm:w-[calc((100%-1.5rem)/2)]",
+                  "relative flex w-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:shadow-md sm:w-[calc((100%-1.5rem)/2)]",
                   items.length === 4 ? "xl:w-[calc((100%-4.5rem)/4)]" : "lg:w-[calc((100%-3rem)/3)]",
                 )}
               >
@@ -181,12 +196,10 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
                 <a href={`/menu#item-${item.slug}`} className="block aspect-[4/3] w-full overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
                   <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover" fallback={<Croissant className="size-10 text-t-primary/40" aria-hidden="true" />} />
                 </a>
+                {/* tags sit on the photo corner like the /menu cards: every title starts at the same height, with no
+                    empty badge row reserved on untagged cards (a row of untagged bakes showed a blank gap) */}
+                <TagBadges tags={item.tags} lang={lang} className="pointer-events-none absolute start-3 top-3" />
                 <div className="flex flex-1 flex-col p-5">
-                  {anyTags ? (
-                    <div className={cn("sm:mb-2 sm:min-h-6", item.tags.length > 0 && "mb-2")}>
-                      <TagBadges tags={item.tags} lang={lang} />
-                    </div>
-                  ) : null}
                   <h3 className="font-heading text-xl font-normal rtl:leading-[1.6]">{name}</h3>
                   {desc ? <p className="mt-1 line-clamp-2 text-sm text-t-muted-fg rtl:leading-7">{desc}</p> : null}
                   <p className="mt-4 mb-5 inline-flex w-fit items-center gap-2 self-start rounded-full bg-t-accent/30 px-3 py-1.5 text-xs font-semibold text-t-fg">
@@ -201,7 +214,7 @@ async function PairingMenu({ ctx }: TemplatePageProps) {
                       <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
                       {multi && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
                     </span>
-                    <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 shrink-0 whitespace-nowrap px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
+                    <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 shrink-0 whitespace-nowrap px-3 text-sm" aria-label={addLabel(name, lang)}>
                       <Plus className="size-4" aria-hidden="true" /> {t(rs.add, lang)}
                     </a>
                   </div>
@@ -323,28 +336,37 @@ function CafeSign({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Home ---------- */
+/** Home sections drawn on the muted band (the others share the hero's cream). */
+const MUTED_BANDS = new Set(["featuredMenu", "about", "hours", "faq"]);
+
 function Home({ ctx }: TemplatePageProps) {
+  const renderers: Record<string, () => ReactNode> = {
+    customCake: () => <CustomCake ctx={ctx} />,
+    featuredMenu: () => <PairingMenu ctx={ctx} />,
+    // text-pretty: "…add a coffee if you like." left "like." alone on the last line at 1440
+    process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-bg [&_h2]:font-normal [&_ol_p]:text-pretty" />,
+    // centred layout: every highlight is centred in its cell (the shared block already puts 3 highlights in 3 columns);
+    // a label that wraps stays start-aligned next to its icon instead of inheriting the section's text-center.
+    // From lg the highlight row reaches 3rem past the 48rem text column on each side, so "Custom cakes for every
+    // occasion" stays on one line like its neighbours (the container is at least 60rem wide there)
+    about: () => (
+      <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li]:justify-center sm:[&_ul>li]:text-start lg:[&_ul]:-mx-12" />
+    ),
+    // shared level-ended flex masonry (2 columns on phones, 3 from md): 6 photos give 3 + 3 and 2 + 2 + 2 tiles that
+    // end flush; no `_img` / `.columns-*` selectors here, or the block falls back to the ragged CSS-columns layout
+    gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} take={6} className="bg-t-bg [&_h2]:font-normal [&_button]:rounded-[1.5rem]" />,
+    deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
+    hours: () => <CafeSign ctx={ctx} />,
+    testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className={cn("bg-t-bg [&_h2]:font-normal", CENTER_ORPHAN)} />,
+    faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:font-normal" />,
+    cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-bg" />,
+  };
+  // the section right under the hero (the tenant can reorder sections in the admin)
+  const first = ctx.orderedSections.find((s) => s.key in renderers)?.key;
   return (
     <>
-      <Hero ctx={ctx} />
-      {renderOrdered(ctx, {
-        customCake: () => <CustomCake ctx={ctx} />,
-        featuredMenu: () => <PairingMenu ctx={ctx} />,
-        process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-bg [&_h2]:font-normal" />,
-        // centred layout: every highlight is centred in its cell (the shared block already puts 3 highlights in 3 columns);
-        // a label that wraps stays start-aligned next to its icon instead of inheriting the section's text-center
-        about: () => (
-          <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:font-normal [&_img]:rounded-[2rem] sm:[&_ul>li]:justify-center sm:[&_ul>li]:text-start" />
-        ),
-        // shared level-ended flex masonry (2 columns on phones, 3 from md): 6 photos give 3 + 3 and 2 + 2 + 2 tiles that
-        // end flush; no `_img` / `.columns-*` selectors here, or the block falls back to the ragged CSS-columns layout
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={3} take={6} className="bg-t-bg [&_h2]:font-normal [&_button]:rounded-[1.5rem]" />,
-        deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
-        hours: () => <CafeSign ctx={ctx} />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={2} className={cn("bg-t-bg [&_h2]:font-normal", CENTER_ORPHAN)} />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted [&_h2]:font-normal" />,
-        cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-bg" />,
-      })}
+      <Hero ctx={ctx} bandBelow={first ? MUTED_BANDS.has(first) : false} />
+      {renderOrdered(ctx, renderers)}
       <section className="border-t border-t-border bg-t-bg py-8">
         <Container className="flex flex-col items-center justify-between gap-3 text-center text-sm text-t-muted-fg sm:flex-row sm:text-start">
           {/* a localized line instead of the bare city, which stayed English in Urdu */}

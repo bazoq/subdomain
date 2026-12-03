@@ -718,11 +718,19 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Minimal, cozy, sage/cream.",
     },
     defaultSettings: { restaurant: { acceptingOrders: true, delivery: true, pickup: true, dineIn: true, reservations: false, minDeliveryOrder: 600, defaultDeliveryFee: 120, prepTimeMins: 20, soundAlerts: true } },
+    // the signature coffee-pairing menu (with its Add buttons) follows the "Order ahead" hero, then how ordering
+    // works; custom cakes come after (the pack put them first, ahead of the cafe's own bakes)
+    order: ["hero", "featuredMenu", "process", "customCake", "about", "gallery", "deliveryAreas", "hours", "testimonials", "faq", "cta", "footer", "seo"],
     overrides: {
-      // cafe copy and the brief's "Order ahead, skip the queue" CTA; a coffee badge instead of "Same-day delivery"
+      // cafe copy and the brief's "Order ahead, skip the queue" CTA; a coffee badge instead of "Same-day delivery".
+      // The pack headline "Cakes, breads and sweet moments" is cake-shop copy and its subtitle repeated the strip and
+      // CTA-banner lines ("fresh bakes every morning", "coffee"): a cafe eyebrow and headline instead.
+      // The CTA opens the menu on Pickup (?type=pickup), also for a visitor whose cart was set to Delivery.
       hero: {
-        subtitle: { en: "Fresh bakes every morning and coffee made to order. Order ahead online and pick up without the wait.", ur: "ہر صبح تازہ بیکری اور آرڈر پر بنی کافی۔ پہلے سے آن لائن آرڈر کریں اور بغیر انتظار کے لے جائیں۔" },
-        primaryCta: { label: { en: "Order ahead, skip the queue", ur: "پہلے سے آرڈر کریں، قطار سے بچیں" }, href: "/menu" },
+        eyebrow: { en: "Cafe & bakery", ur: "کیفے اور بیکری" },
+        title: { en: "Baked at dawn, brewed to order", ur: "صبح سویرے بیک، آرڈر پر بنی کافی" },
+        subtitle: { en: "Croissants, cakes and savoury bakes with a good cup of coffee. Order ahead online and pick up without the wait.", ur: "کروسان، کیک اور نمکین بیکری کے ساتھ ایک اچھا کپ کافی۔ پہلے سے آن لائن آرڈر کریں اور بغیر انتظار کے لے جائیں۔" },
+        primaryCta: { label: { en: "Order ahead, skip the queue", ur: "پہلے سے آرڈر کریں، قطار سے بچیں" }, href: "/menu?type=pickup" },
         badges: [{ text: { en: "Freshly brewed coffee", ur: "تازہ بنی کافی" }, icon: "Coffee" }, { text: { en: "Halal certified", ur: "حلال سرٹیفائیڈ" }, icon: "BadgeCheck" }],
       },
       // the pack's first step talks about pizza "sizes and toppings"; this cafe is pickup-first
@@ -740,12 +748,14 @@ export const restaurantBlueprints: Blueprint[] = [
           en: "We open early, bake small batches through the morning and brew every cup to order. Croissants, sourdough, cakes and a good flat white: the kind of place you stop at on the way to work, or stay a while on weekends.",
           ur: "ہم صبح سویرے کھلتے ہیں، صبح بھر تھوڑی تھوڑی مقدار میں تازہ بیک کرتے ہیں اور ہر کپ آرڈر پر بناتے ہیں۔ کروسان، سار ڈو، کیک اور اچھی کافی: ایسی جگہ جہاں کام پر جاتے ہوئے رکیں، یا ویک اینڈ پر کچھ دیر بیٹھیں۔",
         },
+        // pinned: the topic fill gave this cafe story a "Happy birthday 40" cake; a cafe counter with a barista instead
+        image: "https://images.unsplash.com/photo-1453614512568-c4024d13c247?w=1600&q=80&auto=format&fit=crop",
       },
       // the pack's "Hungry? … Delivery in 30-45 minutes" reads as fast food on a pickup-first cafe
       cta: {
         title: { en: "Coffee and a fresh bake, ready when you arrive", ur: "کافی اور تازہ بیکری، آپ کے پہنچنے پر تیار" },
         text: { en: "Order ahead online and skip the queue, or WhatsApp us your order.", ur: "پہلے سے آن لائن آرڈر کریں اور قطار سے بچیں، یا واٹس ایپ پر آرڈر بھیجیں۔" },
-        cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu" },
+        cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu?type=pickup" },
         // pinned: the topic fill gave this coffee banner a red-velvet slice; a latte among green plants matches the sage brand
         image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=1600&q=80&auto=format&fit=crop",
       },
