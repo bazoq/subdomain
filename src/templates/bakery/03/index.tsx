@@ -29,7 +29,20 @@ const FREE: LocalizedString = { en: "Free", ur: "مفت" };
 const START_REQUEST: LocalizedString = { en: "Start your request", ur: "اپنی درخواست شروع کریں" };
 
 /** Small spaced-out labels; Nastaliq glyphs must not be letter-spaced, so Urdu drops the tracking. */
-const KICKER = "text-xs font-black uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:tracking-normal";
+const KICKER_BASE = "text-xs font-black uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal";
+const KICKER = `${KICKER_BASE} text-t-primary`;
+/** On the black custom-cake band the raw hot pink is 4.0:1 at 12px; a lighter tint of it reaches 5:1. */
+const KICKER_ON_DARK = `${KICKER_BASE} text-[color-mix(in_srgb,var(--t-primary)_75%,white)]`;
+
+/**
+ * Small pink text on the blush `bg-t-muted` bands (eyebrows, the process "Step N" labels, the delivery kicker, the
+ * /contact hero eyebrow) was 4.28:1: the theme's AA ink is measured against the white page only. Inside those bands
+ * it is taken 10% darker (5.1:1 on #fff0f7); white cards inside the bands stay well above AA too.
+ */
+const MUTED_INK = "[&_.bg-t-muted_:is(.t-eyebrow,.text-t-primary)]:text-[color-mix(in_srgb,var(--t-primary-ink)_90%,black)]";
+
+/** Photos and tiles the template draws itself follow the theme radius (capped like `.t-card`), as the shared cards, gallery and about photo do. */
+const RADIUS = "rounded-[min(var(--t-radius),1.5rem)]";
 
 /**
  * Masonry gallery with a fixed, repeating aspect pattern (tall, square, square, tall). Lazy photos no longer
@@ -73,7 +86,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <OrderProvider host={ctx.host}>
       {/* every `.t-btn`, shared-module ones included (header CTA, Customize/Add, forms, checkout, 404), takes the
           studio's bold uppercase label like the hero buttons; Urdu drops the tracking in globals.css */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-tracking:0.025em] [--t-btn-weight:700]">
+      <div className={`flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-tracking:0.025em] [--t-btn-weight:700] ${MUTED_INK}`}>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <SiteHeader
           ctx={ctx}
@@ -87,17 +100,22 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
               className="shrink-0 px-2 py-2 text-sm font-bold text-t-fg [&>span:not(.absolute)]:sr-only"
             />
           }
-          /* `.t-btn` (unlayered display:inline-flex) beats the header CTA's `hidden md:inline-flex`, so the
-             desktop CTA leaked onto phones, wrapped to 2 lines and truncated the brand ("CAKE ST…"). It is
-             re-hidden below md (the drawer keeps its own CTA). The brand steps down to text-xl on phones, and
-             in Urdu the tight tracking is dropped because the Latin fallback font swallowed the word space. */
-          className="border-b-2 border-t-fg bg-t-bg max-md:[&_.t-btn.hidden]:hidden! [&_.t-btn-primary]:whitespace-nowrap [&_a>span.font-heading]:text-xl lg:[&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
+          /* the CTA stays on one line; the brand steps down to text-xl on phones so it is never truncated, and in
+             Urdu the tight tracking is dropped because the Latin fallback font swallowed the word space. (The old
+             `max-md:[&_.t-btn.hidden]:hidden!` patch is gone: `.t-btn` is layered now, so the CTA's own
+             `hidden md:inline-flex` keeps it off phones.) */
+          className="border-b-2 border-t-fg bg-t-bg [&_.t-btn-primary]:whitespace-nowrap [&_a>span.font-heading]:text-xl lg:[&_a>span.font-heading]:text-2xl [&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter rtl:[&_a>span.font-heading]:tracking-normal [&_nav_a]:font-semibold [&_nav_a]:uppercase [&_nav_a]:tracking-wide"
         />
         {/* inner pages (menu, checkout, contact, custom cake, 404) get the studio's bold uppercase h1; shared
             SectionHeading h2s on inner pages (e.g. the FAQ on /contact) and the /menu category headings match
             the home section headings */}
         <main id="main" className={`flex-1 [&_h1]:font-black [&_h1]:uppercase [&_h1]:tracking-tighter rtl:[&_h1]:tracking-normal ${SECTION_HEADING} ${MENU_CATEGORY}`}>{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" />
+        {/* the footer wordmark matches the header's black uppercase brand instead of the stock title-case name */}
+        <SiteFooter
+          ctx={ctx}
+          variant="dark"
+          className="[&_a>span.font-heading]:font-black [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-tighter rtl:[&_a>span.font-heading]:tracking-normal"
+        />
         <CartBar ctx={rc} className="pb-20 sm:pb-6" />
         <CartDrawer ctx={rc} />
         <WhatsAppFloat ctx={ctx} />
@@ -138,9 +156,9 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Img src={shots[0]} loading="eager" fetchPriority="high" alt="" className="col-span-2 aspect-[16/10] w-full object-cover" fallback={<Cake className="size-12 text-t-primary/40" />} />
-          <Img src={shots[1]} alt="" className="aspect-square w-full object-cover" fallback={<Camera className="size-9 text-t-primary/40" />} />
-          <Img src={shots[2]} alt="" className="aspect-square w-full bg-t-muted object-cover" fallback={<Cake className="size-9 text-t-primary/40" />} />
+          <Img src={shots[0]} loading="eager" fetchPriority="high" alt="" className={`col-span-2 aspect-[16/10] w-full object-cover ${RADIUS}`} fallback={<Cake className="size-12 text-t-primary/40" />} />
+          <Img src={shots[1]} alt="" className={`aspect-square w-full object-cover ${RADIUS}`} fallback={<Camera className="size-9 text-t-primary/40" />} />
+          <Img src={shots[2]} alt="" className={`aspect-square w-full bg-t-muted object-cover ${RADIUS}`} fallback={<Cake className="size-9 text-t-primary/40" />} />
         </div>
       </Container>
     </section>
@@ -153,17 +171,20 @@ function CustomCake({ ctx }: TemplatePageProps) {
   if (!d) return null;
   const lang = ctx.lang;
   return (
-    <section id="custom-cake" className="bg-t-dark text-t-dark-fg">
-      <Container className="grid items-stretch gap-0 lg:grid-cols-2">
+    <section id="custom-cake" className="relative bg-t-dark text-t-dark-fg">
+      <Container className="grid items-stretch gap-0 lg:min-h-[32rem] lg:grid-cols-2">
         <div className="flex flex-col justify-center py-14 lg:py-20 lg:pe-14">
-          <span className={KICKER}>{t(rs.customCake, lang)}</span>
+          <span className={KICKER_ON_DARK}>{t(rs.customCake, lang)}</span>
           <h2 className="font-heading mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-5xl rtl:mt-8 rtl:leading-[1.6] rtl:tracking-normal">{t(d.title, lang)}</h2>
           <p className="mt-6 max-w-lg text-lg leading-8 text-t-dark-fg/70 rtl:leading-9">{t(d.text, lang)}</p>
           <div className="mt-9">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-8 py-4 text-base font-black uppercase tracking-wide" icon={<ArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />} />
           </div>
         </div>
-        <div className="relative min-h-72 lg:min-h-[32rem]">
+        {/* The photo bleeds to the band's edges: on phones/tablets it cancels the container padding under the copy;
+            from lg it fills the band's outer half (the end side, so it flips in Urdu). Inside the container it
+            stopped at the content edge and left a black strip beside it. */}
+        <div className="relative -mx-4 min-h-72 sm:-mx-6 sm:min-h-96 lg:absolute lg:inset-y-0 lg:end-0 lg:mx-0 lg:min-h-0 lg:w-1/2">
           <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Cake className="size-14 text-t-primary/40" />} />
         </div>
       </Container>
@@ -216,7 +237,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
         {zones.length ? (
           <ul className={cn("mt-10 grid gap-3 sm:gap-4", zones.length > 1 && "grid-cols-2", zoneCols(zones.length))}>
             {zones.map((z) => (
-              <li key={z.id} className="border-2 border-t-fg bg-t-card p-4 sm:p-5">
+              <li key={z.id} className={cn("border-2 border-t-fg bg-t-card p-4 sm:p-5", RADIUS)}>
                 <h3 className="font-heading flex items-start gap-2 text-base font-black uppercase tracking-tight break-words sm:text-lg rtl:tracking-normal">
                   <MapPin className="mt-1 size-4 shrink-0 text-t-primary" aria-hidden="true" /> {t(z.name, ctx.lang)}
                 </h3>
@@ -232,7 +253,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : (
-          <p className="mt-8 border-2 border-dashed border-t-fg/30 p-6 text-sm text-t-muted-fg">{sitePlace(ctx).address || sitePlace(ctx).city}</p>
+          <p className={cn("mt-8 border-2 border-dashed border-t-fg/30 p-6 text-sm text-t-muted-fg", RADIUS)}>{sitePlace(ctx).address || sitePlace(ctx).city}</p>
         )}
       </Container>
     </section>
@@ -246,8 +267,7 @@ function Hours({ ctx }: TemplatePageProps) {
   return (
     <section id="hours" className="bg-t-dark py-14 text-t-dark-fg sm:py-16">
       <Container>
-        {/* `max-w-3xl` on Container lost to the unlayered `.t-container` max-width, so the table ran the full
-            1216px with days and times far apart; the width cap now sits on the table itself. */}
+        {/* the 768px cap sits on the table itself, so days and times do not drift 1216px apart */}
         {/* `light` switches the shared open/closed pill to its -300 shades, which pass AA on this black panel */}
         <HoursTable ctx={ctx} headingLevel="h2" light title={t(d.title, ctx.lang)} className="mx-auto max-w-3xl [&_h2]:font-black [&_h2]:uppercase [&_h2]:tracking-tight" />
       </Container>

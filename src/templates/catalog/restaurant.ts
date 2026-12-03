@@ -594,8 +594,9 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Bold contrast, pink accents, photography-first.",
     },
     overrides: {
-      // the pack hero ("Cakes, breads…", "pick up your daily bread") is written for a bread bakery
+      // the pack hero ("Baked fresh daily", "Cakes, breads…", "pick up your daily bread") is written for a bread bakery
       hero: {
+        eyebrow: { en: "Hand-decorated cakes", ur: "ہاتھ سے سجے کیک" },
         title: { en: "Cakes that steal the show", ur: "ایسے کیک جو محفل لوٹ لیں" },
         subtitle: { en: "Designer cakes, cupcakes and dessert boxes made to order for birthdays, weddings and every celebration. Order online or send us your idea.", ur: "سالگرہ، شادی اور ہر خوشی کے لیے آرڈر پر تیار ڈیزائنر کیک، کپ کیکس اور ڈیزرٹ باکس۔ آن لائن آرڈر کریں یا اپنا آئیڈیا بھیجیں۔" },
       },
@@ -620,8 +621,10 @@ export const restaurantBlueprints: Blueprint[] = [
           { text: { en: "Custom cakes for every occasion", ur: "ہر موقع کے لیے کسٹم کیک" }, icon: "Cake" },
         ],
       },
-      // the signature section got a bread photo from the demo image pool; pin a designer-cake shot
-      customCake: { image: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=1600&q=80&auto=format&fit=crop" },
+      // the signature section got a bread photo from the demo image pool; pin a designer-cake shot. Not 1606890737304:
+      // the v9 seed made it the Black Forest menu photo, so it showed twice in a row (this band, then the featured card).
+      // A pink drip cake on a pink stand, used nowhere else on the site.
+      customCake: { image: "https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?w=1600&q=80&auto=format&fit=crop" },
       // "Fresh from the oven" is a bread-bakery line; this gallery is a cake portfolio
       gallery: { eyebrow: { en: "Portfolio", ur: "پورٹ فولیو" }, title: { en: "Cakes we have made", ur: "ہمارے بنائے ہوئے کیک" } },
       // the "Craving something sweet?" banner got a mithai-tray photo from the topic matcher; pin a dark cake shot
