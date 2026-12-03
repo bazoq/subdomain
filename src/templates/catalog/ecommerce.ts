@@ -2429,6 +2429,12 @@ export const ecommerceBlueprints: Blueprint[] = [
       // brief: licence trust badges (Licensed, Genuine, Delivery). The pack default "Nationwide Delivery" contradicted
       // this demo's city-only delivery (FAQ and product copy say "in the city").
       hero: {
+        // names the range the store actually stocks (medicines, vitamins, devices); the pack line promised "baby care",
+        // which this catalogue has no category or product for (also the home meta description, built from this line)
+        subtitle: {
+          en: "Genuine medicines, vitamins and health devices with pharmacist support. Upload your prescription in seconds.",
+          ur: "اصلی ادویات، وٹامنز اور صحت کے آلات، فارماسسٹ کی معاونت کے ساتھ۔ اپنا نسخہ سیکنڈوں میں اپ لوڈ کریں۔",
+        },
         badges: [
           { text: { en: "Licensed pharmacists", ur: "لائسنس یافتہ فارماسسٹ" }, icon: "BadgeCheck" },
           { text: { en: "Genuine medicines", ur: "اصلی ادویات" }, icon: "ShieldCheck" },
@@ -2466,6 +2472,13 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "A neighbourhood pharmacy run by licensed pharmacists. We stock genuine medicines from registered distributors, store them correctly and double-check every prescription before it leaves the counter.",
           ur: "لائسنس یافتہ فارماسسٹ کے زیرِ انتظام محلے کی فارمیسی۔ ہم رجسٹرڈ ڈسٹری بیوٹرز سے اصلی ادویات رکھتے ہیں، انہیں درست طریقے سے محفوظ کرتے ہیں اور ہر نسخہ کاؤنٹر سے جانے سے پہلے دوبارہ جانچتے ہیں۔",
         },
+        // four highlights fill a 2x2 grid; the pack's three left "Discreet home delivery" alone on a second row beside the photo
+        highlights: [
+          { icon: "ShieldCheck", text: { en: "Genuine medicines only", ur: "صرف اصلی ادویات" } },
+          { icon: "Stethoscope", text: { en: "Pharmacist on call", ur: "فارماسسٹ سے مشورہ" } },
+          { icon: "ClipboardCheck", text: { en: "Prescriptions double-checked", ur: "ہر نسخے کی دوہری جانچ" } },
+          { icon: "Truck", text: { en: "Discreet home delivery", ur: "رازداری سے ہوم ڈیلیوری" } },
+        ],
       },
       // pharmacy promises instead of the generic "Every item is checked before it ships" retail cards
       features: {
@@ -2484,7 +2497,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         text: { en: "Send your prescription or question on WhatsApp and our pharmacist will reply within minutes during opening hours.", ur: "اپنا نسخہ یا سوال واٹس ایپ پر بھیجیں، اوقاتِ کار میں ہمارا فارماسسٹ منٹوں میں جواب دے گا۔" },
         cta: { label: { en: "WhatsApp a pharmacist", ur: "فارماسسٹ سے واٹس ایپ پر بات کریں" }, href: "whatsapp" },
       },
-      footer: { about: { en: "Genuine medicines, baby care and health devices, checked by licensed pharmacists and delivered to your door.", ur: "اصلی ادویات، بچوں کی نگہداشت اور صحت کے آلات، لائسنس یافتہ فارماسسٹ کی جانچ کے ساتھ آپ کے دروازے تک۔" } },
+      footer: { about: { en: "Genuine medicines, vitamins and health devices, checked by licensed pharmacists and delivered to your door.", ur: "اصلی ادویات، وٹامنز اور صحت کے آلات، لائسنس یافتہ فارماسسٹ کی جانچ کے ساتھ آپ کے دروازے تک۔" } },
     },
     features: ["3-step prescription CTA block", "Category icon chips", "Clinical blue trust header"],
     demo: { name: "CarePlus Pharmacy", city: "Lahore" },

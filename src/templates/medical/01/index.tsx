@@ -56,7 +56,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <div className="bg-t-primary text-t-primary-fg">
           <Container className="flex items-center justify-between gap-x-6 py-2 text-xs">
             {fullAddress ? (
-              <Link href="/contact" className="flex min-w-0 items-center gap-2 font-semibold hover:underline">
+              /* aria-label: phones only show the city, so the link keeps the full address as its name (it contains the visible city) */
+              <Link href="/contact" aria-label={fullAddress} className="flex min-w-0 items-center gap-2 font-semibold hover:underline">
                 <Cross className="size-4 shrink-0 fill-current" aria-hidden="true" />
                 <MapPin className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
                 <bdi className="truncate sm:hidden">{shortAddress}</bdi>
@@ -243,7 +244,7 @@ function PrescriptionSteps({ ctx }: TemplatePageProps) {
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-t-primary-fg/15">
                 <Cross className="size-6 fill-current" aria-hidden="true" />
               </span>
-              <h2 className="font-heading mt-5 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
+              {title ? <h2 className="font-heading mt-5 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2> : null}
               <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
               <div className="mt-7">
                 <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent font-semibold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
