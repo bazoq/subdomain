@@ -1230,12 +1230,16 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // the pack CTA promises "a quote within the hour", while the hero, process and contact copy all say a price
       // and scaled proof the same day
+      // Pinned photos (CTA and about): the seed gave the hero's unused `images` the two free sign photos, so the CTA
+      // band repeated the Window Vinyl card / portfolio photo and the About block the Flex card photo.
       cta: {
         title: { en: "Have a file ready?", ur: "فائل تیار ہے؟" },
         text: { en: "Send it with the size you need and get a price and a scaled proof the same day.", ur: "مطلوبہ سائز کے ساتھ بھیجیں اور اسی دن قیمت اور اسکیل کیا ہوا نمونہ حاصل کریں۔" },
+        image: "https://images.unsplash.com/photo-1604066867775-43f48e3957d8?w=1600&q=80&auto=format&fit=crop",
       },
       // the pack's about body is the placeholder "Tell your story: …" instruction
       about: {
+        image: "https://images.unsplash.com/photo-1676917824872-83f2fa04898b?w=1200&q=80&auto=format&fit=crop",
         title: { en: "Signs that get noticed", ur: "ایسے سائن جو نظر میں آئیں" },
         body: {
           en: "We print on wide-format flex and vinyl machines up to 16 feet, fabricate ACP, acrylic and neon signboards in our own workshop, and send our team to install them. From a single shop board to a fleet of branded vans, you get one price for print, frame and fitting.",
@@ -1257,6 +1261,7 @@ export const serviceBlueprints: Blueprint[] = [
         ],
       },
       // the default footer had only Home / About (#about, dead on inner pages) / Contact
+      // (/gallery is "Gallery" like the header nav and the page's own title; it was "Portfolio" here)
       footer: {
         about: { en: "Flex, signboards, vehicle branding and exhibition printing, installed across Pakistan.", ur: "فلیکس، سائن بورڈز، وہیکل برانڈنگ اور نمائشی پرنٹنگ، پاکستان بھر میں انسٹالیشن کے ساتھ۔" },
         columns: [
@@ -1265,7 +1270,7 @@ export const serviceBlueprints: Blueprint[] = [
             links: [
               { label: { en: "Home", ur: "ہوم" }, href: "/" },
               { label: { en: "Services", ur: "خدمات" }, href: "/services" },
-              { label: { en: "Portfolio", ur: "ہمارا کام" }, href: "/gallery" },
+              { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
               { label: { en: "Get a quote", ur: "کوٹ حاصل کریں" }, href: "/quote" },
               { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
             ],
@@ -1275,5 +1280,15 @@ export const serviceBlueprints: Blueprint[] = [
     },
     features: ["Wide landscape portfolio tiles", "Size/material notes on services", "Client logo strip"],
     demo: { name: "Signage Studio", city: "Lahore" },
+    // home title/meta said "Printing Shop" (the category label) for a large-format signage house
+    businessType: { en: "Flex & Signboard Printing", ur: "فلیکس اور سائن بورڈ پرنٹنگ" },
+    // the pack nav repeats "Get a quote" right beside the header's yellow "Get a quote" button (and above the
+    // drawer's own button)
+    nav: [
+      { label: { en: "Home", ur: "ہوم" }, href: "/" },
+      { label: { en: "Services", ur: "خدمات" }, href: "/services" },
+      { label: { en: "Gallery", ur: "گیلری" }, href: "/gallery" },
+      { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+    ],
   },
 ];

@@ -61,18 +61,21 @@ const QUOTE_STRIP_TEXT: LocalizedString = {
 const RTL_PLAIN = "rtl:normal-case rtl:tracking-normal";
 
 /**
- * Header: the unlayered .t-btn beats the CTA's `hidden md:inline-flex`, so on phones the CTA squeezed the
- * brand ("…NAGE STUDIO") and wrapped onto two lines in Urdu. Hide it below md (the drawer has its own
- * CTA), keep brand, links and CTA on one line, match the CTA to the all-caps nav, and drop caps and
- * letter-spacing for Urdu.
+ * Header: brand, links and CTA stay on one line (the brand was squeezed to "…NAGE STUDIO" in Urdu), in the
+ * all-caps voice with Urdu dropping caps and letter-spacing. The mobile drawer follows the same voice: its brand
+ * is the yellow caps wordmark and its CTA is all-caps like the nav links above it (they were title case).
  */
 const HEADER_CLS = cn(
   "border-b border-t-border [&>div>a>span]:uppercase [&>div>a>span]:tracking-wide [&>div>a>span]:text-t-primary",
   "[&>div>a:first-child]:shrink-0 [&>div>a>span]:whitespace-nowrap",
+  "[&_[role=dialog]>div:first-child>span]:uppercase [&_[role=dialog]>div:first-child>span]:tracking-wide [&_[role=dialog]>div:first-child>span]:text-t-primary rtl:[&_[role=dialog]>div:first-child>span]:tracking-normal",
   "[&_nav_a]:whitespace-nowrap [&_nav_a]:text-sm [&_nav_a]:uppercase [&_nav_a]:tracking-wide rtl:[&_nav_a]:normal-case rtl:[&_nav_a]:tracking-normal",
-  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>div>.t-btn]:uppercase [&>div>div>.t-btn]:tracking-wide",
-  "rtl:[&>div>div>.t-btn]:normal-case rtl:[&>div>div>.t-btn]:tracking-normal",
+  "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&_.t-btn]:uppercase [&_.t-btn]:tracking-wide",
+  "rtl:[&_.t-btn]:normal-case rtl:[&_.t-btn]:tracking-normal",
 );
+
+/** Footer wordmark: the yellow caps of the header brand (it was a title-case "Signage Studio" under a caps header). */
+const FOOTER_CLS = "[&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-primary rtl:[&_a>span.font-heading]:tracking-normal";
 
 /**
  * Services: wide 2:1 banner-strip photos (the shared 4:3 cards stacked two full screens of photos on desktop,
@@ -83,11 +86,13 @@ const HEADER_CLS = cn(
 const SERVICES_CLS = "[&_article_img]:aspect-[2/1]";
 
 /**
- * Client strip: the shared marquee gives every entry a fixed 8rem box, so text-only names wrapped onto two lines
- * ("Green Valley / School") next to one-line ones. Names keep their own width on one line, in the all-caps voice.
+ * Client strip, in the all-caps voice. The shared marquee keeps text names on one line but gives each at least an
+ * 8rem box, so short names ("RAVI FOODS") sat in wider boxes than long ones and the gaps between names were uneven:
+ * names keep their natural width, so every gap is the track's 3rem. The strip is navy: in the shared card tone it was
+ * a third, barely different slate between the slate About and Reviews bands.
  */
 const BRANDS_CLS =
-  "[&_.t-marquee>li]:w-auto [&_.t-marquee_span]:whitespace-nowrap [&_.t-marquee_span]:uppercase [&_.t-marquee_span]:tracking-wide rtl:[&_.t-marquee_span]:normal-case";
+  "bg-t-bg [&_.t-marquee>li]:min-w-0 [&_.t-marquee_span]:uppercase [&_.t-marquee_span]:tracking-wide rtl:[&_.t-marquee_span]:normal-case";
 
 /** Testimonials: centred wrapping rows (1 / 2 / 3 per row), so 5 reviews do not leave an empty third column. */
 const REVIEWS_CLS =
@@ -116,7 +121,7 @@ const STATS_CLS = "[&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dd]:t
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
   const label = t(hero?.primaryCta?.label, ctx.lang);
-  return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.getQuote, href: "/quote" };
+  return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.printQuote, href: "/quote" };
 }
 
 /* ---------- Layout: yellow rule + dark navy header ---------- */
@@ -129,7 +134,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="h-1 w-full bg-t-primary" aria-hidden="true" />
       <SiteHeader ctx={ctx} variant="dark" cta={quoteLink(ctx)} className={HEADER_CLS} />
       <main id="main" className={cn("flex-1", MAIN_CLS)}>{children}</main>
-      <SiteFooter ctx={ctx} variant="dark" />
+      <SiteFooter ctx={ctx} variant="dark" className={FOOTER_CLS} />
       <WhatsAppFloat ctx={ctx} />
     </div>
   );
@@ -140,12 +145,19 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.getQuote, href: h.primaryCta?.href || "/quote" };
+  const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.printQuote, href: h.primaryCta?.href || "/quote" };
   const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang).trim());
   return (
     <section className="relative isolate overflow-hidden bg-t-dark text-t-dark-fg">
-      {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" /> : null}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-t-bg via-t-dark/80 to-t-dark/40" aria-hidden="true" />
+      {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover opacity-75" /> : null}
+      {/* The banner photo was at 40% under an 80% navy wash, so the hero read as a flat dark block. Phones and
+          tablets, where the copy spans the width, keep an even scrim; from lg the scrim is solid behind the copy and
+          fades toward the far side, so the wide photo shows there. */}
+      <div
+        className="absolute inset-0 -z-10 bg-t-dark/75 lg:bg-transparent lg:bg-gradient-to-r lg:from-t-dark lg:from-35% lg:via-t-dark/80 lg:via-60% lg:to-t-dark/20 rtl:-scale-x-100"
+        aria-hidden="true"
+      />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-t-dark/90 to-transparent" aria-hidden="true" />
       <Container className="flex min-h-[26rem] flex-col justify-end py-16 lg:min-h-[34rem] lg:py-24">
         <div className="t-fade-up max-w-4xl">
           {t(h.eyebrow, lang) ? (
