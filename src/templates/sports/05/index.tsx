@@ -100,8 +100,9 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-20">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? <span className={cn("inline-block rounded-full bg-t-accent px-3.5 py-1.5 text-t-accent-fg", EYEBROW)}>{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:mt-10 rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
-          {/* Urdu: extra room above and below the h1, whose tall Nastaliq ascenders/descenders touched the pill and subtitle */}
+          <h1 className="font-heading mt-6 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:mt-10 rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          {/* Urdu: extra room above and below the h1, whose tall Nastaliq ascenders/descenders touched the pill and subtitle.
+              text-balance: without it the last word sat alone on the second line ("match" / "جائیں") */}
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:mt-7 rtl:leading-9">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -178,10 +179,12 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className="mb-0" />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
         </div>
-        {/* 2 columns on tablets instead of the grid's default 3, so the rows trimmed to multiples of 4 never leave an orphan row */}
+        {/* Rows are trimmed to multiples of 4, so: 2 columns on small tablets (the grid's default 3 left an orphan row) and
+            4 from md (2 columns of ~340px squares made the section about 2,000px tall at 768). Fewer than 4 products keep
+            the shared grid's own column choice. The minimal cards have no quick-add button, so no showQuickAdd. */}
         {/* the "featured" list is topped up with other products, so the default all-featured check would leave a
             "Featured" badge on most cards of a section that is itself the featured list */}
-        <ProductGrid products={products} ctx={ctx} layout="minimal" showQuickAdd columns={4} hideFeaturedBadge={d.mode !== "newest"} className="sm:grid-cols-2 lg:grid-cols-4" />
+        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} hideFeaturedBadge={d.mode !== "newest"} className={products.length >= 4 ? "sm:grid-cols-2 md:grid-cols-4" : undefined} />
       </Container>
     </section>
   );
@@ -237,7 +240,8 @@ function StatCards({ ctx }: TemplatePageProps) {
         <dl className={cn("grid gap-4 sm:gap-6", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
             <div key={i} className="flex flex-col-reverse rounded-[var(--t-radius)] border border-t-dark-fg/10 bg-t-dark-fg/5 p-6 text-center">
-              <dt className="mt-1 text-sm text-t-dark-fg/70 rtl:mt-2">{t(it.label, ctx.lang)}</dt>
+              {/* Urdu labels one step larger: 14px Nastaliq under the 36px figures was hard to read */}
+              <dt className="mt-1 text-sm text-t-dark-fg/70 rtl:mt-2 rtl:text-base">{t(it.label, ctx.lang)}</dt>
               <dd className="font-heading text-3xl font-extrabold tracking-tight text-t-accent sm:text-4xl">
                 <StatValue value={it.value} lang={ctx.lang} />
               </dd>
@@ -266,9 +270,9 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border bg-t-muted" />,
         /* navy wash over a desaturated photo keeps the band on brand: a plain 90% navy wash still let the red seed photo
-           tint the band maroon-purple, so the overlay also greyscales what is behind it. The band itself is navy too
-           ([&>div>div] = the split card), so it does not read as washed-out slate while the photo loads or if it fails. */
-        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/85 backdrop-grayscale" className="[&>div>div]:bg-t-secondary" />,
+           tint the band maroon-purple, so the overlay also greyscales what is behind it. While the photo loads or if it
+           fails, the shared split card shows its own bg-t-dark (navy in this theme), not a wash over the white page. */
+        cta: () => <CtaBlock ctx={ctx} variant="split" overlayClassName="bg-t-secondary/85 backdrop-grayscale" />,
       })}
     </>
   );

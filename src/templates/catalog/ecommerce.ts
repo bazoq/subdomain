@@ -2178,8 +2178,20 @@ export const ecommerceBlueprints: Blueprint[] = [
       collections: {
         items: [
           { title: { en: "Badminton", ur: "بیڈمنٹن" }, subtitle: { en: "Rackets, shuttles & grips", ur: "ریکٹس، شٹل کاکس اور گرپس" }, image: "", href: "/shop/c/badminton" },
-          { title: { en: "Tennis & padel", ur: "ٹینس اور پیڈل" }, subtitle: { en: "Rackets, balls & bags", ur: "ریکٹس، بالز اور بیگز" }, image: "", href: "/shop/c/tennis" },
-          { title: { en: "Team kits", ur: "ٹیم کٹس" }, subtitle: { en: "Jerseys, shorts & socks", ur: "جرسیاں، شارٹس اور موزے" }, image: "", href: "/shop/c/team-kits" },
+          // pinned tennis racket and ball (not a product photo): the topic fill gave this tile a badminton racket and shuttles
+          { title: { en: "Tennis & padel", ur: "ٹینس اور پیڈل" }, subtitle: { en: "Rackets, balls & bags", ur: "ریکٹس، بالز اور بیگز" }, image: "https://images.unsplash.com/photo-1617883861744-13b534e3b928?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/tennis" },
+          // pinned player in a numbered team kit (face-aware 4:3 crop): the fill gave a plain white T-shirt, which did
+          // not read as "team kits" (its two-photo pool is also the banner and product photos)
+          { title: { en: "Team kits", ur: "ٹیم کٹس" }, subtitle: { en: "Jerseys, shorts & socks", ur: "جرسیاں، شارٹس اور موزے" }, image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=1200&h=900&q=80&auto=format&fit=crop&crop=faces", href: "/shop/c/team-kits" },
+        ],
+      },
+      // racket-store numbers instead of the pack's "10,000+ Happy customers / 500+ Products" (the demo shop has a dozen items)
+      stats: {
+        items: [
+          { value: "5,000+", label: { en: "Rackets strung", ur: "ریکٹس کی اسٹرنگنگ" } },
+          { value: "300+", label: { en: "Teams kitted out", ur: "ٹیموں کی کٹس" } },
+          { value: "120+", label: { en: "Cities served", ur: "شہروں میں ڈیلیوری" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
         ],
       },
       // closing band pitched at teams (the generic "Ready to get started?" said nothing about the store)
@@ -2201,8 +2213,13 @@ export const ecommerceBlueprints: Blueprint[] = [
       },
       // the default brand list is empty, so the brands strip from the brief never rendered; names show as text until logos are uploaded
       brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: [{ name: "Yonex", image: "" }, { name: "Li-Ning", image: "" }, { name: "Victor", image: "" }, { name: "Wilson", image: "" }, { name: "Head", image: "" }, { name: "Babolat", image: "" }] },
-      // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages
+      // store footer: a Shop column (one link column left a wide empty gap), and "/#about" so About works on inner pages.
+      // The brand line is the racket store's own, not the sports pack's "gear from Sialkot makers".
       footer: {
+        about: {
+          en: "Badminton, tennis and padel gear, same-day racket stringing and custom team kits, delivered across Pakistan.",
+          ur: "بیڈمنٹن، ٹینس اور پیڈل کا سامان، اسی دن ریکٹ اسٹرنگنگ اور کسٹم ٹیم کٹس، پورے پاکستان میں ڈیلیوری۔",
+        },
         columns: [
           {
             title: { en: "Shop", ur: "شاپ" },
@@ -2224,6 +2241,8 @@ export const ecommerceBlueprints: Blueprint[] = [
         ],
       },
     },
+    // SEO niche: "Racket Sports Store" in the default home title and description instead of the category's "Sports Store"
+    businessType: { en: "Racket Sports Store", ur: "ریکٹ اسپورٹس اسٹور" },
     features: ["Custom team-kits lead banner", "Brands strip", "Split hero with neon accent shape"],
     demo: { name: "Court Club", city: "Karachi" },
   },
