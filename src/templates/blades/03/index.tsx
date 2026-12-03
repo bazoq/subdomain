@@ -84,7 +84,9 @@ function Hero({ ctx }: TemplatePageProps) {
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-60" fallback={<Mountain className="size-24 text-t-accent/20" />} />
       <div className="absolute inset-0 opacity-70 mix-blend-screen" style={TOPO} aria-hidden="true" />
-      <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/70 to-t-dark/20" aria-hidden="true" />
+      {/* darkest behind the copy: mirrored in RTL (the Urdu copy sits on the right); below lg the copy spans the full
+          width, so the far end stays dark enough for white text over a bright sky photo */}
+      <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/70 to-t-dark/20 max-lg:via-t-dark/75 max-lg:to-t-dark/55 rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative py-24 lg:py-36">
         <div className="max-w-2xl">
           {t(h.eyebrow, lang) ? (
@@ -169,7 +171,10 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
     { Icon: Weight, v: spec(product, /weight/i, lang) },
   ].filter((m): m is { Icon: typeof Ruler; v: string } => Boolean(m.v));
   return (
-    <article className="group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary hover:shadow-md">
+    // 5 subgrid rows (photo, category, title, specs, price): the spec strips and price rows of a grid row line up
+    // even when one title or one steel name wraps to a second line; mb-* stands in for the grid's row gap, which
+    // the subgrid would otherwise repeat between its own rows
+    <article className="group row-span-5 mb-3 grid grid-rows-subgrid border border-t-border bg-t-card transition hover:border-t-primary hover:shadow-md sm:mb-5">
       {/* the title link below is the card's keyboard/screen-reader target; the photo link is a mouse shortcut only */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt="" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Mountain className="size-12 text-t-muted-fg/50" />} />
@@ -179,36 +184,38 @@ function GearCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
           </span>
         ) : null}
       </Link>
-      <div className="flex flex-1 flex-col p-4">
-        {product.category ? <span className="text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] rtl:tracking-normal text-t-primary">{t(product.category.name, lang)}</span> : null}
-        <h3 className="font-heading line-clamp-2 text-lg font-bold uppercase leading-tight tracking-wide">
-          <Link href={href} className="hover:text-t-primary">
-            {name}
-          </Link>
-        </h3>
+      {/* every row renders (empty when there is no category / no specs) so each card keeps the same row order */}
+      <span className="px-4 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] rtl:tracking-normal text-t-primary">{product.category ? t(product.category.name, lang) : null}</span>
+      {/* line-clamp on the link, not the h3: the clamp's overflow:hidden on the h3 clipped the link's focus outline */}
+      <h3 className="font-heading px-4 text-lg font-bold uppercase leading-tight tracking-wide">
+        <Link href={href} className="line-clamp-2 hover:text-t-primary">
+          {name}
+        </Link>
+      </h3>
+      {micro.length ? (
+        <ul className="mx-4 mt-3 flex flex-wrap content-start gap-x-4 gap-y-1 border-y border-t-border py-2 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
+          {micro.map((m, i) => (
+            // a value that wraps ("440C stainless steel" on a phone card) keeps its icon on the first line
+            <li key={i} className="inline-flex items-start gap-1">
+              <m.Icon className="mt-px size-3.5 shrink-0 text-t-primary" /> <span dir="auto">{m.v}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+      {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
+      <div className="flex flex-col gap-3 self-end px-4 pb-4 pt-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
         {/* the visual "out of stock" overlay sits in the aria-hidden photo link */}
         {!inStock ? <span className="sr-only">{t(ui.outOfStock, lang)}</span> : null}
-        {micro.length ? (
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-y border-t-border py-2 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg">
-            {micro.map((m, i) => (
-              // a value that wraps ("440C stainless steel" on a phone card) keeps its icon on the first line
-              <li key={i} className="inline-flex items-start gap-1">
-                <m.Icon className="mt-px size-3.5 shrink-0 text-t-primary" /> <span dir="auto">{m.v}</span>
-              </li>
-            ))}
-          </ul>
+        <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
+        {inStock && !hasVariants ? (
+          <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto" />
+        ) : inStock ? (
+          <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto">
+            {t(ui.viewDetails, lang)}
+          </Link>
         ) : null}
-        {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
-        <div className="mt-auto flex flex-col gap-3 pt-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
-          {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto" />
-          ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline w-full whitespace-nowrap px-3 py-2 text-sm uppercase tracking-wider rtl:tracking-normal lg:ms-auto lg:w-auto">
-              {t(ui.viewDetails, lang)}
-            </Link>
-          ) : null}
-        </div>
       </div>
     </article>
   );
@@ -228,8 +235,9 @@ async function Products({ ctx }: TemplatePageProps) {
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} align="left" className={cn("mb-0", CAPS)} />
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
-        {/* 2 columns up to lg, then 4: the default 8 (or any even count) always fills full rows; 3 columns left 3+3+2 */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        {/* 2 columns up to lg, then 4: the default 8 (or any even count) always fills full rows; 3 columns left 3+3+2.
+            No row gap: the cards are subgrids, their bottom margin spaces the rows (the negative margin drops the last one) */}
+        <div className="-mb-3 grid grid-cols-2 gap-x-3 sm:-mb-5 sm:gap-x-5 lg:grid-cols-4">
           {products.map((p) => (
             <GearCard key={p.id} product={p} ctx={ctx} />
           ))}
@@ -291,14 +299,15 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-stretch overflow-hidden bg-t-dark text-t-dark-fg lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="relative p-8 sm:p-12">
+          {/* p-6 on phones: at 320 px p-8 left 224 px and the "Shop outdoor gear" button wrapped (its tracking is also wide, not wider, below sm) */}
+          <div className="relative p-6 sm:p-12">
             <div className="absolute inset-0 opacity-40 mix-blend-screen" style={TOPO} aria-hidden="true" />
             <div className="relative">
               {t(d.eyebrow, lang) ? <span className="border-s-4 border-t-accent ps-3 text-xs font-bold uppercase tracking-[0.25em] rtl:tracking-normal text-t-accent">{t(d.eyebrow, lang)}</span> : null}
               <h2 className="font-heading mt-4 text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl rtl:leading-[1.5] rtl:tracking-normal">{title}</h2>
               <p className="mt-4 max-w-lg text-t-dark-fg/80">{t(d.text, lang)}</p>
               <div className="mt-8">
-                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wider rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wide rtl:tracking-normal sm:tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               </div>
             </div>
           </div>

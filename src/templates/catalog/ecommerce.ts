@@ -1502,6 +1502,9 @@ export const ecommerceBlueprints: Blueprint[] = [
       // spec-style badges from the brief ("spec badges") instead of the generic COD / nationwide pair
       hero: {
         eyebrow: { en: "Field-tested in Sialkot", ur: "سیالکوٹ میں آزمودہ" },
+        // brief: "outdoor photo hero". Pinned trekkers below snow peaks: the demo filler gave a dark forge-sparks
+        // shot, and its category pool also holds swords and chef knives (sports-04 already uses the tent-camp photo)
+        image: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=1600&q=80&auto=format&fit=crop",
         // outdoor headline instead of the pack's "swords and collectibles… Worldwide shipping" line
         title: { en: "Built for the wild", ur: "جنگل اور پہاڑوں کے لیے تیار" },
         subtitle: {
@@ -1535,6 +1538,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "No knife leaves our Sialkot workshop until it has been sharpened, balanced and carried on a trail.",
           ur: "ہماری سیالکوٹ ورکشاپ سے کوئی چاقو اس وقت تک نہیں نکلتا جب تک وہ تیز، متوازن اور کسی ٹریک پر آزمایا نہ جا چکا ہو۔",
         },
+        // pinned "steel" then "trail" portraits (the template shows two side by side): the demo filler gave a katana
+        // in the grass and a sword shop rack
+        images: [
+          "https://images.unsplash.com/photo-1716469801932-3b1b5494615c?w=1200&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1586022045497-31fcf76fa6cc?w=1200&q=80&auto=format&fit=crop",
+        ],
         steps: [
           { title: { en: "Steel & grind", ur: "اسٹیل اور گرائنڈ" }, text: { en: "D2, 1095 carbon or Damascus steel, ground full-tang for strength.", ur: "ڈی 2، 1095 کاربن یا دمشقی اسٹیل، مضبوطی کے لیے فل ٹینگ گرائنڈ۔" } },
           { title: { en: "Edge & balance", ur: "دھار اور توازن" }, text: { en: "Hand-sharpened and balanced at the guard for a safe grip.", ur: "ہاتھ سے تیز کیا گیا، محفوظ گرفت کے لیے گارڈ پر متوازن۔" } },
@@ -1570,6 +1579,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "سوات، ہنزہ اور کاغان کے راستوں کے لیے شکاری چاقو، کیمپنگ کلہاڑیاں اور چمڑے کے غلاف، پاکستان بھر میں کیش آن ڈیلیوری کے ساتھ۔",
         },
         cta: { label: { en: "Shop outdoor gear", ur: "آؤٹ ڈور سامان دیکھیں" }, href: "/shop" },
+        // pinned Hunza valley for "Swat, Hunza and the Kaghan trails" (the filler gave a chef-knife set with a carving fork)
+        image: "https://images.unsplash.com/photo-1514558427911-8e293bebf18c?w=1200&q=80&auto=format&fit=crop",
       },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
@@ -1585,6 +1596,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Full-tang high-carbon steel", ur: "فل ٹینگ ہائی کاربن اسٹیل" }, icon: "ShieldCheck" },
           { text: { en: "Cash on delivery nationwide", ur: "ملک بھر میں کیش آن ڈیلیوری" }, icon: "Truck" },
         ],
+        // pinned knife-maker in an open-air workshop (the filler gave a kitchen chef knife on marble)
+        image: "https://images.unsplash.com/photo-1775403909624-1d598d64648f?w=1200&q=80&auto=format&fit=crop",
       },
       // trip-planning CTA instead of the generic "Ready to get started?"
       cta: {
@@ -1593,6 +1606,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "WhatsApp us your trip and budget and we will suggest the right knife, sheath and sharpener.",
           ur: "اپنا سفر اور بجٹ واٹس ایپ کریں، ہم آپ کو صحیح چاقو، غلاف اور شارپنر بتائیں گے۔",
         },
+        // pinned mountain lake for the trip-up-north band (the filler repeated a product card photo)
+        image: "https://images.unsplash.com/photo-1614703185698-5bb9810638af?w=1600&q=80&auto=format&fit=crop",
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
