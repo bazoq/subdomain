@@ -658,6 +658,9 @@ export const restaurantBlueprints: Blueprint[] = [
         subtitle: { en: "Fresh mithai, cakes and bakes made every morning in pure desi ghee. Order online, or book boxes for Eid, weddings and events.", ur: "ہر صبح خالص دیسی گھی میں تازہ مٹھائی، کیک اور بیکری آئٹمز۔ آن لائن آرڈر کریں یا عید، شادی اور تقریبات کے لیے ڈبے بک کروائیں۔" },
         // the brief's "Eid & wedding orders" badge
         badges: [{ text: { en: "Eid & wedding orders", ur: "عید اور شادی کے آرڈرز" }, icon: "Gift" }, { text: { en: "Halal certified", ur: "حلال سرٹیفائیڈ" }, icon: "BadgeCheck" }],
+        // /custom-cake is framed as bulk & gift orders here (its heading is the customCake title below), so the pack's
+        // "Custom cakes" label did not match the page it opens
+        secondaryCta: { label: { en: "Bulk & gift orders", ur: "بلک اور گفٹ آرڈرز" }, href: "/custom-cake" },
       },
       customCake: { title: { en: "Bulk orders for Eid, weddings & events", ur: "عید، شادیوں اور تقریبات کے لیے بلک آرڈرز" }, text: { en: "Mithai boxes, cake towers and dessert tables for 50 to 5,000 guests. Order 3 days in advance.", ur: "50 سے 5,000 مہمانوں کے لیے مٹھائی کے ڈبے، کیک ٹاورز اور ڈیزرٹ ٹیبلز۔ 3 دن پہلے آرڈر کریں۔" }, cta: { label: { en: "Request bulk order", ur: "بلک آرڈر کی درخواست" }, href: "/custom-cake" } },
       // the pack's first step talks about pizza "sizes and toppings"
@@ -675,6 +678,12 @@ export const restaurantBlueprints: Blueprint[] = [
           en: "For three generations our family has made mithai by hand: gulab jamun, barfi, laddu and chum chum, cooked fresh every morning in pure desi ghee. Today we also bake cakes and biscuits, and pack gift boxes for Eid, weddings and offices.",
           ur: "تین نسلوں سے ہمارا خاندان ہاتھ سے مٹھائی بناتا آ رہا ہے: گلاب جامن، برفی، لڈو اور چم چم، ہر صبح خالص دیسی گھی میں تازہ تیار۔ آج ہم کیک اور بسکٹ بھی بناتے ہیں اور عید، شادیوں اور دفاتر کے لیے گفٹ باکس تیار کرتے ہیں۔",
         },
+        // the pack's bread-bakery highlights ("Baked fresh every morning" with a croissant icon) next to a mithai story
+        highlights: [
+          { text: { en: "Made fresh every morning", ur: "ہر صبح تازہ تیار" }, icon: "Sunrise" },
+          { text: { en: "Halal, pure desi ghee", ur: "حلال، خالص دیسی گھی" }, icon: "BadgeCheck" },
+          { text: { en: "Gift boxes for every occasion", ur: "ہر موقع کے لیے گفٹ باکس" }, icon: "Gift" },
+        ],
       },
       // "Fresh from the oven" is a bread-bakery line; mithai is made in the karkhana, not baked
       gallery: { title: { en: "Made fresh every morning", ur: "ہر صبح تازہ تیار" } },

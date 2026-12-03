@@ -25,7 +25,8 @@ import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
 import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
 import { FeaturedItems } from "@/modules/restaurant/ui/featured-items";
 
-const HEADER_CTA: LocalizedString = { en: "Order cake", ur: "کیک آرڈر کریں" };
+// The CTA opens /custom-cake, whose heading here is "Bulk orders for Eid, weddings & events": "Order cake" did not match it
+const HEADER_CTA: LocalizedString = { en: "Bulk orders", ur: "بلک آرڈرز" };
 const BULK_EYEBROW: LocalizedString = { en: "Bulk & gift orders", ur: "بلک اور گفٹ آرڈرز" };
 const DELIVERY_EYEBROW: LocalizedString = { en: "Delivery", ur: "ڈیلیوری" };
 const FREE: LocalizedString = { en: "Free", ur: "مفت" };
@@ -43,22 +44,19 @@ const OUTLINE_RTL = "rtl:pt-3 rtl:pb-1.5";
 
 /*
  * Header on the dark maroon bar:
- * - the active nav link uses text-t-primary, which is maroon on maroon (invisible); it is gold here.
- * - `.t-btn` is unlayered (display:inline-flex) and beats the CTA's `hidden md:inline-flex`, so the desktop
- *   CTA leaked onto phones, wrapped onto 2 lines and truncated the brand ("Mithai & M…"). It is hidden
- *   again below md; the mobile drawer keeps its own full-width CTA.
- * - on 320px phones the 20px brand was cut to "Mithai & M…"; it steps down to 18px below 360px.
+ * - gold Marcellus logotype; on 320px phones the 20px brand was cut to "Mithai & M…", so it steps down to 18px below 360px.
+ * - the active desktop link is gold (`aria-current`): the shared dark bar marks it with a white underline only.
+ * - the CTA is gold: the stock primary button is maroon on the maroon bar (about 1.1:1, it hardly read as a button).
+ *   Below md the CTA's own `hidden md:inline-flex` keeps it off the bar (the drawer has its own full-width CTA).
  */
 const HEADER_CLS =
-  "[&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-accent max-[359px]:[&_a>span.font-heading]:text-lg [&_nav_a]:tracking-wide [&>div>nav_a.text-t-primary]:text-t-accent [&>div>nav_a]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap";
+  "[&_a>span.font-heading]:font-normal [&_a>span.font-heading]:tracking-wide [&_a>span.font-heading]:text-t-accent max-[359px]:[&_a>span.font-heading]:text-lg [&_nav_a]:tracking-wide [&>div>nav_a[aria-current=page]]:text-t-accent [&>div>nav_a]:whitespace-nowrap [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>div>.t-btn]:bg-t-accent [&>div>div>.t-btn]:text-t-accent-fg";
 
 /*
- * Testimonials on the dark band: the shared card's `bg-white/5` loses to the unlayered `.t-card` white
- * background (white text on white cards, arrows as blank white squares), and the eyebrow and active dot
- * are maroon on maroon. Force translucent gold-edged cards, a gold eyebrow and a gold active dot.
+ * Testimonials on the dark band (`light`: translucent cards, gold eyebrow, stars and active dot come from the shared
+ * block). The cards and arrows get gold edges to match the template's gold frames.
  */
-const TESTIMONIALS_CLS =
-  "bg-t-dark text-t-dark-fg [&_h2]:font-normal [&_.t-eyebrow]:text-t-accent! [&_.t-card]:border-t-accent/30! [&_.t-card]:bg-white/5! [&_button.t-card:hover]:bg-white/10! [&_[aria-selected=true]]:before:bg-t-accent";
+const TESTIMONIALS_CLS = "[&_h2]:font-normal [&_.t-card]:border-t-accent/30";
 
 /**
  * Column counts for the delivery cards. Phones and tablets use 2 compact columns when the count is even and 1 when
@@ -242,13 +240,20 @@ function FeaturedMenu({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Gallery: gold-framed tiles, column count chosen so the last row is full ---------- */
+/*
+ * ---------- Gallery: square gold-framed tiles, column count chosen so the last row is full ----------
+ * Square like the template's other gold frames (the stock tiles follow the theme radius). The frame targets the tiles
+ * (`aria-haspopup` openers) only: a plain `[&_button]` also put gold rings and padding on the lightbox's round
+ * close / previous / next buttons.
+ */
 async function Gallery({ ctx }: TemplatePageProps) {
-  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album;
-  // same arguments as GalleryBlock's own query, so the per-request cache serves both
-  const rows = await getGallery(ctx.tenant.id, album ?? "general", 12);
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
+  // same arguments as GalleryBlock's own query (including its fallback to every album when the section's album is
+  // empty), so the per-request cache serves both and the count matches the photos actually shown
+  let rows = await getGallery(ctx.tenant.id, album, 12);
+  if (!rows.length && album !== "all") rows = await getGallery(ctx.tenant.id, "all", 12);
   const columns = rows.length % 3 !== 0 && rows.length % 4 === 0 ? 4 : 3;
-  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} className="bg-t-muted [&_button]:border [&_button]:border-t-accent [&_button]:p-1 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5]" />;
+  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} square className="bg-t-muted [&_button[aria-haspopup]]:border [&_button[aria-haspopup]]:border-t-accent [&_button[aria-haspopup]]:p-1 [&_h2]:font-normal rtl:[&_h2]:leading-[1.5]" />;
 }
 
 /*
@@ -328,13 +333,16 @@ function Home({ ctx }: TemplatePageProps) {
       {renderOrdered(ctx, {
         customCake: () => <BulkOrders ctx={ctx} />,
         featuredMenu: () => <FeaturedMenu ctx={ctx} />,
+        // the ornament leads into the heading like the hero's: the block's own 80px top padding left it floating
+        // ~85px above the eyebrow, detached from the section it introduces
         process: () => (
-          <div className="bg-t-muted">
-            <Ornament className="pt-14" />
-            <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted [&_h2]:font-normal [&_ol_span:first-child]:bg-t-accent [&_ol_span:first-child]:text-t-accent-fg" />
+          <div className="bg-t-muted pt-14">
+            <Ornament />
+            <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted pt-8 sm:pt-8 [&_h2]:font-normal [&_ol_span:first-child]:bg-t-accent [&_ol_span:first-child]:text-t-accent-fg" />
           </div>
         ),
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&_img]:border [&_img]:border-t-accent [&_img]:p-2" />,
+        // square, unshadowed gold frame like the hero, bulk and hours frames (the stock photo is rounded with a drop shadow)
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="[&_h2]:font-normal rtl:[&_h2]:leading-[1.5] [&_img]:rounded-none [&_img]:border [&_img]:border-t-accent [&_img]:p-2 [&_img]:shadow-none" />,
         gallery: () => <Gallery ctx={ctx} />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
