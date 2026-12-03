@@ -6,13 +6,13 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CookingPot, MessageCircle, Sparkles, Star } from "lucide-react";
+import { ArrowRight, CookingPot, MessageCircle, Sparkles } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, testimonialsSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
+import { Container, CtaButton, Icon, Img, SectionHeading, Stars, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, sectionData } from "@/modules/shared/ui";
@@ -63,6 +63,19 @@ const TILES = ["bg-t-primary text-t-primary-fg", "bg-t-accent text-t-accent-fg",
 const HEADER_CLS =
   "[&>div>nav_a]:rounded-full [&>div>nav_a]:px-4 [&>div>nav_a]:font-bold [&>div>nav_a]:whitespace-nowrap [&>div>nav_a[aria-current=page]]:bg-t-accent [&>div>nav_a[aria-current=page]]:text-t-accent-fg [&>div>nav_a[aria-current=page]]:no-underline";
 
+/*
+ * Small teal text on the mint muted bands (section eyebrows of the featured / features / FAQ bands, the /contact FAQ):
+ * the theme ink #0d8073 is AA on the cream page (4.7:1) but 4.36:1 on #e6f7f5. Muted bands get the ink 10% deeper
+ * (5.2:1) through the shared `--t-ink` hook; cards inside them reset it to the page ink.
+ */
+const MUTED_INK = "[&_.bg-t-muted]:[--t-ink:color-mix(in_srgb,var(--t-primary-ink),#000_10%)]";
+
+/*
+ * Mango bands (announcement, promo strip, WhatsApp strip): the shared focus ring falls back to the teal primary there,
+ * 2.1:1 on #fb923c. Use the band's dark text colour instead (6.5:1).
+ */
+const ACCENT_FOCUS = "[--t-focus:var(--t-accent-fg)] [--t-focus-strong:var(--t-accent-fg)]";
+
 /* two parts, so a narrow screen breaks between the question and the call, never inside "سوال ہے؟" */
 const WA_ASK: LocalizedString = { en: "Not sure which size or set?", ur: "سائز یا سیٹ کے بارے میں سوال ہے؟" };
 const WA_CALL: LocalizedString = { en: "Ask us on WhatsApp.", ur: "واٹس ایپ پر پوچھیں۔" };
@@ -73,8 +86,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
-        <AnnouncementBar ctx={ctx} variant="accent" />
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", MUTED_INK)}>
+        <AnnouncementBar ctx={ctx} variant="accent" className={ACCENT_FOCUS} />
         <div className="contents" style={TEAL_BAND}>
           <SiteHeader
             ctx={ctx}
@@ -90,7 +103,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           {children}
         </main>
         {wa ? (
-          <div className="bg-t-accent text-t-accent-fg">
+          <div className={cn("bg-t-accent text-t-accent-fg", ACCENT_FOCUS)}>
             <Container className="flex flex-col items-center justify-center gap-3 py-6 text-center sm:flex-row">
               {/* a friendly line instead of repeating the brand name, which the footer right below already shows */}
               <p className="font-heading text-balance text-lg font-bold">
@@ -126,7 +139,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkles className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] text-t-secondary sm:text-5xl lg:text-6xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
+          {/* Urdu: Nastaliq words rise steeply from their first letter (the keheh of "کچن" / "کے" stood up to 32px above
+              the line box), so they ran into the eyebrow pill. The top margin grows with the font size to keep them clear. */}
+          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] text-t-secondary sm:text-5xl lg:text-6xl rtl:mt-9 rtl:leading-[1.6] rtl:sm:mt-12 rtl:lg:mt-14">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 text-base font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -220,7 +235,8 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, ctx.lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-t-accent-fg rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-4 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl rtl:leading-[1.6]">{title}</h2>
+          {/* Urdu: room for the Nastaliq ascenders under the eyebrow pill, as in the hero */}
+          <h2 className="font-heading mt-4 text-3xl font-bold leading-tight text-t-secondary sm:text-4xl rtl:mt-8 rtl:leading-[1.6] rtl:sm:mt-10">{title}</h2>
           <p className="mt-4 max-w-lg text-lg text-t-muted-fg">{t(d.text, ctx.lang)}</p>
           <div className="mt-7">
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full px-7 font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -259,13 +275,8 @@ async function Bubbles({ ctx }: TemplatePageProps) {
           {rows.map((r, i) => (
             <li key={r.id} className="flex w-full flex-col sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
               <div className={cn("relative flex-1 rounded-[1.75rem] border p-6 shadow-sm", BUBBLES[i % BUBBLES.length])}>
-                {r.rating ? (
-                  <span className="mb-2 inline-flex text-t-primary" role="img" aria-label={`${r.rating} / 5`}>
-                    {Array.from({ length: 5 }).map((_, k) => (
-                      <Star key={k} aria-hidden="true" className={cn("size-4", k < r.rating ? "fill-current" : "opacity-30")} />
-                    ))}
-                  </span>
-                ) : null}
+                {/* shared Stars: a localized name ("4 out of 5 stars" / "4 از 5 ستارے") instead of a bare "4 / 5" */}
+                {r.rating ? <Stars n={r.rating} lang={ctx.lang} className="mb-2 text-t-primary" /> : null}
                 <p className="text-sm leading-7 text-t-fg">{t(r.text as LocalizedString, ctx.lang)}</p>
                 <span className="absolute -bottom-3 start-8 size-6 rotate-45 rounded-br-[6px] border-r border-b border-inherit bg-inherit" aria-hidden="true" />
               </div>
@@ -291,7 +302,7 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="[&_span]:rounded-full" />,
+        promo: () => <PromoStrip ctx={ctx} className={cn("[&_span]:rounded-full", ACCENT_FOCUS)} />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
