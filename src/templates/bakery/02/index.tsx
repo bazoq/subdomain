@@ -50,15 +50,21 @@ function WheatRule({ className }: { className?: string }) {
  * Brief: "serif logo with wheat icon". The shared header renders a text-only brand when no logo is uploaded, so the
  * wheat mark is drawn in front of that text with a CSS mask (lucide "wheat" paths, tinted with the primary colour).
  * An uploaded logo (an <img>, not span.font-heading) is left untouched.
- * Also: below 360px the header bar's own language link and the wheat mark are hidden (the drawer has a language
- * link) and the brand steps down to 18px, so the name fits instead of being cut to "Daily Cru…".
+ * Phones: the 20px name plus the mark needs about 201px, but the bar leaves 172px at 360 and 202px at 390, so
+ * "Daily Crust Bak…" was cut at 360 (and at 390 while the fallback serif was showing). Below 420px the name is 19px;
+ * below 390px the wheat mark is dropped; below 360px the name is 18px (the shared header also hides the bar's
+ * language link there; the drawer keeps one).
  */
 const WHEAT_MASK =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 22 16 8'/%3E%3Cpath d='M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z'/%3E%3Cpath d='M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z'/%3E%3Cpath d='M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z'/%3E%3Cpath d='M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z'/%3E%3Cpath d='M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z'/%3E%3Cpath d='M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z'/%3E%3Cpath d='M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z'/%3E%3C/svg%3E\")";
 const BRAND_CSS = `.b02-header a[href="/"] > span.font-heading::before{content:"";display:inline-block;width:1.1em;height:1.1em;margin-inline-end:.4em;vertical-align:-.15em;background-color:var(--t-primary);-webkit-mask:${WHEAT_MASK} center/contain no-repeat;mask:${WHEAT_MASK} center/contain no-repeat}
-@media (max-width:359.98px){.b02-header>div>div>a[hreflang]{display:none}.b02-header a[href="/"]>span.font-heading{font-size:1.125rem}.b02-header a[href="/"]>span.font-heading::before{display:none}}`;
+@media (max-width:419.98px){.b02-header a[href="/"]>span.font-heading{font-size:1.1875rem}}
+@media (max-width:389.98px){.b02-header a[href="/"]>span.font-heading::before{display:none}}
+@media (max-width:359.98px){.b02-header a[href="/"]>span.font-heading{font-size:1.125rem}}`;
 
 const PICKUP_CTA = { en: "Order for pickup", ur: "پک اپ آرڈر کریں" };
+/* `?type=pickup` makes /menu (and then the checkout) start on Pickup, as the label promises; plain /menu opened on Delivery */
+const PICKUP_HREF = "/menu?type=pickup";
 const DELIVERY_EYEBROW = { en: "Delivery", ur: "ڈیلیوری" };
 const FREE = { en: "Free", ur: "مفت" };
 const HOURS_TITLE = { en: "Opening hours", ur: "اوقات کار" };
@@ -75,7 +81,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          cta={{ label: PICKUP_CTA, href: "/menu" }}
+          cta={{ label: PICKUP_CTA, href: PICKUP_HREF }}
           rightSlot={
             <CartCountLink
               host={ctx.host}
@@ -87,8 +93,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           /* `.t-btn` (unlayered display:inline-flex) beats the header CTA's `hidden md:inline-flex`, so the
              desktop CTA leaked onto phones (wrapping to 2 lines and truncating the brand). Re-hide it below md;
              the drawer CTA has no `.hidden` class and stays visible.
-             Below 360px the bar's language link is dropped in BRAND_CSS (the drawer keeps its own), so the brand
-             is not cut to "Daily Cru…". */
+             The phone brand sizes (so the name is not cut to "Daily Crust Bak…") are in BRAND_CSS. */
           className="b02-header border-b-2 border-t-border bg-t-muted/95 [&_.t-btn-primary]:whitespace-nowrap max-md:[&_.t-btn.hidden]:hidden! [&_a>span.font-heading]:tracking-tight [&_nav_a]:rounded-none"
         />
         <main id="main" className="flex-1">{children}</main>
@@ -337,20 +342,21 @@ function Home({ ctx }: TemplatePageProps) {
         /* square photo band like the custom-cake slip (the button keeps the theme radius) */
         cta: () => <CtaBlock ctx={ctx} variant="split" className="bg-t-muted [&>div>div]:rounded-none" />,
       })}
-      <section className="border-t-2 border-t-border bg-t-bg py-8">
-        <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
+      {/* both links are 44px tap targets (they were 20px text lines); py-5 keeps the strip's desktop height */}
+      <section className="border-t-2 border-t-border bg-t-bg py-5">
+        <Container className="flex flex-col items-center justify-between gap-x-3 text-sm text-t-muted-fg sm:flex-row">
           {ctx.settings.contact.phone || ctx.settings.contact.whatsapp ? (
             /* phone icon (not the wheat mark) so the row reads as a call link; tel: keeps digits and "+" only */
-            <a href={`tel:${(ctx.settings.contact.phone || ctx.settings.contact.whatsapp).replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 hover:text-t-primary">
+            <a href={`tel:${(ctx.settings.contact.phone || ctx.settings.contact.whatsapp).replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center gap-2 hover:text-t-primary">
               <Phone className="size-4 text-t-primary" aria-hidden="true" /> {t(rs.callUs, ctx.lang)}: <span dir="ltr">{formatPhone(ctx.settings.contact.phone || ctx.settings.contact.whatsapp)}</span>
             </a>
           ) : (
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex min-h-11 items-center gap-2">
               <Wheat className="size-4 text-t-primary" /> {ctx.tenant.name}
             </span>
           )}
-          <SmartLink href="/menu" ctx={ctx} className="font-semibold text-t-primary hover:underline">
-            {t(rs.seeFullMenu, ctx.lang)} <ArrowRight className="inline size-4 rtl:rotate-180" />
+          <SmartLink href="/menu" ctx={ctx} className="inline-flex min-h-11 items-center gap-1 font-semibold text-t-primary hover:underline">
+            {t(rs.seeFullMenu, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" />
           </SmartLink>
         </Container>
       </section>

@@ -546,6 +546,9 @@ export const restaurantBlueprints: Blueprint[] = [
       signature: "Featured menu as a chalkboard-style list; hours block prominent.",
       layout: "Warm kraft paper, serif, subtle texture.",
     },
+    // the chalkboard (the brief's signature, breads and savouries) follows the hero; the pack order put the
+    // birthday-cake slip first, so a bread bakery opened on a cake
+    order: ["hero", "featuredMenu", "customCake", "process", "about", "gallery", "deliveryAreas", "hours", "testimonials", "faq", "cta", "footer", "seo"],
     overrides: {
       // bread-first artisan copy (the pack's "Cakes, breads and sweet moments" is cake-led) and the brief's
       // "Baked at 6am daily" badge
@@ -578,7 +581,16 @@ export const restaurantBlueprints: Blueprint[] = [
       cta: {
         title: { en: "Fresh loaves, still warm", ur: "تازہ روٹی، ابھی تک گرم" },
         text: { en: "Order online for pickup or delivery, or WhatsApp us for bulk bread and custom cakes (24 hours' notice).", ur: "پک اپ یا ڈیلیوری کے لیے آن لائن آرڈر کریں، یا بلک بریڈ اور کسٹم کیک کے لیے واٹس ایپ کریں (24 گھنٹے پہلے)۔" },
-        cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu" },
+        // ?type=pickup: /menu and the checkout start on Pickup, as the label says (plain /menu opens on Delivery)
+        cta: { label: { en: "Order for pickup", ur: "پک اپ آرڈر کریں" }, href: "/menu?type=pickup" },
+      },
+      // the pack's "Average delivery time 30–45 minutes" undercuts the checkout estimate (prep 30 + zone 35–45 min);
+      // the rows list each area's own time, and pickup (the header CTA) has no minimum order
+      deliveryAreas: {
+        text: {
+          en: "Delivery fee, minimum order and delivery time for each area are listed here. Collecting from the counter? Pickup has no minimum order.",
+          ur: "ہر علاقے کی ڈیلیوری فیس، کم از کم آرڈر اور ڈیلیوری کا وقت یہاں درج ہے۔ کاؤنٹر سے خود لینا چاہتے ہیں؟ پک اپ پر کم از کم آرڈر کی کوئی شرط نہیں۔",
+        },
       },
       footer: {
         about: { en: "An artisan bakery: sourdough, loaves, pastries and cakes baked from scratch every morning.", ur: "ایک آرٹیزن بیکری: سار ڈو، ڈبل روٹی، پیسٹری اور کیک، ہر صبح شروع سے تیار۔" },
