@@ -39,12 +39,8 @@ const HEADER_CLS =
  */
 const PRODUCT_GRID_CLS = "sm:grid-cols-2 lg:grid-cols-4 [&_.mt-auto]:flex-col [&_.mt-auto]:items-start [&_.mt-auto_.t-btn]:h-9";
 
-/**
- * Brands strip: the marquee track runs left-to-right. In RTL the w-max track is pinned to the right edge, so the
- * shared translateX(-50%) loop slid every name out of view (empty strip at 390 UR). The brand names are Latin, so the
- * scroller is laid out LTR in both languages.
- */
-const BRANDS_CLS = "bg-t-bg [&_.overflow-hidden]:[direction:ltr]";
+/** Brands strip on the page colour (the shared scroller is laid out LTR in both languages since round 4). */
+const BRANDS_CLS = "bg-t-bg";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));
@@ -106,11 +102,13 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="relative isolate overflow-hidden bg-t-dark text-t-dark-fg">
       <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover" fallback={<Mountain className="size-24 text-t-primary/30" aria-hidden="true" />} />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-t-dark via-t-dark/70 to-t-dark/20" aria-hidden="true" />
+      {/* The copy sits in the upper half, over the sky. With a 20% top stop a bright sky left the eyebrow at 2.2:1
+          and the h1 at 2.9:1 (rendered pixels, 390); 45% at the top and a dark glass pill keep every line AA. */}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-t-dark via-t-dark/75 to-t-dark/45" aria-hidden="true" />
       <Container className="py-24 lg:py-36">
         <div className="max-w-2xl">
           {t(h.eyebrow, lang) ? (
-            <span className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-dark-fg/30 bg-t-dark-fg/10 px-3 py-1.5 backdrop-blur rtl:py-1 rtl:leading-7", EYEBROW)}>
+            <span className={cn("inline-flex items-center gap-2 rounded-[var(--t-radius)] border border-t-dark-fg/30 bg-t-dark/45 px-3 py-1.5 backdrop-blur rtl:py-1 rtl:leading-7", EYEBROW)}>
               <Compass className="size-4 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -159,9 +157,15 @@ function Collections({ ctx }: TemplatePageProps) {
                     className="h-56 w-full object-cover opacity-80 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-90 sm:h-64"
                     fallback={<Tent className="size-12 text-t-primary/40" aria-hidden="true" />}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark/85 via-t-dark/40 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
+                  {/* Scrim under the copy. The old 85% → 40% → 0 fade left light photos (sky, a lake) behind the text:
+                      measured 1.0–3.4:1 for the amber eyebrow and 2.2:1 for the title on phones. On phones the copy (the
+                      letter-spaced English eyebrow) runs almost to the far edge, so the scrim stays at 70% or more; on
+                      tablets the copy ends near the middle; from lg the scrim holds 80% over the text column (under 45%
+                      of the width) and then fades out. */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark/90 via-t-dark/80 to-t-dark/70 sm:to-t-dark/45 lg:via-45% lg:to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
                   <div className="absolute inset-y-0 start-0 flex max-w-lg flex-col justify-center p-7 text-t-dark-fg sm:p-10">
-                    {sub ? <span className={cn(EYEBROW, "text-t-accent")}>{sub}</span> : null}
+                    {/* a lighter tint of the amber accent: the raw #d97706 cannot reach 4.5:1 at 12–14px over a dimmed photo */}
+                    {sub ? <span className={cn(EYEBROW, "text-[color-mix(in_srgb,var(--t-accent)_65%,white)]")}>{sub}</span> : null}
                     <h3 className="font-heading mt-2 text-2xl font-extrabold sm:text-3xl">{t(it.title, lang)}</h3>
                     <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-t-dark-fg/90">
                       {t(ui.shop, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
@@ -296,7 +300,8 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} />,
+        // the amber strip is not one of the shared focus surfaces: the green page ring was 2.7:1 on it, the ink is 5.5:1
+        promo: () => <PromoStrip ctx={ctx} className="[--t-focus:var(--t-accent-fg)]" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,

@@ -2054,7 +2054,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Outdoor, trekking & camping",
     description: "Forest green and sand for trekking, camping and northern-areas outdoor gear stores.",
     style: ["outdoor", "earthy", "adventure"],
-    theme: theme({ primary: "#166534", primaryFg: "#fff", secondary: "#1c1917", accent: "#d97706", accentFg: "#fff", bg: "#fbfaf6", fg: "#1c1917", muted: "#f0eee6", mutedFg: "#6b675e", border: "#e2dfd3", heading: "Bricolage Grotesque", body: "Inter", radius: "md", dark: "#1c1917" }),
+    // accentFg is the stone ink, not white: white on the #d97706 amber is 3.2:1 (promo strip, sale badges, banner tag,
+    // "WhatsApp us" button, cart count); the ink is 5.5:1
+    theme: theme({ primary: "#166534", primaryFg: "#fff", secondary: "#1c1917", accent: "#d97706", accentFg: "#1c1917", bg: "#fbfaf6", fg: "#1c1917", muted: "#f0eee6", mutedFg: "#6b675e", border: "#e2dfd3", heading: "Bricolage Grotesque", body: "Inter", radius: "md", dark: "#1c1917" }),
     brief: {
       header: "Sand header, green logo, nav with mountain icon accent.",
       hero: "Mountain photo hero with gradient, headline, 'Gear checklist' CTA.",
@@ -2064,11 +2066,13 @@ export const ecommerceBlueprints: Blueprint[] = [
     overrides: {
       // outdoor copy instead of the sports pack default ("Play harder / Gear up for every game")
       hero: {
-        eyebrow: { en: "Trek · Camp · Play", ur: "ٹریک · کیمپ · کھیل" },
+        // the store sells trekking and camping gear only (no "Play" / "the weekend game" / "sports gear"); cash on
+        // delivery is the first tick below, so the subtitle does not repeat it
+        eyebrow: { en: "Trek · Camp · Explore", ur: "ٹریک · کیمپ · سیر" },
         title: { en: "Gear up for every trail", ur: "ہر راستے کے لیے تیار ہو جائیں" },
         subtitle: {
-          en: "Trekking shoes, tents, backpacks and sports gear for northern-areas trips and the weekend game, delivered across Pakistan with cash on delivery.",
-          ur: "شمالی علاقوں کے سفر اور ویک اینڈ کے کھیل کے لیے ٹریکنگ جوتے، خیمے، بیگ اور کھیلوں کا سامان، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
+          en: "Trekking boots, tents, backpacks and camping gear for trips up north, picked by people who trek themselves.",
+          ur: "شمالی علاقوں کے سفر کے لیے ٹریکنگ بوٹس، خیمے، بیگ اور کیمپنگ کا سامان، جسے خود ٹریکنگ کرنے والوں نے چنا ہے۔",
         },
         // the brief's "Gear checklist" CTA; the trekking-season banner offers the free packing checklist
         secondaryCta: { label: { en: "Gear checklist", ur: "سامان کی چیک لسٹ" }, href: "/#banner" },
@@ -2096,23 +2100,36 @@ export const ecommerceBlueprints: Blueprint[] = [
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
-          en: "Summit Gear started in Islamabad as a small shop for trekkers heading north. Today we stock tested tents, backpacks, trekking shoes and sports gear, and we help every customer pack right for the trip.",
-          ur: "سمٹ گیئر کا آغاز اسلام آباد میں شمال جانے والے ٹریکرز کے لیے ایک چھوٹی دکان سے ہوا۔ آج ہم آزمودہ خیمے، بیگ، ٹریکنگ جوتے اور کھیلوں کا سامان رکھتے ہیں اور ہر گاہک کو سفر کے لیے صحیح تیاری میں مدد دیتے ہیں۔",
+          en: "Summit Gear started in Islamabad as a small shop for trekkers heading north. Today we stock tested tents, sleeping bags, backpacks and trekking boots, and we help every customer pack right for the trip.",
+          ur: "سمٹ گیئر کا آغاز اسلام آباد میں شمال جانے والے ٹریکرز کے لیے ایک چھوٹی دکان سے ہوا۔ آج ہم آزمودہ خیمے، سلیپنگ بیگ، بیگ اور ٹریکنگ بوٹس رکھتے ہیں اور ہر گاہک کو سفر کے لیے صحیح تیاری میں مدد دیتے ہیں۔",
         },
         // the sports pack title/highlights ("home of sports goods", "Direct from Sialkot makers") contradicted this Islamabad outdoor store
         title: { en: "Outfitting trekkers since day one", ur: "پہلے دن سے ٹریکرز کا ساتھی" },
         highlights: [
           { text: { en: "Trail-tested gear", ur: "راستوں پر آزمودہ سامان" }, icon: "Mountain" },
           { text: { en: "Genuine brands", ur: "اصل برانڈز" }, icon: "ShieldCheck" },
-          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Truck" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
+      // outdoor reasons instead of the generic "Why customers choose us / Fast delivery / Guaranteed quality"
+      features: {
+        title: { en: "Why trekkers shop with us", ur: "ٹریکرز ہم سے کیوں خریدتے ہیں" },
+        items: [
+          { icon: "Truck", title: { en: "Delivery up north", ur: "شمال تک ڈیلیوری" }, text: { en: "Courier to Gilgit, Skardu and Hunza, and to every city in Pakistan.", ur: "گلگت، اسکردو اور ہنزہ سمیت پاکستان کے ہر شہر تک کوریئر۔" } },
+          { icon: "BadgeCheck", title: { en: "Checked before dispatch", ur: "بھیجنے سے پہلے جانچ" }, text: { en: "Every tent is pitched and every zip tested before it ships.", ur: "ہر خیمہ لگا کر اور ہر زپ آزما کر بھیجا جاتا ہے۔" } },
+          { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Pay when your order arrives. No card needed.", ur: "آرڈر ملنے پر ادائیگی کریں۔ کارڈ کی ضرورت نہیں۔" } },
+          { icon: "Headset", title: { en: "Advice from trekkers", ur: "ٹریکرز کا مشورہ" }, text: { en: "Our team treks the north and answers on WhatsApp, 7 days a week.", ur: "ہماری ٹیم خود شمال میں ٹریک کرتی ہے اور ہفتے کے 7 دن واٹس ایپ پر جواب دیتی ہے۔" } },
         ],
       },
       // real store categories instead of New arrivals / Best sellers / "Sale — up to 40% off" (the demo's deepest discount is 14%)
+      // Pinned tile photos: the seed gave Camping a lone hiker, Trekking the dome tent's hover photo (a night sky at
+      // the tile's wide crop) and Accessories a lake. Now: a lit tent and headlamp at night, trekkers on a mountain
+      // trail, and a flat lay of trek gear.
       collections: {
         items: [
-          { title: { en: "Camping", ur: "کیمپنگ" }, subtitle: { en: "Tents, sleeping bags & stoves", ur: "خیمے، سلیپنگ بیگ اور چولہے" }, image: "", href: "/shop/c/camping" },
-          { title: { en: "Trekking", ur: "ٹریکنگ" }, subtitle: { en: "Boots, backpacks & poles", ur: "جوتے، بیگ اور پولز" }, image: "", href: "/shop/c/trekking" },
-          { title: { en: "Accessories", ur: "لوازمات" }, subtitle: { en: "Headlamps, bottles & first aid", ur: "ہیڈ لیمپ، بوتلیں اور فرسٹ ایڈ" }, image: "", href: "/shop/c/accessories" },
+          { title: { en: "Camping", ur: "کیمپنگ" }, subtitle: { en: "Tents, sleeping bags & stoves", ur: "خیمے، سلیپنگ بیگ اور چولہے" }, image: "https://images.unsplash.com/photo-1515444744559-7be63e1600de?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/camping" },
+          { title: { en: "Trekking", ur: "ٹریکنگ" }, subtitle: { en: "Boots, backpacks & poles", ur: "جوتے، بیگ اور پولز" }, image: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/trekking" },
+          { title: { en: "Accessories", ur: "لوازمات" }, subtitle: { en: "Headlamps, bottles & first aid", ur: "ہیڈ لیمپ، بوتلیں اور فرسٹ ایڈ" }, image: "https://images.unsplash.com/photo-1485809052957-5113b0ff51af?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/accessories" },
         ],
       },
       // closing band about trip planning instead of the generic "Ready to get started?"
@@ -2160,6 +2177,8 @@ export const ecommerceBlueprints: Blueprint[] = [
         ],
       },
     },
+    // SEO niche: "Outdoor & Trekking Store" in the default home title and description instead of the category's "Sports Store"
+    businessType: { en: "Outdoor & Trekking Store", ur: "آؤٹ ڈور اور ٹریکنگ اسٹور" },
     features: ["Wide landscape collection tiles", "Trail-icon features", "Outdoor hero with gear tick-list"],
     demo: { name: "Summit Gear", city: "Islamabad" },
   },
