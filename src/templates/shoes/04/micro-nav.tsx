@@ -18,7 +18,8 @@ export function MicroNav({ items, className, label }: { items: { href: string; l
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={cn(className, "border-b pb-1 transition hover:text-t-accent", active ? "border-t-accent text-t-fg" : "border-transparent text-t-muted-fg")}
+            // hover gold is the readable mix (raw champagne on the ivory ground is about 2.3:1 at 10px)
+            className={cn(className, "border-b pb-1 transition hover:text-[color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))]", active ? "border-t-accent text-t-fg" : "border-transparent text-t-muted-fg")}
           >
             {n.label}
           </Link>

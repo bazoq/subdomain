@@ -52,6 +52,8 @@ const MICRO = "text-[10px] font-medium uppercase tracking-[0.3em] rtl:text-sm rt
  * mix it with the text colour (~5.5:1 on ivory, ~5:1 on champagne); pure accent stays for rules, frames and icons.
  */
 const GOLD_TEXT = "text-[color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))]";
+/** the same readable gold as a card-hover colour (inside a `group` link) */
+const GOLD_HOVER = "group-hover:text-[color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))]";
 /** section headings: normal-weight serif titles; gold micro-label eyebrows (were bold black), untracked in Urdu */
 const HEADING = cn(
   "[&_h2]:font-normal [&_.t-eyebrow]:text-[10px] [&_.t-eyebrow]:font-medium [&_.t-eyebrow]:tracking-[0.3em]",
@@ -127,7 +129,9 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkle className="size-3.5 text-t-accent" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-3xl font-normal leading-[1.1] tracking-tight text-t-fg sm:text-4xl lg:text-5xl rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
+          {/* the centre panel is only ~220px wide at 1024: a fixed 48px pushed "celebration" into the panel padding, so
+              the desktop size scales with the viewport up to 48px */}
+          <h1 className="font-heading mt-6 text-balance text-3xl font-normal leading-[1.1] tracking-tight text-t-fg sm:text-4xl lg:text-[length:clamp(2.25rem,4vw,3rem)] rtl:leading-[1.6] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <span className="my-6 block h-px w-16 bg-t-accent" aria-hidden="true" />
           <p className="max-w-sm text-sm leading-7 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8">
@@ -172,7 +176,8 @@ function Collections({ ctx }: TemplatePageProps) {
                   </span>
                 </span>
                 <span className="block px-2 py-4 text-center">
-                  <span className="font-heading block text-xl font-normal tracking-tight text-t-fg group-hover:text-t-accent rtl:tracking-normal">{t(c.title, ctx.lang)}</span>
+                  {/* hover gold is the readable mix: raw champagne on the champagne hover ground was about 2:1 */}
+                  <span className={cn("font-heading block text-xl font-normal tracking-tight text-t-fg rtl:tracking-normal", GOLD_HOVER)}>{t(c.title, ctx.lang)}</span>
                   {t(c.subtitle, ctx.lang) ? <span className={cn(MICRO, "mt-2 block text-t-muted-fg")}>{t(c.subtitle, ctx.lang)}</span> : null}
                 </span>
               </Link>
@@ -223,7 +228,7 @@ function Banner({ ctx }: TemplatePageProps) {
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className={cn(d.align === "left" && "lg:order-2")}>
           {t(d.eyebrow, ctx.lang) ? <span className={cn(MICRO, "block", GOLD_TEXT)}>{t(d.eyebrow, ctx.lang)}</span> : null}
-          <h2 className="font-heading mt-5 text-3xl font-normal leading-tight tracking-tight sm:text-4xl rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
+          <h2 className="font-heading mt-5 text-balance text-3xl font-normal leading-tight tracking-tight sm:text-4xl rtl:leading-[1.6] rtl:tracking-normal">{title}</h2>
           <span className="my-6 block h-px w-20 bg-t-accent" aria-hidden="true" />
           <p className="max-w-md text-sm leading-7 text-t-muted-fg">{t(d.text, ctx.lang)}</p>
           <div className="mt-8">
@@ -231,7 +236,9 @@ function Banner({ ctx }: TemplatePageProps) {
           </div>
         </div>
         <div className={cn("border border-t-accent p-3", d.align === "left" && "lg:order-1")}>
-          <Img src={d.image} alt="" className="aspect-[4/3] w-full object-cover" fallback={<Gem className="size-14 text-t-accent" aria-hidden="true" />} />
+          {/* Anchored to the bottom: in a portrait footwear shot the shoes sit at the foot of the frame, and the centred
+              4:3 crop showed only legs (the demo's B&W stiletto shot lost both heels). Landscape photos are unaffected. */}
+          <Img src={d.image} alt="" className="aspect-[4/3] w-full object-cover object-bottom" fallback={<Gem className="size-14 text-t-accent" aria-hidden="true" />} />
         </div>
       </Container>
     </section>

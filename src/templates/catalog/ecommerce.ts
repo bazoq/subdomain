@@ -959,13 +959,15 @@ export const ecommerceBlueprints: Blueprint[] = [
       // real categories and searches that return products: /shop ignores the pack's "?tags=sale", and a
       // "?q=khussa" tile led to "No products found" (the store has no khussa product until the owner adds one).
       // Pinned portraits: the seed fills empty tiles in pool order, which put a red khussa on "Heels & pumps".
+      // The "New arrivals" shot is landscape with the stilettos at the right: the centred 3:4 crop cut one heel off,
+      // so its URL asks Unsplash for a 3:4 crop on the shoes (focal point fp-x 0.7).
       collections: {
         eyebrow: { en: "Find your pair", ur: "اپنا جوڑا چنیں" },
         title: { en: "Shop the collections", ur: "کلیکشنز دیکھیں" },
         items: [
           { title: { en: "Heels & pumps", ur: "ہیلز اور پمپس" }, subtitle: { en: "Pumps, stilettos & boots", ur: "پمپس، اسٹیلیٹوز اور بوٹس" }, image: "https://images.unsplash.com/photo-1591884807537-0bce39888fe0?w=800&q=80&auto=format&fit=crop", href: "/shop/c/women" },
           { title: { en: "Sandals", ur: "سینڈل" }, subtitle: { en: "Flat, platform & strappy", ur: "فلیٹ، پلیٹ فارم اور اسٹریپ" }, image: "https://images.unsplash.com/photo-1777979925976-723230e37453?w=800&q=80&auto=format&fit=crop", href: "/shop?q=sandals" },
-          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "https://images.unsplash.com/photo-1551489186-ccb95a1ea6a3?w=800&q=80&auto=format&fit=crop", href: "/shop?sort=newest" },
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "https://images.unsplash.com/photo-1551489186-ccb95a1ea6a3?w=800&h=1067&q=80&auto=format&fit=crop&crop=focalpoint&fp-x=0.7&fp-y=0.5", href: "/shop?sort=newest" },
         ],
       },
       // bridal season banner instead of the pack's clothing copy ("Eid collection is here… fresh styles"); the copy
@@ -1005,11 +1007,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Cash on delivery nationwide", ur: "ملک بھر میں کیش آن ڈیلیوری" }, icon: "Truck" },
         ],
       },
-      // a boutique does not stock "500+ products": the size run is the useful number here
+      // a boutique does not stock "500+ products": the size run is the useful number here. 36–40 is the run every
+      // demo style has (only two go up to 41), so "in every style" stays true on the product pages.
       stats: {
         items: [
           { value: "10,000+", label: { en: "Happy customers", ur: "خوش گاہک" } },
-          { value: "36–41", label: { en: "Sizes in every style", ur: "ہر ڈیزائن میں سائز" } },
+          { value: "36–40", label: { en: "Sizes in every style", ur: "ہر ڈیزائن میں سائز" } },
           { value: "120+", label: { en: "Cities served", ur: "شہروں میں ڈیلیوری" } },
           { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
         ],
@@ -1044,6 +1047,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     features: ["Gold-framed collection portraits", "Oversized 2-column lookbook", "Serif micro-label typography"],
     demo: { name: "Maison Heel", city: "Lahore" },
+    // the default home title / description names the niche ("Heels & Bridal Footwear, Lahore"), not the category's
+    // plain "Shoe Store"; read from code, so it needs no reseed
+    businessType: { en: "Heels & Bridal Footwear", ur: "ہیلز اور برائیڈل جوتے" },
   },
 
   /* ───────── GIFTS (4) ───────── */
