@@ -38,7 +38,8 @@ const PRICE = "font-body font-extrabold tabular-nums tracking-tight";
 /* Item tags as square outline chips like the deal badges (the shared filled pills clashed with the square,
  * monochrome system and put two different reds side by side); each tag keeps its own colour as the text. */
 const TAGS_CLS = cn(
-  "[&>span]:rounded-none [&>span]:border [&>span]:border-current [&>span]:bg-transparent [&>span]:shadow-none rtl:[&>span]:tracking-normal",
+  // Urdu: 10px Nastaliq ("بیسٹ سیلر") was barely legible; 12px like the deal badges
+  "[&>span]:rounded-none [&>span]:border [&>span]:border-current [&>span]:bg-transparent [&>span]:shadow-none rtl:[&>span]:tracking-normal rtl:[&>span]:text-xs",
   "[&>span.bg-red-600]:text-red-600 [&>span.bg-emerald-600]:text-emerald-700 [&>span.bg-t-accent]:text-t-accent [&>span.bg-t-primary]:text-t-fg",
 );
 
@@ -65,10 +66,11 @@ const HEADER_CLS = cn(
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
 );
 
-/* Square corners throughout: the shared hours/status/"Today"/"Required" pills (`span.rounded-full` with padding) and the
- * round social icons in the footer and on /contact were the only rounded shapes left in this square template. Status
- * dots (no padding) and the floating WhatsApp button stay round. Applied on the layout wrapper so /contact, the drawer and the customizer get it too. */
-const SQUARE_CLS = "[&_span.rounded-full[class*=px-2]]:rounded-none [&_main_a.rounded-full]:rounded-none [&_footer_a.rounded-full]:rounded-none";
+/* Square corners throughout. The shared hours pills, customizer chips and social icons follow `--t-radius` (none) now;
+ * what is still `rounded-full`: the cart drawer's count chip (`span` with padding) and the round icon buttons of the
+ * dialogs (drawer close, gallery viewer close/previous/next). Status dots (no padding) and the floating WhatsApp button
+ * stay round. Applied on the layout wrapper so the drawer and the gallery viewer (not portaled) get it too. */
+const SQUARE_CLS = "[&_span.rounded-full[class*=px-2]]:rounded-none [&_[role=dialog]_button.rounded-full]:rounded-none";
 
 const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
@@ -78,14 +80,19 @@ const L = {
 
 /* ---------- signature: one accent word in a big headline ---------- */
 const UR_AUX = new Set(["ہے", "ہیں", "ہو", "ہوں", "تھا", "تھی", "تھے", "گا", "گی", "گے"]);
+/* English headlines often end on a pronoun ("…the way you love it"): the single red accent landed on "it" */
+const EN_TAIL = new Set(["it", "them", "us", "you", "me", "him", "her"]);
 
 function AccentHeadline({ value, lang, className }: { value: LocalizedString | undefined; lang: "en" | "ur"; className?: string }) {
   const text = t(value, lang).trim();
   if (!text) return null;
   const words = text.split(/\s+/);
+  const lastWord = words[words.length - 1];
   // Urdu sentences end in a helper verb ("…پسند ہے"): accenting only "ہے" (is) put the red on a
   // meaningless word, alone on its own line; accent the word before it together with the verb.
-  const take = lang === "ur" && words.length > 2 && UR_AUX.has(words[words.length - 1]) ? 2 : 1;
+  // Same for a trailing English pronoun: "love it" carries the meaning, "it" alone does not.
+  const tail = lang === "ur" ? UR_AUX.has(lastWord) : EN_TAIL.has(lastWord.toLowerCase().replace(/[.!?,]+$/, ""));
+  const take = words.length > 2 && tail ? 2 : 1;
   const last = words.length > take ? words.slice(-take).join(" ") : null;
   const head = last ? words.slice(0, -take).join(" ") : text;
   return (
@@ -117,7 +124,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   <Phone className="size-3.5" aria-hidden="true" /> {formatPhone(phone)}
                 </a>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className={cn("whitespace-nowrap border border-t-fg px-3 py-1.5 text-[11px] font-semibold tracking-[0.15em] hover:bg-t-fg hover:text-t-bg max-sm:px-2 max-sm:[&>span:not(.absolute)]:sr-only", CAPS)} />
+              {/* the count bubble (absolute span) was the only round shape in the header: square like the box it sits on */}
+              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className={cn("whitespace-nowrap border border-t-fg px-3 py-1.5 text-[11px] font-semibold tracking-[0.15em] hover:bg-t-fg hover:text-t-bg max-sm:px-2 max-sm:[&>span:not(.absolute)]:sr-only [&>span.absolute]:rounded-none", CAPS)} />
             </div>
           }
         />

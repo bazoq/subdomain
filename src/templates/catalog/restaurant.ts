@@ -314,7 +314,10 @@ export const restaurantBlueprints: Blueprint[] = [
     tagline: "Minimal monochrome, premium",
     description: "Black-and-white minimal layout with one accent colour, big typography and a curated menu for premium pizza bars.",
     style: ["minimal", "monochrome", "premium"],
-    theme: theme({ primary: "#111111", primaryFg: "#fff", secondary: "#111111", accent: "#e63946", accentFg: "#fff", bg: "#ffffff", fg: "#111111", muted: "#f5f5f5", mutedFg: "#6b6b6b", heading: "Syne", body: "Inter", radius: "none", dark: "#111111" }),
+    // accent deepened from #e63946 (white on it and it on white 4.2:1, 3.8:1 on the grey bands): the small red deal
+    // badges, tag chips, "Free delivery" and the white-on-red CTA button now pass WCAG AA (4.97:1 on white, 4.56:1 on
+    // #f5f5f5, white on it 4.97:1) while staying the same crimson
+    theme: theme({ primary: "#111111", primaryFg: "#fff", secondary: "#111111", accent: "#d62839", accentFg: "#fff", bg: "#ffffff", fg: "#111111", muted: "#f5f5f5", mutedFg: "#6b6b6b", heading: "Syne", body: "Inter", radius: "none", dark: "#111111" }),
     brief: {
       header: "White header, black wordmark, tiny nav, black 'Order' button.",
       hero: "Massive typographic headline (Syne), small image, one red accent word.",
@@ -322,6 +325,18 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Square corners, black/white, red accent sparingly.",
     },
     overrides: {
+      // the pizza pack promises "30-min delivery" / "in 30 minutes", but prep (30) + the seeded zones (35-45) make the
+      // checkout estimate ~65-75 min; premium-bar copy that keeps the facts of the About story instead
+      hero: {
+        subtitle: {
+          en: "Dough rested for 48 hours, fresh mozzarella and a short menu done properly. Order online for delivery or pickup.",
+          ur: "48 گھنٹے تیار کیا گیا آٹا، تازہ موزریلا اور مختصر مگر عمدہ مینیو۔ ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔",
+        },
+        badges: [
+          { text: { en: "Stone-oven baked", ur: "پتھر کے تنور میں بیک" }, icon: "Flame" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
       // premium pizza-bar copy instead of the generic "Tell your story…" placeholder
       about: {
         title: { en: "Fewer toppings, better pizza", ur: "کم ٹاپنگز، بہتر پیزا" },
