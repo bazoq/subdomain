@@ -70,9 +70,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const rc = toRestaurantCtx(ctx);
   return (
     <OrderProvider host={ctx.host}>
-      {/* Urdu: Nastaliq needs more line height than the shared 1.25 button leading, or its ascenders poke out of
-          the rounded pills; py-2 keeps padded buttons ~46px (fixed-height h-9/h-12 buttons keep their height). */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg rtl:[&_.t-btn]:py-2 rtl:[&_.t-btn]:leading-[1.9]">
+      {/* Urdu pills: the shared RTL button rule gives Nastaliq its 1.9 leading, but Nastaliq words rise steeply from
+          their first letter: with 8–9px top padding the keheh of "کسٹم" (hero "کسٹم کیک", "کسٹم کیک آرڈر کریں") stood
+          ~10px above the pill and the kaf of "مکمل" cut through the outline, while plain labels touched the top
+          edge with an 11px gap below. 16/5 (outline 14/3 for its 2px border) lowers the label: plain labels sit
+          centred (9px above, 8px below the ink) and the tallest strokes stay within ~2px of the edge. Pills are
+          51px in Urdu; fixed-height buttons (h-9 "Add", h-11/h-12 cart and checkout) keep their height and their
+          label moves 5px down, which centres it the same way. */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg rtl:[&_.t-btn]:pt-4 rtl:[&_.t-btn]:pb-[5px] rtl:[&_.t-btn.t-btn-outline]:pt-[14px] rtl:[&_.t-btn.t-btn-outline]:pb-[3px]">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <SiteHeader
           ctx={ctx}
@@ -237,11 +242,13 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                     items.length === 4 && lang === "ur" && "xl:flex-col",
                   )}
                 >
-                  {/* "From Rs 850" in English, "850 روپے سے شروع" in Urdu (rs.fromSuffix follows the amount), as on /menu */}
+                  {/* "From Rs 850" in English, "850 روپے سے شروع" in Urdu (rs.fromSuffix follows the amount), as on /menu.
+                      A real space, not a margin, between the two runs: screen readers and copied text read
+                      "FromRs 1,800" / "روپےسے شروع" otherwise */}
                   <span className="whitespace-nowrap font-semibold text-t-primary">
-                    {item.sizes.length > 1 && lang !== "ur" ? <span className="me-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
+                    {item.sizes.length > 1 && lang !== "ur" ? <><span className="text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> </> : null}
                     <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
-                    {item.sizes.length > 1 && lang === "ur" ? <span className="ms-1 text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span> : null}
+                    {item.sizes.length > 1 && lang === "ur" ? <> <span className="text-xs font-normal text-t-muted-fg">{t(rs.fromSuffix, lang)}</span></> : null}
                   </span>
                   <a href={`/menu#item-${item.slug}`} className="t-btn t-btn-primary h-9 whitespace-nowrap rounded-full px-3 text-sm" aria-label={`${t(rs.add, lang)} ${name}`}>
                     <Plus className="size-4" /> {t(rs.add, lang)}
@@ -274,8 +281,10 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
           <p className="mt-4 text-pretty text-t-muted-fg">{t(d.text, lang)}</p>
         </div>
         {zones.length ? (
-          /* equal-width pills, two per row from sm (free-width pills left a ragged stack on phones) */
-          <ul className="grid gap-3 sm:grid-cols-2">
+          /* equal-width pills, two per row from sm (free-width pills left a ragged stack on phones). At lg the pills
+             share the narrower side column (~260px each at 1024), which cut "Johar To…" / "Model To…" and the Urdu
+             "ڈی ایچ اے": one per row there, two again from xl */
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {zones.map((z) => (
               <li key={z.id} className="flex min-w-0 items-center gap-3 rounded-full border border-t-border bg-t-card py-2 pe-4 ps-2 text-sm shadow-sm">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">

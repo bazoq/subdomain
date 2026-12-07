@@ -519,6 +519,14 @@ export const restaurantBlueprints: Blueprint[] = [
           ur: "ایک خاندانی پیٹیسری: تقریبات کے کیک، کپ کیک اور تازہ بیکری، ہر صبح ہاتھ سے تیار۔",
         },
       },
+      // the pack's "Average delivery time 30–45 minutes" sat right above zone pills reading 35/40/45 min (and a
+      // checkout estimate of prep + delivery); each pill already shows its own time, so the text names no number
+      deliveryAreas: {
+        text: {
+          en: "Delivery fee and minimum order depend on your area. Each area's delivery time is listed alongside.",
+          ur: "ڈیلیوری فیس اور کم از کم آرڈر آپ کے علاقے کے مطابق ہیں۔ ہر علاقے کا ڈیلیوری وقت ساتھ درج ہے۔",
+        },
+      },
     },
     demo: { name: "Sugar & Flour", city: "Lahore" },
   },
