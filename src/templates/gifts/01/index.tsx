@@ -35,7 +35,9 @@ const CONFETTI: React.CSSProperties = {
   backgroundSize: "220px 220px, 260px 260px, 180px 180px, 300px 300px, 140px 140px",
 };
 
-const PASTELS = ["bg-t-muted", "bg-t-accent/40", "bg-t-primary/10", "bg-t-secondary/10"];
+// The 4th tile is apricot (accent with a little primary) instead of `bg-t-secondary/10`: that maroon tint read as a
+// muddy mauve next to the blush and butter tiles.
+const PASTELS = ["bg-t-muted", "bg-t-accent/40", "bg-t-primary/10", "bg-[color-mix(in_srgb,var(--t-accent)_45%,var(--t-primary)_8%)]"];
 const ICONS = [Cake, MoonStar, Heart, Flower2, PartyPopper, Gift, Star, Sparkles];
 
 function occasionIcon(title: string, i: number) {
@@ -64,6 +66,7 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 
 /* ribbon-like divider (eyebrow text); Urdu gets a slightly larger size and loose leading so Nastaliq is not squeezed in the band */
 function Ribbon({ text }: { text?: string }) {
+  // keep in step with RIBBON_EYEBROW below
   if (!text) return null;
   return (
     <div className="flex justify-center">
@@ -71,6 +74,12 @@ function Ribbon({ text }: { text?: string }) {
     </div>
   );
 }
+
+/* The same ribbon on the shared blocks' eyebrows (`.t-eyebrow`), so every home section opens with one divider style
+   instead of two ribbons followed by plain red caps. It also fixes contrast: the plain primary eyebrow was 4.3:1 on
+   the blush `bg-t-muted` bands, and white on primary is 4.7:1. Not used on the banner, whose eyebrow sits inside a card. */
+const RIBBON_EYEBROW =
+  "[&_.t-eyebrow]:bg-t-primary [&_.t-eyebrow]:px-8 [&_.t-eyebrow]:text-xs [&_.t-eyebrow]:py-1.5 [&_.t-eyebrow]:tracking-[0.2em] [&_.t-eyebrow]:text-t-primary-fg [&_.t-eyebrow]:[clip-path:polygon(0_0,100%_0,calc(100%-12px)_50%,100%_100%,0_100%,12px_50%)] [&_.t-eyebrow+.t-section-title]:mt-4 rtl:[&_.t-eyebrow]:py-1 rtl:[&_.t-eyebrow]:text-[0.8125rem] rtl:[&_.t-eyebrow]:leading-loose";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -82,17 +91,20 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         <SiteHeader
           ctx={ctx}
           variant="light"
-          className="bg-t-bg [&_nav_a]:rounded-full [&_nav_a[aria-current=page]]:bg-t-primary/10"
+          // the active pill's label is a deeper primary: raw primary on the primary/10 pill was 3.9:1
+          className="bg-t-bg [&_nav_a]:rounded-full [&_nav_a[aria-current=page]]:bg-t-primary/10 [&_nav_a[aria-current=page]]:text-[color-mix(in_srgb,var(--t-primary)_75%,var(--t-fg))]"
           rightSlot={
             <>
-              <span className="hidden items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold text-t-primary-fg sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold text-t-primary-fg sm:inline-flex rtl:py-0.5 rtl:text-[0.8125rem] rtl:leading-6">
                 <Truck className="size-3.5" /> {t(SAME_DAY, ctx.lang)}
               </span>
               <CartButton ctx={lc} mode="drawer" />
             </>
           }
         />
-        <main id="main" className="flex-1">{children}</main>
+        {/* Shared eyebrows on the blush `bg-t-muted` bands of inner pages (e.g. the /contact FAQ) get a deeper primary:
+            raw primary there was 4.3:1. The home ribbons set their own white text and are unaffected. */}
+        <main id="main" className="flex-1 [&_.bg-t-muted_.t-eyebrow]:[--t-ink:color-mix(in_srgb,var(--t-primary)_80%,var(--t-fg))]">{children}</main>
         <SiteFooter ctx={ctx} variant="light" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
@@ -119,7 +131,7 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg rtl:tracking-normal">
+            <span className="inline-flex items-center gap-2 rounded-full bg-t-accent px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-t-accent-fg rtl:text-sm rtl:tracking-normal">
               <PartyPopper className="size-4" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -156,7 +168,9 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+        {/* Phones: slightly narrower than the column, so the tilted paper layers behind the photo stay on screen
+            instead of being cut by the viewport edge. */}
+        <div className="relative mx-auto w-full max-w-md max-sm:w-[calc(100%-1.5rem)] lg:max-w-none">
           <div className="absolute -inset-3 rotate-2 rounded-[2rem] bg-t-accent/60" aria-hidden="true" />
           <div className="absolute -inset-3 -rotate-2 rounded-[2rem] bg-t-primary/10" aria-hidden="true" />
           <Img src={h.image} alt="" priority className="relative aspect-[4/5] w-full rounded-[2rem] object-cover shadow-xl" fallback={<Gift className="size-20 text-t-primary/40" />} />
@@ -197,7 +211,8 @@ function Occasions({ ctx }: TemplatePageProps) {
                   )}
                   <div className="p-5">
                     <h3 className="font-heading text-lg font-bold text-t-fg">{t(it.title, lang)}</h3>
-                    {sub ? <p className="mt-1 text-sm leading-relaxed text-t-muted-fg rtl:leading-loose">{sub}</p> : null}
+                    {/* muted text a shade deeper: the tiles are tinted, and plain muted-fg was 4.4:1 on the apricot one */}
+                    {sub ? <p className="mt-1 text-sm leading-relaxed text-[color-mix(in_srgb,var(--t-muted-fg)_75%,var(--t-fg))] rtl:leading-loose">{sub}</p> : null}
                   </div>
                 </SmartLink>
               </li>
@@ -281,12 +296,13 @@ function Home({ ctx }: TemplatePageProps) {
         collections: () => <Occasions ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className="[&_li]:rounded-[1.5rem]" />,
-        about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={4} />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} className={cn("[&_li]:rounded-[1.5rem]", RIBBON_EYEBROW)} />,
+        // the photo matches the hero's 2rem corners instead of the 1.25rem theme radius
+        about: () => <AboutBlock ctx={ctx} variant="split" className={cn("bg-t-muted [&_img]:rounded-[2rem]", RIBBON_EYEBROW)} />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="masonry" columns={4} className={RIBBON_EYEBROW} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className="bg-t-bg [&_.t-card]:rounded-[1.5rem]" />,
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className="bg-t-muted" />,
-        faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
+        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={cn("bg-t-muted", RIBBON_EYEBROW)} />,
+        faq: () => <FaqBlock ctx={ctx} variant="accordion" className={RIBBON_EYEBROW} />,
         cta: () => <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[2rem]" />,
       })}
     </>
