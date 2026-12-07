@@ -145,7 +145,13 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Scandinavian minimal, airy",
     description: "Ultra-clean layout with sage green accents, thin lines and lots of white space for premium crockery and tableware.",
     style: ["minimal", "premium", "airy"],
-    theme: theme({ primary: "#3f6b4f", primaryFg: "#fff", secondary: "#1f2937", accent: "#d9e4dd", accentFg: "#1f2937", bg: "#ffffff", fg: "#1f2937", muted: "#f4f6f4", mutedFg: "#6b7280", border: "#e5e9e6", heading: "DM Sans", body: "DM Sans", radius: "none", dark: "#1f2937" }),
+    theme: {
+      ...theme({ primary: "#3f6b4f", primaryFg: "#fff", secondary: "#1f2937", accent: "#d9e4dd", accentFg: "#1f2937", bg: "#ffffff", fg: "#1f2937", muted: "#f4f6f4", mutedFg: "#6b7280", border: "#e5e9e6", heading: "DM Sans", body: "DM Sans", radius: "none", dark: "#1f2937" }),
+      // The light headlines (300, per the brief) and the 500 nav / button / product-name labels need their weights in
+      // the font request: with the default 400;600;700;800 both rendered as 400. DM Sans is variable, so every
+      // weight is the same font file (no extra download).
+      fonts: { heading: "DM Sans", body: "DM Sans", headingWeights: [300, 400, 500, 600, 700, 800] },
+    },
     brief: {
       header: "Sticky transparent header turning white on scroll; left logo, center nav, right icons.",
       hero: "Full-bleed image with a small left-aligned caption card; headline in light weight, one CTA.",

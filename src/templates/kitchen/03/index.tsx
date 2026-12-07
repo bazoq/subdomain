@@ -55,10 +55,14 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
 const LABEL = "block text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-sm rtl:tracking-normal";
 
 /**
- * Button size. The label style (uppercase, 0.14em, weight 500) comes from the `--t-btn-*` tokens on the layout
- * wrapper, which also reach the shared shop/contact/404 buttons; globals.css drops the tracking in Urdu.
+ * One label style for every .t-btn, the shared PDP, cart drawer, cart, checkout, contact and 404 buttons included:
+ * uppercase, 0.14em, weight 500 (globals.css drops the tracking in Urdu) and 14px in English. The shared buttons
+ * used to be 16px uppercase next to the template's own 14px ones, and "Continue shopping", "Proceed to checkout"
+ * and the drawer's "View cart" / "Checkout" wrapped onto two lines at 320-360px. Urdu keeps the 16px body size.
+ * Below 360px the tracking is tighter, so "View cart" (half of the drawer) and "Place order · Rs 4,200" stay on one line.
  */
-const BTN = "px-6 text-sm rtl:text-base";
+const BTN_TOKENS =
+  "[--t-btn-case:uppercase] [--t-btn-tracking:0.14em] max-[359px]:[--t-btn-tracking:0.06em] [--t-btn-weight:500] ltr:[&_.t-btn]:text-sm";
 
 /**
  * Header: transparent over the hero, white once scrolled.
@@ -68,9 +72,12 @@ const BTN = "px-6 text-sm rtl:text-base";
  * The nav styles target only the desktop bar (`header > div > nav`). A plain `nav a` also matched the mobile
  * drawer, which lives inside <header>: its active link turned white on the white drawer (invisible) and its
  * touch targets shrank to 12px uppercase text.
+ * Focus ring: while transparent the bar sits on the hero photo (home) or the dark band (inner pages), where the
+ * default sage ring measured 2.4:1; it is white there. The drawer panel is `bg-t-bg`, which resets the ring.
  */
 const HEADER_CLS = [
   "[&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
+  "[&:not(.shadow-sm)]:[--t-focus:var(--t-dark-fg)] [&:not(.shadow-sm)]:[--t-focus-strong:var(--t-dark-fg)]",
   "[&>div>nav_a]:text-xs [&>div>nav_a]:font-medium [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-[0.18em] rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
   "[&>div>nav_a[aria-current=page]]:underline [&>div>nav_a[aria-current=page]]:decoration-1 [&>div>nav_a[aria-current=page]]:underline-offset-8",
   "[&:not(.shadow-sm)>div>nav_a[aria-current=page]]:text-white",
@@ -87,8 +94,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      {/* small uppercase tracked labels for every .t-btn, the shared cart, contact and 404 buttons included */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-tracking:0.14em] [--t-btn-weight:500]">
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", BTN_TOKENS)}>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <div className="relative flex flex-1 flex-col">
           {/* neutral band behind the transparent header on inner pages; the home hero slides under it */}
@@ -119,7 +125,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <h1 className="font-heading mt-4 text-3xl font-light leading-[1.15] tracking-tight text-t-fg sm:text-4xl rtl:leading-[1.7] rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-4 text-sm leading-7 text-t-muted-fg rtl:text-base rtl:leading-9">{t(h.subtitle, lang)}</p>
           <div className="mt-7">
-            <CtaButton value={h.primaryCta} ctx={ctx} className={cn("t-btn t-btn-primary", BTN)} icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           </div>
           {h.badges?.length ? (
             <p className="mt-6 border-t border-t-border pt-4 text-[11px] uppercase tracking-[0.18em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">
@@ -214,7 +220,7 @@ async function Products({ ctx }: TemplatePageProps) {
           ))}
         </div>
         <div className="mt-12 text-center">
-          <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-outline text-t-fg", BTN)} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
         </div>
       </Container>
     </section>
@@ -237,16 +243,13 @@ function Banner({ ctx }: TemplatePageProps) {
           <h2 className="font-heading mt-3 text-2xl font-light leading-tight tracking-tight sm:text-3xl rtl:leading-[1.7] rtl:tracking-normal">{title}</h2>
           <p className="mt-3 text-sm leading-7 text-t-muted-fg rtl:text-base rtl:leading-9">{t(d.text, ctx.lang)}</p>
           <div className="mt-6">
-            <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-primary", BTN)} />
+            <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" />
           </div>
         </div>
       </Container>
     </section>
   );
 }
-
-/** Shared blocks' buttons (About) sized like BTN; the label style comes from the layout's `--t-btn-*` tokens. */
-const BLOCK_BTN = "[&_.t-btn]:text-sm rtl:[&_.t-btn]:text-base";
 
 /** About: square highlight icons and a flat image (no drop shadow), matching the square, hairline style. */
 const ABOUT_FLAT = "[&_span.rounded-full]:rounded-none [&_img]:shadow-none";
@@ -262,12 +265,12 @@ function Home({ ctx }: TemplatePageProps) {
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" className="py-20 sm:py-28 [&_h2]:font-light [&_span]:rounded-none" />,
-        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", ABOUT_FLAT, BLOCK_BTN)} />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className={cn("border-y border-t-border bg-t-muted py-20 sm:py-28 [&_h2]:font-light", ABOUT_FLAT)} />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-16 sm:py-20 [&_dd]:font-light" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="py-20 sm:py-28 [&_h2]:font-light" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="border-t border-t-border py-20 sm:py-28 [&_h2]:font-light" />,
         // the FAQ above already ends with generous bottom padding; a full top padding here left a ~200px gap
-        cta: () => <CtaBlock ctx={ctx} variant="split" buttonClassName={cn("t-btn t-btn-accent", BTN)} className="pb-16 pt-4 sm:pb-20 sm:pt-4 [&_h2]:font-light" />,
+        cta: () => <CtaBlock ctx={ctx} variant="split" buttonClassName="t-btn t-btn-accent" className="pb-16 pt-4 sm:pb-20 sm:pt-4 [&_h2]:font-light" />,
       })}
     </>
   );
