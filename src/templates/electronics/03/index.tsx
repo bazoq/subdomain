@@ -115,8 +115,12 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary" />
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <Img src={h.image} alt="" priority className="aspect-[4/3] w-full rounded-[1.5rem] bg-t-card object-cover" fallback={<WashingMachine className="size-20 text-t-primary/30" />} />
+        {/*
+          Tablets (sm to lg): the photo spans the text column's full width at 2:1 (like the banner), instead of a
+          448px 4:3 photo centred under left-aligned copy.
+        */}
+        <div className="relative mx-auto w-full max-w-md sm:max-w-none">
+          <Img src={h.image} alt="" priority className="aspect-[4/3] w-full rounded-[1.5rem] bg-t-card object-cover sm:max-lg:aspect-[2/1]" fallback={<WashingMachine className="size-20 text-t-primary/30" />} />
           {/* Floating installation card (brief signature). It no longer repeats badges[0], which the trust strip below already shows. */}
           <div className="absolute -bottom-5 start-4 flex items-center gap-3 rounded-[var(--t-radius)] bg-t-card p-4 shadow-lg">
             <span className="flex size-10 items-center justify-center rounded-full bg-t-accent text-t-accent-fg">
@@ -217,7 +221,8 @@ function SolarBanner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-center overflow-hidden rounded-[1.5rem] bg-t-secondary text-t-secondary-fg lg:grid-cols-[1.05fr_0.95fr]", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="relative overflow-hidden p-8 sm:p-12">
+          {/* Below 360px: slimmer padding and button insets, so the Urdu "مفت سروے حاصل کریں" CTA (242px) stays on one line. */}
+          <div className="relative overflow-hidden p-8 max-[359px]:p-6 max-[359px]:[&_.t-btn]:px-4 sm:p-12">
             <Sun className="pointer-events-none absolute -end-6 -top-6 size-40 text-t-accent/20" aria-hidden="true" />
             {t(d.eyebrow, lang) ? (
               <span className={cn("relative inline-flex items-center gap-2 rounded-full bg-t-accent px-3 py-1 font-bold text-t-accent-fg", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.18em]"))}>
@@ -279,7 +284,8 @@ function BrandStrip({ ctx }: TemplatePageProps) {
   return (
     <section id="brands" className="border-y border-t-border bg-t-muted py-10">
       <Container>
-        {title ? <p className={cn("mb-5 text-center font-bold text-t-muted-fg", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.2em]"))}>{title}</p> : null}
+        {/* a small label, but the section's heading (h2) so the strip is reachable by heading navigation */}
+        {title ? <h2 className={cn("mb-5 text-center font-bold text-t-muted-fg", lang === "ur" ? "text-sm" : "text-xs", labelCase(lang, "tracking-[0.2em]"))}>{title}</h2> : null}
         <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
           {d.logos.map((l, i) => (
             <li key={i} className="flex h-10 items-center">
@@ -302,7 +308,8 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} />,
+        // the orange band is not a shared focus surface: the default teal ring is 1.9:1 on it, the accent ink is 5.6:1
+        promo: () => <PromoStrip ctx={ctx} className="[--t-focus:var(--t-accent-fg)]" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <SolarBanner ctx={ctx} />,

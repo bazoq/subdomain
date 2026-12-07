@@ -2392,7 +2392,9 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Home appliances, trustworthy & warm",
     description: "Warm neutral palette and trust-first layout for home appliances, solar and inverters with installation support.",
     style: ["trust", "warm", "appliances"],
-    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#134e4a", accent: "#f97316", accentFg: "#fff", bg: "#fbfbf9", fg: "#1f2937", muted: "#f0f4f2", mutedFg: "#5f6f6a", heading: "Figtree", body: "Figtree", radius: "lg", dark: "#134e4a" }),
+    // accentFg is a deep orange-brown, not white: white on the #f97316 orange is 2.8:1 (promo strip, -% badges, banner
+    // tag and "Get a free survey", the WhatsApp CTA); #431407 is 5.6:1 and keeps the bright orange highlights.
+    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#134e4a", accent: "#f97316", accentFg: "#431407", bg: "#fbfbf9", fg: "#1f2937", muted: "#f0f4f2", mutedFg: "#5f6f6a", heading: "Figtree", body: "Figtree", radius: "lg", dark: "#134e4a" }),
     brief: {
       header: "Cream header, teal logo, phone number prominent, cart.",
       hero: "Split hero with appliance image and 'Installation included' badges; trust row (warranty, COD, service).",
