@@ -1412,6 +1412,9 @@ export const ecommerceBlueprints: Blueprint[] = [
         },
         // the second CTA points at the craft essay, the template's signature section
         secondaryCta: { label: { en: "Read about the craft", ur: "ہنر کے بارے میں پڑھیں" }, href: "/#craft" },
+        // brief: "sword image on neutral plinth". Pinned katana on a display stand (the demo filler gave a dark
+        // blacksmith-at-the-forge photo, which now sits in the craft essay)
+        image: "https://images.unsplash.com/photo-1671015522549-e7aa41ded44f?w=1600&q=80&auto=format&fit=crop",
         badges: [
           { text: { en: "Worldwide shipping", ur: "دنیا بھر میں شپنگ" }, icon: "Globe" },
           { text: { en: "Cash on delivery in Pakistan", ur: "پاکستان میں کیش آن ڈیلیوری" }, icon: "Banknote" },
@@ -1422,7 +1425,8 @@ export const ecommerceBlueprints: Blueprint[] = [
         eyebrow: { en: "The galleries", ur: "گیلریاں" },
         title: { en: "Browse by gallery", ur: "گیلری کے لحاظ سے دیکھیں" },
         items: [
-          { title: { en: "Swords & katanas", ur: "تلواریں اور کٹانا" }, subtitle: { en: "Talwars, katanas & scimitars", ur: "تلوار، کٹانا اور شمشیر" }, image: "", href: "/shop/c/swords" },
+          // pinned katana hilts: the filler repeated the "Handmade Katana" card photo shown just below in Featured exhibits
+          { title: { en: "Swords & katanas", ur: "تلواریں اور کٹانا" }, subtitle: { en: "Talwars, katanas & scimitars", ur: "تلوار، کٹانا اور شمشیر" }, image: "https://images.unsplash.com/photo-1779167326651-474a62cecc82?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/swords" },
           { title: { en: "Damascus knives", ur: "دمشقی چاقو" }, subtitle: { en: "Pattern-welded steel", ur: "تہہ دار دمشقی اسٹیل" }, image: "", href: "/shop/c/damascus" },
           { title: { en: "Hunting & outdoor", ur: "شکاری اور آؤٹ ڈور" }, subtitle: { en: "Bowie, hunting & camp blades", ur: "بووی، شکاری اور کیمپنگ بلیڈ" }, image: "", href: "/shop/c/outdoor" },
         ],
@@ -1440,6 +1444,17 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "مغل طرز تلواریں، کٹانا اور شمشیر کی نقول، ہر ایک ہاتھ سے فنش کی گئی اور حفاظتی ڈبے میں روانہ، پاکستان بھر میں کیش آن ڈیلیوری کے ساتھ۔",
         },
         cta: { label: { en: "See the swords", ur: "تلواریں دیکھیں" }, href: "/shop/c/swords" },
+        // pinned talwar hilt (the hero now has the katana-on-stand photo this banner used to get)
+        image: "https://images.unsplash.com/photo-1542403764-c26462c4697e?w=1200&q=80&auto=format&fit=crop",
+      },
+      // forge photos for the craft essay: the filler gave product card photos (the wall-sword-set and scimitar cards
+      // repeated right above it in Featured exhibits). Workshop first: it is the wide lead plate of the 3-photo grid.
+      craft: {
+        images: [
+          "https://images.unsplash.com/photo-1775403909624-1d598d64648f?w=1200&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1716469801932-3b1b5494615c?w=1200&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1766940973188-598a6bd59ad6?w=1200&q=80&auto=format&fit=crop",
+        ],
       },
       // what a collector asks before buying a blade online, instead of the generic "Fast delivery / Guaranteed quality"
       features: {

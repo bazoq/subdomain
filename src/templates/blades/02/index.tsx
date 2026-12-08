@@ -77,11 +77,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             </Link>
           </Container>
         </div>
+        {/* Urdu: no caps on the nav (the drawer's only Latin link read "ENGLISH", the desktop switch "English") */}
         <SiteHeader
           ctx={ctx}
           variant="light"
           cta={null}
-          className="bg-t-bg lg:[&>div]:h-12 lg:[&>div]:justify-center lg:[&>div>a:first-child]:hidden [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] rtl:[&_nav_a]:tracking-normal [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
+          className="bg-t-bg lg:[&>div]:h-12 lg:[&>div]:justify-center lg:[&>div>a:first-child]:hidden [&_nav_a]:rounded-none [&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:uppercase [&_nav_a]:tracking-[0.15em] rtl:[&_nav_a]:tracking-normal rtl:[&_nav_a]:normal-case [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="rounded-none" />}
         />
         <main id="main" className="flex-1">{children}</main>
@@ -109,7 +110,7 @@ function Hero({ ctx }: TemplatePageProps) {
           </span>
         ) : null}
         <h1 className={cn("font-heading mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[1.1] sm:text-5xl lg:text-6xl", lang === "ur" && "mt-8 leading-[1.6]")}>{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+        {t(h.subtitle, lang) ? <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p> : null}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary min-w-56 justify-center" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline min-w-56 justify-center text-t-fg" />
@@ -187,6 +188,21 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Exhibit card with catalogue number ---------- */
+/**
+ * Card footer row by card width (container query), not by viewport: a 4-up grid at 1024 gives ~225px cards, where the
+ * Urdu "38,000 روپے" + "شامل کریں" pair did not fit and the button covered the amount. Urdu needs the wider card.
+ */
+const ROW_EN = {
+  foot: "@[13.5rem]:flex-row @[13.5rem]:flex-wrap @[13.5rem]:items-end @[13.5rem]:justify-between @[13.5rem]:gap-2",
+  price: "@[13.5rem]:w-min @[13.5rem]:grow",
+  btn: "@[13.5rem]:ms-auto @[13.5rem]:w-auto",
+};
+const ROW_UR = {
+  foot: "@[16rem]:flex-row @[16rem]:flex-wrap @[16rem]:items-end @[16rem]:justify-between @[16rem]:gap-2",
+  price: "@[16rem]:w-min @[16rem]:grow",
+  btn: "@[16rem]:ms-auto @[16rem]:w-auto",
+};
+
 function ExhibitCard({ product, lang, index, showQuickAdd = true, className }: { product: ProductDTO; lang: "en" | "ur"; index?: number; showQuickAdd?: boolean; className?: string }) {
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -198,13 +214,15 @@ function ExhibitCard({ product, lang, index, showQuickAdd = true, className }: {
   // catalogue number: the SKU, else the position in the home grid (shop grids pass no index, so the number is left out)
   const cat = product.sku || (index !== undefined ? String(index + 1).padStart(3, "0") : "");
   const noLabel = lang === "ur" ? "نمبر" : "No.";
+  const row = lang === "ur" ? ROW_UR : ROW_EN;
   return (
-    <article className={cn("group flex w-full flex-col border border-t-border bg-t-card transition hover:border-t-primary", className)}>
+    <article className={cn("@container group flex w-full flex-col border border-t-border bg-t-card transition hover:border-t-primary", className)}>
       {/* the image link duplicates the title link, so it stays out of the tab order and the a11y tree */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="block bg-t-muted p-2.5 sm:p-4">
         {/* catalogue label in normal flow: an absolute label overlapped the photo (worst with Nastaliq line height) */}
         <span className="mb-2 flex min-h-5 items-center justify-between gap-2 text-t-muted-fg">
-          <span className="truncate font-mono text-[11px] uppercase tracking-widest rtl:tracking-normal">
+          {/* Urdu: 11px Nastaliq "نمبر" was barely legible */}
+          <span className="truncate font-mono text-[11px] uppercase tracking-widest rtl:text-xs rtl:tracking-normal">
             {cat ? (
               <>
                 {noLabel} <span dir="ltr">{cat}</span>
@@ -218,21 +236,24 @@ function ExhibitCard({ product, lang, index, showQuickAdd = true, className }: {
         </span>
       </Link>
       <div className="flex flex-1 flex-col border-t border-t-border p-3 sm:p-4">
-        {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] rtl:text-xs rtl:tracking-normal text-t-accent">{t(product.category.name, lang)}</span> : null}
+        {/* Urdu category at 14px (12px Nastaliq read as a smudge on phones) */}
+        {product.category ? <span className="text-[11px] uppercase tracking-[0.25em] rtl:text-sm rtl:tracking-normal text-t-accent">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mb-3 mt-1 line-clamp-3 text-lg sm:line-clamp-2 font-medium leading-snug">
           <Link href={href} className="hover:text-t-primary">
             {name}
           </Link>
         </h3>
-        <div className="mt-auto flex flex-col gap-3 border-t border-dashed border-t-border pt-3 lg:flex-row lg:items-end lg:justify-between lg:gap-2">
-          {/* price may wrap its compare price / badge, the button keeps its size: one consistent row from lg up */}
-          <div className="min-w-0">
+        <div className={cn("mt-auto flex flex-col gap-3 border-t border-dashed border-t-border pt-3", row.foot)}>
+          {/* stacked price over a full-width button until the card is wide enough for one row; in the row the price
+              is sized from its min-content (the nowrap amount), grows into the free space (the compare price / badge
+              may wrap inside it), and a button that still does not fit wraps below instead of covering the amount */}
+          <div className={cn("min-w-0", row.price)}>
             <PriceTag price={lowest} comparePrice={comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
           </div>
           {!showQuickAdd || !inStock ? null : !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="w-full shrink-0 whitespace-nowrap lg:ms-auto lg:w-auto" />
+            <QuickAddButton product={product} lang={lang} className={cn("w-full shrink-0 whitespace-nowrap", row.btn)} />
           ) : (
-            <Link href={href} className="t-btn t-btn-outline w-full shrink-0 whitespace-nowrap px-3 py-2 text-sm lg:ms-auto lg:w-auto">
+            <Link href={href} className={cn("t-btn t-btn-outline w-full shrink-0 whitespace-nowrap px-3 py-2 text-sm", row.btn)}>
               {t(ui.viewDetails, lang)}
             </Link>
           )}
@@ -350,7 +371,7 @@ function Banner({ ctx }: TemplatePageProps) {
             {/* block eyebrow so the title margin applies (the inline Urdu eyebrow collided with the title) */}
             {t(d.eyebrow, lang) ? <span className="block text-xs font-semibold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal text-t-primary">{t(d.eyebrow, lang)}</span> : null}
             <h2 className={cn("font-heading mt-3 text-3xl font-medium sm:text-4xl", lang === "ur" && "mt-6 leading-[1.7]")}>{title}</h2>
-            <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
+            {t(d.text, lang) ? <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p> : null}
             <div className="mt-8">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
