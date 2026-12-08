@@ -412,9 +412,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
           { text: { en: "New drops every Friday", ur: "ہر جمعہ نئے ڈراپس" }, icon: "Sparkles" },
         ],
+        // the generic "Learn more" said nothing about where it goes (the About section)
+        secondaryCta: { label: { en: "Our story", ur: "ہماری کہانی" }, href: "/#about" },
       },
-      // real category links: /shop ignores ?tags=, so the pack's "Sale" tile showed the whole catalogue.
-      // Streetwear subtitles: "Kurtas…" / "Lawn…" contradicted the hoodie and cargo catalogue on the tiles.
+      // the drop / category tiles a streetwear shop leads with (instead of the pack's "Sale" tile; the sale filter
+      // only lists the 2 discounted pieces). Streetwear subtitles: "Kurtas…" / "Lawn…" contradicted the hoodie and
+      // cargo catalogue on the tiles.
       collections: {
         items: [
           { title: { en: "New drops", ur: "نئے ڈراپس" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },

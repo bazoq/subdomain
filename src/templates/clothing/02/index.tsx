@@ -14,7 +14,7 @@ import { heroSection, promoSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
-import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
+import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, PromoData } from "@/modules/shared/ui/section-types";
@@ -50,6 +50,9 @@ function isolatePercents(text: string, lang: Lang) {
   return lang === "ur" ? text.replace(/\d+(?:\.\d+)?\s?%/g, (m) => `⁦${m}⁩`) : text;
 }
 
+/** header CTA label (same wording as the "New drops" collection tile and footer link) */
+const NEW_DROPS: LocalizedString = { en: "New drops", ur: "نئے ڈراپس" };
+
 /** Bebas Neue is already condensed: the shared headings' tight tracking made the letters touch. */
 const HEAD = "[&_h2]:uppercase [&_h2]:tracking-normal";
 
@@ -77,10 +80,10 @@ const INNER = cn(
   "[--t-btn-case:uppercase] [--t-btn-tracking:0.12em]",
   // 2-column phone grids: the tracked uppercase "CHOOSE OPTIONS" broke onto two lines in a 147px card button.
   // English drops the icon and tightens the label so it stays on one line; Urdu (no tracking) already fits.
-  // PDP: the shared WhatsApp-order outline button uses #128C7E text, about 4.3:1 on this near-black page (AA needs
-  // 4.5:1 for its 14px label), so it gets the brighter WhatsApp green. The stock pill keeps the hard edges.
-  "[&_main_a.t-btn[class*='128C7E']]:text-[#25D366] [&_main_span.rounded-full.text-xs.font-semibold]:rounded-none",
   "max-sm:ltr:[&_main_article_.t-btn]:px-2! max-sm:ltr:[&_main_article_.t-btn]:text-xs! max-sm:ltr:[&_main_article_.t-btn]:tracking-[0.06em]! max-sm:ltr:[&_main_article_.t-btn_svg]:hidden",
+  // PDP gallery prev/next arrows and the cart drawer close button are hard-coded `rounded-full` in the shared
+  // modules: square them like every other control on this hard-edged theme
+  "[&_main_button.rounded-full]:rounded-none [&_[role=dialog]_button.rounded-full]:rounded-none",
 );
 
 /** film-grain / halftone overlay built only from theme tokens */
@@ -113,11 +116,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="dark"
           cta={null}
-          className="border-b border-t-border [&>div>a_span]:text-3xl [&>div>a_span]:uppercase [&>div>a_span]:tracking-normal lg:[&>div>a_span]:text-4xl [&_nav_a]:rounded-none [&_nav_a]:text-xs [&_nav_a]:font-normal [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em] [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary"
+          // the small tracked uppercase nav is the desktop bar's look: the phone drawer lists its links larger, and
+          // Urdu (no case, no tracking) needs 14px for Nastaliq to stay legible
+          className="border-b border-t-border [&>div>a_span]:text-3xl [&>div>a_span]:uppercase [&>div>a_span]:tracking-normal lg:[&>div>a_span]:text-4xl [&_nav_a]:rounded-none [&_nav_a]:text-xs [&_nav_a]:font-normal [&_nav_a]:uppercase [&_nav_a]:tracking-[0.2em] [&_nav_a:hover]:bg-transparent [&_nav_a:hover]:text-t-primary [&_#mobile-nav_a]:text-sm rtl:[&_nav_a]:text-sm rtl:[&_nav_a]:tracking-normal"
           rightSlot={
             <>
-              <Link href="/shop" className="hidden border border-t-primary px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg md:inline-flex">
-                {t(ui.shop, ctx.lang)}
+              {/* "New drops" rather than a second "Shop": the nav already links the shop two items away */}
+              <Link href="/shop?sort=newest" className="hidden border border-t-primary px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-t-primary transition hover:bg-t-primary hover:text-t-primary-fg rtl:text-sm rtl:tracking-normal md:inline-flex">
+                {t(NEW_DROPS, ctx.lang)}
               </Link>
               <CartButton ctx={lc} mode="drawer" className="rounded-none hover:bg-t-dark-fg/10 [&>span]:rounded-none [&>span]:bg-t-accent [&>span]:text-t-accent-fg" />
             </>
@@ -274,7 +280,7 @@ async function Products({ ctx }: TemplatePageProps) {
           columns={4}
           showQuickAdd
           hideFeaturedBadge
-          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100 [&_article_.rounded-full]:rounded-none"
+          className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-none! [&_article]:border-t-border [&_article_h3]:font-normal [&_article_h3]:uppercase [&_article_h3]:tracking-wide [&_article_.t-btn]:rounded-none! [&_article_.t-btn]:uppercase [&_article_.t-btn]:tracking-[0.15em] rtl:[&_article_.t-btn]:tracking-normal [@media(hover:hover)]:[&_article_.t-btn]:opacity-0 [&_article_.t-btn]:transition [&_article:hover_.t-btn]:opacity-100 [&_article_.t-btn:focus-visible]:opacity-100"
         />
       </Container>
     </section>
