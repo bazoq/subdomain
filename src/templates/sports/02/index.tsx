@@ -16,7 +16,7 @@ import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFlo
 import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, effectivePrice, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { optionLabel } from "@/modules/ecommerce/ui/strings";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
@@ -79,9 +79,14 @@ const BTN_LABEL = "[--t-btn-case:uppercase] [--t-btn-tracking:0.05em]";
  * Red on near-black. The #dc2626 primary keeps white labels on red at AA (4.8:1), but as small text it is only
  * 4.0:1 on the page and 4.3:1 on the charcoal bands. Small red text therefore uses a lighter ink, 80% primary +
  * 20% white (4.6:1 or more on #000 to #1a1a1a): eyebrows and outline buttons through `--t-primary-ink`, and the
- * shared modules' raw `text-t-primary` (404 links, "View on Google Maps", today's hours row). Red fills are unchanged.
+ * shared modules' raw `text-t-primary` (404 links, "View on Google Maps", the features numbers). Red fills are unchanged.
  */
 const RED_INK = "[--t-primary-ink:color-mix(in_srgb,var(--t-primary)_80%,white)] [&_.text-t-primary]:text-[var(--t-primary-ink)]";
+/*
+ * Urdu: letter-spacing breaks Nastaliq joins. The shared contact labels ("فون / واٹس ایپ / ای میل / پتہ" on /contact)
+ * are `uppercase tracking-wide` without an RTL reset; drop the tracking in RTL (Latin text loses only 0.3px).
+ */
+const UR_TRACKING = "rtl:[&_.tracking-wide]:tracking-normal";
 /*
  * Red-underline caps nav, scoped to the desktop bar (`>div>nav`): the phone drawer keeps its own
  * readable 16px links (the old `[&_nav_a]` turned them into 12px tracked caps with a full-width red
@@ -113,7 +118,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", ANTON, CAPS_TITLES, SQUARE_BTN, BTN_LABEL, RED_INK)}>
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", ANTON, CAPS_TITLES, SQUARE_BTN, BTN_LABEL, RED_INK, UR_TRACKING)}>
         <AnnouncementBar ctx={ctx} variant="primary" />
         <SiteHeader
           ctx={ctx}
@@ -222,6 +227,12 @@ function Collections({ ctx }: TemplatePageProps) {
 /* ---------- Product card with weight / size chips ---------- */
 /** Card button for products with variants (they open the detail page to pick one), worded like the shared card. */
 const chooseOptions = ls("Choose options", "آپشن منتخب کریں");
+/*
+ * Phone label: caps "CHOOSE OPTIONS" (about 117px even at 12px) does not fit the 2-column card button (104–139px at
+ * 320–390) and wrapped to two lines beside one-line "ADD" buttons. "OPTIONS" fits; the accessible name stays the full
+ * phrase. The Urdu label already fits on one line from 360px.
+ */
+const optionsShort = ls("Options", "آپشن منتخب کریں");
 
 function IronCard({ product, lang, showQuickAdd = true }: { product: ProductDTO; lang: Lang; showQuickAdd?: boolean }) {
   const name = t(product.name, lang);
@@ -229,6 +240,9 @@ function IronCard({ product, lang, showQuickAdd = true }: { product: ProductDTO;
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
+  // "From" whenever the variants are not all one price (5 kg at the base price, 7.5 / 10 kg dearer): the card shows
+  // the lowest price only, so a bare "Rs 9,800" read as the price of every weight.
+  const from = hasVariants && product.variants.some((v) => v.isActive && effectivePrice(product, v) !== lowest);
   const chips = specChips(product, lang);
   /* The card is a row subgrid of its grid (image / name + chips / footer; phones split the footer into price and
      button rows), so the names, prices and buttons of one grid row line up whatever the name length, the chips, or
@@ -260,27 +274,33 @@ function IronCard({ product, lang, showQuickAdd = true }: { product: ProductDTO;
           </ul>
         ) : null}
       </div>
-      {/* wraps instead of squeezing: "Rs 12,500" and the Urdu "Add" label used to break over two lines.
-          Phones: `display: contents`, so the price and the full-width button are rows of the card's subgrid. */}
-      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-3 p-4 max-sm:contents">
-        <PriceTag
-          price={lowest}
-          comparePrice={hasVariants ? null : product.comparePrice}
-          from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined}
-          lang={lang}
-          className="max-sm:content-start max-sm:px-4 max-sm:pb-4 max-sm:pt-3 [&>.font-heading]:whitespace-nowrap [&>.font-heading]:text-lg [&>.font-heading]:text-t-accent"
-        />
-        {showQuickAdd && inStock ? (
-          hasVariants ? (
-            // phones: the caps label wraps and drops the icon ("CHOOSE OPTIONS" is wider than a 141px card body)
-            <Link href={href} className={cn("t-btn t-btn-primary px-3 py-2 text-sm", btn, "max-sm:whitespace-normal max-sm:text-center")} aria-label={`${t(chooseOptions, lang)}: ${name}`}>
-              <SlidersHorizontal className="size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
-              <span>{t(chooseOptions, lang)}</span>
-            </Link>
-          ) : (
-            <QuickAddButton product={product} lang={lang} className={btn} />
-          )
-        ) : null}
+      {/* Price and button side by side only on a wide card (22rem+, e.g. 3 columns at 1440). A narrower card (tablet,
+          4 columns) stacks the price over a full-width button: a wrapping row put the button beside a plain price but
+          under a sale price, so one grid row mixed both placements and its prices sat at different heights.
+          The query container is this wrapper, not the article: containment on the article turns its subgrid off.
+          Phones: both wrappers are `display: contents`, so the price and the full-width button are rows of the subgrid. */}
+      <div className="@container flex flex-col max-sm:contents">
+        <div className="flex flex-1 flex-wrap items-end justify-between gap-x-2 gap-y-3 p-4 max-sm:contents sm:@max-[22rem]:flex-col sm:@max-[22rem]:flex-nowrap sm:@max-[22rem]:items-stretch">
+          <PriceTag
+            price={lowest}
+            comparePrice={hasVariants ? null : product.comparePrice}
+            from={from ? t(sui.from, lang) : undefined}
+            lang={lang}
+            className="max-sm:content-start max-sm:px-4 max-sm:pb-4 max-sm:pt-3 [&>.font-heading]:whitespace-nowrap [&>.font-heading]:text-lg [&>.font-heading]:text-t-accent"
+          />
+          {showQuickAdd && inStock ? (
+            hasVariants ? (
+              // phones: the short label without the icon; it may still wrap on a 320px phone in Urdu rather than overflow
+              <Link href={href} className={cn("t-btn t-btn-primary px-3 py-2 text-sm", btn, "max-sm:whitespace-normal max-sm:text-center")} aria-label={`${t(chooseOptions, lang)}: ${name}`}>
+                <SlidersHorizontal className="size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+                <span className="max-sm:hidden">{t(chooseOptions, lang)}</span>
+                <span className="sm:hidden">{t(optionsShort, lang)}</span>
+              </Link>
+            ) : (
+              <QuickAddButton product={product} lang={lang} className={btn} />
+            )
+          ) : null}
+        </div>
       </div>
     </article>
   );
@@ -343,7 +363,8 @@ function Banner({ ctx }: TemplatePageProps) {
     <section id="banner" className="py-16 sm:py-20">
       <Container>
         <div className={cn("grid items-stretch border border-t-border lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="bg-t-primary p-8 text-t-primary-fg sm:p-12">
+          {/* p-6 below 360px: at p-8 the caps "SHOP EQUIPMENT →" button was exactly as wide as the slab and wrapped at 320 */}
+          <div className="bg-t-primary p-8 text-t-primary-fg max-[359px]:p-6 sm:p-12">
             {/* full-strength white: at opacity 80/90 the eyebrow and text fell under 4.5:1 on the red slab */}
             {t(d.eyebrow, lang) ? <span className="text-xs font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-3 text-3xl uppercase leading-none sm:text-5xl">{title}</h2>

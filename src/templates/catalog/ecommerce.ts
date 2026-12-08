@@ -1872,6 +1872,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Fitness equipment, dark & heavy",
     description: "Charcoal and red for gym equipment and fitness stores: dumbbells, racks, supplements.",
     style: ["dark", "fitness", "heavy"],
+    // SEO label: the default title read "… Fitness Store — Sports Store, Lahore" (the category label)
+    businessType: { en: "Gym & Fitness Equipment", ur: "جم اور فٹنس کا سامان" },
     // primary #dc2626 (was #ef4444): white button / chip / badge labels reach 4.8:1 (3.8:1 before); small red text
     // on the near-black page uses the template's lighter ink (RED_INK in src/templates/sports/02/index.tsx)
     theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#f5f5f5", secondaryFg: "#0a0a0a", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0f0f0f", fg: "#f5f5f5", muted: "#1a1a1a", mutedFg: "#a3a3a3", card: "#161616", border: "#2a2a2a", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
@@ -1902,6 +1904,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "ریک، بینچ، باربیل اور پلیٹس ایک پیکج میں، آپ کے کمرے اور بجٹ کے مطابق۔ لاہور میں مفت ڈیلیوری اور سیٹ اپ۔",
         },
         cta: { label: { en: "Shop equipment", ur: "سامان دیکھیں" }, href: "/shop" },
+        // a power rack with a loaded barbell pinned: the seed fell back to the sports pool and showed a football on grass
+        image: "https://images.unsplash.com/photo-1580261450046-d0a30080dc9b?w=1200&q=80&auto=format&fit=crop",
       },
       // gym-equipment store story instead of the pack's "Direct from Sialkot makers" cricket/football copy.
       // It must not name the demo brand: these are the section defaults every new store on this template starts with.
