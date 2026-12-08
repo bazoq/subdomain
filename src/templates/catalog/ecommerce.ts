@@ -1963,7 +1963,12 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Kids sports & school gear, friendly",
     description: "Bright blue and orange, rounded and friendly for kids' sportswear, school sports kits and academies.",
     style: ["friendly", "bright", "kids"],
-    theme: theme({ primary: "#0284c7", primaryFg: "#fff", secondary: "#0c4a6e", accent: "#fb923c", accentFg: "#0c4a6e", bg: "#ffffff", fg: "#0c4a6e", muted: "#f0f9ff", mutedFg: "#5b7a8c", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#0c4a6e" }),
+    // WCAG AA: white on sky #0284c7 was 4.10:1 (nav, primary buttons, blue bubbles, banner) and navy #0c4a6e on the
+    // orange accent 4.18:1 (cart pill, promo strip, badges). Primary is the same sky 10% deeper (white 4.89:1, primary
+    // text on the pastel band 4.59:1) and the accent text is sky-950 (6.13:1).
+    theme: theme({ primary: "#0277b3", primaryFg: "#fff", secondary: "#0c4a6e", accent: "#fb923c", accentFg: "#082f49", bg: "#ffffff", fg: "#0c4a6e", muted: "#f0f9ff", mutedFg: "#5b7a8c", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#0c4a6e" }),
+    // SEO niche: "Kids' Sports & School Gear" in the default home title and description instead of the category's "Sports Store"
+    businessType: { en: "Kids' Sports & School Gear", ur: "بچوں کا اسپورٹس اور اسکول کا سامان" },
     brief: {
       header: "Blue rounded header, playful logo, orange cart pill.",
       hero: "Rounded blob image, bouncy headline, three colourful badges.",
@@ -1976,15 +1981,22 @@ export const ecommerceBlueprints: Blueprint[] = [
         eyebrow: { en: "Play, learn, grow", ur: "کھیلو، سیکھو، بڑھو" },
         title: { en: "Sports gear for little champions", ur: "ننھے چیمپئنز کے لیے کھیلوں کا سامان" },
         subtitle: { en: "School sports kits, kids' sportswear and junior bats, balls and rackets in sizes for ages 4 to 14, delivered with cash on delivery.", ur: "اسکول اسپورٹس کٹس، بچوں کے اسپورٹس ویئر اور جونیئر بیٹ، گیندیں اور ریکٹس، 4 سے 14 سال کی عمر کے سائز میں، کیش آن ڈیلیوری کے ساتھ۔" },
+        // the brief's three colourful badges (the default set has two); a size exchange is the parents' main worry
+        badges: [
+          { text: { en: "Cash on Delivery", ur: "کیش آن ڈیلیوری" }, icon: "BadgeCheck" },
+          { text: { en: "Nationwide Delivery", ur: "ملک بھر میں ڈیلیوری" }, icon: "Truck" },
+          { text: { en: "Easy Size Exchange", ur: "سائز کی آسان تبدیلی" }, icon: "RefreshCw" },
+        ],
       },
       // the store's own categories under "Shop by sport" instead of the generic New arrivals / Best sellers / Sale tiles
       // (whose "Up to 40% off" promised a sale the store does not run); four tiles fill a desktop row and a 2x2 on phones.
-      // Images stay empty so the demo filler picks kids' photos (its kids' cricket topic matches the Cricket tile).
+      // Images stay empty so the demo filler picks kids' photos, except the Cricket tile (pinned below).
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
         title: { en: "Shop by sport", ur: "کھیل کے لحاظ سے خریداری" },
         items: [
-          { title: { en: "Cricket", ur: "کرکٹ" }, subtitle: { en: "Junior bats & tape balls", ur: "جونیئر بیٹ اور ٹیپ بال" }, image: "", href: "/shop/c/cricket" },
+          // pinned: the kids' cricket photos go to the hero, banner and about first, so the filler gave this tile footballs
+          { title: { en: "Cricket", ur: "کرکٹ" }, subtitle: { en: "Junior bats & tape balls", ur: "جونیئر بیٹ اور ٹیپ بال" }, image: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=800&q=80&auto=format&fit=crop", href: "/shop/c/cricket" },
           { title: { en: "Football & Games", ur: "فٹبال اور کھیل" }, subtitle: { en: "Balls in kids' sizes", ur: "بچوں کے سائز کی گیندیں" }, image: "", href: "/shop/c/games" },
           { title: { en: "School Sports", ur: "اسکول اسپورٹس" }, subtitle: { en: "PE kits, rackets & swim sets", ur: "پی ای کٹس، ریکٹس اور سوئمنگ سیٹ" }, image: "", href: "/shop/c/school" },
           { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },

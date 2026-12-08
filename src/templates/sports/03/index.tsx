@@ -25,7 +25,8 @@ import { getProducts } from "@/modules/ecommerce/queries";
 /** Remap the dark surface to the primary blue so header / bands render blue (tokens only). */
 const BLUE_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const BLOB = "[border-radius:58%_42%_46%_54%/48%_52%_48%_52%]";
-const BADGE_TONES = ["bg-t-accent text-t-accent-fg", "bg-t-primary text-t-primary-fg", "bg-t-muted text-t-fg"];
+/** Hero badge pills: orange, blue, then white with a blue icon (the hero band is `bg-t-muted`, so a muted pill vanished). */
+const BADGE_TONES = ["bg-t-accent text-t-accent-fg", "bg-t-primary text-t-primary-fg", "bg-t-card text-t-secondary [&_svg]:text-t-primary"];
 
 /**
  * Pill nav. Desktop (lg, where the drawer is hidden): the active link is a white pill with navy text (about 9.6:1)
@@ -38,6 +39,12 @@ const NAV_CLS = cn(
   "lg:[&_nav_a[aria-current=page]]:bg-t-dark-fg lg:[&_nav_a[aria-current=page]]:text-t-secondary lg:[&_nav_a[aria-current=page]]:no-underline",
   "[&_#mobile-nav_a[aria-current=page]]:bg-t-muted [&_#mobile-nav_a[aria-current=page]]:text-t-secondary",
 );
+
+/**
+ * Extra-rounded product cards with a 2px border on every page (brief). Set on the layout, so /shop, the category
+ * pages and the PDP "related" row match the home grid (they were 20px / 1px there, 28px / 2px on the home).
+ */
+const CARD_CLS = "[&_main_article.t-card]:rounded-[1.75rem] [&_main_article.t-card]:border-2";
 
 /** Centred wrapping rows: 2 per row on phones, 3 on tablets, 4 on desktop, so a short last row sits in the middle. */
 const TILE_W = "w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]";
@@ -67,8 +74,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
-        <AnnouncementBar ctx={ctx} variant="accent" />
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg", CARD_CLS)}>
+        {/* navy focus ring on the orange bar (the default blue ring is 2.2:1 on orange) */}
+        <AnnouncementBar ctx={ctx} variant="accent" className="[--t-focus:var(--t-accent-fg)]" />
         <div className="contents" style={BLUE_BAND}>
           <SiteHeader
             ctx={ctx}
@@ -103,7 +111,8 @@ function Hero({ ctx }: TemplatePageProps) {
               <Smile className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-5 rtl:mt-8 text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:tracking-normal">{t(h.title, lang)}</h1>
+          {/* balanced lines: "Sports gear for little / champions" left one word on the second line */}
+          <h1 className="font-heading mt-5 rtl:mt-8 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight text-t-secondary sm:text-5xl lg:text-6xl rtl:tracking-normal">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary rounded-full text-base font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -186,7 +195,7 @@ async function Products({ ctx }: TemplatePageProps) {
           showQuickAdd
           columns={4}
           hideFeaturedBadge={d.mode !== "newest"}
-          className={cn("sm:grid-cols-2 lg:grid-cols-4 [&_article]:rounded-[1.75rem] [&_article]:border-2 [&_.mt-auto]:flex-col sm:[&_.mt-auto]:items-start max-sm:[&_.mt-auto_.t-btn]:gap-1.5 max-sm:[&_.mt-auto_.t-btn]:px-2 max-[399px]:[&_.mt-auto_a.t-btn>svg]:hidden", tabletGrid(products.length))}
+          className={cn("sm:grid-cols-2 lg:grid-cols-4 [&_.mt-auto]:flex-col sm:[&_.mt-auto]:items-start max-sm:[&_.mt-auto_.t-btn]:gap-1.5 max-sm:[&_.mt-auto_.t-btn]:px-2 max-[399px]:[&_.mt-auto_a.t-btn>svg]:hidden", tabletGrid(products.length))}
         />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
@@ -211,7 +220,8 @@ function Banner({ ctx }: TemplatePageProps) {
           <div>
             {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-accent-fg rtl:text-sm rtl:leading-loose rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             <h2 className="font-heading mt-4 text-3xl font-extrabold sm:text-4xl rtl:mt-9">{title}</h2>
-            <p className="mt-4 max-w-lg opacity-90">{t(d.text, lang)}</p>
+            {/* full white: at 90% opacity the body copy was 4.27:1 on the blue card */}
+            <p className="mt-4 max-w-lg">{t(d.text, lang)}</p>
             <div className="mt-7">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full font-extrabold" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
@@ -235,7 +245,8 @@ function BrandBubbles({ ctx }: TemplatePageProps) {
   return (
     <section id="brands" className="py-14">
       <Container>
-        {title ? <p className="mb-7 text-center text-sm font-extrabold uppercase tracking-[0.15em] text-t-muted-fg rtl:tracking-normal">{title}</p> : null}
+        {/* an h2 styled as a small label, so the section has a heading (it was a <p>) */}
+        {title ? <h2 className="mb-7 text-center text-sm font-extrabold uppercase tracking-[0.15em] text-t-muted-fg rtl:tracking-normal">{title}</h2> : null}
         <ul className="flex flex-wrap items-center justify-center gap-4">
           {d.logos.map((l, i) => (
             <li key={i} className="flex size-24 items-center justify-center rounded-full border-2 border-t-border bg-t-card p-4 transition hover:border-t-primary">
@@ -296,7 +307,8 @@ async function Bubbles({ ctx }: TemplatePageProps) {
                     i % 2 ? "after:bg-t-primary" : "after:bg-t-card",
                   )}
                 >
-                  <Stars n={r.rating} lang={ctx.lang} className={cn("mb-3 flex w-fit", i % 2 && "text-t-accent")} />
+                  {/* on the blue bubble the orange accent stars were 2.2:1; amber-300 keeps the warm tone at 3.4:1 */}
+                  <Stars n={r.rating} lang={ctx.lang} className={cn("mb-3", i % 2 && "text-amber-300")} />
                   {t(r.text as LocalizedString, ctx.lang)}
                 </blockquote>
                 <figcaption className="mt-6 flex items-center gap-3 ps-4">
@@ -325,7 +337,8 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} />,
+        // the orange strip is not a shared focus surface: the blue ring on "Shop now" was 2.2:1, the navy one is 6.1:1
+        promo: () => <PromoStrip ctx={ctx} className="[--t-focus:var(--t-accent-fg)]" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         banner: () => <Banner ctx={ctx} />,
