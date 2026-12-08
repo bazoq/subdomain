@@ -47,7 +47,8 @@ export function SlideDots({ count, trackId, label, className }: { count: number;
           aria-label={`${label} ${i + 1}`}
           aria-current={active === i ? "true" : undefined}
           className={cn(
-            "border-b pb-1 text-[10px] font-semibold uppercase tracking-[0.3em] transition hover:text-t-accent",
+            // hover in the deeper gold ink (--z-gold from the layout): the raw gold is 2.2:1 on the white band
+            "border-b pb-1 text-[10px] font-semibold uppercase tracking-[0.3em] transition hover:text-[var(--z-gold)]",
             active === i ? "border-t-accent text-t-fg" : "border-transparent text-t-muted-fg",
           )}
         >

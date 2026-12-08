@@ -317,6 +317,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     description: "High-fashion layout with full-height imagery, serif type and a lookbook grid. Built for lawn, pret and bridal brands.",
     style: ["luxury", "editorial", "fashion"],
     theme: theme({ primary: "#1c1917", primaryFg: "#fff", secondary: "#7c2d12", accent: "#c8a97e", accentFg: "#1c1917", bg: "#ffffff", fg: "#1c1917", muted: "#f7f5f2", mutedFg: "#6b6560", border: "#e8e4df", heading: "Cormorant Garamond", body: "Inter", radius: "none", dark: "#1c1917" }),
+    // SEO niche: "… — Lawn, Pret & Bridal Wear, Lahore" in the default home title instead of the category's "Clothing Brand"
+    businessType: { en: "Lawn, Pret & Bridal Wear", ur: "لان، پریٹ اور برائیڈل ملبوسات" },
     brief: {
       header: "Minimal header: tiny uppercase nav, centered logotype in serif, icons right; hides on scroll down, shows on up.",
       hero: "Full-screen image slider with vertical text 'New Collection', headline bottom-left, thin outline CTA.",
@@ -325,6 +327,16 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     overrides: {
       hero: { eyebrow: { en: "Unstitched · Pret · Bridal", ur: "ان اسٹچڈ · پریٹ · برائیڈل" } },
+      // two tall panels + a wide Sale banner. Formal & Bridal (the brand's core range) replaces "Best sellers", which only
+      // re-sorted /shop and is still in the footer; Sale drops the pack's "Up to 40% off", which the store does not run
+      // (its discounts are 12–15%). Images stay empty so the demo filler picks bridal/womenswear photos.
+      collections: {
+        items: [
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+          { title: { en: "Formal & Bridal", ur: "فارمل اور برائیڈل" }, subtitle: { en: "The wedding edit", ur: "شادیوں کی کلیکشن" }, image: "", href: "/shop/c/formal" },
+          { title: { en: "Sale", ur: "سیل" }, subtitle: { en: "Selected styles", ur: "منتخب ڈیزائن" }, image: "", href: "/shop?tags=sale" },
+        ],
+      },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
@@ -348,6 +360,7 @@ export const ecommerceBlueprints: Blueprint[] = [
             title: { en: "Shop", ur: "شاپ" },
             links: [
               { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
+              { label: { en: "Formal & Bridal", ur: "فارمل اور برائیڈل" }, href: "/shop/c/formal" },
               { label: { en: "Best sellers", ur: "سب سے زیادہ فروخت" }, href: "/shop?sort=featured" },
               { label: { en: "Sale", ur: "سیل" }, href: "/shop?tags=sale" },
             ],

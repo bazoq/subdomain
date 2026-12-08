@@ -76,8 +76,11 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
     e.currentTarget.href = `/api/lang?to=${other}&back=${encodeURIComponent(back)}`;
   };
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
-  // Urdu: larger and untracked, 10px letter-spaced Nastaliq is unreadable
-  const navLink = "text-[10px] font-semibold uppercase tracking-[0.28em] transition hover:text-t-accent rtl:text-sm rtl:tracking-normal";
+  // Urdu: larger and untracked, 10px letter-spaced Nastaliq is unreadable. Gold text on the white header is 2.2:1, so
+  // hover uses the deeper gold ink (--z-gold, set on the layout) and the current page keeps the ink with a gold underline
+  const navLink = "text-[10px] font-semibold uppercase tracking-[0.28em] transition hover:text-[var(--z-gold)] rtl:text-sm rtl:tracking-normal";
+  // the other language's name, set in its own script: "اردو" as 10px tracked caps was a smudge in the EN header
+  const langLabel = other === "ur" ? <span lang="ur" className="text-[13px] font-normal normal-case tracking-normal">اردو</span> : "English";
 
   return (
     <>
@@ -85,12 +88,12 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
         <div className="t-container grid h-16 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-4 lg:h-20">
           <nav className="hidden items-center gap-6 lg:flex" aria-label={t(A11Y.main, lang)}>
             {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn(navLink, isActive(n.href) && "text-t-accent")}>
+              <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn(navLink, isActive(n.href) && "underline decoration-t-accent decoration-1 underline-offset-[6px]")}>
                 {t(n.label, lang)}
               </Link>
             ))}
           </nav>
-          <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center justify-self-start hover:text-t-accent lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
+          <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="inline-flex size-10 items-center justify-center justify-self-start hover:text-[var(--z-gold)] lg:hidden" aria-label={t(A11Y.open, lang)} aria-expanded={open} aria-controls="mobile-nav">
             <Menu className="size-5" />
           </button>
   
@@ -105,11 +108,11 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
   
           <div className="flex items-center justify-end gap-1">
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} onClick={keepQuery} className="hidden items-center gap-1 px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] hover:text-t-accent sm:inline-flex" title={t(A11Y.lang, lang)}>
-                <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
+              <a href={langHref} onClick={keepQuery} className="hidden items-center gap-1.5 px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] hover:text-[var(--z-gold)] sm:inline-flex" title={t(A11Y.lang, lang)}>
+                <Languages className="size-4" aria-hidden="true" /> {langLabel}
               </a>
             ) : null}
-            <CartButton ctx={{ lang }} mode="drawer" className="rounded-none hover:bg-transparent hover:text-t-accent" />
+            <CartButton ctx={{ lang }} mode="drawer" className="rounded-none hover:bg-transparent hover:text-[var(--z-gold)]" />
           </div>
         </div>
       </header>
@@ -121,19 +124,20 @@ export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
         <div className={cn("absolute inset-y-0 start-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full")} ref={panelRef} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
           <div className="flex items-center justify-between border-b border-t-border px-5 py-4">
             <span className="font-heading min-w-0 truncate text-base uppercase tracking-[0.3em]">{ctx.tenant.name}</span>
-            <button type="button" onClick={() => setOpen(false)} className="p-2 hover:text-t-accent" aria-label={t(A11Y.close, lang)}>
+            <button type="button" onClick={() => setOpen(false)} className="p-2 hover:text-[var(--z-gold)]" aria-label={t(A11Y.close, lang)}>
               <X className="size-5" />
             </button>
           </div>
           <nav className="flex-1 overflow-y-auto px-5 py-6" aria-label={t(A11Y.menu, lang)}>
             {ctx.nav.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={cn("block border-b border-t-border py-4 text-xs font-semibold uppercase tracking-[0.25em] hover:text-t-accent rtl:text-base rtl:tracking-normal", isActive(n.href) && "text-t-accent")}>
+              // current page: ink text with a short gold rule at the start (gold text on white is 2.2:1)
+              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={isActive(n.href) ? "page" : undefined} className={cn("block border-b border-t-border py-4 text-xs font-semibold uppercase tracking-[0.25em] hover:text-[var(--z-gold)] rtl:text-base rtl:tracking-normal", isActive(n.href) && "border-s-2 border-s-t-accent ps-3")}>
                 {t(n.label, lang)}
               </Link>
             ))}
             {ctx.settings.languages.urduEnabled ? (
-              <a href={langHref} onClick={keepQuery} className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] hover:text-t-accent">
-                <Languages className="size-4" /> {other === "ur" ? "اردو" : "English"}
+              <a href={langHref} onClick={keepQuery} className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] hover:text-[var(--z-gold)]">
+                <Languages className="size-4" aria-hidden="true" /> {langLabel}
               </a>
             ) : null}
           </nav>

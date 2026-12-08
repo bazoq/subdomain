@@ -27,6 +27,7 @@ import { EditorialHeader } from "./header";
 import { SlideDots } from "./slide-dots";
 
 const SLIDE = ls("Slide", "سلائیڈ");
+const CAROUSEL = ls("Carousel", "سلائیڈ شو");
 const EXPLORE = ls("Explore", "ابھی دیکھیں");
 
 /* ---------- ecommerce pack section shapes ---------- */
@@ -67,14 +68,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <EcommerceProviders ctx={ctx}>
       {/* Cormorant defaults to old-style figures ("IO,OOO+", descending 3/4/9 in prices): use lining figures site-wide */}
       {/* the editorial label style (uppercase, tracked, medium weight) for every .t-btn, the shared shop/contact/404
-          buttons included; 0.12em (was 0.16em) keeps "Proceed to checkout" on one line in the 390px cart */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums [--t-btn-case:uppercase] [--t-btn-tracking:0.12em] [--t-btn-weight:500]">
+          buttons included; 0.12em (was 0.16em) keeps "Proceed to checkout" on one line in the 390px cart.
+          --z-gold: the gold accent deepened toward the ink for small text on light grounds (header hovers, slide
+          numbers); the raw #c8a97e is 2.2:1 on white, this mix 5.3:1 (4.9:1 on the muted band) */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums [--t-btn-case:uppercase] [--t-btn-tracking:0.12em] [--t-btn-weight:500] [--z-gold:color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))]">
         <AnnouncementBar ctx={ctx} variant="dark" />
         <EditorialHeader ctx={ctx} />
-        {/* square social buttons (footer and /contact) like every other control here; the shared ones are circles.
-            Status dots are spans and the WhatsApp float sits outside main/footer, so both stay round */}
-        <main id="main" className="flex-1 [&_a.rounded-full]:rounded-none">{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:tracking-[0.25em] [&_h3]:text-t-accent [&_a.rounded-full]:rounded-none" />
+        {/* social buttons are square through the shared --t-radius rule (radius none), so no override is needed here */}
+        <main id="main" className="flex-1">{children}</main>
+        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:tracking-[0.25em] [&_h3]:text-t-accent" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -90,10 +92,11 @@ function Hero({ ctx }: TemplatePageProps) {
   const slides = [h.image, ...(h.slides ?? [])].filter((s): s is string => Boolean(s));
   const frames = slides.length ? slides.slice(0, 5) : [""];
   return (
-    <section aria-label={t(h.title, lang)}>
+    // WAI-ARIA carousel pattern: screen readers announce "carousel" and "slide 2 of 4" instead of four unlabeled blocks
+    <section aria-label={t(h.title, lang)} aria-roledescription={frames.length > 1 ? t(CAROUSEL, lang) : undefined}>
       <div id="zarnish-slide" className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth">
         {frames.map((src, i) => (
-          <div key={i} id={`zarnish-slide-${i}`} data-slide={i} className="relative flex min-h-[calc(100vh-4rem)] w-full shrink-0 snap-center items-end bg-t-dark text-t-dark-fg lg:min-h-[calc(100vh-5rem)]">
+          <div key={i} id={`zarnish-slide-${i}`} data-slide={i} role={frames.length > 1 ? "group" : undefined} aria-roledescription={frames.length > 1 ? t(SLIDE, lang) : undefined} aria-label={frames.length > 1 ? `${i + 1} / ${frames.length}` : undefined} className="relative flex min-h-[calc(100vh-4rem)] w-full shrink-0 snap-center items-end bg-t-dark text-t-dark-fg lg:min-h-[calc(100vh-5rem)]">
             <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-24 opacity-20" />} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/25" aria-hidden="true" />
             {t(h.eyebrow, lang) ? (
@@ -177,7 +180,8 @@ async function Products({ ctx }: TemplatePageProps) {
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="mb-12 [&_h2]:font-light [&_span]:tracking-[0.3em]" />
         {/* portrait 3:4 crops suit full-length outfits; names keep two lines (a one-line clamp cut "… – Gulbahar") with a
             two-line minimum so prices stay level across a row (not in Urdu: names are short and a 2lh Nastaliq box left a gap); the price is bumped from 14px Cormorant, which read tiny */}
-        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" />
+        {/* no "Featured" chip here: the section is titled Featured products, and the top-up left it on only 3 of 8 cards */}
+        <ProductGrid products={products} ctx={ctx} layout="minimal" columns={4} hideFeaturedBadge className="gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" />
         <div className="mt-14 text-center">
           <CtaButton value={d.cta} ctx={ctx} className={cn("t-btn t-btn-outline px-8 text-t-fg", LABEL)} />
         </div>
