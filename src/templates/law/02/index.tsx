@@ -33,11 +33,18 @@ import {
 } from "@/modules/shared/ui";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 
-/** Contact-form subject choices per language (the chosen label is what the firm receives). */
+/**
+ * Fallback contact-form subjects per language, for a firm that has no practice areas yet (the chosen label is what
+ * the firm receives). Normally the home form lists the firm's own practice areas plus "Other".
+ */
 const PRACTICE_SUBJECTS: Record<"en" | "ur", string[]> = {
   en: ["Civil", "Criminal", "Family", "Property", "Corporate", "Other"],
   ur: ["دیوانی", "فوجداری", "خاندانی", "جائیداد", "کارپوریٹ", "دیگر"],
 };
+const OTHER_SUBJECT: Record<"en" | "ur", string> = { en: "Other", ur: "دیگر" };
+
+/** One shared options object: React `cache` keys on argument identity, so the practice list and the form share one read. */
+const PRACTICE_QUERY = { take: 10 };
 
 /*
  * Header tweaks on top of the shared SiteHeader:
@@ -67,7 +74,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="light" className={HEADER_CLASS} />
-      <main id="main" className="flex-1">{children}</main>
+      {/* black/white/blue system: every photo is monochrome (hero, About, attorney portraits, testimonial avatars,
+          CTA band), on every page; colour portraits and the sepia CTA photo broke it next to the grayscale hero */}
+      <main id="main" className="flex-1 [&_img]:grayscale">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" showHours={false} />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -123,7 +132,7 @@ function Hero({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : null}
-        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mt-12 aspect-video w-full sm:aspect-[21/9] rounded-[var(--t-radius)] object-cover grayscale" /> : null}
+        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mt-12 aspect-video w-full sm:aspect-[21/9] rounded-[var(--t-radius)] object-cover" /> : null}
       </Container>
     </section>
   );
@@ -133,7 +142,7 @@ function Hero({ ctx }: TemplatePageProps) {
 async function NumberedPracticeAreas({ ctx }: TemplatePageProps) {
   const d = sectionData<HeadingData>(ctx, practiceAreasSection);
   if (!d) return null;
-  const rows = await getServices(ctx.tenant.id, { take: 10 });
+  const rows = await getServices(ctx.tenant.id, PRACTICE_QUERY);
   if (!rows.length) return null;
   const lang = ctx.lang;
   return (
@@ -166,6 +175,17 @@ async function NumberedPracticeAreas({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Home consultation form: subjects are the firm's own practice areas ---------- */
+async function ConsultationContact({ ctx }: TemplatePageProps) {
+  const lang = ctx.lang === "ur" ? "ur" : "en";
+  const rows = await getServices(ctx.tenant.id, PRACTICE_QUERY);
+  // the fixed Civil/Criminal/… list had no choice for a tax notice or an overseas matter, and did not match the
+  // numbered list above it; the practice-area names do, and follow the firm's edits in admin
+  const areas = rows.map((s) => t(s.name as LocalizedString, lang)).filter(Boolean);
+  const subjects = areas.length ? [...areas, OTHER_SUBJECT[lang]] : PRACTICE_SUBJECTS[lang];
+  return <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={subjects} showHours={false} className="border-t border-t-border" />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -173,9 +193,9 @@ function Home({ ctx }: TemplatePageProps) {
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
         practiceAreas: () => <NumberedPracticeAreas ctx={ctx} />,
-        // black & white system: the warm brown library photo clashed with the grayscale hero; flat like the hero too
-        // (the shared shadow-lg read as a floating card in an otherwise flat, hairline-bordered page)
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_img]:grayscale [&_img]:shadow-none" />,
+        // flat like the hero (the shared shadow-lg read as a floating card in an otherwise flat, hairline-bordered
+        // page); the photo is grayscale through <main>, see Layout
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_img]:shadow-none" />,
         // 5xl figures only from lg: on phones "1,200+" ran into the next column of the 2-col grid
         stats: () => <StatsBlock ctx={ctx} variant="row" className="border-y border-t-border bg-t-bg [&_dd]:whitespace-nowrap [&_dd]:font-extrabold [&_dd]:text-t-fg lg:[&_dd]:text-5xl" />,
         // wide cards stack on phones, where a full-width 4:5 portrait made each card ~640px tall (six cards, ~3,900px
@@ -187,7 +207,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-t border-t-border" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,
-        contact: () => <ContactBlock ctx={ctx} layout="split" formKey="consultation" subjectOptions={PRACTICE_SUBJECTS[ctx.lang === "ur" ? "ur" : "en"]} showHours={false} className="border-t border-t-border" />,
+        contact: () => <ConsultationContact ctx={ctx} />,
       })}
     </>
   );

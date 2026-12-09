@@ -629,6 +629,32 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // a law firm has clients, not customers
       testimonials: { title: { en: "What our clients say", ur: "ہمارے کلائنٹس کیا کہتے ہیں" } },
+      // the pack line "Civil, criminal, family and corporate matters across Pakistan." repeated the hero subtitle
+      // right above it and blurred the Karachi positioning; repeat the About promise and invite a click instead
+      practiceAreas: {
+        subtitle: {
+          en: "Each area is led by a named advocate. Choose one to see what it covers.",
+          ur: "ہر شعبے کی سربراہی ایک نامزد وکیل کرتا ہے۔ تفصیل دیکھنے کے لیے کوئی شعبہ منتخب کریں۔",
+        },
+      },
+      // "94% success rate" is an unverifiable outcome claim that bar-council advertising rules frown on (law-01
+      // dropped it too); a boutique corporate practice counts the companies it advises, and corporate work is
+      // "matters" rather than "cases"
+      stats: {
+        items: [
+          { value: "1,200+", label: { en: "Matters handled", ur: "معاملات نمٹائے" } },
+          { value: "25+", label: { en: "Years of combined experience", ur: "سال کا مجموعی تجربہ" } },
+          { value: "150+", label: { en: "Companies advised", ur: "کمپنیوں کو قانونی مشاورت" } },
+          { value: "6", label: { en: "Advocates", ur: "وکلاء" } },
+        ],
+      },
+      // round-4 follow-up: a brief-specific line (Karachi firm, the About promise) instead of the neutral pack line
+      footer: {
+        about: {
+          en: "A Karachi law firm for businesses, founders and families, with a named advocate on every file.",
+          ur: "کاروباروں، بانیوں اور خاندانوں کے لیے کراچی کی قانونی فرم، جہاں ہر فائل پر ایک نامزد وکیل ہوتا ہے۔",
+        },
+      },
     },
     demo: { name: "Advocate Modern", city: "Karachi" },
   },
