@@ -147,17 +147,27 @@ function Hero({ ctx }: TemplatePageProps) {
 function Collections({ ctx }: TemplatePageProps) {
   const d = sectionData<CollectionsData>(ctx, collectionsSection);
   if (!d?.items?.length) return null;
-  const pairs = d.items.length === 2 || d.items.length === 4;
+  const n = d.items.length;
+  const pairs = n === 2 || n === 4;
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <FloralDivider />
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className="mt-4" />
         {/* phones: bubbles are sized to fill whole rows (3 across, or 2 across for 2 or 4 items); the fixed 7rem
-            width left the third bubble alone on a second row at 390px */}
-        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-8 sm:gap-12">
+            width left the third bubble alone on a second row at 390px. Four 9rem bubbles only fit the md container
+            (4 × 9rem + gaps = 696px; from sm they wrapped 3 + 1), so 4 keep the 8rem phone size until md:
+            2 × 2 on phones, one row from about 560px */}
+        <ul className={cn("flex flex-wrap justify-center gap-x-4 gap-y-8", n === 4 ? "sm:gap-x-6 md:gap-x-10 md:gap-y-12 lg:gap-x-12" : "sm:gap-12")}>
           {d.items.map((c, i) => (
-            <li key={i} className={cn("max-w-32 text-center sm:w-36 sm:max-w-none sm:basis-auto", pairs ? "basis-[calc((100%-1rem)/2)]" : "basis-[calc((100%-2rem)/3)]")}>
+            <li
+              key={i}
+              className={cn(
+                "max-w-32 text-center",
+                n === 4 ? "md:w-36 md:max-w-none md:basis-auto" : "sm:w-36 sm:max-w-none sm:basis-auto",
+                pairs ? "basis-[calc((100%-1rem)/2)]" : "basis-[calc((100%-2rem)/3)]",
+              )}
+            >
               <Link href={c.href || "/shop"} className="group block">
                 <span className="block overflow-hidden rounded-full ring-4 ring-t-accent/60 transition group-hover:ring-t-primary">
                   <Img src={c.image} alt="" className="aspect-square w-full object-cover transition duration-500 group-hover:scale-110" fallback={<Flower2 className="size-8 text-t-primary/40" />} />
@@ -203,8 +213,9 @@ function Banner({ ctx }: TemplatePageProps) {
   return (
     <section id="banner" className="py-16 sm:py-20">
       <Container>
-        <div className={cn("grid items-stretch overflow-hidden rounded-[2rem] bg-t-accent/40 lg:grid-cols-2", d.align === "left" && "lg:[&>*:first-child]:order-2")}>
-          <div className="flex flex-col justify-center p-8 sm:p-12">
+        {/* two halves from md: stacked on a tablet, the full-width 4:3 photo made the banner ~900px tall */}
+        <div className={cn("grid items-stretch overflow-hidden rounded-[2rem] bg-t-accent/40 md:grid-cols-2", d.align === "left" && "md:[&>*:first-child]:order-2")}>
+          <div className="flex flex-col justify-center p-8 sm:p-12 md:p-10 lg:p-12">
             {/* a block eyebrow with Urdu room: inline, the tall Nastaliq title ran into "محدود وقت" above it */}
             {t(d.eyebrow, ctx.lang) ? <span className={cn("font-heading block text-base text-t-primary", ctx.lang !== "ur" && "italic")}>{t(d.eyebrow, ctx.lang)}</span> : null}
             <h2 className="font-heading mt-2 text-3xl rtl:mt-4 font-bold leading-tight text-t-secondary sm:text-4xl">{title}</h2>
@@ -214,7 +225,7 @@ function Banner({ ctx }: TemplatePageProps) {
             </div>
           </div>
           {/* the image fills a fixed-height half: at its natural ratio it stretched the banner to ~1000px tall */}
-          <div className="relative aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[26rem]">
+          <div className="relative aspect-[4/3] w-full md:aspect-auto md:h-full md:min-h-[22rem] lg:min-h-[26rem]">
             <Img src={d.image} alt="" className="absolute inset-0 size-full object-cover" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
           </div>
         </div>
@@ -244,6 +255,24 @@ async function Reviews({ ctx }: TemplatePageProps) {
 
 /* ---------- Gallery ---------- */
 type GallerySection = HeadingData & { album?: string };
+
+/** the lead tile spans both phone columns as a 3:2 photo (its photo fills it, so it never sizes the rows) */
+const LEAD_WIDE = "[&>button:first-child]:col-span-2 [&>button:first-child]:aspect-[3/2] [&>button:first-child>img]:absolute [&>button:first-child>img]:inset-0";
+/**
+ * Whole rows for any lookbook size (GalleryGrid is 2 columns on phones, `columns` from md): a 3 + 2 desktop grid
+ * (2 + 2 + 1 on phones) left holes, which is what a 5-photo album gave. 6 and 2 fill the grid as they are; 5 gets
+ * a tall lead photo beside a 2×2 block from md and a wide lead over 2×2 on phones; 4 is one row from md (2×2 on
+ * phones); 3 is one row from md and a wide lead over 2 on phones; a single photo is centred.
+ */
+function lookbookLayout(n: number): { columns: 2 | 3 | 4; className?: string } {
+  if (n === 5) return { columns: 3, className: cn(LEAD_WIDE, "md:[&>button:first-child]:col-span-1 md:[&>button:first-child]:row-span-2 md:[&>button:first-child]:aspect-auto") };
+  if (n === 4) return { columns: 4 };
+  if (n === 3) return { columns: 3, className: "max-md:[&>button:first-child]:col-span-2 max-md:[&>button:first-child]:aspect-[3/2]" };
+  if (n === 2) return { columns: 2 };
+  if (n === 1) return { columns: 2, className: "mx-auto max-w-md grid-cols-1" };
+  return { columns: 3 };
+}
+
 async function Lookbook({ ctx }: TemplatePageProps) {
   const sec = (ctx.sections.gallery?.data as GallerySection | undefined) ?? {};
   // the clothing pack asks for album "lookbook", but photos may live in another album: fall back to every album
@@ -260,15 +289,17 @@ async function Lookbook({ ctx }: TemplatePageProps) {
     return true;
   });
   const fresh = unique.filter((r) => !inHero.has(r.imageUrl));
-  // 6 photos = full rows at 3 columns (desktop) and 2 columns (phone); the default 12 left an orphan pair
+  // at most 6 photos = full rows at 3 columns (desktop) and 2 columns (phone); the default 12 left an orphan pair.
+  // Smaller albums get a layout without holes (lookbookLayout)
   const picked = (fresh.length >= 6 ? fresh : [...fresh, ...unique.filter((r) => inHero.has(r.imageUrl))]).slice(0, 6);
   if (!picked.length) return null;
   const items = picked.map((r) => ({ id: r.id, src: r.imageUrl, caption: t(r.caption as LocalizedString, ctx.lang) }));
+  const layout = lookbookLayout(items.length);
   return (
     <section id="gallery" className="py-16 sm:py-20 [&_img]:rounded-[1.25rem]">
       <Container>
         <SectionHeading eyebrow={sec.eyebrow} title={sec.title} lang={ctx.lang} />
-        <GalleryGrid items={items} variant="grid" columns={3} lang={ctx.lang} />
+        <GalleryGrid items={items} variant="grid" columns={layout.columns} lang={ctx.lang} className={layout.className} />
       </Container>
     </section>
   );

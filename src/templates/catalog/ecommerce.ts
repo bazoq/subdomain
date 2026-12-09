@@ -492,7 +492,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     tagline: "Soft, feminine, boutique",
     description: "Blush pinks, rounded cards and script accents for women's boutiques, kurtis and modest fashion.",
     style: ["feminine", "soft", "boutique"],
-    theme: theme({ primary: "#be185d", primaryFg: "#fff", secondary: "#4a044e", accent: "#fbcfe8", accentFg: "#4a044e", bg: "#fff8fa", fg: "#3b1f2b", muted: "#fdeef4", mutedFg: "#8a6b78", border: "#f7d6e3", heading: "Playfair Display", body: "Lato", radius: "xl", dark: "#4a044e" }),
+    // mutedFg is the AA shade theme.ts renders (mutedInk() turned #8a6b78 into #836672: 4.2 → 4.55:1 on the muted band)
+    theme: theme({ primary: "#be185d", primaryFg: "#fff", secondary: "#4a044e", accent: "#fbcfe8", accentFg: "#4a044e", bg: "#fff8fa", fg: "#3b1f2b", muted: "#fdeef4", mutedFg: "#836672", border: "#f7d6e3", heading: "Playfair Display", body: "Lato", radius: "xl", dark: "#4a044e" }),
     brief: {
       header: "White header with blush border, script-style tagline under logo, pill nav.",
       hero: "Two-column: image collage (3 images with rotations) right, headline + script eyebrow left.",
@@ -506,6 +507,9 @@ export const ecommerceBlueprints: Blueprint[] = [
         items: [
           { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
           { title: { en: "Lawn & kurtis", ur: "لان اور کرتیاں" }, subtitle: { en: "Everyday & festive", ur: "روزمرہ اور تہوار" }, image: "", href: "/shop/c/womens-lawn" },
+          // the women's demo catalogue has a "Formal & Bridal" category (/shop/c/formal) that no bubble reached;
+          // 4 bubbles sit 2 × 2 on phones (the template sizes them for pairs) and in one row from sm
+          { title: { en: "Formal & bridal", ur: "فارمل اور برائیڈل" }, subtitle: { en: "Weddings & events", ur: "شادی اور تقریبات" }, image: "", href: "/shop/c/formal" },
           // short subtitle: "Little ones' wardrobe" wrapped to two lines under the 7rem phone bubble
           { title: { en: "Kids", ur: "بچے" }, subtitle: { en: "For little ones", ur: "ننھے منوں کے کپڑے" }, image: "", href: "/shop/c/kids" },
         ],
@@ -537,6 +541,7 @@ export const ecommerceBlueprints: Blueprint[] = [
             links: [
               { label: { en: "New arrivals", ur: "نئی آمد" }, href: "/shop?sort=newest" },
               { label: { en: "Lawn & kurtis", ur: "لان اور کرتیاں" }, href: "/shop/c/womens-lawn" },
+              { label: { en: "Formal & bridal", ur: "فارمل اور برائیڈل" }, href: "/shop/c/formal" },
               { label: { en: "Kids", ur: "بچے" }, href: "/shop/c/kids" },
             ],
           },
