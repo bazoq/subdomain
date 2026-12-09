@@ -63,23 +63,31 @@ const TEAM_PHONE_PORTRAIT = "max-sm:[&_article_img]:aspect-square max-sm:[&_arti
  */
 const SCALE_MASK =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/%3E%3Cpath d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/%3E%3Cpath d='M7 21h10'/%3E%3Cpath d='M12 3v18'/%3E%3Cpath d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/%3E%3C/svg%3E\")";
+/**
+ * Brief: "gold 'Consultation'" in the header. The shared header (and its drawer) renders the CTA as a navy
+ * `.t-btn-primary`; here it takes the accent pair instead (navy #0f172a on gold #c9a227 is 7.4:1). The hero keeps
+ * its navy primary button, so the page still has one dominant navy CTA.
+ *
+ * Brief signature: "practice areas as icon cards with gold hairlines". The shared icon cards (home practice areas and
+ * the /services list, both `a.t-card` links to /services/…) get a 2px gold rule on top; other cards stay plain.
+ */
 const BRAND_CSS = `.l01-header a[href="/"]>span.font-heading::before{content:"";display:inline-block;width:1em;height:1em;margin-inline-end:.4em;vertical-align:-.12em;background-color:var(--t-accent);-webkit-mask:${SCALE_MASK} center/contain no-repeat;mask:${SCALE_MASK} center/contain no-repeat}
-@media (max-width:359.98px){.l01-header a[href="/"]>span.font-heading::before{display:none}}`;
+@media (max-width:359.98px){.l01-header a[href="/"]>span.font-heading::before{display:none}}
+.l01-header a.t-btn-primary{background:var(--t-accent);color:var(--t-accent-fg)}
+.l01-main a.t-card[href^="/services/"]{border-top:2px solid var(--t-accent)}`;
 
 /* ---------- Layout: header + footer chrome ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
-    // overflow-x-clip: the closed mobile drawer sits translated off-canvas, which otherwise widens the page so
-    // phones can scroll sideways. `clip` keeps sticky working.
+    // overflow-x-clip: safety net against sideways scrolling on phones (it was the off-canvas drawer before the shared
+    // header fix; nothing overflows now, 0px at 320–1440 in EN and UR). Unlike `hidden`, `clip` keeps sticky working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <style>{BRAND_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="dark" />
       {/* gold hairline signature */}
       <div className="h-0.5 w-full bg-t-accent" />
-      {/* The header CTA's `hidden md:inline-flex` loses to the unlayered `.t-btn` rule, so it leaked onto phones
-          (brand cut to "Lex Chamb…", button on two lines). Re-hide it below md; the drawer keeps its own CTA. */}
-      <SiteHeader ctx={ctx} variant="light" className="l01-header max-md:[&_.t-btn.hidden]:hidden!" cta={{ label: BOOK, href: "/consultation" }} />
-      <main id="main" className="flex-1">{children}</main>
+      <SiteHeader ctx={ctx} variant="light" className="l01-header" cta={{ label: BOOK, href: "/consultation" }} />
+      <main id="main" className="l01-main flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -109,7 +117,8 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
           {/* text-balance: avoids a lone last word ("representation." / "پیروی۔") on its own line */}
           <h1 className="font-heading mt-6 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* text-pretty: the Urdu subtitle ended with a lone "وکلاء۔" on its own line at 390 */}
+          <p className="mt-6 max-w-xl text-pretty text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           {/* full-width buttons on phones: the two CTAs have different widths and otherwise stack ragged */}
           <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />

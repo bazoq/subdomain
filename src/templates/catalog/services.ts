@@ -516,7 +516,8 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Classic navy & gold chambers",
     description: "Traditional law-firm look: navy, gold, serif headings, practice areas grid and attorney profiles.",
     style: ["classic", "navy", "serif"],
-    theme: theme({ primary: "#1e3a8a", primaryFg: "#fff", secondary: "#0f172a", accent: "#c9a227", accentFg: "#0f172a", bg: "#ffffff", fg: "#0f172a", muted: "#f1f5f9", mutedFg: "#64748b", heading: "Libre Baskerville", body: "Source Sans 3", radius: "none", dark: "#0f172a" }),
+    // mutedFg is the AA shade theme.ts mutedInk() renders anyway (#64748b was 4.34:1 on the #f1f5f9 muted bands)
+    theme: theme({ primary: "#1e3a8a", primaryFg: "#fff", secondary: "#0f172a", accent: "#c9a227", accentFg: "#0f172a", bg: "#ffffff", fg: "#0f172a", muted: "#f1f5f9", mutedFg: "#5f6e84", heading: "Libre Baskerville", body: "Source Sans 3", radius: "none", dark: "#0f172a" }),
     brief: {
       header: "White header, serif logo with scales icon, nav, gold 'Consultation'.",
       hero: "Split hero with courthouse/office photo, serif headline, two CTAs.",
@@ -524,6 +525,14 @@ export const serviceBlueprints: Blueprint[] = [
       layout: "Formal, square corners, navy/gold.",
     },
     overrides: {
+      // the pack subtitle "Civil, criminal, family and corporate matters across Pakistan." repeated the hero subtitle
+      // one screen above it; say what the cards lead to instead (each detail page has the steps and a booking CTA)
+      practiceAreas: {
+        subtitle: {
+          en: "Open an area to see how we handle your matter, then book a consultation with the right advocate.",
+          ur: "کسی شعبے کو کھولیں اور دیکھیں کہ ہم آپ کا معاملہ کیسے سنبھالتے ہیں، پھر متعلقہ وکیل سے مشاورت بک کریں۔",
+        },
+      },
       // real chambers copy instead of the generic "Tell your story…" / "Friendly customer support" defaults
       about: {
         body: {
