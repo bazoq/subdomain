@@ -209,12 +209,26 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Dark, aggressive, red",
     description: "Black and red high-intensity look with big condensed type, plans and timetable for strength gyms.",
     style: ["dark", "intense", "red"],
-    theme: theme({ primary: "#ef4444", primaryFg: "#fff", secondary: "#7f1d1d", secondaryFg: "#fff", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0a0a0a", fg: "#f5f5f5", muted: "#161616", mutedFg: "#a3a3a3", card: "#121212", border: "#262626", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
+    // primary #dc2626 (was #ef4444): white labels on the red buttons, badges, "Today" chips and the inner-page hero
+    // reach AA (4.8:1, was 3.8:1). Small red text on the near-black page uses the template's lighter red ink.
+    theme: theme({ primary: "#dc2626", primaryFg: "#fff", secondary: "#7f1d1d", secondaryFg: "#fff", accent: "#fbbf24", accentFg: "#0a0a0a", bg: "#0a0a0a", fg: "#f5f5f5", muted: "#161616", mutedFg: "#a3a3a3", card: "#121212", border: "#262626", heading: "Anton", body: "Inter", radius: "sm", dark: "#000000" }),
     brief: {
       header: "Black header, Anton logo, red 'Join now'.",
       hero: "Dark gym photo, huge headline, red diagonal accent, stats row.",
       signature: "Plans as dark cards with red popular badge; timetable in dark table; transformations gallery.",
       layout: "Dark, sharp, red accents, big type.",
+    },
+    // The home contact block offered Membership / Personal training / Group classes / Other, while /contact showed the
+    // generic category list (General enquiry … Complaint). Stored on the contact section, one list serves both forms.
+    overrides: {
+      contact: {
+        subjects: [
+          { en: "Membership", ur: "ممبرشپ" },
+          { en: "Personal training", ur: "پرسنل ٹریننگ" },
+          { en: "Group classes", ur: "گروپ کلاسز" },
+          { en: "Other", ur: "دیگر" },
+        ],
+      },
     },
     demo: { name: "IronPulse Gym", city: "Lahore" },
   },
