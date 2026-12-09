@@ -10,7 +10,7 @@ import { contactSection, heroSection, hoursSection, statsSection } from "@/templ
 import { classesSection, plansSection, transformationsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
-import { ls, t, type LocalizedString } from "@/lib/i18n";
+import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
 import { getClasses, getPlans } from "@/modules/gym/queries";
@@ -55,15 +55,14 @@ const HEADER_CLS = cn(
 
 /* Three plans on the two-column grid (sm to lg) left the third card alone at the start edge of an empty row, on
  * home and on /plans. The odd last card spans the row and is centred at one column's width (gap-6 = 1.5rem).
- * Written out in full so Tailwind can see the classes. */
+ * Written out in full so Tailwind can see the classes.
+ * (The old `[&_.text-red-600]:text-red-700` is gone: the shared hours pill is red-800 now and form errors use
+ * their own colour-mixed red, so nothing on the site matched it any more.) */
 const MAIN_CLS = cn(
   "flex-1",
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:col-span-2",
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:mx-auto",
   "sm:max-lg:[&_#plans_.grid>article:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)]",
-  // The shared "Closed · opens tomorrow 7:00 AM" pill (red-600 on a red tint) measured 3.82:1 over the blush
-  // surfaces (home hours card, /contact, /join): one shade darker reads 5.3:1. Also darkens inline form errors.
-  "[&_.text-red-600]:text-red-700",
 );
 
 /* Phones: the footer stacked every link column into one long single-column list (brand, two short link lists,
@@ -108,8 +107,10 @@ function Hero({ ctx }: TemplatePageProps) {
               <Sparkles className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
-          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.1] tracking-tight rtl:leading-[1.5] rtl:tracking-normal sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* Balanced lines: "Your space. Your / strength." (and the Urdu "آپ کی جگہ۔ آپ کی / طاقت۔") split the
+              second phrase at every width; balanced, each short sentence gets its own line. */}
+          <h1 className="font-heading mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-balance rtl:leading-[1.5] rtl:tracking-normal sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-pretty text-t-muted-fg">{t(h.subtitle, lang)}</p>
           {/* Smaller on the narrowest phones so the pill stays on one line at 320px. */}
           <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-t-primary/30 bg-t-muted px-4 py-2 text-sm font-semibold text-t-primary max-[359px]:px-3 max-[359px]:text-xs">
             <ShieldCheck className="size-4 shrink-0" aria-hidden="true" /> {t(WOMEN_ONLY, lang)}
@@ -220,14 +221,11 @@ type Tone = keyof typeof toneBg;
  * .t-card background otherwise wins. */
 const statCardOn = { base: "[&_.t-card]:bg-t-muted!", alt: "[&_.t-card]:bg-t-card!" } as const;
 
-const contactSubjects = [
-  ls("Membership", "ممبرشپ"),
-  ls("Zumba", "زومبا"),
-  ls("Yoga", "یوگا"),
-  ls("Aerobics", "ایروبکس"),
-  ls("Personal training", "پرسنل ٹریننگ"),
-  ls("Other", "دیگر"),
-];
+/* ---------- Reviews: home and /join (the `Testimonials` slot), so both show the same rounded carousel ----------
+ * /join puts it on blush under its blush-white form section, like the stock block it replaces. */
+function Testimonials({ ctx, bg = toneBg.alt }: TemplatePageProps & { bg?: string }) {
+  return <TestimonialsBlock ctx={ctx} variant="carousel" className={cn(bg, "[&_figure]:rounded-[2rem]")} />;
+}
 
 /* ---------- Home ---------- */
 async function Home({ ctx }: TemplatePageProps) {
@@ -297,8 +295,7 @@ async function Home({ ctx }: TemplatePageProps) {
         transformations: () => <TransformationsGallery ctx={ctx} variant="grid" columns={3} heading={trans ?? undefined} className={cn(bg("transformations"), "[&_button]:rounded-[2rem]")} />,
         about: () => <AboutAndBmi ctx={ctx} bg={bg("about")} />,
         hours: () => <Hours ctx={ctx} bg={bg("hours")} />,
-        // The shared rating stars use the accent (#fbcfe8), almost invisible on the white cards: use plum.
-        testimonials: () => <TestimonialsBlock ctx={ctx} variant="carousel" className={cn(bg("testimonials"), "[&_figure]:rounded-[2rem] [&_figure_[role=img]]:text-t-primary")} />,
+        testimonials: () => <Testimonials ctx={ctx} bg={bg("testimonials")} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={bg("faq")} />,
         cta: () => <CtaAndTrial ctx={ctx} bg={bg("cta")} />,
         // The hours card already shows the table on home (and the footer repeats it): no third copy.
@@ -310,7 +307,8 @@ async function Home({ ctx }: TemplatePageProps) {
             layout="split"
             heading={trialShown ? { ...(sectionData<ContactData>(ctx, contactSection) ?? {}), showForm: false } : undefined}
             showHours={!hoursShown}
-            subjectOptions={contactSubjects.map((s) => t(s, ctx.lang))}
+            // Form subjects (when the form shows) come from the contact section (catalog `contact.subjects`), the
+            // same list /contact uses.
             className={cn(bg("contact"), "[&_.t-card]:rounded-[2rem] [&_.t-btn]:rounded-full")}
           />
         ),
@@ -327,4 +325,4 @@ function PageCta({ ctx }: TemplatePageProps) {
   return <CtaBlock ctx={ctx} variant="card" className="[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />;
 }
 
-export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta };
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta, Testimonials };

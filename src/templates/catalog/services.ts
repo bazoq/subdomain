@@ -454,6 +454,18 @@ export const serviceBlueprints: Blueprint[] = [
         title: { en: "Your first session is free", ur: "آپ کا پہلا سیشن مفت ہے" },
         text: { en: "No commitment. Book online or on WhatsApp and a female coach will show you around.", ur: "کوئی پابندی نہیں۔ آن لائن یا واٹس ایپ پر بک کریں، ایک خاتون کوچ آپ کو جم دکھائیں گی۔" },
       },
+      // The home contact form offered the gym's classes (Zumba, yoga, aerobics) while /contact showed the generic
+      // category list (General enquiry … Complaint). Stored on the contact section, one list serves both forms.
+      contact: {
+        subjects: [
+          { en: "Membership", ur: "ممبرشپ" },
+          { en: "Zumba", ur: "زومبا" },
+          { en: "Yoga", ur: "یوگا" },
+          { en: "Aerobics", ur: "ایروبکس" },
+          { en: "Personal training", ur: "پرسنل ٹریننگ" },
+          { en: "Other", ur: "دیگر" },
+        ],
+      },
       // A gym has members, not "customers".
       testimonials: { title: { en: "What our members say", ur: "ہماری ممبرز کیا کہتی ہیں" } },
       // Women-only labels for the generic stats.
