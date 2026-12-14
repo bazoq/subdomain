@@ -45,29 +45,32 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ctx={ctx}
             variant="dark"
             cta={null}
-            /* Pill nav (brief): rounded links, the active one keeps a soft white pill on the green bar.
-               Scoped to the desktop nav (header > div > nav): in the white drawer the white pill hid the current link.
+            /* Pill nav (brief): rounded links, the active one sits on a deeper green pill. White text on the primary
+               green is only ~5:1, so every white tint (the old white/15 active pill: 3.8:1, white/20 hover: 3.5:1)
+               fell below AA; the pills darken the bar with the secondary green instead (active ~7:1, hover ~6:1).
+               Scoped to the desktop nav (header > div > nav): in the white drawer the pill hid the current link.
                On phones the brand name drops to text-lg and may wrap onto two lines instead of being cut to
                "Sehat Medical S..." by the language, prescription, cart and menu buttons. Below 360px the language
                switch moves to the drawer only (it is repeated there), so the name still fits. */
-            className="[&>div>nav_a]:rounded-full [&>div>nav_a]:font-semibold [&>div>nav_a:hover]:bg-t-dark-fg/20 [&>div>nav_a[aria-current=page]]:bg-t-dark-fg/15 [&>div>nav_a[aria-current=page]]:text-t-dark-fg [&>div>a:first-child>span]:max-sm:line-clamp-2 [&>div>a:first-child>span]:max-sm:text-lg [&>div>a:first-child>span]:max-sm:leading-tight [&>div>a:first-child>span]:max-sm:whitespace-normal max-[359px]:[&>div>div>a:first-child]:hidden"
+            className="[&>div>nav_a]:rounded-full [&>div>nav_a]:font-semibold [&>div>nav_a:not([aria-current]):hover]:bg-t-secondary/35 [&>div>nav_a[aria-current=page]]:bg-t-secondary/60 [&>div>nav_a[aria-current=page]]:text-t-dark-fg [&>div>a:first-child>span]:max-sm:line-clamp-2 [&>div>a:first-child>span]:max-sm:text-lg [&>div>a:first-child>span]:max-sm:leading-tight [&>div>a:first-child>span]:max-sm:whitespace-normal max-[359px]:[&>div>div>a:first-child]:hidden"
             rightSlot={
               <>
                 {/* `.t-btn` sets display itself, so plain `hidden` lost and both buttons squeezed the brand off
                    phones. WhatsApp shows from lg (the floating button covers phones and tablets); the prescription
-                   button is icon-only below md and on 1024-1279px, where the nav needs the room. */}
+                   button is icon-only below md and on 1024-1279px, where the nav needs the room. Its pill and the cart's hover
+                   darken the bar (secondary green) instead of the white tint, which put the white label under AA. */}
                 <SmartLink href="whatsapp" ctx={ctx} className="t-btn t-btn-accent shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold max-lg:hidden!">
                   {t(sui.orderOnWhatsApp, ctx.lang)}
                 </SmartLink>
                 <Link
                   href="/upload-prescription"
                   title={t(ui.uploadPrescription, ctx.lang)}
-                  className="t-btn shrink-0 whitespace-nowrap rounded-full border border-t-dark-fg/40 bg-t-dark-fg/10 px-3 py-2 text-sm font-semibold text-t-dark-fg hover:bg-t-dark-fg/20 max-md:size-10 max-md:gap-0! max-md:p-0! lg:max-xl:size-10 lg:max-xl:gap-0! lg:max-xl:p-0!"
+                  className="t-btn shrink-0 whitespace-nowrap rounded-full border border-t-dark-fg/40 bg-t-secondary/40 px-3 py-2 text-sm font-semibold text-t-dark-fg hover:bg-t-secondary/70 max-md:size-10 max-md:gap-0! max-md:p-0! lg:max-xl:size-10 lg:max-xl:gap-0! lg:max-xl:p-0!"
                 >
                   <FileHeart className="size-4" aria-hidden="true" />
                   <span className="max-md:sr-only lg:max-xl:sr-only">{t(ui.uploadPrescription, ctx.lang)}</span>
                 </Link>
-                <CartButton ctx={lc} mode="drawer" className="hover:bg-t-dark-fg/20" />
+                <CartButton ctx={lc} mode="drawer" className="hover:bg-t-secondary/40" />
               </>
             }
           />
@@ -158,7 +161,8 @@ function WellnessTiles({ ctx }: TemplatePageProps) {
                   )}
                   <div className="p-5">
                     <h3 className="font-heading text-base font-extrabold text-t-secondary sm:text-lg">{t(it.title, lang)}</h3>
-                    {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
+                    {/* secondary ink, not muted-fg: muted-fg on the amber and green pastels was ~4.1:1 */}
+                    {sub ? <p className="mt-1 text-sm text-t-secondary/85">{sub}</p> : null}
                   </div>
                 </SmartLink>
               </li>
@@ -181,8 +185,10 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         {/* the list is topped up with non-featured products, so a "Featured" badge on only some cards is noise here;
-            the card style comes from this template's ProductCard (ShopCard below) */}
-        <ProductGrid products={products} ctx={ctx} showQuickAdd hideFeaturedBadge columns={4} className="sm:grid-cols-2 lg:grid-cols-4" />
+            the card style comes from this template's ProductCard (ShopCard below). No column classes of our own: the
+            grid's count-aware columns give the default 8 cards 2 columns on tablets and 4 on desktop, and switch to 3
+            columns for an owner count of 6 or 9 instead of leaving a short last row. */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd hideFeaturedBadge columns={4} />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full font-bold" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>

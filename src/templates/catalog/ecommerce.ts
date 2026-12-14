@@ -2637,8 +2637,14 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Rounded, pastel green, warm and accessible.",
     },
     overrides: {
-      // brief: hero CTAs are "Order by WhatsApp" + "Upload prescription" (was "Shop now" + "Upload prescription")
+      // brief: hero CTAs are "Order by WhatsApp" + "Upload prescription" (was "Shop now" + "Upload prescription");
+      // the pack sub-headline promised "baby care", which the medical catalogue (medicines, vitamins, devices) does not
+      // carry, and the home meta description is built from it
       hero: {
+        subtitle: {
+          en: "Genuine medicines, vitamins and health devices with friendly pharmacist support. Upload your prescription in seconds.",
+          ur: "اصلی ادویات، وٹامنز اور صحت کے آلات، فارماسسٹ کی دوستانہ رہنمائی کے ساتھ۔ اپنا نسخہ سیکنڈوں میں اپ لوڈ کریں۔",
+        },
         primaryCta: { label: { en: "Order on WhatsApp", ur: "واٹس ایپ پر آرڈر کریں" }, href: "whatsapp" },
         secondaryCta: { label: { en: "Upload prescription", ur: "نسخہ اپ لوڈ کریں" }, href: "/upload-prescription" },
       },
@@ -2652,22 +2658,39 @@ export const ecommerceBlueprints: Blueprint[] = [
           { title: { en: "Prescription order", ur: "نسخے پر آرڈر" }, subtitle: { en: "Upload your Rx", ur: "اپنا نسخہ اپ لوڈ کریں" }, image: "", href: "/upload-prescription" },
         ],
       },
-      // four points fill the 2x2 icon grid (the pack default has three, leaving an empty cell)
+      // four points fill the 2x2 icon grid (the pack default has three, leaving an empty cell). The third point said
+      // "same-day delivery in city", but the FAQ and the checkout promise 1-2 working days within the city.
       prescriptionCta: {
         points: [
           { text: { en: "Licensed pharmacist verification", ur: "لائسنس یافتہ فارماسسٹ کی تصدیق" } },
           { text: { en: "Genuine medicines only", ur: "صرف اصلی ادویات" } },
-          { text: { en: "Discreet, same-day delivery in city", ur: "شہر میں رازداری کے ساتھ اسی دن ڈیلیوری" } },
+          { text: { en: "Discreetly packed, delivered to your door", ur: "رازداری سے پیک، آپ کے دروازے تک ڈیلیوری" } },
           { text: { en: "Dosage questions answered on WhatsApp", ur: "خوراک سے متعلق سوالات کے جواب واٹس ایپ پر" } },
         ],
       },
       // pharmacy copy instead of the generic "Eid collection is here" fashion banner; COD "across Pakistan" like the
-      // hero's "Nationwide Delivery" badge, the features and the FAQ (it said "across the city")
+      // hero's "Nationwide Delivery" badge, the features and the FAQ (it said "across the city"). Products the
+      // catalogue carries (calcium, BP monitor, glucometer), not "baby care".
       banner: {
         eyebrow: { en: "Family wellness", ur: "خاندانی صحت" },
         title: { en: "Vitamins and daily care for the whole family", ur: "پورے خاندان کے لیے وٹامنز اور روزمرہ نگہداشت" },
-        text: { en: "Multivitamins, calcium, baby care and BP monitors: genuine stock, fair prices and cash on delivery across Pakistan.", ur: "ملٹی وٹامنز، کیلشیم، بچوں کی نگہداشت اور بی پی مانیٹر: اصلی اسٹاک، مناسب قیمتیں اور پورے پاکستان میں کیش آن ڈیلیوری۔" },
+        text: { en: "Multivitamins, calcium, BP monitors and glucometers: genuine stock, fair prices and cash on delivery across Pakistan.", ur: "ملٹی وٹامنز، کیلشیم، بی پی مانیٹر اور گلوکومیٹر: اصلی اسٹاک، مناسب قیمتیں اور پورے پاکستان میں کیش آن ڈیلیوری۔" },
         cta: { label: { en: "Shop vitamins", ur: "وٹامنز دیکھیں" }, href: "/shop/c/vitamins" },
+      },
+      // pharmacy promises instead of the generic retail "Guaranteed quality: every item is checked before it ships"
+      features: {
+        items: [
+          { icon: "Truck", title: { en: "Fast delivery", ur: "تیز ڈیلیوری" }, text: { en: "Delivered to your doorstep across Pakistan.", ur: "پاکستان بھر میں آپ کے دروازے تک ڈیلیوری۔" } },
+          { icon: "ShieldCheck", title: { en: "Batch & expiry checked", ur: "بیچ اور ایکسپائری کی جانچ" }, text: { en: "Every medicine is checked for its batch number and expiry date before it ships.", ur: "ہر دوا بھیجنے سے پہلے اس کا بیچ نمبر اور ایکسپائری چیک کی جاتی ہے۔" } },
+          { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "Pay when your order arrives. No card needed.", ur: "آرڈر ملنے پر ادائیگی کریں۔ کارڈ کی ضرورت نہیں۔" } },
+          { icon: "Headset", title: { en: "WhatsApp support", ur: "واٹس ایپ سپورٹ" }, text: { en: "Talk to a real pharmacist, 7 days a week.", ur: "ہفتے کے 7 دن حقیقی فارماسسٹ سے بات کریں۔" } },
+        ],
+      },
+      // a pharmacist-led closing band instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Questions about a medicine?", ur: "کسی دوا کے بارے میں سوال ہے؟" },
+        text: { en: "Message our pharmacist on WhatsApp about dosage, substitutes or availability. We reply within minutes during opening hours.", ur: "خوراک، متبادل دوا یا دستیابی کے بارے میں ہمارے فارماسسٹ کو واٹس ایپ پر پیغام بھیجیں۔ اوقاتِ کار میں ہم منٹوں میں جواب دیتے ہیں۔" },
+        cta: { label: { en: "Ask a pharmacist", ur: "فارماسسٹ سے پوچھیں" }, href: "whatsapp" },
       },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
