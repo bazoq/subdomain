@@ -18,6 +18,19 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Warm cream, red CTAs, rounded cards, dark footer with hours.",
     },
     overrides: {
+      // The pack copy promised "30-min delivery" / "in 30 minutes" / "30–45 minutes", while the zone cards on the same
+      // page say 35–45 min and checkout estimates ~65–75 min (prep 30 + delivery). No fixed minutes in the copy: the
+      // zone chips and the checkout estimate carry the real times.
+      hero: {
+        subtitle: {
+          en: "Hand-tossed dough, premium cheese and fresh toppings. Order online for delivery or pickup.",
+          ur: "ہاتھ سے بنا آٹا، پریمیم چیز اور تازہ ٹاپنگز۔ ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔",
+        },
+        badges: [
+          { text: { en: "Live order tracking", ur: "لائیو آرڈر ٹریکنگ" }, icon: "Bike" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
       // real pizzeria copy instead of the generic "Tell your story…" placeholder
       about: {
         body: {
@@ -28,10 +41,21 @@ export const restaurantBlueprints: Blueprint[] = [
         highlights: [
           { text: { en: "Dough made fresh every morning", ur: "ہر صبح تازہ آٹا" }, icon: "Wheat" },
           { text: { en: "Real mozzarella, generous toppings", ur: "اصلی موزریلا، بھرپور ٹاپنگز" }, icon: "Pizza" },
-          // word joiners (U+2060) keep "30–45" together; the narrow highlight column broke it as "30–" / "45 minutes"
-          { text: { en: "Delivered hot in 30⁠–⁠45 minutes", ur: "30 سے 45 منٹ میں گرم ڈیلیوری" }, icon: "Timer" },
+          { text: { en: "Baked to order, delivered hot", ur: "آرڈر پر تیار، گرم گرم ڈیلیوری" }, icon: "Flame" },
         ],
         cta: { label: { en: "See our menu", ur: "ہمارا مینیو دیکھیں" }, href: "/menu" },
+      },
+      deliveryAreas: {
+        text: {
+          en: "Delivery fee, minimum order and delivery time depend on your area.",
+          ur: "ڈیلیوری فیس، کم از کم آرڈر اور ڈیلیوری کا وقت آپ کے علاقے کے مطابق ہیں۔",
+        },
+      },
+      cta: {
+        text: {
+          en: "Order online or WhatsApp us your order. Hot pizza at your door, cash on delivery.",
+          ur: "آن لائن آرڈر کریں یا واٹس ایپ پر بھیجیں۔ گرم گرم پیزا آپ کے دروازے پر، کیش آن ڈیلیوری کے ساتھ۔",
+        },
       },
       // food footer: add Menu, and "/#about" so the About link also works from /menu and /contact
       footer: {

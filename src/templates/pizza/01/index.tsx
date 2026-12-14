@@ -7,15 +7,15 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BadgePercent, MapPin, Phone, Pizza, Plus } from "lucide-react";
+import { ArrowRight, BadgePercent, MapPin, MessageCircle, Phone, Pizza, Plus } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
@@ -49,6 +49,10 @@ const DEAL_COL = "w-full md:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]";
  * blocks, the contact form, checkout and the cart drawer, which otherwise use the square theme radius. */
 const PILL_BTNS = "[&_.t-btn]:rounded-full";
 
+/* The shared VEG tag (tag-badges.tsx) is white on emerald-600: 3.6:1 at 10px, under AA. One step darker is 5.4:1.
+ * Covers the menu cards and the item customizer (both render inside this layout). Drop it once the shared tag is fixed. */
+const TAG_CLS = "[&_span.bg-emerald-600]:bg-emerald-700";
+
 /* Floating cart bar on phones: stay clear of the WhatsApp float (size-14 at end-5 = 76px) without squeezing
  * "View order" and the total onto two lines each. */
 const CART_BAR_CLS = "pe-20 sm:pe-4 [&>button]:gap-2 [&>button]:px-4 [&>button>span]:whitespace-nowrap";
@@ -57,7 +61,15 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   callUs: ls("Call to order", "آرڈر کے لیے کال کریں"),
   findUs: ls("Find us", "ہمیں یہاں پائیں"),
+  dealMsg: ls("Hi {shop}! I would like to order the {deal} ({price}).", "السلام علیکم {shop}! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
+  viaWhatsApp: ls("(opens WhatsApp)", "(واٹس ایپ پر کھلے گا)"),
 };
+
+/* "Family Feast" → "Family Feast deal"; titles that already say deal / ڈیل are kept as they are. */
+function dealPhrase(title: string, lang: TemplatePageProps["ctx"]["lang"]) {
+  return /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
+}
 
 /* ---------- signature: red checkered strip ---------- */
 function Checkered({ className }: { className?: string }) {
@@ -71,7 +83,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <OrderProvider host={ctx.host}>
       {/* Lobster (headings) has a single 400 weight: stop the browser faking bold on every font-bold heading. */}
-      <div className={cn("flex min-h-screen flex-col bg-t-bg [font-synthesis:none]", PILL_BTNS)}>
+      <div className={cn("flex min-h-screen flex-col bg-t-bg [font-synthesis:none]", PILL_BTNS, TAG_CLS)}>
         <AnnouncementBar ctx={ctx} variant="dark" />
         <SiteHeader
           ctx={ctx}
@@ -173,6 +185,7 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="deals" className="bg-t-muted py-16 sm:py-20">
       <Container>
@@ -188,11 +201,27 @@ function Deals({ ctx }: TemplatePageProps) {
                 {badgeLabel(it.badge, lang) ? <bdi className="self-start rounded-full bg-t-accent px-3 py-1 text-xs font-extrabold text-t-accent-fg">{badgeLabel(it.badge, lang)}</bdi> : null}
                 <h3 className="font-heading mt-3 text-2xl">{t(it.title, lang)}</h3>
                 <p className="mb-4 mt-2 text-sm leading-relaxed text-t-primary-fg/90 rtl:text-[15px] rtl:leading-7">{t(it.description, lang)}</p>
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-t-primary-fg/40 pt-4">
+                {/* wraps: at 1024 the three tickets are ~240px inside, and the Urdu "2,999 روپے" plus "ابھی آرڈر کریں"
+                    (~290px) pushed the button out of the ticket */}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-t-primary-fg/40 pt-4">
                   <bdi className="font-heading whitespace-nowrap text-3xl">{formatPKR(it.price, { lang })}</bdi>
-                  <Link href="/menu" className="t-btn t-btn-accent rounded-full px-4 py-2 text-sm">
-                    {t(ui.orderNow, lang)}
-                  </Link>
+                  {/* deals are not menu items, so /menu was a dead end for them: the deal is ordered over WhatsApp
+                      with a prefilled message (no WhatsApp/phone set → the menu) */}
+                  {wa ? (
+                    <a
+                      href={whatsappLink(wa, t(L.dealMsg, lang).replace("{shop}", ctx.tenant.name).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", formatPKR(it.price, { lang })))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="t-btn t-btn-accent shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm"
+                    >
+                      <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
+                      <span className="sr-only"> {t(L.viaWhatsApp, lang)}</span>
+                    </a>
+                  ) : (
+                    <Link href="/menu" className="t-btn t-btn-accent shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm">
+                      {t(ui.orderNow, lang)}
+                    </Link>
+                  )}
                 </div>
               </div>
             </li>
@@ -258,14 +287,17 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const r = ctx.settings.restaurant;
   const chip = "inline-flex items-center rounded-full bg-t-muted px-2.5 py-1 text-xs font-semibold text-t-fg rtl:text-[13px]";
+  /* 2 / 4 / 8 zones: two per row in a narrower list, so 4 zones are a 2 × 2 block (not 3 + a lone centred card)
+   * and the fee / minimum / time chips fit on one line. Other counts keep the 3-up centred rows. */
+  const twoUp = zones.length % 2 === 0 && zones.length % 3 !== 0;
   return (
     <section id="delivery" className="border-y border-t-border bg-t-bg py-16 sm:py-20">
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} />
         {zones.length ? (
-          <ul className={cn(CARD_ROW, "gap-6")}>
+          <ul className={cn(CARD_ROW, "gap-6", twoUp && "mx-auto max-w-5xl")}>
             {zones.map((z) => (
-              <li key={z.id} className={cn(CARD_COL, "t-card flex items-start gap-4 p-5")}>
+              <li key={z.id} className={cn(twoUp ? "w-full sm:w-[calc((100%-1.5rem)/2)]" : CARD_COL, "t-card flex items-start gap-4 p-5")}>
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-t-primary/10 text-t-primary">
                   <MapPin className="size-5" aria-hidden="true" />
                 </span>
