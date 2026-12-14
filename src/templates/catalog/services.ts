@@ -741,7 +741,11 @@ export const serviceBlueprints: Blueprint[] = [
     tagline: "Corporate & tax, slate & teal",
     description: "Slate and teal, data-forward layout for corporate, tax and compliance advisory firms.",
     style: ["corporate", "slate", "teal"],
-    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#1e293b", accent: "#38bdf8", accentFg: "#0c4a6e", bg: "#ffffff", fg: "#1e293b", muted: "#f1f5f9", mutedFg: "#64748b", heading: "IBM Plex Sans", body: "IBM Plex Sans", radius: "sm", dark: "#1e293b" }),
+    // accentFg sky-950: the sky-900 label on the sky accent button was 4.42:1 (CTA band "Book advisory call"), now 6.6:1.
+    // mutedFg is the AA shade mutedInk() already renders (#64748b was 4.34:1 on the muted band).
+    theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#1e293b", accent: "#38bdf8", accentFg: "#082f49", bg: "#ffffff", fg: "#1e293b", muted: "#f1f5f9", mutedFg: "#5f6e84", heading: "IBM Plex Sans", body: "IBM Plex Sans", radius: "sm", dark: "#1e293b" }),
+    // SEO label: "Corporate Counsel LLP — Corporate & Tax Law Firm, Islamabad" instead of the generic "Law Firm"
+    businessType: { en: "Corporate & Tax Law Firm", ur: "کارپوریٹ اور ٹیکس لاء فرم" },
     brief: {
       header: "Slate header, teal logo, nav, 'Book advisory call'.",
       hero: "Split hero with abstract office photo, headline, stats.",

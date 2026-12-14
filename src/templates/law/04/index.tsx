@@ -110,11 +110,13 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="grid items-stretch gap-0 lg:grid-cols-2">
         <div className="t-fade-up flex flex-col justify-center py-16 lg:pe-16 lg:py-24">
           {t(h.eyebrow, lang) ? <span className="text-xs font-semibold uppercase tracking-[0.25em] text-t-primary rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
-          {/* Urdu Nastaliq is much taller: one step smaller with open leading, balanced so no lone word wraps */}
+          {/* Urdu Nastaliq is much taller: one step smaller with open leading, balanced so no lone word wraps.
+              The largest step waits for xl: at lg (1024) the text column is only 416px, and the 60px title took four
+              lines there (Urdu too), which pushed the hero to about 1,000px. */}
           <h1
             className={cn(
               "font-heading mt-4 font-semibold tracking-tight text-balance text-t-fg",
-              lang === "ur" ? "text-3xl leading-[1.6] sm:text-4xl lg:text-5xl" : "text-4xl leading-[1.1] sm:text-5xl lg:text-6xl",
+              lang === "ur" ? "text-3xl leading-[1.6] sm:text-4xl xl:text-5xl" : "text-4xl leading-[1.1] sm:text-5xl xl:text-6xl",
             )}
           >
             {t(h.title, lang)}
