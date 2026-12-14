@@ -692,6 +692,8 @@ export const serviceBlueprints: Blueprint[] = [
       },
       // real family-practice copy instead of the generic "Tell your story…" / "Friendly customer support" / "Contact Us" defaults
       about: {
+        // warm, plain title for the brief's tone instead of the pack's corporate "Integrity, diligence and results"
+        title: { en: "Calm, clear help with family matters", ur: "خاندانی معاملات میں پُرسکون اور واضح مدد" },
         body: {
           en: "A Multan family-law practice for people facing some of the hardest moments of their lives. We handle khula and divorce, child custody and maintenance, inheritance (wirasat) and property disputes, and we explain every step in plain Urdu or English, with a written fee agreement from the first meeting.",
           ur: "ملتان میں خاندانی قانون کی ایک پریکٹس، ان لوگوں کے لیے جو زندگی کے مشکل ترین مرحلے سے گزر رہے ہیں۔ ہم خلع اور طلاق، بچوں کی حوالگی اور نان نفقہ، وراثت اور جائیداد کے تنازعات دیکھتے ہیں، اور ہر قدم آسان اردو یا انگریزی میں سمجھاتے ہیں، پہلی ملاقات سے تحریری فیس معاہدے کے ساتھ۔",
@@ -711,6 +713,22 @@ export const serviceBlueprints: Blueprint[] = [
         subtitle: {
           en: "What each area covers, in plain words. Not sure which one fits? Ask us at your first consultation.",
           ur: "ہر شعبے میں کیا شامل ہے، آسان الفاظ میں۔ یقین نہیں کہ آپ کا معاملہ کس میں آتا ہے؟ پہلی مشاورت میں پوچھ لیں۔",
+        },
+      },
+      // family-practice counts instead of the pack's "94% Success rate" (an outcome claim no advocate can promise)
+      stats: {
+        items: [
+          { value: "1,200+", label: { en: "Family cases handled", ur: "خاندانی مقدمات نمٹائے" } },
+          { value: "25+", label: { en: "Years of combined experience", ur: "سال کا مجموعی تجربہ" } },
+          { value: "300+", label: { en: "Overseas families advised", ur: "بیرونِ ملک مقیم خاندانوں کو مشاورت" } },
+          { value: "6", label: { en: "Advocates", ur: "وکلاء" } },
+        ],
+      },
+      // round-4 follow-up: say what this firm is (Multan, family law) instead of the neutral lawPack footer line
+      footer: {
+        about: {
+          en: "Family-law advocates in Multan: khula, custody, maintenance and inheritance, explained in plain language.",
+          ur: "ملتان میں خاندانی قانون کے وکلاء: خلع، حوالگی، نان نفقہ اور وراثت، آسان زبان میں۔",
         },
       },
     },

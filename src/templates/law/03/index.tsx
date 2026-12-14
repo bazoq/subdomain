@@ -36,11 +36,12 @@ import type { HeadingData } from "@/modules/shared/ui/section-types";
 
 /**
  * Contact-form subject choices per language (the chosen label is what the firm receives).
- * Family-practice matters (the brand's focus) rather than a generic civil/criminal list.
+ * Family-practice matters (the brand's focus) rather than a generic civil/criminal list, in plain words. Together they
+ * cover every seeded practice area (protection orders and overseas clients included), so no visitor has to pick "Other".
  */
 const PRACTICE_SUBJECTS: Record<Lang, string[]> = {
-  en: ["Khula / divorce", "Child custody", "Maintenance", "Inheritance", "Family property", "Other"],
-  ur: ["خلع / طلاق", "بچوں کی حوالگی", "نان نفقہ", "وراثت", "خاندانی جائیداد", "دیگر"],
+  en: ["Khula / divorce", "Child custody", "Maintenance", "Inheritance", "Family property", "Protection / harassment", "Overseas Pakistani matter", "Other"],
+  ur: ["خلع / طلاق", "بچوں کی حوالگی", "نان نفقہ", "وراثت", "خاندانی جائیداد", "تحفظ / ہراسانی", "اوورسیز پاکستانی کا معاملہ", "دیگر"],
 };
 
 const CONFIDENTIAL: LocalizedString = { en: "Confidential", ur: "خفیہ" };
@@ -154,23 +155,27 @@ async function PlainPracticeAreas({ ctx }: TemplatePageProps) {
     <section id="practice-areas" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} lang={lang} />
-        <ul className="grid gap-5 sm:grid-cols-2">
+        {/* Two columns from md, not sm: at 640px two cards left a ~150px text column (titles on 3 lines, cards ~350px
+            tall). Between md and lg the padding/icon stay compact so the text keeps ~240px. An odd last card spans
+            both columns instead of sitting alone. */}
+        <ul className="grid gap-5 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
           {rows.map((s) => {
             const name = t(s.name as LocalizedString, lang);
             const summary = t(s.summary as LocalizedString, lang);
             return (
               <li key={s.id}>
-                <Link href={`/services/${s.slug}`} className="t-card group flex h-full gap-4 rounded-[1.25rem] p-5 transition sm:gap-5 sm:p-7 hover:-translate-y-0.5 hover:shadow-md">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg sm:size-14 [&_svg]:size-6" aria-hidden="true">
+                <Link href={`/services/${s.slug}`} className="t-card group flex h-full gap-4 rounded-[1.25rem] p-5 transition sm:gap-5 sm:p-7 md:max-lg:gap-4 md:max-lg:p-6 hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-t-accent text-t-accent-fg sm:size-14 md:max-lg:size-12 [&_svg]:size-6" aria-hidden="true">
                     <Icon name={s.icon ?? undefined} />
                   </span>
-                  <span className="min-w-0">
+                  {/* a div, not a span: it holds the h3 (a heading is not valid inside phrasing content) */}
+                  <div className="min-w-0">
                     <h3 className="font-heading text-xl font-semibold text-t-fg group-hover:text-t-primary">{name}</h3>
-                    {summary ? <span className="mt-2 block text-base leading-7 text-t-muted-fg">{summary}</span> : null}
+                    {summary ? <p className="mt-2 text-base leading-7 text-t-muted-fg">{summary}</p> : null}
                     <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-t-primary">
                       {t(ui.readMore, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
-                  </span>
+                  </div>
                 </Link>
               </li>
             );
