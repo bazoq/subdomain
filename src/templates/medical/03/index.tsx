@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, FileHeart, MapPin, Pill, Search, Timer } from "lucide-react";
+import { ArrowRight, CircleCheck, FileHeart, MapPin, Pill, Search, Timer } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { featuresSection, heroSection } from "@/templates/shared/sections";
@@ -126,10 +126,12 @@ async function Hero({ ctx }: TemplatePageProps) {
           {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-30 ltr:-scale-x-100" /> : null}
           <div className="absolute inset-0 bg-gradient-to-r from-t-secondary via-t-secondary/85 to-t-secondary/40 rtl:bg-gradient-to-l" aria-hidden="true" />
           <div className="relative max-w-2xl">
+            {/* Urdu: more top padding keeps the small Nastaliq ascenders inside the pills (at py-1 they rose 2px above the
+                red one; its ink sits high, so it gets pt-2/pb-1, the ETA chip with its icon an even py-1.5) */}
             <div className="flex flex-wrap items-center gap-2">
-              {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:leading-5 rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
+              {t(h.eyebrow, lang) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-t-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-primary-fg rtl:pt-2 rtl:pb-1 rtl:leading-5 rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
               {eta ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg rtl:leading-5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg rtl:py-1.5 rtl:leading-5">
                   <span className="[&_svg]:size-3.5">
                     <Icon name={eta.icon} />
                   </span>
@@ -137,7 +139,9 @@ async function Hero({ ctx }: TemplatePageProps) {
                 </span>
               ) : null}
             </div>
-            <h1 className="font-heading mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl rtl:leading-[1.5]">{t(h.title, lang)}</h1>
+            {/* Nastaliq ascenders rise far above the line box: at mt-4 the 48px Urdu title reached 7px into the pill row
+                (same treatment as the banner heading, rtl:mt-8) */}
+            <h1 className="font-heading mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl rtl:mt-8 rtl:leading-[1.5] lg:rtl:mt-10">{t(h.title, lang)}</h1>
             {/* Nastaliq at leading-7 let the subtitle lines touch (same fix as the prescription/banner/step texts) */}
             <p className="mt-3 max-w-xl text-base leading-7 opacity-85 rtl:mt-4 rtl:leading-loose">{t(h.subtitle, lang)}</p>
             <div className="mt-6 rounded-full bg-t-card p-1.5 shadow-lg">
@@ -235,7 +239,8 @@ function FloatingPrescription({ ctx }: TemplatePageProps) {
               <ul className="mt-4 flex flex-wrap gap-2">
                 {points.map((p, i) => (
                   <li key={i} className="inline-flex items-center gap-1.5 rounded-full bg-t-muted px-3 py-1.5 text-xs font-semibold">
-                    <Clock className="size-3.5 text-t-accent" aria-hidden="true" /> {t(p.text, lang)}
+                    {/* a check, not a clock: the points are assurances ("Licensed pharmacist verification", "Genuine medicines only") */}
+                    <CircleCheck className="size-3.5 shrink-0 text-t-accent" aria-hidden="true" /> {t(p.text, lang)}
                   </li>
                 ))}
               </ul>
@@ -267,7 +272,9 @@ function Banner({ ctx }: TemplatePageProps) {
             {t(d.eyebrow, lang) ? <span className="inline-block rounded-full bg-t-accent px-3 py-1 text-xs font-bold uppercase tracking-wide text-t-accent-fg rtl:py-1.5 rtl:leading-5 rtl:tracking-normal">{t(d.eyebrow, lang)}</span> : null}
             {/* Nastaliq ascenders need a taller line, or the Urdu heading rides up into the eyebrow pill */}
             <h2 className="font-heading mt-4 text-balance text-3xl font-extrabold tracking-tight sm:text-4xl rtl:mt-8 rtl:leading-[1.7]">{title}</h2>
-            <p className="mt-3 max-w-lg opacity-90 rtl:mt-4 rtl:leading-loose">{t(d.text, lang)}</p>
+            {/* full primary-fg: at opacity-90 the white text on the red panel was 4.1:1 (now 4.8:1).
+                Urdu rtl:mt-5: at mt-4 the Nastaliq ink of the text came within about 1px of the heading descenders. */}
+            <p className="mt-3 max-w-lg rtl:mt-5 rtl:leading-loose">{t(d.text, lang)}</p>
             <div className="mt-6">
               <CtaButton value={d.cta} ctx={ctx} className="t-btn rounded-full! bg-t-card font-bold text-t-primary hover:opacity-90" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
@@ -325,7 +332,8 @@ function Home({ ctx }: TemplatePageProps) {
         // Exactly 3 highlights are left to AboutBlock (3 columns at sm/md, 2 + spanning row at lg): spanning the
         // 3rd one inside its 3-column grid pushed it to a second row and left an empty third cell at 768.
         about: () => <AboutBlock ctx={ctx} variant="split" className="[&_img]:rounded-[1.5rem] [&_.t-btn]:rounded-full! sm:[&_ul.grid>li:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2" />,
-        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-12" />,
+        // values in a light tint of the accent: the raw #0277b6 on the navy band was only 3.6:1 and read dim (now about 7:1)
+        stats: () => <StatsBlock ctx={ctx} variant="row" light className="py-12 [&_dd]:text-[color-mix(in_srgb,var(--t-accent)_60%,white)]" />,
         // 4 reviews in a 4/2/1-column grid: full rows everywhere (5 reviews in 3 columns left a half-empty row)
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={4} take={4} className="bg-t-muted [&_figure]:rounded-[1.25rem]" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,

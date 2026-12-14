@@ -2708,7 +2708,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     category: "medical",
     name: "MediDash",
     tagline: "Fast delivery app-style",
-    description: "App-like layout with sticky search, quick reorder emphasis, delivery ETA and a bold red-white palette.",
+    // no "quick reorder" claim: the template has no reorder feature (the old copy promised one on the template page)
+    description: "App-like layout with sticky search, a 60-minute delivery ETA, a floating prescription-upload card and a bold red-white palette.",
     style: ["app-like", "fast", "bold"],
     // accent #0277b6 (was #0ea5e9): white on the old sky blue was 2.8:1 (promo bar, ETA chip, "Buy now", -% pills,
     // step numbers); this keeps the blue but reaches 4.9:1 with white and 4.7:1 as text on the muted background
