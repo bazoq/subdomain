@@ -135,6 +135,31 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Mobile-first, card UI, orange CTAs, sticky cart bar always visible.",
     },
     overrides: {
+      // the pizza pack promises "30-min delivery" / "in 30 minutes" (CTA "30–45 minutes"), but checkout estimates prep
+      // (30) + the zone ride time (35–45) = ~65–75 min. Delivery-app copy without a minute promise; the zone chips
+      // and checkout give the real times. (Section defaults are seeded: live after a re-seed.)
+      hero: {
+        subtitle: {
+          en: "Hand-tossed dough, premium cheese and fresh toppings, packed hot in insulated bags. Order online for delivery or pickup in a few taps.",
+          ur: "ہاتھ سے بنا آٹا، پریمیم چیز اور تازہ ٹاپنگز، گرمی محفوظ رکھنے والے بیگ میں پیک۔ چند ٹیپ میں ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔",
+        },
+        badges: [
+          { text: { en: "Live order tracking", ur: "لائیو آرڈر ٹریکنگ" }, icon: "Bike" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
+      deliveryAreas: {
+        text: {
+          en: "Fee, minimum order and ride time for each area are below. Every pizza is baked to order, so checkout adds the kitchen time.",
+          ur: "ہر علاقے کی ڈیلیوری فیس، کم از کم آرڈر اور راستے کا وقت نیچے دیا گیا ہے۔ ہر پیزا آرڈر پر تازہ بیک ہوتا ہے، اس لیے چیک آؤٹ پر تیاری کا وقت بھی شامل ہوتا ہے۔",
+        },
+      },
+      cta: {
+        text: {
+          en: "Order online or WhatsApp us your order, and pay cash when it arrives.",
+          ur: "آن لائن آرڈر کریں یا واٹس ایپ پر بھیجیں، اور پیزا پہنچنے پر نقد ادائیگی کریں۔",
+        },
+      },
       // delivery-app story instead of the generic "Tell your story…" placeholder
       about: {
         title: { en: "Hot pizza at your door, fast", ur: "گرم پیزا، تیزی سے آپ کے دروازے پر" },
@@ -145,7 +170,7 @@ export const restaurantBlueprints: Blueprint[] = [
       },
       // food footer: add Menu and Deals, and "/#about" so the About link also works from /menu and /contact
       footer: {
-        about: { en: "Fast pizza delivery in 30 minutes, with live order tracking and cash on delivery.", ur: "30 منٹ میں تیز پیزا ڈیلیوری، لائیو آرڈر ٹریکنگ اور کیش آن ڈیلیوری کے ساتھ۔" },
+        about: { en: "Hot pizza delivered fast, with live order tracking and cash on delivery.", ur: "گرم پیزا کی تیز ڈیلیوری، لائیو آرڈر ٹریکنگ اور کیش آن ڈیلیوری کے ساتھ۔" },
         columns: [
           {
             title: { en: "Quick links", ur: "فوری لنکس" },

@@ -32,14 +32,18 @@ import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries
  * - the unlayered `.t-btn-primary` beats utilities, so the white "Order Now" pill needs `!` (it rendered as
  *   bare white text on orange); the unlayered `.t-btn{display:inline-flex}` also beats `hidden md:inline-flex`,
  *   so the CTA is re-hidden on phones (the drawer and the bottom order bar keep their own).
- * - the current page is a translucent white pill; the dark nav variant also underlines it, which doubled the
- *   marker (pill + underline), so the underline is dropped.
+ * - the current page is a darker pill; the dark nav variant also underlines it, which doubled the marker
+ *   (pill + underline), so the underline is dropped.
+ * - pills and hover tints on the orange bar darken it (black/10-25) instead of the shared white/10 hover: a white
+ *   tint lifts #c84300 towards white and white text fell to 3.6-3.9:1 (current page, cart, "Deliver to"). The white
+ *   "Order now" pill hovers to the muted cream (opacity-90 mixed orange into it).
  * - brand, nav links and the right-slot pills never wrap or shrink. */
 const HEADER_CLS = cn(
   "border-b-0 bg-t-primary text-t-primary-fg [&_nav_a]:rounded-full",
-  "[&>div>div>.t-btn-primary]:rounded-full [&>div>div>.t-btn-primary]:bg-t-primary-fg! [&>div>div>.t-btn-primary]:text-t-primary! [&>div>div>.t-btn-primary:hover]:opacity-90",
+  "[&>div>div>.t-btn-primary]:rounded-full [&>div>div>.t-btn-primary]:bg-t-primary-fg! [&>div>div>.t-btn-primary]:text-t-primary! [&>div>div>.t-btn-primary:hover]:bg-t-muted!",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
-  "[&>div>nav_a[aria-current=page]]:bg-t-primary-fg/20 [&>div>nav_a[aria-current=page]]:text-t-primary-fg [&>div>nav_a[aria-current=page]]:no-underline",
+  "[&>div>nav_a:hover]:bg-black/10 [&>div>div>a:first-child:hover]:bg-black/10 [&>div>div>button:hover]:bg-black/10",
+  "[&>div>nav_a[aria-current=page]]:bg-black/20 [&>div>nav_a[aria-current=page]]:text-t-primary-fg [&>div>nav_a[aria-current=page]]:no-underline",
   // the closed mobile drawer sits just off-screen and its shadow-2xl bled a grey band down the right edge of phones
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
@@ -64,7 +68,14 @@ const L = {
   quickOrder: ls("Start your order", "آرڈر شروع کریں"),
   // prepTimeMins is kitchen time only (checkout adds the zone ETA on top), so it is not labelled "delivery"
   prepTime: ls("Prep time", "تیاری کا وقت"),
+  // the hero ETA chip: a bare "30 min" read as a delivery promise next to a checkout estimate of ~65 min
+  readyIn: ls("Ready in {n} min", "{n} منٹ میں تیار"),
+  dealMsg: ls("Hi! I would like to order the {deal} ({price}).", "السلام علیکم! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
 };
+
+/** "Family Feast" -> "Family Feast deal" for the WhatsApp message; titles that already say deal are kept. */
+const dealPhrase = (title: string, lang: TemplatePageProps["ctx"]["lang"]) => (/\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`);
 
 /* ---------- Layout: orange app chrome + always-visible order bar ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -84,17 +95,20 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             <div className="flex items-center gap-2">
               {c.city ? (
                 // the chip needs room: hidden at lg (nav + CTA visible, less space) and shown again at xl
-                <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-t-primary-fg/15 px-3 py-1.5 text-xs font-semibold sm:inline-flex lg:hidden xl:inline-flex">
+                <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/15 px-3 py-1.5 text-xs font-semibold sm:inline-flex lg:hidden xl:inline-flex">
                   <MapPin className="size-3.5" aria-hidden="true" /> {t(L.deliverTo, lang)}: <bdi>{sitePlace(ctx).city}</bdi>
                 </span>
               ) : null}
-              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-full bg-t-primary-fg/15 px-3 py-1.5 text-sm font-semibold hover:bg-t-primary-fg/25" />
+              {/* the shared count bubble is bg-t-primary: an orange disc on the orange bar showed a lone floating "1" */}
+              <CartCountLink host={ctx.host} label={t(ui.cart, lang)} className="shrink-0 whitespace-nowrap rounded-full bg-black/15 px-3 py-1.5 text-sm font-semibold hover:bg-black/25 [&>span.absolute]:bg-t-accent [&>span.absolute]:text-t-accent-fg" />
             </div>
           }
         />
         {/* two plain (no background) home sections in a row stacked their paddings into a ~160px white gap (featured
-            menu -> process, gallery -> delivery areas): the second drops its top padding. Matched by id, so a reordered home still works. */}
-        <main id="main" className="flex-1 [&>:is(#menu,#process,#gallery,#delivery,#testimonials)+:is(#menu,#process,#gallery,#delivery,#testimonials)]:pt-0">
+            menu -> process, gallery -> delivery areas): the second drops its top padding. Matched by id, so a reordered home still works.
+            The shared "Veg" tag chip is white on emerald-600 (3.65:1 at 10px, /menu and menu cards): emerald-700 here (5.5:1);
+            drop this once the shared tag-badges.tsx colour is fixed. */}
+        <main id="main" className="flex-1 [&>:is(#menu,#process,#gallery,#delivery,#testimonials)+:is(#menu,#process,#gallery,#delivery,#testimonials)]:pt-0 [&_span.bg-emerald-600]:bg-emerald-700">
           {children}
         </main>
         {/* room for the mobile order bar goes on the dark footer: as `main` padding it showed as a white strip between
@@ -131,18 +145,23 @@ function Hero({ ctx }: TemplatePageProps) {
   const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative overflow-hidden bg-t-primary text-t-primary-fg">
-      <div aria-hidden="true" className="pointer-events-none absolute -end-20 -top-20 size-80 rounded-full bg-t-primary-fg/15 blur-2xl" />
-      {/* warm glow only: the former green accent blob mixed with the orange into a muddy olive-brown smudge */}
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 start-1/4 size-80 rounded-full bg-t-primary-fg/10 blur-3xl" />
+      {/* top glow from lg only: in the one-column layout it sits behind the title and subtitle, and its white tint
+          dropped the subtitle to ~4.0:1 at 390 (from lg it is behind the white order card) */}
+      <div aria-hidden="true" className="pointer-events-none absolute -end-20 -top-20 hidden size-80 rounded-full bg-t-primary-fg/15 blur-2xl lg:block" />
+      {/* warm glow only: the former green accent blob mixed with the orange into a muddy olive-brown smudge. On the
+          card side: under the text column it lifted the background behind the subtitle (Urdu 4.4:1) */}
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 end-1/4 size-80 rounded-full bg-t-primary-fg/10 blur-3xl" />
       <Container className="relative grid items-center gap-10 py-12 lg:grid-cols-[1.1fr_1fr] lg:py-20">
         <div className="t-fade-up">
-          {t(h.eyebrow, lang) ? <span className="inline-flex rounded-full bg-t-primary-fg/20 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
+          {/* white text on #c84300 is 4.8:1 with no room to spare: the eyebrow and badge pills darken the orange
+              (a white/15-20 tint gave 3.6-3.9:1) and the subtitle is full white (opacity-90 gave 4.27:1) */}
+          {t(h.eyebrow, lang) ? <span className="inline-flex rounded-full bg-black/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] rtl:tracking-normal">{t(h.eyebrow, lang)}</span> : null}
           <h1 className="font-heading mt-4 text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-          <p className="mt-4 max-w-xl text-lg leading-8 opacity-90">{t(h.subtitle, lang)}</p>
+          <p className="mt-4 max-w-xl text-lg leading-8">{t(h.subtitle, lang)}</p>
           {badges.length ? (
             <ul className="mt-6 flex flex-wrap gap-2">
               {badges.map((b, i) => (
-                <li key={i} className="inline-flex items-center gap-1.5 rounded-full bg-t-primary-fg/15 px-3 py-1.5 text-sm font-semibold">
+                <li key={i} className="inline-flex items-center gap-1.5 rounded-full bg-black/15 px-3 py-1.5 text-sm font-semibold">
                   <span className="[&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
@@ -154,11 +173,13 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         {/* quick-order card */}
         <div className="rounded-[var(--t-radius)] bg-t-card p-5 text-t-fg shadow-2xl sm:p-7">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-sm font-bold uppercase tracking-wider text-t-muted-fg rtl:tracking-normal">{t(L.quickOrder, lang)}</span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg">
-              <Timer className="size-3.5" aria-hidden="true" /> <span className="sr-only">{t(L.prepTime, lang)}:</span> {r.prepTimeMins} {t(rs.mins, lang)}
-            </span>
+            {r.prepTimeMins ? (
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-t-accent px-3 py-1 text-xs font-bold text-t-accent-fg">
+                <Timer className="size-3.5" aria-hidden="true" /> {t(L.readyIn, lang).replace("{n}", String(r.prepTimeMins))}
+              </span>
+            ) : null}
           </div>
           <Link href="/menu" className="t-input mt-4 flex items-center gap-2 text-t-muted-fg transition hover:border-t-primary">
             <Search className="size-4 shrink-0" aria-hidden="true" /> {t(rs.searchMenu, lang)}
@@ -206,13 +227,14 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="deals" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} align="left" lang={lang} />
         <ul className={cn(CARD_ROW, "gap-5")}>
           {d.items.map((it, i) => (
-            <li key={i} className={cn(CARD_COL, "flex flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card shadow-sm transition hover:-translate-y-1 hover:shadow-lg")}>
+            <li key={i} className={cn(CARD_COL, "@container flex flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card shadow-sm transition hover:-translate-y-1 hover:shadow-lg")}>
               <div className="relative">
                 <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover" fallback={<Pizza className="size-10 opacity-30" aria-hidden="true" />} />
                 {badgeLabel(it.badge, lang) ? (
@@ -226,11 +248,27 @@ function Deals({ ctx }: TemplatePageProps) {
                 <p className="mt-1 text-sm leading-relaxed text-t-muted-fg">
                   <Iso>{t(it.description, lang)}</Iso>
                 </p>
-                <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                {/* a narrow card stacks the price over a full-width button: price + button need ~250px (Urdu ~280px), and
+                    the row overflowed the card at 320 (Urdu also in the 3-up row at 1024) */}
+                <div className="mt-auto flex items-center justify-between gap-3 pt-5 @max-[18.5rem]:flex-col @max-[18.5rem]:items-stretch rtl:@max-[20.5rem]:flex-col rtl:@max-[20.5rem]:items-stretch">
                   <span className="whitespace-nowrap text-2xl font-extrabold text-t-primary">{formatPKR(it.price, { lang })}</span>
-                  <Link href="/menu" className="t-btn t-btn-primary h-10 shrink-0 whitespace-nowrap rounded-full px-5 text-sm">
-                    {t(ui.orderNow, lang)}
-                  </Link>
+                  {/* deals are not menu items (the menu has no deals category), so /menu was a dead end for them:
+                      the deal is ordered over WhatsApp with a prefilled message, as on pizza-06 */}
+                  {wa ? (
+                    <a
+                      href={whatsappLink(wa, t(L.dealMsg, lang).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", formatPKR(it.price, { lang })))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${t(ui.orderNow, lang)}: ${t(it.title, lang)} (${t(ui.whatsapp, lang)})`}
+                      className="t-btn t-btn-primary h-10 shrink-0 whitespace-nowrap rounded-full px-5 text-sm"
+                    >
+                      <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
+                    </a>
+                  ) : (
+                    <Link href="/menu" className="t-btn t-btn-primary h-10 shrink-0 whitespace-nowrap rounded-full px-5 text-sm">
+                      {t(ui.orderNow, lang)}
+                    </Link>
+                  )}
                 </div>
               </div>
             </li>
@@ -319,9 +357,11 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
                 {t(rs.minOrder, lang)} {formatPKR(r.minDeliveryOrder, { lang })}
               </span>
             ) : null}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1.5 text-sm font-semibold text-t-accent-fg">
-              <Timer className="size-4" aria-hidden="true" /> {t(L.prepTime, lang)} {r.prepTimeMins} {t(rs.mins, lang)}
-            </span>
+            {r.prepTimeMins ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-t-accent px-3 py-1.5 text-sm font-semibold text-t-accent-fg">
+                <Timer className="size-4" aria-hidden="true" /> {t(L.prepTime, lang)} {r.prepTimeMins} {t(rs.mins, lang)}
+              </span>
+            ) : null}
           </div>
         )}
       </Container>
@@ -347,29 +387,31 @@ function Hours({ ctx }: TemplatePageProps) {
         <div className="flex flex-col gap-4 rounded-[var(--t-radius)] bg-t-primary p-6 text-t-primary-fg">
           {/* the shared closed notice is text-t-muted-fg (grey on orange, unreadable); the table already lists the times.
               compact: the short "Schedule for later" notice fits this narrow card (`light` would tint it t-dark-fg, not primary-fg) */}
-          <OpenBadge ctx={ctx} showHours={false} compact className="[&>span.text-t-muted-fg]:text-t-primary-fg/90" />
+          <OpenBadge ctx={ctx} showHours={false} compact className="[&>span.text-t-muted-fg]:text-t-primary-fg" />
           {c.phone ? (
             <a href={`tel:${c.phone}`} dir="ltr" className="flex items-center gap-2 self-start text-2xl font-extrabold">
               <Phone className="size-5 shrink-0" aria-hidden="true" /> {formatPhone(c.phone)}
             </a>
           ) : null}
           {c.address ? (
-            <p className="flex items-start gap-2 text-sm opacity-90">
+            <p className="flex items-start gap-2 text-sm">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <bdi>{sitePlace(ctx).full}</bdi>
             </p>
           ) : null}
           {/* delivery promise + a WhatsApp action: the card is stretched to the table height and was a large empty
               orange block above its single button on desktop */}
-          <p className="flex items-center gap-2 border-t border-t-primary-fg/25 pt-4 text-sm font-semibold">
-            <Timer className="size-4 shrink-0" aria-hidden="true" /> {t(L.prepTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}
-          </p>
+          {r.prepTimeMins ? (
+            <p className="flex items-center gap-2 border-t border-t-primary-fg/25 pt-4 text-sm font-semibold">
+              <Timer className="size-4 shrink-0" aria-hidden="true" /> {t(L.prepTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}
+            </p>
+          ) : null}
           <div className="mt-auto flex flex-wrap gap-2">
-            <Link href="/menu" className="t-btn flex-1 whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary hover:opacity-90">
+            <Link href="/menu" className="t-btn flex-1 whitespace-nowrap rounded-full bg-t-primary-fg px-5 text-t-primary hover:bg-t-muted">
               {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
             </Link>
             {wa ? (
-              <a href={whatsappLink(wa)} target="_blank" rel="noopener noreferrer" className="t-btn flex-1 whitespace-nowrap rounded-full border border-t-primary-fg/60 bg-transparent px-5 text-t-primary-fg hover:bg-t-primary-fg/10">
+              <a href={whatsappLink(wa)} target="_blank" rel="noopener noreferrer" className="t-btn flex-1 whitespace-nowrap rounded-full border border-t-primary-fg/60 bg-transparent px-5 text-t-primary-fg hover:bg-black/10">
                 <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.whatsapp, lang)}
               </a>
             ) : null}
