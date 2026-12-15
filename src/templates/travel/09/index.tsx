@@ -129,13 +129,14 @@ async function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary justify-center whitespace-nowrap text-xs uppercase tracking-widest rtl:text-sm rtl:tracking-normal" icon={<ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline justify-center whitespace-nowrap text-xs uppercase tracking-widest text-t-fg rtl:text-sm rtl:tracking-normal" />
           </div>
+          {/* each badge stays on one line, so a wrap falls between badges ("IATA / ACCREDITED" was split at 1440) */}
           {h.badges?.length ? (
             <p className="mt-6 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg rtl:text-xs rtl:tracking-normal">
               {h.badges.map((b, i) => (
-                <span key={i}>
+                <React.Fragment key={i}>
                   {i ? " · " : null}
-                  <bdi>{badgeLabel(b.text, lang)}</bdi>
-                </span>
+                  <bdi className="whitespace-nowrap">{badgeLabel(b.text, lang)}</bdi>
+                </React.Fragment>
               ))}
             </p>
           ) : null}
@@ -152,7 +153,7 @@ function PhotoCard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["c
   return (
     <article className="group relative">
       <div className="overflow-hidden">
-        <Img src={pkg.images[0]} alt={title} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Camera className="size-10 opacity-30" aria-hidden="true" />} />
+        <Img src={pkg.images[0]} alt={title} className="aspect-[4/5] w-full object-cover transition duration-700 group-focus-within:scale-105 group-hover:scale-105" fallback={<Camera className="size-10 opacity-30" aria-hidden="true" />} />
       </div>
       {/* Stacked caption: the title used to share a row with the price and was cut to "Umrah …" / "Hunza V…". */}
       <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-t-muted-fg rtl:text-sm rtl:tracking-normal">
@@ -207,8 +208,9 @@ function Destinations({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block">
+                {/* keyboard focus reveals the colour photo like hover does */}
                 <div className="overflow-hidden">
-                  <Img src={it.image} alt="" className="aspect-square w-full object-cover grayscale transition duration-700 group-hover:scale-105 group-hover:grayscale-0" fallback={<Camera className="size-10 opacity-30" aria-hidden="true" />} />
+                  <Img src={it.image} alt="" className="aspect-square w-full object-cover grayscale transition duration-700 group-hover:scale-105 group-hover:grayscale-0 group-focus-visible:scale-105 group-focus-visible:grayscale-0" fallback={<Camera className="size-10 opacity-30" aria-hidden="true" />} />
                 </div>
                 <p className="font-heading mt-3 text-lg font-bold leading-snug">{t(it.name, ctx.lang)}</p>
                 {t(it.note, ctx.lang) ? <p className="mt-1 text-xs uppercase tracking-wider text-t-muted-fg sm:tracking-widest rtl:text-sm rtl:tracking-normal">{t(it.note, ctx.lang)}</p> : null}
@@ -269,7 +271,9 @@ async function Gallery({ ctx }: TemplatePageProps) {
   if (!n && album !== "all") n = (await getGallery(ctx.tenant.id, "all", 12)).length;
   const columns = n >= 4 ? 4 : n === 3 ? 3 : 2;
   const take = n >= 4 ? n - (n % 4) : 12;
-  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} take={take} className="[&_.grid]:gap-1.5 sm:[&_.grid]:gap-2 [&_.grid>button]:rounded-none" />;
+  // `square`: flat, square-cornered tiles like every other photo of the magazine grid (shared prop; it replaces a
+  // `[&_.grid>button]:rounded-none` override)
+  return <GalleryBlock ctx={ctx} variant="grid" columns={columns} take={take} square className="[&_.grid]:gap-1.5 sm:[&_.grid]:gap-2" />;
 }
 
 /* ---------- Home ---------- */

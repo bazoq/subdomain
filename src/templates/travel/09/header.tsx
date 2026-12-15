@@ -87,7 +87,7 @@ export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
         </nav>
         <div className="flex shrink-0 items-center gap-3">
           <LangSwitch ctx={ctx} currentPath={pathname} className="hidden whitespace-nowrap text-xs uppercase tracking-widest sm:inline-flex" />
-          {ig ? <SocialLinks social={{ instagram: ig }} size="sm" variant="ghost" className="text-t-fg" /> : null}
+          {ig ? <SocialLinks social={{ instagram: ig }} size="sm" variant="ghost" lang={lang} /> : null}
           <Link
             href="/contact"
             className={cn(
