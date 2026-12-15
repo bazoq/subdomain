@@ -16,7 +16,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
-import { getServices } from "@/modules/shared/queries";
+import { getGallery, getServices } from "@/modules/shared/queries";
 import { asLocalizedList } from "@/modules/shared/content-types";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import {
@@ -28,11 +28,12 @@ import {
   FeaturesBlock,
   GalleryBlock,
   ProcessBlock,
+  ServicePrice,
   SiteFooter,
   SiteHeader,
   StatsBlock,
   TestimonialsBlock,
-  servicePriceLabel,
+  hasServicePrice,
 } from "@/modules/shared/ui";
 import { FeaturedPackages, UmrahHighlights, travelStrings } from "@/modules/travel/ui";
 import { clientsSection } from "./meta";
@@ -58,24 +59,26 @@ const SUBJECTS = {
 };
 
 /**
- * Hero stats row: the shared row uses `rtl:divide-x-reverse`, but Tailwind 4's divide-x is already logical, so in
- * Urdu the dividers jumped to the start side and touched the numbers; the reverse flag is reset in RTL. Below lg the
- * row is 2 columns, where the divider after every second item dangled at the edge.
+ * Hero stats row (start-aligned values, the shared row's dividers and row-end resets):
+ * - every cell has end padding, so a long label ("Group trips managed") no longer runs into the divider after it;
+ * - from lg to xl the hero text column is only ~456px wide: four 102px cells let "25,000+" run 10px across the next
+ *   divider, so the row is 2 + 2 there (with the 2nd divider reset), and 4 across again from xl;
+ * - Urdu values keep the Latin line height (the Nastaliq leading pushed them 24px away from the hairline).
  */
 const HERO_STATS_CLS =
-  "mt-12 border-t border-t-border pt-8 [&_dd]:text-2xl sm:[&_dd]:text-3xl [&_dl]:gap-4 [&_dl>div]:text-start rtl:[&_dl>div]:[--tw-divide-x-reverse:0] max-lg:[&_dl>div:nth-child(2n)]:border-e-0";
+  "mt-12 border-t border-t-border pt-8 [&_dd]:text-2xl sm:[&_dd]:text-3xl rtl:[&_dd]:leading-[1.2] [&_dl]:gap-x-4 [&_dl]:gap-y-6 [&_dl>div]:pe-4 [&_dl>div]:text-start lg:max-xl:[&_dl]:grid-cols-2 lg:max-xl:[&_dl>div:nth-child(2n)]:border-e-0";
 
 /** Testimonials as centred wrapping rows instead of the fixed grid (5 reviews in 3 columns left an empty slot). */
 const REVIEW_ROWS =
   "sm:[&_div.grid]:flex sm:[&_div.grid]:flex-wrap sm:[&_div.grid]:justify-center sm:[&_div.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_div.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
 /**
- * Sharp corners (brief) for the shared pill chips inside <main>: package kind/featured/duration badges, the /packages
- * kind tabs, departure-date chips, timeline markers, about icons and the "Open now"/"Today" chips were rounded-full
- * next to square cards and buttons. Empty spans (status dots), avatars and icon-only links/buttons keep their circles.
+ * Sharp corners (brief) for the shared pill chips inside <main> that still hard-code `rounded-full` (the package
+ * gallery's "1 / 2" counter, the service-detail markers). Package badges, departure chips, kind tabs, the hours
+ * "Open now"/"Today" chips and the social icons are square through the shared theme-radius rule on this radius-none
+ * theme, so they need nothing here. Empty spans (status dots), avatars and the photo arrows keep their circles.
  */
-const MAIN_CLS =
-  "flex-1 [&_span.rounded-full:not(:empty)]:rounded-none [&_li.rounded-full]:rounded-none [&_a.rounded-full:not(:has(svg))]:rounded-none";
+const MAIN_CLS = "flex-1 [&_span.rounded-full:not(:empty)]:rounded-none";
 
 /** "+923041234567" → "0304 1234567" for display (the tel: link keeps the raw number). */
 function displayPhone(raw: string): string {
@@ -203,10 +206,11 @@ function Clients({ ctx, data }: TemplatePageProps & { data?: ClientsData }) {
  */
 const SERVICE_COLS = "lg:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_13rem]";
 
+const QUOTE_ON_REQUEST: LocalizedString = { en: "Quote on request", ur: "قیمت درخواست پر" };
+
 function ServiceRow({ s, ctx, index }: { s: Service; ctx: TemplatePageProps["ctx"]; index: number }) {
   const lang = ctx.lang;
   const feats = asLocalizedList(s.features).slice(0, 4);
-  const price = servicePriceLabel(s, lang);
   return (
     <Link href={`/services/${s.slug}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-4 border-b border-t-border p-6 transition last:border-b-0 hover:bg-t-muted ${SERVICE_COLS}`}>
       {/* stacked below lg: the number sits beside the title (it took a row of its own), scope and price span both columns */}
@@ -231,8 +235,14 @@ function ServiceRow({ s, ctx, index }: { s: Service; ctx: TemplatePageProps["ctx
           </ul>
         ) : null}
       </div>
+      {/* the amount on its own line with the note muted under it ("From Rs 5,000 · service" | "fee, excl. embassy
+          fee" broke mid-note); a service without a price says so instead of "Read more" in the Pricing column */}
       <span className="col-span-2 flex items-center justify-between gap-4 text-sm font-semibold text-t-primary rtl:leading-loose lg:col-span-1 lg:justify-end">
-        <span className="lg:text-end">{price || t(ui.readMore, lang)}</span>
+        {hasServicePrice(s) ? (
+          <ServicePrice service={s} lang={lang} stacked noteClassName="mt-0.5 text-xs font-normal text-t-muted-fg" className="lg:text-end" />
+        ) : (
+          <span className="lg:text-end">{t(QUOTE_ON_REQUEST, lang)}</span>
+        )}
         <ArrowRight className="size-4 shrink-0 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
       </span>
     </Link>
@@ -355,6 +365,21 @@ function Umrah({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Gallery: whole rows only ---------- */
+/**
+ * The 4-column grid showed the demo's 5 photos as 4 + 1 (2 + 2 + 1 on phones), a lone tile on a formal grid. Home
+ * shows whole rows of 4 (up to 12; /gallery has every photo); fewer than 4 photos are shown in one row. The album
+ * lookup mirrors GalleryBlock (section album, then "general", then every album).
+ */
+async function HomeGallery({ ctx }: TemplatePageProps) {
+  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
+  let rows = await getGallery(ctx.tenant.id, album, 12);
+  if (!rows.length && album !== "all") rows = await getGallery(ctx.tenant.id, "all", 12);
+  const n = rows.length;
+  if (!n) return null;
+  return n < 4 ? <GalleryBlock ctx={ctx} variant="grid" columns={n === 3 ? 3 : 2} take={n} /> : <GalleryBlock ctx={ctx} variant="grid" columns={4} take={n - (n % 4)} />;
+}
+
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   return (
@@ -376,7 +401,7 @@ function Home({ ctx }: TemplatePageProps) {
         // repeated the same four numbers further down
         stats: () => null,
         about: () => <AboutBlock ctx={ctx} variant="split" className="bg-t-muted" />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} />,
+        gallery: () => <HomeGallery ctx={ctx} />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={`bg-t-muted ${REVIEW_ROWS}`} />,
         faq: () => <FaqBlock ctx={ctx} variant="two-column" />,
         cta: () => <CtaBlock ctx={ctx} variant="split" />,

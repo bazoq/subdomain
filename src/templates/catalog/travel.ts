@@ -767,8 +767,15 @@ export const travelBlueprints: Blueprint[] = [
         },
         primaryCta: { label: { en: "Open a corporate account", ur: "کارپوریٹ اکاؤنٹ کھولیں" }, href: "/contact" },
       },
-      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
-      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline; the pack text ended on "Group and
+      // family departures every week", which is the family-agency pitch: a corporate desk books staff Umrah groups
+      umrah: {
+        title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" },
+        text: {
+          en: "Staff and family Umrah booked through your company account: hotels near Haram, direct flights, ziyarat and 24/7 support in Saudi Arabia, on one invoice.",
+          ur: "کمپنی اکاؤنٹ کے ذریعے عملے اور ان کے اہلِ خانہ کا عمرہ: حرم کے قریب ہوٹل، براہ راست پروازیں، زیارات اور سعودی عرب میں 24/7 سپورٹ، ایک ہی انوائس پر۔",
+        },
+      },
       // real starter copy instead of the generic "Tell your story…" instruction; a corporate title and highlights (the
       // pack's "Your journey, our responsibility" / "24/7 WhatsApp support on tour" were tour-operator copy, and 3
       // highlights left one alone in the 2-column list); a pinned stamped-passport photo (the seed gave the about block
