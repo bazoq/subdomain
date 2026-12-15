@@ -60,11 +60,19 @@ const SUBJECTS: Record<"en" | "ur", string[]> = {
  * (5 testimonials in 3 columns left 2 cards and a hole; 8 gallery photos left 2 in the last row).
  */
 function fullRows(n: number, allowFour: boolean): { take: number; columns: 2 | 3 | 4 } {
-  if (n % 3 === 0 || n < 3) return { take: n, columns: 3 };
+  // one or two items in a 3-column grid left an empty third column
+  if (n < 3) return { take: n, columns: 2 };
+  if (n % 3 === 0) return { take: n, columns: 3 };
   if (allowFour && n % 4 === 0) return { take: n, columns: 4 };
   if (n === 4) return { take: 4, columns: 2 };
   return { take: n - (n % 3), columns: 3 };
 }
+
+/**
+ * The gallery grid is 2 columns below md, so an odd count (3 photos) left the last one alone on its row: the first
+ * photo spans both columns as a wide lead tile instead.
+ */
+const GALLERY_ODD = "max-md:[&_.grid>button:first-child]:col-span-2 max-md:[&_.grid>button:first-child]:aspect-[2/1]";
 
 /** Home sections on the emerald band (they reset the light-surface alternation). */
 const DARK_SECTIONS = new Set(["features", "cta"]);
@@ -115,16 +123,10 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         className={cn(
           DARK_FOCUS,
           "[&_a>span.font-heading]:text-t-accent",
-          // gold CTA: `.t-btn-primary` is unlayered CSS, so plain utilities lost and the button stayed green
-          "[&_a.t-btn]:bg-t-accent! [&_a.t-btn]:text-t-accent-fg!",
-          // the active nav link used text-t-primary (emerald on the emerald header) and was nearly invisible
-          "[&>div>nav>a[aria-current=page]]:text-t-accent!",
-          // `hidden md:inline-flex` on the `.t-btn` CTA is ineffective, so on phones it squeezed the brand to
-          // "Noor Umrah Ser..." and wrapped onto 2 lines; the drawer has its own CTA
-          "max-md:[&_.t-btn.hidden]:hidden!",
-          // the closed drawer only slides off-canvas: its shadow bled onto the right edge of the page and its
-          // links stayed focusable; hide it once closed (visibility switches after the 150ms slide-out)
-          "[&_#mobile-nav]:transition-[visibility] [&_#mobile-nav]:duration-150 [&_#mobile-nav[aria-hidden=true]]:invisible",
+          // gold header and drawer CTA (the brief), instead of the default emerald `.t-btn-primary`
+          "[&_a.t-btn]:bg-t-accent [&_a.t-btn]:text-t-accent-fg",
+          // the shared dark bar marks the active link with an underline only; gold ties it to the logo
+          "[&>div>nav>a[aria-current=page]]:text-t-accent",
         )}
       />
       <GeoDivider className="bg-t-dark" />
@@ -153,20 +155,24 @@ async function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className={cn("relative overflow-hidden bg-t-dark text-t-dark-fg", DARK_FOCUS)}>
       <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Moon className="size-24 opacity-20" aria-hidden="true" />} />
-      <div className="absolute inset-0 bg-gradient-to-b from-t-dark/70 via-t-dark/60 to-t-dark" aria-hidden="true" />
+      {/* The Haram photo is mostly white marble and ihram: at 70/60% the gold headline measured ~2.4:1 behind its
+          letters (390px). 85/80% keeps the large gold text above 3:1 and the subtitle above 4.5:1. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-t-dark/85 via-t-dark/80 to-t-dark" aria-hidden="true" />
       <Container className="relative py-24 text-center lg:py-32">
+        {/* Small gold text needs the solid emerald behind it (4.6:1); over the washed photo it was ~2-3:1. */}
         {t(h.eyebrow, lang) ? (
-          <span className={cn("inline-block text-balance border-y border-t-accent/60 px-4 py-1 font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span>
+          <span className={cn("inline-block text-balance border-y border-t-accent/60 bg-t-dark px-4 py-1 font-bold text-t-accent", lang === "ur" ? "text-sm" : "text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span>
         ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-balance text-4xl font-bold leading-tight text-t-accent sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-8 text-t-dark-fg/85">{t(h.subtitle, lang)}</p>
+        {/* Nastaliq needs more room than leading-8 (1.8): the Urdu lines nearly touched */}
+        <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-8 text-t-dark-fg/90 rtl:leading-10">{t(h.subtitle, lang)}</p>
         {/* tier chips */}
         {tiers.length ? (
           <ul className="mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
             {tiers.map((tier) => (
               <li key={tier.key}>
                 <Link href={`/packages?kind=UMRAH&q=${tier.key}`} className={cn(
-                    "inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark-fg/5 px-4 py-2 text-sm font-semibold text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg sm:px-5",
+                    "inline-flex items-center gap-2 border border-t-accent/60 bg-t-dark px-4 py-2 text-sm font-semibold text-t-accent transition hover:bg-t-accent hover:text-t-accent-fg sm:px-5",
                     // letter-spacing breaks Nastaliq joining ("پریمیم" rendered as "پر یمیم")
                     lang === "ur" ? "text-base" : "uppercase tracking-wider sm:tracking-widest",
                   )}
@@ -177,7 +183,8 @@ async function Hero({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : null}
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {/* phones: the two buttons do not fit side by side, so they stack at one width instead of 230px over 130px */}
+        <div className="mx-auto mt-8 flex max-w-xs flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-dark-fg" />
         </div>
@@ -194,8 +201,9 @@ async function Hero({ ctx }: TemplatePageProps) {
       {/* group departure dates strip */}
       {departures.length ? (
         <div className="relative border-t border-t-accent/30 bg-t-dark/80 backdrop-blur">
-          <Container className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 py-3 text-sm">
-            <span className={cn("flex items-center gap-2 font-semibold text-t-accent", lang === "ur" ? "text-base" : "uppercase tracking-widest")}>
+          {/* phones: the label takes its own line, so the dates share one row instead of splitting 2 + 2 under it */}
+          <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-3 text-sm sm:gap-x-6">
+            <span className={cn("flex items-center gap-2 font-semibold text-t-accent max-sm:w-full max-sm:justify-center", lang === "ur" ? "text-base" : "uppercase tracking-widest")}>
               <CalendarDays className="size-4" aria-hidden="true" /> {t(GROUP_DEPARTURES, lang)}
             </span>
             {departures.map((d) => (
@@ -288,7 +296,9 @@ async function Home({ ctx }: TemplatePageProps) {
   const fp = section(ctx, featuredPackagesSection);
   const galleryAlbum = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album ?? "general";
   // same arguments as the blocks' own queries, so these are served from the per-request cache
-  const [testimonialRows, galleryRows] = await Promise.all([getTestimonials(ctx.tenant.id, 12), getGallery(ctx.tenant.id, galleryAlbum, 12)]);
+  const [testimonialRows, albumRows] = await Promise.all([getTestimonials(ctx.tenant.id, 12), getGallery(ctx.tenant.id, galleryAlbum, 12)]);
+  // GalleryBlock shows every album when the configured one is empty; count the same rows, or `take` would be 0
+  const galleryRows = albumRows.length || galleryAlbum === "all" ? albumRows : await getGallery(ctx.tenant.id, "all", 12);
   const reviews = fullRows(testimonialRows.length, false);
   const photos = fullRows(galleryRows.length, true);
   const bg = surfaces(ctx, ["umrah", "featuredPackages", "destinations", "process", "features", "services", "stats", "about", "gallery", "testimonials", "faq", "cta", "contact"]);
@@ -300,13 +310,11 @@ async function Home({ ctx }: TemplatePageProps) {
         featuredPackages: () => (fp ? <FeaturedPackages ctx={ctx} take={fp.count || 6} eyebrow={t(fp.eyebrow, ctx.lang)} title={fp.title} className={bg.featuredPackages} /> : null),
         destinations: () => <Destinations ctx={ctx} className={bg.destinations} />,
         process: () => <ProcessBlock ctx={ctx} variant="timeline" className={bg.process} />,
-        // `light` cards: the unlayered `.t-card` white background beat `bg-white/5`, leaving white text on white
-        // cards; the eyebrow kept the emerald `.t-eyebrow` colour on the emerald band
-        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} light className="[&_.t-card]:border-white/10! [&_.t-card]:bg-white/5! [&_.t-eyebrow]:text-t-accent!" />,
+        features: () => <FeaturesBlock ctx={ctx} variant="grid" columns={4} light />,
         services: () => <ServicesBlock ctx={ctx} variant="list" className={bg.services} />,
         stats: () => <StatsBlock ctx={ctx} variant="cards" className={bg.stats} />,
         about: () => <AboutBlock ctx={ctx} variant="image-left" className={bg.about} />,
-        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={photos.columns} take={photos.take} className={bg.gallery} />,
+        gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={photos.columns} take={photos.take} className={cn(bg.gallery, photos.take % 2 === 1 && GALLERY_ODD)} />,
         testimonials: () => (
           <TestimonialsBlock
             ctx={ctx}
@@ -318,7 +326,9 @@ async function Home({ ctx }: TemplatePageProps) {
           />
         ),
         faq: () => <FaqBlock ctx={ctx} variant="two-column" className={bg.faq} />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className={cn("[&_h2]:text-t-accent", DARK_FOCUS)} />,
+        // Gold title: the default 78% wash is sized for white text, and the gold heading measured ~2.5:1 on the light
+        // parts of the Madinah photo; a plain 85% emerald wash keeps it above 3:1 (large text).
+        cta: () => <CtaBlock ctx={ctx} variant="banner" overlayClassName="bg-t-dark/85" className={cn("[&_.t-cta-title]:text-t-accent", DARK_FOCUS)} />,
         contact: () => <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={SUBJECTS[ctx.lang]} className={bg.contact} />,
       })}
     </>

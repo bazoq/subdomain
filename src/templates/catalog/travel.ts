@@ -82,8 +82,13 @@ export const travelBlueprints: Blueprint[] = [
       testimonials: { title: { en: "What our pilgrims & travellers say", ur: "ہمارے زائرین اور مسافر کیا کہتے ہیں" } },
       // the gallery is mostly Haram photos, so "Moments from our tours" undersold it
       gallery: { title: { en: "Moments from our journeys", ur: "ہمارے سفر کی جھلکیاں" } },
-      // the pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline
-      umrah: { title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" } },
+      // The pack's Urdu title was a bare "عمرہ پیکجز" for the full English headline. Pinned photo: Masjid an-Nabawi
+      // (portrait; the template frames its domes and minarets). The seed spent the free Umrah photos on hidden hero
+      // slides and gave this Umrah band a Hunza mountain range.
+      umrah: {
+        title: { en: "Umrah packages with complete peace of mind", ur: "مکمل اطمینان کے ساتھ عمرہ پیکجز" },
+        image: "https://images.unsplash.com/photo-1605976528013-638e49b6599f?w=1200&q=80&auto=format&fit=crop",
+      },
       // real starter copy instead of the generic "Tell your story…" instruction
       about: {
         body: {
