@@ -655,7 +655,12 @@ export const recruitingBlueprints: Blueprint[] = [
     // #0270ad keeps the sea-blue feel at 5.3:1.
     // mutedFg: slate #64748b on the blush #fff1f2 sections was 4.33:1 (11px job-card tags, FAQ answers, subtitles);
     // #5b6b82 is 4.94:1 there and 5.4:1 on white
-    theme: theme({ primary: "#f43f5e", primaryFg: "#fff", secondary: "#0f172a", accent: "#0270ad", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#fff1f2", mutedFg: "#5b6b82", heading: "Outfit", body: "Outfit", radius: "xl", dark: "#0f172a" }),
+    // primary was #f43f5e: white labels on it were 3.67:1 (every button, the coral stat tiles, the hours "Today" chip,
+    // the inner-page hero band). #d73753 is the same coral hue 12% deeper: white on it is 4.6:1, and it is 4.6:1 as
+    // text on white, so small coral text no longer needs a darker ink.
+    theme: theme({ primary: "#d73753", primaryFg: "#fff", secondary: "#0f172a", accent: "#0270ad", accentFg: "#fff", bg: "#ffffff", fg: "#0f172a", muted: "#fff1f2", mutedFg: "#5b6b82", heading: "Outfit", body: "Outfit", radius: "xl", dark: "#0f172a" }),
+    // SEO label: "Crew Connect — Hospitality Staffing Agency, Lahore" instead of the category's generic "Recruiting Agency"
+    businessType: { en: "Hospitality Staffing Agency", ur: "ہاسپیٹیلیٹی اسٹافنگ ایجنسی" },
     brief: {
       header: "White header, coral logo, rounded nav, 'Apply' pill.",
       hero: "Collage of hospitality photos, headline, search bar.",
@@ -667,6 +672,10 @@ export const recruitingBlueprints: Blueprint[] = [
       employersCta: {
         positionsExample: { en: "e.g. Chefs, Waiters, Housekeeping, Cabin crew", ur: "مثلاً شیف، ویٹر، ہاؤس کیپنگ، کیبن کریو" },
         locationExample: { en: "e.g. Dubai, Doha or cruise ships", ur: "مثلاً دبئی، دوحہ یا کروز شپ" },
+        // /employers h1 + <title> and form heading in the agency's voice (blank falls back to the neutral
+        // "Hire through us" / "Send your requirement")
+        pageTitle: { en: "Hire hospitality staff", ur: "ہاسپیٹیلیٹی اسٹاف بھرتی کریں" },
+        formTitle: { en: "Tell us which crew you need", ur: "بتائیں آپ کو کون سا عملہ چاہیے" },
       },
       // home meta description: the category blurb ("Job boards, overseas employment, CV submission…") read like a feature list
       seo: { title: { en: "" }, description: { en: "Crew Connect, Lahore: hotel, restaurant, cruise-ship and airline jobs in Pakistan and the Gulf. Free registration for chefs, waiters and cabin crew.", ur: "کریو کنیکٹ، لاہور: پاکستان اور خلیجی ممالک میں ہوٹل، ریسٹورنٹ، کروز شپ اور ایئر لائن کی نوکریاں۔ شیف، ویٹرز اور کیبن کریو کے لیے مفت رجسٹریشن۔" } },

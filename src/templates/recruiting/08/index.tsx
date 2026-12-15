@@ -42,11 +42,11 @@ const HEADER_CLS =
 const LATIN_BRAND_CLS = "rtl:[&_.font-heading]:[font-family:var(--t-font-heading)]!";
 const LATIN_FOOTER_BRAND_CLS = "rtl:[&_a>span.font-heading]:[font-family:var(--t-font-heading)]!";
 
-/* Coral #f43f5e is 3.7:1 on white, so small coral text (active nav link, job-card "Apply Now", service prices and
-   "View details", today's hours row, the map link) failed AA. Shared modules colour it with raw `text-t-primary`:
-   it now uses the AA ink, which still turns back into the raw coral on dark and brand bands. The ink is measured
-   against white, so on the blush muted surface it was 4.45:1 (hero eyebrow, section eyebrows, outline buttons):
-   muted surfaces get an 8% deeper ink (about 5.1:1), for text and for outline buttons ("Browse all jobs"). */
+/* Small coral text (active nav link, job-card "Apply now", service prices and "View details", team roles, process
+   step labels) comes from shared modules as raw `text-t-primary`: it uses the AA ink instead, which turns back into
+   the raw coral on dark and brand bands. The coral (#d73753) is AA on white, but on the blush muted surface it is
+   4.2:1 (hero eyebrow, section eyebrows, job-card links, outline buttons): muted surfaces get an 8% deeper ink
+   (about 4.8:1), for text and for outline buttons ("Browse all jobs"). */
 const INK_CLS =
   "[&_.text-t-primary]:text-t-primary-ink [&_.bg-t-muted]:[--t-ink:color-mix(in_srgb,var(--t-primary-ink),#000_8%)] [&_.bg-t-muted]:[--t-outline:color-mix(in_srgb,var(--t-primary-ink),#000_8%)]";
 
@@ -63,8 +63,10 @@ const SERVICES_CLS =
   "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc((100%-1.5rem)/2)] lg:[&>div>.grid>*]:w-[calc((100%-3rem)/3)] [&_.t-card_img]:rounded-none";
 
 /* Inner pages (jobs, job detail, services, employers, contact) render shared cards at the default t-card radius,
-   while the home page uses rounded-3xl: every page now gets the same soft "rounded, lively" card shape. */
-const MAIN_CLS = "[&_.t-card]:rounded-3xl";
+   while the home page uses rounded-3xl: every page now gets the same soft "rounded, lively" card shape.
+   Section headings wrap in balanced lines: the Urdu job page's "اس نوکری کے لیے درخواست دیں" left "دیں" alone on
+   line 2 of the apply card at 390. */
+const MAIN_CLS = "[&_.t-card]:rounded-3xl [&_h2]:text-balance";
 
 /** All hero photos (main image + slides) — reused as tile backgrounds for a photo-rich feel. */
 function heroPhotos(ctx: TemplatePageProps["ctx"]): string[] {
@@ -116,8 +118,11 @@ function Hero({ ctx }: TemplatePageProps) {
             </span>
           ) : null}
           {/* Nastaliq needs a much taller line box than Outfit: at 1.5 the sloping words of line 1 ran into line 2
-              and the tall ascenders touched the eyebrow pill (390 and 1440). */}
-          <h1 className="font-heading mt-5 text-4xl rtl:mt-8 font-bold leading-[1.08] tracking-tight rtl:leading-[1.95] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+              and the tall ascenders touched the eyebrow pill (390 and 1440). Nastaliq also sets far larger than
+              Outfit at the same size: at 60px (lg) the tail of "خلیج" reached into line 2, so Urdu stays at 48px.
+              Negative tracking squeezes the joined Nastaliq letters, so Urdu uses normal tracking. Balanced lines:
+              the EN title left "at sea" alone on line 3 at 1440. */}
+          <h1 className="font-heading mt-5 text-balance text-4xl rtl:mt-8 font-bold leading-[1.08] tracking-tight rtl:leading-[1.95] rtl:tracking-normal sm:text-5xl lg:text-6xl rtl:lg:text-5xl">{t(h.title, lang)}</h1>
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg rtl:leading-10">{t(h.subtitle, lang)}</p>
           {/* The pill wrapper only suits the one-row bar (sm+): on phones the fields stack, and a rounded-full box
               around three stacked rows bulged into an oval. The location field is narrower on the one-row bar so
