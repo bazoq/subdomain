@@ -1404,6 +1404,25 @@ export const ecommerceBlueprints: Blueprint[] = [
           { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
         ],
       },
+      // "Shop by category" listed the pack's sort views (New arrivals / Best sellers / Sale), none of them a category;
+      // the tiles now open the store's three blade categories. Images stay blank for the seed's topic photos.
+      collections: {
+        items: [
+          { title: { en: "Damascus knives", ur: "دمشقی چاقو" }, subtitle: { en: "Pattern-welded, layer on layer", ur: "تہہ در تہہ ڈھلا دمشقی اسٹیل" }, image: "", href: "/shop/c/damascus" },
+          { title: { en: "Swords", ur: "تلواریں" }, subtitle: { en: "Talwars, katanas and scimitars", ur: "تلوار، کٹانا اور عربی شمشیر" }, image: "", href: "/shop/c/swords" },
+          { title: { en: "Hunting & outdoor", ur: "شکاری اور آؤٹ ڈور" }, subtitle: { en: "Field-ready fixed blades", ur: "میدان کے لیے مضبوط بلیڈ" }, image: "", href: "/shop/c/outdoor" },
+        ],
+      },
+      // The generic "500+ Products" contradicted a hand-forged catalogue of a dozen pieces; the forge's own figures
+      // echo the about copy ("three generations"), and the Urdu labels say what is counted ("ریٹنگ" alone did not).
+      stats: {
+        items: [
+          { value: "3", label: { en: "Generations at the forge", ur: "نسلوں سے بھٹی پر" } },
+          { value: "10,000+", label: { en: "Blades delivered", ur: "بلیڈ ڈیلیور کیے" } },
+          { value: "120+", label: { en: "Cities served", ur: "شہروں تک ترسیل" } },
+          { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
     },
     features: ["Forge-lit dark theme", "Craft timeline with numbered steps", "Steel-type chip on product cards"],
     demo: { name: "Damascus Forge Wazirabad", city: "Wazirabad" },

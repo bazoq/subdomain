@@ -82,16 +82,19 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           cta={null}
           className={cn(
             "border-b border-t-border",
-            // engraved-style brand; on phones it wraps to two tighter lines instead of truncating to "Damascus For…"
-            "[&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.22em] [&>div>a>span]:text-t-primary [&>div>a>span]:[text-shadow:0_1px_0_var(--t-border)]",
-            "max-sm:[&>div>a>span]:line-clamp-2 max-sm:[&>div>a>span]:whitespace-normal max-sm:[&>div>a>span]:text-base max-sm:[&>div>a>span]:leading-tight max-sm:[&>div>a>span]:tracking-[0.1em]",
+            // engraved-style brand; on phones it wraps to two tighter lines instead of truncating to "Damascus For…".
+            // Tracking and the tight leading are Latin-only: letter-spacing breaks Nastaliq joins, and a 1.25 line box
+            // under the line clamp cut the Urdu ascenders and dots (Urdu keeps the shared 2.0 heading leading). The rtl
+            // reset also drops the shared brand's `tracking-tight`.
+            "[&>div>a>span]:uppercase ltr:[&>div>a>span]:tracking-[0.22em] rtl:[&>div>a>span]:tracking-normal [&>div>a>span]:text-t-primary [&>div>a>span]:[text-shadow:0_1px_0_var(--t-border)]",
+            "max-sm:[&>div>a>span]:line-clamp-2 max-sm:[&>div>a>span]:whitespace-normal max-sm:[&>div>a>span]:text-base max-sm:ltr:[&>div>a>span]:leading-tight max-sm:ltr:[&>div>a>span]:tracking-[0.1em]",
             // amber-underline nav: desktop nav only (the mobile drawer's <nav> keeps its own roomy styling)
             "[&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a]:uppercase [&>div>nav_a]:tracking-wider [&>div>nav_a]:text-xs rtl:[&>div>nav_a]:text-sm rtl:[&>div>nav_a]:tracking-normal",
             "[&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a[aria-current=page]]:text-t-primary",
             // the dark header's default active pill (grey box + text underline) would double the amber underline
             "[&>div>nav_a[aria-current=page]]:bg-transparent [&>div>nav_a[aria-current=page]]:no-underline",
             // 320px phones: "Damascus Forge Wazirabad" needs a smaller size to fit two lines without an ellipsis
-            "max-[359px]:[&>div>a>span]:text-[13px]! max-[359px]:[&>div>a>span]:tracking-[0.02em]!",
+            "max-[359px]:ltr:[&>div>a>span]:text-[13px]! max-[359px]:ltr:[&>div>a>span]:tracking-[0.02em]!",
           )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-dark-fg/10" />}
         />
@@ -123,7 +126,7 @@ function Hero({ ctx }: TemplatePageProps) {
         {h.badges?.length ? (
           <ul className="mb-8 flex flex-wrap justify-center gap-2">
             {h.badges.map((b, i) => (
-              <li key={i} className="inline-flex items-center gap-1.5 border border-t-primary/50 bg-t-dark/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] rtl:tracking-normal text-t-primary">
+              <li key={i} className="inline-flex items-center gap-1.5 border border-t-primary/50 bg-t-dark/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-t-primary rtl:text-[13px] rtl:tracking-normal">
                 <span className="[&_svg]:size-3.5">
                   <Icon name={b.icon} />
                 </span>
@@ -139,10 +142,11 @@ function Hero({ ctx }: TemplatePageProps) {
         ) : null}
         <h1 className="font-heading mt-6 text-4xl font-bold uppercase leading-[1.1] tracking-wide text-t-secondary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
-        {/* phones: both CTAs full width (same size), smaller text and tighter tracking so labels fit on one line */}
+        {/* phones: both CTAs full width (same size), smaller text and tighter tracking so labels fit on one line.
+            Urdu drops the tracking (letter-spacing breaks Nastaliq joins; these utilities outrank the shared rtl .t-btn reset). */}
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary w-full uppercase tracking-wide max-sm:text-sm sm:w-auto sm:tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline w-full uppercase tracking-wide text-t-secondary max-sm:text-sm sm:w-auto sm:tracking-wider" />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary w-full uppercase tracking-wide max-sm:text-sm sm:w-auto sm:tracking-wider rtl:tracking-normal!" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline w-full uppercase tracking-wide text-t-secondary max-sm:text-sm sm:w-auto sm:tracking-wider rtl:tracking-normal!" />
         </div>
       </Container>
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-t-primary to-transparent" aria-hidden="true" />
@@ -155,11 +159,15 @@ function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  const n = d.items.length;
+  // Columns that divide the tile count, so tablets do not end on a lone tile (3 tiles in 2 columns left an empty cell
+  // at 640–1023px): 3/6 → three columns from sm, 4/8 → 2 then 4; other counts keep 2 then 3.
+  const cols = n === 1 ? "" : n % 3 === 0 ? "sm:grid-cols-3" : n % 4 === 0 ? "sm:grid-cols-2 lg:grid-cols-4" : n === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3";
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" className="[&_h2]:text-t-secondary" />
-        <ul className={cn("grid gap-4 sm:grid-cols-2", d.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        <ul className={cn("grid gap-4", cols, n === 1 && "max-w-xl")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
@@ -167,9 +175,10 @@ function Collections({ ctx }: TemplatePageProps) {
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group relative block border border-t-border bg-t-card p-1 transition hover:border-t-primary">
                   <span className="absolute -start-px -top-px h-4 w-4 border-s-2 border-t-2 border-t-primary" aria-hidden="true" />
                   <span className="absolute -bottom-px -end-px h-4 w-4 border-b-2 border-e-2 border-t-primary" aria-hidden="true" />
-                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-90 transition group-hover:opacity-100" fallback={<Swords className="size-12 text-t-primary/40" />} />
+                  {/* phones stack the tiles one per row: a wider crop keeps three of them from filling three screens */}
+                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-90 transition group-hover:opacity-100 max-sm:aspect-[16/9]" fallback={<Swords className="size-12 text-t-primary/40" />} />
                   <div className="p-4">
-                    <h3 className="font-heading text-lg font-semibold uppercase tracking-wide text-t-secondary group-hover:text-t-primary">{t(it.title, lang)}</h3>
+                    <h3 className="font-heading text-lg font-semibold uppercase tracking-wide text-t-secondary group-hover:text-t-primary sm:max-lg:text-base">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
                   </div>
                 </SmartLink>
@@ -207,18 +216,18 @@ function ForgeCard({ product, ctx, quickAdd = true, className }: { product: Prod
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
         <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Swords className="size-12 text-t-primary/40" />} />
         {steel ? (
-          <span dir="auto" title={steel} className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-t-primary sm:tracking-[0.15em] rtl:text-xs rtl:tracking-normal">
+          <span dir="auto" title={steel} className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-t-primary sm:tracking-[0.15em] rtl:text-[13px] rtl:tracking-normal">
             {steel}
           </span>
         ) : null}
         {!inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-t-bg/60">
-            <span className="bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
+            <span className="bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg rtl:text-sm rtl:tracking-normal">{t(ui.outOfStock, lang)}</span>
           </span>
         ) : null}
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        {product.category ? <span className="text-[11px] uppercase leading-snug tracking-[0.12em] text-t-muted-fg sm:tracking-[0.2em] rtl:text-xs rtl:leading-6 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
+        {product.category ? <span className="text-[11px] uppercase leading-snug tracking-[0.12em] text-t-muted-fg sm:tracking-[0.2em] rtl:text-[13px] rtl:leading-6 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
         {/* narrow two-up cards get a third line so names like "Damascus Chef Knife 8" – Rosewood Handle" are not cut mid-word */}
         <h3 className="font-heading mt-1 line-clamp-3 text-sm sm:line-clamp-2 font-semibold leading-snug text-t-secondary sm:text-base">
           <Link href={href} className="hover:text-t-primary">
@@ -226,7 +235,7 @@ function ForgeCard({ product, ctx, quickAdd = true, className }: { product: Prod
           </Link>
         </h3>
         {specs.length ? (
-          <dl className="mt-3 divide-y divide-t-border border-y border-t-border text-xs">
+          <dl className="mt-3 divide-y divide-t-border border-y border-t-border text-xs rtl:text-[13px]">
             {specs.map((s) => (
               <div key={s.key} className="flex justify-between gap-3 py-1.5">
                 <dt className="capitalize text-t-muted-fg">{specKey(s.key, lang)}</dt>
@@ -240,7 +249,9 @@ function ForgeCard({ product, ctx, quickAdd = true, className }: { product: Prod
         ) : null}
         {/* narrow cards: price above a full-width button; wide cards: side by side (the button wraps below when tight) */}
         <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-2">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap" />
+          {/* lang renders one amount instead of both scripts behind rtl:hidden; the 12px "from" / struck-through price
+              step up to 13px in Urdu (Nastaliq at 12px is hard to read) */}
+          <PriceTag lang={lang} price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} className="[&>span]:whitespace-nowrap rtl:[&>.text-xs]:text-[13px]" />
           {!quickAdd ? null : inStock && !hasVariants ? (
             <QuickAddButton product={product} lang={lang} className="w-full whitespace-nowrap sm:ms-auto sm:w-auto" />
           ) : inStock ? (
@@ -270,7 +281,7 @@ async function Products({ ctx }: TemplatePageProps) {
           ))}
         </div>
         <div className="mt-10 text-center">
-          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-outline uppercase tracking-wider text-t-primary rtl:tracking-normal" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
       </Container>
     </section>
@@ -345,7 +356,7 @@ function Banner({ ctx }: TemplatePageProps) {
             <h2 className="font-heading mt-3 text-3xl font-bold uppercase tracking-wide text-t-secondary sm:text-4xl rtl:mt-5">{title}</h2>
             <p className="mt-4 max-w-lg text-t-muted-fg">{t(d.text, lang)}</p>
             <div className="mt-8">
-              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+              <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider rtl:tracking-normal!" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
           <div className="relative">
@@ -364,7 +375,7 @@ function Home({ ctx }: TemplatePageProps) {
     <>
       <Hero ctx={ctx} />
       {renderOrdered(ctx, {
-        promo: () => <PromoStrip ctx={ctx} className="[&_p]:uppercase [&_p]:tracking-wider" />,
+        promo: () => <PromoStrip ctx={ctx} className="[&_p]:uppercase ltr:[&_p]:tracking-wider" />,
         collections: () => <Collections ctx={ctx} />,
         featuredProducts: () => <Products ctx={ctx} />,
         craft: () => <CraftTimeline ctx={ctx} />,
@@ -383,7 +394,7 @@ function Home({ ctx }: TemplatePageProps) {
             ctx={ctx}
             variant="split"
             overlayClassName="bg-t-dark/85 bg-[radial-gradient(55%_140%_at_100%_100%,color-mix(in_srgb,var(--t-primary)_32%,transparent),transparent_70%)]"
-            buttonClassName="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider"
+            buttonClassName="t-btn t-btn-primary uppercase tracking-wide max-sm:text-sm sm:tracking-wider rtl:tracking-normal!"
             className="[&>div>div]:border [&>div>div]:border-t-border [&_h2]:text-t-secondary rtl:[&_h2]:tracking-normal"
           />
         ),
