@@ -350,8 +350,10 @@ export const travelBlueprints: Blueprint[] = [
     description: "Teal and coral, rounded and cheerful for family vacations, school trips and group tours.",
     style: ["friendly", "family", "colourful"],
     // white on teal #0d9488 was 3.7:1 and white on coral #fb7185 2.7:1 (nav, buttons, Umrah band): a slightly deeper
-    // teal (4.6:1) and dark ink on the coral (5.5:1) keep the palette readable
-    theme: theme({ primary: "#0e8378", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb7185", accentFg: "#1f2937", bg: "#fffdf9", fg: "#1f2937", muted: "#e6f7f5", mutedFg: "#5b6b6a", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#134e4a" }),
+    // teal and dark ink on the coral (5.5:1) keep the palette readable. The teal is #0c7b70 (white on it 5.1:1): the
+    // earlier #0e8378 was only 4.19:1 as text on the mint muted bands (eyebrows, "View all packages", the hours
+    // "today" row, the booking estimate); #0c7b70 is 4.65:1 there.
+    theme: theme({ primary: "#0c7b70", primaryFg: "#fff", secondary: "#134e4a", accent: "#fb7185", accentFg: "#1f2937", bg: "#fffdf9", fg: "#1f2937", muted: "#e6f7f5", mutedFg: "#5b6b6a", heading: "Baloo 2", body: "Nunito", radius: "xl", dark: "#134e4a" }),
     brief: {
       header: "Teal rounded header, playful logo, coral CTA.",
       hero: "Illustrated-feel hero with rounded photo blobs, headline, badges 'Kids travel free under 5'.",
@@ -410,7 +412,8 @@ export const travelBlueprints: Blueprint[] = [
       },
       // a Trips column (the lone Quick links column left a wide gap next to it) and "/#about" so the About link
       // also works from inner pages (it was "#about"); a family tagline instead of the pack's "Umrah, tours, visas
-      // and tickets…"
+      // and tickets…". `?kind=TOUR` also lists Dubai, Istanbul and Baku, so that link says "Holiday tours", not
+      // "Northern tours".
       footer: {
         about: { en: "Family holidays, school trips and Umrah with elders and kids, planned from Rawalpindi.", ur: "فیملی چھٹیاں، اسکول ٹرپس اور بزرگوں و بچوں کے ساتھ عمرہ، راولپنڈی سے مکمل منصوبہ بندی۔" },
         columns: [
@@ -418,7 +421,7 @@ export const travelBlueprints: Blueprint[] = [
             title: { en: "Trips", ur: "ٹرپس" },
             links: [
               { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
-              { label: { en: "Northern tours", ur: "شمالی علاقوں کے ٹور" }, href: "/packages?kind=TOUR" },
+              { label: { en: "Holiday tours", ur: "تفریحی ٹورز" }, href: "/packages?kind=TOUR" },
               { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
             ],
           },

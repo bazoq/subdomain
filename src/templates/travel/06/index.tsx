@@ -227,6 +227,14 @@ function Umrah({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- CTA: rounded photo card ----------
+ * Used on the home page and, as the `Cta` slot, on the shared inner pages (/services, /faq): those ended with the
+ * stock full-bleed, square-cornered photo banner, unlike the home page. The card gets the same doubled radius as
+ * the Umrah band and the process card. */
+function Cta({ ctx }: TemplatePageProps) {
+  return <CtaBlock ctx={ctx} variant="card" className="[&>div>div]:rounded-[calc(var(--t-radius)*2)]" />;
+}
+
 /* Testimonials as centred wrapping rows instead of the fixed grid (flex-basis matches the grid's gap-5). */
 const REVIEW_ROWS =
   "sm:[&_div.grid]:flex sm:[&_div.grid]:flex-wrap sm:[&_div.grid]:justify-center sm:[&_div.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_div.grid>*]:w-[calc((100%-2.5rem)/3)]";
@@ -267,7 +275,7 @@ async function Home({ ctx }: TemplatePageProps) {
         // centred wrapping rows (2 / 3 per row): 5 reviews in the 3-column grid left an empty slot at the end
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" columns={3} className={REVIEW_ROWS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="card" />,
+        cta: () => <Cta ctx={ctx} />,
         contact: () => (
           <ContactBlock
             ctx={ctx}
@@ -283,4 +291,4 @@ async function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+export const components: TemplateComponents = { Layout, Home, Cta };
