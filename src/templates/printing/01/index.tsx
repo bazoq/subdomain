@@ -47,11 +47,11 @@ const PRINT_SUBJECTS = [
 ];
 const ALL_SERVICES = ls("All services", "تمام خدمات");
 
-/** Quote button label: the tenant's own hero button text, falling back to the shared UI string. */
+/** Quote button label: the tenant's own hero button text, falling back to the shared printing string ("کوٹ حاصل کریں"). */
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
   const label = t(hero?.primaryCta?.label, ctx.lang);
-  return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.getQuote, href: "/quote" };
+  return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.printQuote, href: "/quote" };
 }
 
 /**
@@ -73,8 +73,9 @@ function ColourBar({ className, onDark }: { className?: string; onDark?: boolean
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const q = quoteLink(ctx);
   const qLabel = t(q.label, ctx.lang);
+  // data-quote-cta: the shared service-detail "Get a quote" button follows this template's magenta quote CTA
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col" data-quote-cta="accent">
       <AnnouncementBar ctx={ctx} variant="dark" />
       <ColourBar />
       <SiteHeader
@@ -109,7 +110,7 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.getQuote, href: h.primaryCta?.href || "/quote" };
+  const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.printQuote, href: h.primaryCta?.href || "/quote" };
   const tiles = (h.slides ?? []).filter(Boolean).slice(0, 4);
   return (
     <section className="relative overflow-hidden bg-t-bg">
@@ -240,12 +241,17 @@ async function Reviews({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature CTA: magenta quote band ---------- */
-function QuoteBand({ ctx }: TemplatePageProps) {
+/** The quote band's data, or null when the band does not render (section off, or neither title nor text). */
+function quoteBandData(ctx: SiteContext): CtaData | null {
   const d = sectionData<CtaData>(ctx, ctaSection);
+  return d && (t(d.title, ctx.lang) || t(d.text, ctx.lang)) ? d : null;
+}
+
+function QuoteBand({ ctx }: TemplatePageProps) {
+  const d = quoteBandData(ctx);
   if (!d) return null;
   const title = t(d.title, ctx.lang);
   const text = t(d.text, ctx.lang);
-  if (!title && !text) return null;
   return (
     <section id="cta" className="bg-t-accent text-t-accent-fg">
       <Container className="flex flex-col items-center gap-5 py-14 text-center sm:py-16">
@@ -261,7 +267,7 @@ function QuoteBand({ ctx }: TemplatePageProps) {
   );
 }
 
-/** Small strip under the contact section pointing at the quote page. */
+/** Small strip under the contact section pointing at the quote page (only when the quote band is off). */
 function QuoteStrip({ ctx }: TemplatePageProps) {
   const q = quoteLink(ctx);
   return (
@@ -309,12 +315,13 @@ function Home({ ctx }: TemplatePageProps) {
               layout="split"
               formKey="contact"
               subjectOptions={PRINT_SUBJECTS.map((s) => t(s, ctx.lang))}
-              // The footer lists the opening hours on every page; showing them here too repeated the same
-              // 7-row table twice on the home page. (The map height is handled by the shared split layout.)
-              showHours={false}
+              // Weekly hours stay in the info column: the footer only shows today's line, and without the table
+              // the column ended ~400px above the form and map at lg. (The map height is set by the shared split layout.)
               className="bg-t-muted"
             />
-            <QuoteStrip ctx={ctx} />
+            {/* With the magenta band on the page, a second "Get a quote" strip one screen below it (next to the
+                header button and the footer link) repeated the same call to action; it is the fallback path only. */}
+            {quoteBandData(ctx) ? null : <QuoteStrip ctx={ctx} />}
           </>
         ),
       })}
