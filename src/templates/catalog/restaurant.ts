@@ -204,12 +204,43 @@ export const restaurantBlueprints: Blueprint[] = [
     },
     defaultSettings: { restaurant: { acceptingOrders: true, delivery: true, pickup: true, dineIn: true, reservations: true, minDeliveryOrder: 800, defaultDeliveryFee: 150, prepTimeMins: 35, soundAlerts: true } },
     overrides: {
+      // The pack copy promised "30-min delivery" / "in 30 minutes" / "30–45 minutes", while the zones on the same page
+      // say 35–45 min and checkout estimates ~70–80 min (prep 35 + delivery). No fixed minutes in the copy: the zone
+      // list and the checkout estimate carry the real times. The badges speak for a sit-down Neapolitan pizzeria.
+      hero: {
+        subtitle: {
+          en: "Slow-rested dough, ripe-tomato sauce, fresh basil and real mozzarella. Dine in, reserve a table or order online for delivery and pickup.",
+          ur: "دیر تک رکھا گیا آٹا، پکے ٹماٹروں کی ساس، تازہ نیازبو اور اصلی موزریلا۔ یہاں کھانا کھائیں، ٹیبل بک کریں یا ڈیلیوری اور پک اپ کے لیے آن لائن آرڈر کریں۔",
+        },
+        badges: [
+          { text: { en: "Dine-in & table booking", ur: "ڈائن اِن اور ٹیبل بکنگ" }, icon: "UtensilsCrossed" },
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
+        ],
+      },
       // Neapolitan story instead of the generic "Tell your story…" placeholder
       about: {
         title: { en: "Neapolitan at heart", ur: "دل سے نیپلز کا ذائقہ" },
         body: {
           en: "Our dough rests for 48 hours, the sauce is made from ripe tomatoes and fresh basil, and every pizza is finished with real mozzarella and a drizzle of olive oil. Dine in with the family, reserve a table for an occasion, or order for delivery.",
           ur: "ہمارا آٹا 48 گھنٹے رکھا جاتا ہے، ساس پکے ٹماٹروں اور تازہ نیازبو سے بنتی ہے، اور ہر پیزا اصلی موزریلا اور زیتون کے تیل کے ساتھ تیار ہوتا ہے۔ فیملی کے ساتھ یہاں کھانا کھائیں، کسی خاص موقع کے لیے ٹیبل بک کریں، یا گھر پر ڈیلیوری منگوائیں۔",
+        },
+        // the pack's "Fresh dough every day" sat right under "Our dough rests for 48 hours"
+        highlights: [
+          { text: { en: "Dough rested for 48 hours", ur: "48 گھنٹے رکھا گیا آٹا" }, icon: "Wheat" },
+          { text: { en: "100% halal ingredients", ur: "100% حلال اجزاء" }, icon: "BadgeCheck" },
+          { text: { en: "Hot delivery across the city", ur: "شہر بھر میں گرم ڈیلیوری" }, icon: "Truck" },
+        ],
+      },
+      deliveryAreas: {
+        text: {
+          en: "Each area has its own delivery fee, minimum order and delivery time.",
+          ur: "ہر علاقے کی اپنی ڈیلیوری فیس، کم از کم آرڈر اور ڈیلیوری کا وقت ہے۔",
+        },
+      },
+      cta: {
+        text: {
+          en: "Order online or send your order on WhatsApp, or reserve a table and dine with us.",
+          ur: "آن لائن آرڈر کریں یا واٹس ایپ پر اپنا آرڈر بھیجیں، یا ٹیبل بک کریں اور ہمارے ہاں کھانا کھائیں۔",
         },
       },
       // food footer: add Menu, Deals and Reserve, and "/#about" so the About link also works from inner pages

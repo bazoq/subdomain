@@ -6,15 +6,15 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Leaf, MapPin, Phone, Timer, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, CalendarCheck, Leaf, MapPin, MessageCircle, Phone, Timer, UtensilsCrossed } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
@@ -33,18 +33,26 @@ const L = {
   fresh: ls("Fresh ingredients, daily", "روزانہ تازہ اجزاء"),
   prepTime: ls("Prep time", "تیاری کا وقت"),
   reserveNote: ls("Planning a family dinner or a celebration? Book your table in advance.", "فیملی ڈنر یا کوئی خاص موقع ہے؟ اپنا ٹیبل پہلے سے بک کر لیں۔"),
+  // prefilled WhatsApp message for a deal: deals are section copy, not menu items, so /menu had nothing to add
+  dealMsg: ls("Hi {shop}! I would like to order the {deal} ({price}).", "السلام علیکم {shop}! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
+  viaWhatsApp: ls("(opens WhatsApp)", "(واٹس ایپ پر کھلے گا)"),
 };
+
+/* "Family Feast" → "Family Feast deal"; titles that already say deal / ڈیل are kept as they are. */
+function dealPhrase(title: string, lang: Lang) {
+  return /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
+}
 
 /* Header fixes:
  * - opaque bar;
- * - the unlayered `.t-btn{display:inline-flex}` beats the shared `hidden md:inline-flex`, so the CTA leaked onto
- *   phones and squeezed the brand to "Napoli Ve…"; it is re-hidden below md (the drawer keeps its own CTA).
- * - brand, nav links and the CTA never wrap or shrink.
+ * - brand, nav links and the CTA never wrap or shrink (the shared `hidden md:inline-flex` keeps the CTA off phones
+ *   now that `.t-btn` is layered; the drawer has its own CTA).
  * - the closed drawer sits just off-screen and its shadow-2xl bled a grey band down the edge of phones/tablets. */
 const HEADER_CLS = cn(
   // Cormorant ships 400/600/700: the shared w500 fell back to a thin 400 that read grey at 16px
   "bg-t-bg [&_nav_a]:font-heading [&_nav_a]:text-[17px] [&_nav_a]:font-semibold [&_nav_a]:tracking-wide",
-  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
+  "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap [&>div>a:first-child]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
   "[&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none",
 );
 
@@ -55,6 +63,11 @@ const FOOTER_CLS = "[&_[class*='dark-fg/80']]:text-t-dark-fg/85";
 /* With the default section order the gallery and delivery bands are both bg-t-muted and ran into one block;
  * a hairline separates any two adjacent muted bands (the order is tenant-editable, so it is not hard-coded). */
 const MAIN_CLS = "flex-1 [&>section.bg-t-muted+section.bg-t-muted]:border-t [&>section.bg-t-muted+section.bg-t-muted]:border-t-border";
+
+/* The shared "Veg" tag chip is white on emerald-600 (3.65:1 at 10px, under AA) on the /menu cards and in the item
+ * customizer; emerald-700 gives 5.4:1. Set on the layout root so the dialog is covered too.
+ * Drop it once src/modules/restaurant/ui/tag-badges.tsx is fixed. */
+const ROOT_CLS = "[&_span.bg-emerald-600]:bg-emerald-700";
 
 /* ---------- signature: tricolour hairline ---------- */
 // dir=ltr: a flag does not mirror; in RTL the flex row put red first (the Italian flag read reversed)
@@ -76,7 +89,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <OrderProvider host={ctx.host}>
       {/* Cormorant defaults to old-style figures (a descending 9 in "Rs 1,299", "#506"): lining figures site-wide */}
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
+      <div className={cn("flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums", ROOT_CLS)}>
         <AnnouncementBar ctx={ctx} variant="primary" />
         <Tricolore />
         <SiteHeader
@@ -88,7 +101,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           rightSlot={
             <div className="flex items-center gap-2">
               {ctx.settings.restaurant.reservations ? (
-                <Link href="/reserve" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline lg:inline-flex">
+                // no hover underline in Urdu: it cuts through the Nastaliq descenders ("ٹیبل بک کریں")
+                <Link href="/reserve" className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-t-primary hover:underline lg:inline-flex rtl:hover:no-underline rtl:hover:opacity-80">
                   <CalendarCheck className="size-4" aria-hidden="true" /> {t(rs.reserveTable, lang)}
                 </Link>
               ) : null}
@@ -175,6 +189,7 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="deals" className="bg-t-muted py-16 sm:py-20">
       <Container>
@@ -191,11 +206,25 @@ function Deals({ ctx }: TemplatePageProps) {
                 {/* no slanted (synthesized) italic on Nastaliq; relaxed leading so Urdu descenders clear the divider */}
                 <p className="mt-2 text-sm italic leading-relaxed text-t-muted-fg rtl:not-italic">{t(it.description, lang)}</p>
                 <span aria-hidden="true" className="mx-auto mt-4 block h-px w-12 bg-t-primary/40" />
-                {/* `!`: the unlayered RTL `.font-heading{line-height:2}` opened a ~50px gap above the Urdu price */}
-                <span className="font-heading mt-4 block text-3xl text-t-accent rtl:leading-tight!">{formatPKR(it.price, { lang })}</span>
-                <Link href="/menu" className="t-btn t-btn-primary mt-5 px-5 text-sm">
-                  {t(ui.orderNow, lang)}
-                </Link>
+                {/* the RTL `.font-heading` line-height 2 opened a ~50px gap above the Urdu price */}
+                <span className="font-heading mt-4 block text-3xl text-t-accent rtl:leading-tight">{formatPKR(it.price, { lang })}</span>
+                {/* deals are not menu items, so /menu was a dead end for them: the deal is ordered over WhatsApp with a
+                    prefilled message naming it (no WhatsApp/phone set → the menu) */}
+                {wa ? (
+                  <a
+                    href={whatsappLink(wa, t(L.dealMsg, lang).replace("{shop}", ctx.tenant.name).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", formatPKR(it.price, { lang })))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="t-btn t-btn-primary mt-5 px-5 text-sm"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
+                    <span className="sr-only"> {t(L.viaWhatsApp, lang)}</span>
+                  </a>
+                ) : (
+                  <Link href="/menu" className="t-btn t-btn-primary mt-5 px-5 text-sm">
+                    {t(ui.orderNow, lang)}
+                  </Link>
+                )}
               </div>
             </li>
           ))}
@@ -248,7 +277,8 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
                       </span>
                     ) : null}
                   </Link>
-                  <TagBadges tags={item.tags} lang={lang} className="mt-2" />
+                  {/* Urdu chips at 12px: the shared 10px Nastaliq ("بیسٹ سیلر") was too small to read */}
+                  <TagBadges tags={item.tags} lang={lang} className="mt-2 rtl:[&>span]:text-xs rtl:[&>span]:tracking-normal" />
                 </li>
               );
             })}
@@ -304,8 +334,15 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             })}
           </ul>
         ) : (
+          // the minutes are kitchen time, so they say so (a bare "· 35 min" read as a delivery promise); none when 0
           <p className="text-center text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })} · {r.prepTimeMins} {t(rs.mins, lang)}
+            <bdi>{t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })}</bdi>
+            {r.prepTimeMins > 0 ? (
+              <>
+                {" · "}
+                <bdi>{t(L.prepTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}</bdi>
+              </>
+            ) : null}
           </p>
         )}
       </Container>
@@ -346,10 +383,12 @@ function Hours({ ctx }: TemplatePageProps) {
               <Phone className="size-5" aria-hidden="true" /> <bdi dir="ltr" className="font-body">{formatPhone(c.phone)}</bdi>
             </a>
           ) : null}
-          {/* a bare "35 min" did not say what it measured */}
-          <p className="inline-flex items-center gap-2 text-sm text-t-muted-fg">
-            <Timer className="size-4 text-t-accent" aria-hidden="true" /> {t(L.prepTime, lang)}: {ctx.settings.restaurant.prepTimeMins} {t(rs.mins, lang)}
-          </p>
+          {/* a bare "35 min" did not say what it measured; hidden when no prep time is set ("0 min") */}
+          {ctx.settings.restaurant.prepTimeMins > 0 ? (
+            <p className="inline-flex items-center gap-2 text-sm text-t-muted-fg">
+              <Timer className="size-4 text-t-accent" aria-hidden="true" /> {t(L.prepTime, lang)}: {ctx.settings.restaurant.prepTimeMins} {t(rs.mins, lang)}
+            </p>
+          ) : null}
           {/* pinned to the card's foot with a line of context, so the stretched card does not end in a blank band */}
           {ctx.settings.restaurant.reservations ? (
             <div className="mt-auto border-t border-t-primary/15 pt-5">
