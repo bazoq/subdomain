@@ -436,6 +436,8 @@ export const recruitingBlueprints: Blueprint[] = [
     description: "Dark charcoal with gold, serif headings and a discreet, executive-search tone for senior placements and headhunting.",
     style: ["dark", "executive", "premium"],
     theme: theme({ primary: "#c9a227", primaryFg: "#111111", secondary: "#f5f5f4", secondaryFg: "#111111", accent: "#e7e5e4", accentFg: "#111111", bg: "#121212", fg: "#f5f5f4", muted: "#1c1c1c", mutedFg: "#a8a29e", card: "#181818", border: "#2c2c2c", heading: "Playfair Display", body: "Inter", radius: "none", dark: "#0a0a0a" }),
+    // SEO label: "Skyline Careers — Executive Search Firm, Karachi" instead of the category's generic "Recruiting Agency"
+    businessType: { en: "Executive Search Firm", ur: "ایگزیکٹو سرچ فرم" },
     brief: {
       header: "Black header, gold serif logo, minimal nav.",
       hero: "Typographic hero, gold rule, single CTA 'Confidential enquiry'.",
@@ -530,6 +532,15 @@ export const recruitingBlueprints: Blueprint[] = [
         // Sales, Plant manager" (298px) was cut to "e.g. CFO, Head of Sales, Plant", "…Lahore or Dubai" (220px) too
         positionsExample: { en: "e.g. CFO, GM Sales", ur: "مثلاً سی ایف او، جی ایم" },
         locationExample: { en: "e.g. Karachi or Dubai", ur: "مثلاً کراچی، لاہور یا دبئی" },
+        // /employers h1 + <title> and form heading in the retained-search voice (blank falls back to the neutral
+        // "Hire through us" / "Send your requirement")
+        pageTitle: { en: "Retain us for a search", ur: "تلاش کی ذمہ داری ہمیں سونپیں" },
+        formTitle: { en: "Brief us on the role", ur: "عہدے کی تفصیل ہمیں بتائیں" },
+      },
+      // the brief's prominent consultants section: the generic "Our people / Meet the team" did not say who they are
+      team: {
+        eyebrow: { en: "Consultants", ur: "کنسلٹنٹس" },
+        title: { en: "Your search consultants", ur: "آپ کے سرچ کنسلٹنٹس" },
       },
       // reviews come from placed candidates and client companies, not shop "customers"
       testimonials: { title: { en: "What candidates and clients say", ur: "امیدوار اور کلائنٹس کیا کہتے ہیں" } },

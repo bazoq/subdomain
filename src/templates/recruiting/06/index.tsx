@@ -59,8 +59,12 @@ const HEADINGS_CLS = "[&_h2]:font-medium [&_h3]:font-medium";
 
 /* Inner pages (/jobs, job detail, /employers, /services …) are shared module pages. The recruiting module
    headings read `--t-heading-weight`; the /employers and /services headings (and the shared PageHero h1)
-   hard-code font-bold, so page headings inside <main> are set to medium here as well. */
-const PAGE_WEIGHT_CLS = "[--t-heading-weight:500] [&_main_:is(h1,h2,h3).font-heading]:font-medium";
+   hard-code font-bold, so page headings inside <main> are set to medium here as well. The same goes for
+   non-heading Playfair text set bold there: the /employers step titles (600), the service-detail sidebar
+   title (700), its price (800) and the "Other services" names (700). Regular-weight Playfair (the
+   testimonial quote, the industry numbers) is left alone. */
+const PAGE_WEIGHT_CLS =
+  "[--t-heading-weight:500] [&_main_.font-heading:is(h1,h2,h3,.font-semibold,.font-bold,.font-extrabold)]:font-medium";
 
 /* Inner-page hero (/services, /contact …): the shared PageHero "gradient" variant painted a solid mustard band
    with dark text, which broke the black-and-gold-hairline look. Here it is dark, closed by a gold hairline.
@@ -76,6 +80,11 @@ const EYEBROW_CLS = "ltr:[&_.t-eyebrow]:tracking-[0.35em] [&_.t-eyebrow]:font-se
    were white-bordered; the hero's outline CTA is gold. The border is currentColor, so gold text is enough.
    (The hero's own outline CTA is excluded: this selector would beat its hover:text-t-primary-fg.) */
 const OUTLINE_CLS = "[&_main_.t-btn-outline:not(.text-t-primary)]:text-t-primary";
+
+/* Square corners everywhere: the service-detail step icons ("How a search works") and its "What's included" ticks
+   are hard-coded `rounded-full` discs, the only round shapes left in <main> on this radius-none theme (the home
+   ProcessBlock markers are already square). Status dots have no icon inside, so they stay round. */
+const SQUARE_CLS = "[&_main_span.rounded-full:has(>svg)]:rounded-none";
 
 /* Black-and-white photography on every page, not only the home sections: the /services cards, the service-detail
    hero and the consultant portraits on /team/… were in full colour (stock offices, a bright orange backdrop).
@@ -102,7 +111,7 @@ const CONTACT_CLS = "py-20 lg:py-28 lg:[&_div:has(>iframe)]:h-auto! lg:[&_div:ha
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
   return (
-    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS} ${OUTLINE_CLS} ${PHOTO_CLS}`}>
+    <div className={`flex min-h-screen flex-col overflow-x-clip bg-t-bg text-t-fg ${PAGE_WEIGHT_CLS} ${PAGE_HERO_CLS} ${EYEBROW_CLS} ${OUTLINE_CLS} ${PHOTO_CLS} ${SQUARE_CLS}`}>
       <AnnouncementBar ctx={ctx} variant="dark" />
       <SiteHeader ctx={ctx} variant="dark" className={latinBrand ? `${HEADER_CLS} ${LATIN_BRAND_CLS}` : HEADER_CLS} cta={{ label: HEADER_CTA, href: "/employers" }} />
       <main id="main" className="flex-1">{children}</main>
@@ -150,7 +159,9 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
         </div>
       </Container>
-      {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="h-72 w-full object-cover opacity-60 grayscale lg:h-96" /> : null}
+      {/* object-[50%_25%]: the centred crop of this wide strip cut the seeded interview photo through the eyes
+          (1440: only nose and chin left); people photos keep their heads in the upper third */}
+      {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="h-72 w-full object-cover object-[50%_25%] opacity-60 grayscale lg:h-96" /> : null}
     </section>
   );
 }
