@@ -82,7 +82,8 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="t-fade-up mx-auto max-w-3xl text-center">
           {t(h.eyebrow, lang) ? <span className={cn("inline-block border-b border-t-accent pb-1 font-bold text-t-accent", ur ? "text-sm" : "text-xs uppercase tracking-[0.3em]")}>{t(h.eyebrow, lang)}</span> : null}
           <h1 className={cn("font-heading mt-6 text-balance font-bold leading-[1.1]", ur ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl")}>{t(h.title, lang)}</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
+          {/* balanced lines: without it the 1440 subtitle split "Bahria / Town" and left a short second line */}
+          <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
           {/* phones: equal full-width buttons (stacked buttons of different widths looked ragged); sm+: side by side */}
           <div className="mx-auto mt-8 flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent w-full justify-center sm:w-auto" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
@@ -182,8 +183,17 @@ async function HomeServices({ ctx, heading }: TemplatePageProps & { heading: Ser
 async function Reviews({ ctx }: TemplatePageProps) {
   const n = (await getTestimonials(ctx.tenant.id, 12)).length;
   const take = n > 3 ? n - (n % 3) : n;
-  // take is a multiple of 3 here: the tablet (md) grid goes to 3 columns too instead of 2 + a lone card
-  const rows = take % 3 === 0 && "md:[&>div>.grid]:grid-cols-3";
+  // take is a multiple of 3 here: the tablet (md) grid goes to 3 columns too instead of 2 + a lone card. This
+  // className turns off the block's own orphan handling, so sm–md (still 2 columns) centres an odd last card at
+  // column width itself (it was 2 + a lone left-aligned card at 640-767px). Literal class strings: Tailwind
+  // only generates classes it finds written out in the source.
+  const rows =
+    take % 3 === 0 &&
+    cn(
+      "md:[&>div>.grid]:grid-cols-3",
+      "sm:max-md:[&>div>.grid>:last-child:nth-child(odd)]:col-span-2 sm:max-md:[&>div>.grid>:last-child:nth-child(odd)]:mx-auto",
+      "sm:max-md:[&>div>.grid>:last-child:nth-child(odd)]:w-[calc((100%-1.25rem)/2)]",
+    );
   return <TestimonialsBlock ctx={ctx} variant="grid" columns={take === 2 ? 2 : 3} take={take} className={cn("bg-t-muted", rows)} />;
 }
 
