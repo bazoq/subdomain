@@ -16,8 +16,9 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
-import type { AboutData, HeadingData, LinkData } from "@/modules/shared/ui/section-types";
+import { AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
+import { GalleryGrid } from "@/modules/shared/ui/gallery-grid";
+import type { AboutData, GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
@@ -39,34 +40,43 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
   return [...featured, ...rest].slice(0, take);
 }
 
-/** a variant saved with a price of 0 has no price of its own: use the base price so cards never read "From Rs 0" */
-function withRealVariantPrices(products: ProductDTO[]): ProductDTO[] {
-  return products.map((p) => ({ ...p, variants: p.variants.map((v) => (v.price != null && v.price <= 0 ? { ...v, price: null } : v)) }));
+/** 3 process shots + up to 12 lookbook tiles */
+const PHOTO_TAKE = 15;
+
+/** the gallery section's album, or every album when that one is empty (older rows point at an empty "lookbook") */
+async function albumPhotos(ctx: SiteContext) {
+  const album = (ctx.sections.gallery?.data as GalleryHeadingData | undefined)?.album || "general";
+  const rows = await getGallery(ctx.tenant.id, album, PHOTO_TAKE);
+  return (rows.length ? rows : await getGallery(ctx.tenant.id, "all", PHOTO_TAKE)).filter((g) => g.imageUrl);
 }
 
-/** the gallery section's album, or every album when that one is empty (the pack points at "lookbook") */
-async function galleryAlbum(ctx: SiteContext): Promise<string> {
-  const album = (ctx.sections.gallery?.data as { album?: string } | undefined)?.album || "general";
-  return (await getGallery(ctx.tenant.id, album, 1)).length ? album : "all";
+/**
+ * One album feeds two neighbouring blocks: the "made by hand" process row takes its first three photos and the
+ * lookbook shows the photos after them, so no photo appears twice (the lookbook used to start at the same photos,
+ * and a small album repeated three of its tiles in the process row right above). The lookbook keeps whole rows on
+ * phones (2 columns) and desktop (3 or 4 columns): 12, 8, 6, 4 or 3 photos; with fewer left it is hidden.
+ * getGallery is request-cached, so both blocks share one query.
+ */
+async function splitPhotos(ctx: SiteContext) {
+  const photos = await albumPhotos(ctx);
+  const process = ctx.sections.about?.enabled && photos.length >= 3 ? photos.slice(0, 3) : [];
+  const rest = photos.slice(process.length);
+  const n = rest.length;
+  const count = n >= 12 ? 12 : n >= 8 ? 8 : n >= 6 ? 6 : n >= 4 ? 4 : n === 3 ? 3 : 0;
+  return { process, lookbook: rest.slice(0, count) };
 }
 
-/** how many photos the lookbook shows: whole rows of 6 (2x3 / 3x2), or everything when there are fewer than 6 */
-function lookbookTake(n: number): number {
-  return n >= 6 ? n - (n % 6) : n;
-}
-
-/** stitched dashed border on every product card (home grid, /shop, categories, "You may also like"). Important: the
- *  unlayered .t-card border otherwise wins. The discount badge (the accent pill) is LTR so Urdu reads "-13%".
- *  PDP: the shared "Order on WhatsApp" outline label (#128C7E on its 10% green tint over the cream page) is 3.6:1,
- *  below AA for 16px text; WhatsApp's dark teal reads 6.7:1 on the same tint. */
-const STITCHED_CARDS =
-  "[&_article.t-card]:border-2! [&_article.t-card]:border-dashed! [&_article.t-card]:border-t-primary/40! [&_article.t-card_span.bg-t-accent]:[direction:ltr] [&_a.t-btn[class*='128C7E']]:text-[#075E54]";
+/** stitched dashed border on every product card (home grid, /shop, categories, "You may also like"); important so it
+ *  also beats the card's own border utilities */
+const STITCHED_CARDS = "[&_article.t-card]:border-2! [&_article.t-card]:border-dashed! [&_article.t-card]:border-t-primary/40!";
 
 /** leather-brown band: remap the "dark" surface onto the primary brown */
 const BROWN = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const STITCH = "border-2 border-dashed border-t-primary/40";
-/** small uppercase labels: Urdu keeps normal tracking and a readable size so Nastaliq letters stay joined */
-const EYEBROW = "text-xs font-bold uppercase tracking-[0.2em] text-t-primary rtl:text-sm rtl:tracking-normal";
+/** small uppercase labels: Urdu keeps normal tracking and a readable size so Nastaliq letters stay joined. Latin
+ *  phones use slightly tighter tracking (the hero's "Handmade in Charsadda & Multan" fits one line at 390 instead of
+ *  leaving "MULTAN" alone), and a label that still wraps (320/360) breaks into balanced lines */
+const EYEBROW = "text-balance text-xs font-bold uppercase tracking-[0.2em] text-t-primary max-sm:ltr:tracking-[0.15em] rtl:text-sm rtl:tracking-normal";
 
 /** stitched divider between sections */
 function Stitch() {
@@ -88,15 +98,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           ctx={ctx}
           variant="light"
           cta={null}
-          // Opaque. The closed drawer panel casts no shadow. The underline overrides target the desktop nav
-          // only (a transparent 2px border is always there, so hover does not shift the links); the current page
-          // keeps the brief's small leather-brown underline. The brand name is bidi-isolated so "Kolhapuri Co."
-          // keeps its trailing period at the end in Urdu.
-          className="border-b-2 border-dashed border-t-border bg-t-bg [&_#mobile-nav]:overflow-hidden [&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none [&>div>a_span]:font-normal [&>div>a_span]:[unicode-bidi:plaintext] [&_[role=dialog]>div:first-child>span]:[unicode-bidi:plaintext] [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
+          // Opaque cream bar with a stitched bottom edge and a regular-weight serif logotype. The underline
+          // overrides target the desktop nav only (a transparent 2px border is always there, so hover does not
+          // shift the links); the current page keeps the brief's small leather-brown underline.
+          className="border-b-2 border-dashed border-t-border bg-t-bg [&>div>a_span]:font-normal [&>div>nav_a]:rounded-none [&>div>nav_a]:border-b-2 [&>div>nav_a]:border-transparent [&>div>nav_a[aria-current=page]]:border-t-primary [&>div>nav_a:hover]:border-t-primary [&>div>nav_a:hover]:bg-transparent [&>div>nav_a:hover]:text-t-primary"
           rightSlot={<CartButton ctx={lc} mode="drawer" className="hover:bg-t-muted" />}
         />
         <main id="main" className={cn("flex-1", STITCHED_CARDS)}>{children}</main>
-        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent [&_span.text-2xl]:[unicode-bidi:plaintext]" />
+        {/* the footer brand uses the header's regular-weight serif logotype */}
+        <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:font-normal [&_h3]:text-t-accent [&_span.text-2xl]:font-normal" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -182,7 +192,7 @@ function Collections({ ctx }: TemplatePageProps) {
 async function Products({ ctx }: TemplatePageProps) {
   const d = sectionData<FeaturedData>(ctx, featuredProductsSection);
   if (!d) return null;
-  const products = withRealVariantPrices(await loadProducts(ctx, d));
+  const products = await loadProducts(ctx, d);
   if (!products.length) return null;
   return (
     <section id="featured" className="bg-t-muted py-14 sm:py-20">
@@ -227,12 +237,8 @@ function Banner({ ctx }: TemplatePageProps) {
 async function Craft({ ctx }: TemplatePageProps) {
   const d = sectionData<AboutData>(ctx, aboutSection);
   if (!d) return null;
-  // the three process shots: always one even row of three (the shared strip scrolled sideways and, pointed at the
-  // empty "lookbook" album, rendered nothing at all). When the lookbook is on the page it shows the album's first
-  // rows, so the process row takes the photos after them (or the album's last three), not the same three photos twice.
-  const photos = (await getGallery(ctx.tenant.id, await galleryAlbum(ctx), 12)).filter((g) => g.imageUrl);
-  const shown = ctx.sections.gallery?.enabled ? lookbookTake(photos.length) : 0;
-  const process = photos.length - shown >= 3 ? photos.slice(shown, shown + 3) : photos.slice(-3);
+  // the three process shots: always one even row of three (the shared strip scrolled sideways), never a lookbook tile
+  const { process } = await splitPhotos(ctx);
   return (
     <section id="about" className="border-y-2 border-dashed border-t-border bg-t-muted py-14 sm:py-20">
       <Container>
@@ -276,14 +282,23 @@ async function Craft({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Gallery: even square grid ---------- */
+/* ---------- Gallery (lookbook): even square grid ---------- */
 async function Gallery({ ctx }: TemplatePageProps) {
-  const album = await galleryAlbum(ctx);
-  const n = (await getGallery(ctx.tenant.id, album, 12)).length;
-  // square tiles in whole rows (2 columns on mobile, 3 from md): masonry with mixed photo ratios left one column
-  // ending a tile earlier than the others, a large empty hole above the stats band
-  const take = lookbookTake(n);
-  return <GalleryBlock ctx={ctx} album={album} variant="grid" columns={3} take={take || 12} className="py-14 sm:py-20 [&_img]:rounded-[var(--t-radius)]" />;
+  const { lookbook } = await splitPhotos(ctx);
+  if (!lookbook.length) return null;
+  const h = (ctx.sections.gallery?.data ?? {}) as GalleryHeadingData;
+  const items = lookbook.map((g) => ({ id: g.id, src: g.imageUrl, caption: t(g.caption as LocalizedString, ctx.lang) }));
+  // square tiles in whole rows (masonry with mixed photo ratios left one column a tile short): 4 and 8 photos use
+  // 4 columns from md, 3 photos stay one row of 3 on phones too, everything else 3 columns from md
+  const columns = items.length === 4 || items.length === 8 ? 4 : 3;
+  return (
+    <section id="gallery" className="py-14 sm:py-20">
+      <Container>
+        <SectionHeading eyebrow={h.eyebrow} title={h.title} lang={ctx.lang} />
+        <GalleryGrid items={items} variant="grid" columns={columns} lang={ctx.lang} className={items.length === 3 ? "grid-cols-3" : undefined} />
+      </Container>
+    </section>
+  );
 }
 
 /* ---------- Testimonials: leather-brown cards on the primary band ---------- */
@@ -293,8 +308,8 @@ async function Reviews({ ctx }: TemplatePageProps) {
   const take = n >= 6 ? 6 : 3;
   return (
     <div className="contents" style={BROWN}>
-      {/* important: the unlayered .t-card white background otherwise wins over the translucent "light" card, which
-          left white text on white cards. A stitched top line separates this band from the brown stats band above.
+      {/* leather-brown stitched cards (important, so they beat the card's own translucent "light" utilities; a white
+          card once left the white text invisible). A stitched top line separates this band from the brown stats band.
           Contrast on the brown band: the accent eyebrow (3.3:1) becomes cream and the reviewer's city goes from 60% to
           80% white (4.4:1 -> 6.5:1), so both small texts pass WCAG AA. */}
       <TestimonialsBlock
