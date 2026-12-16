@@ -5,9 +5,13 @@ import { useActionState } from "react";
 import { FileText, Paperclip, X } from "lucide-react";
 import { submitLead } from "@/modules/leads/actions";
 import { idle } from "@/lib/action-result";
+import { localizedValidityProps } from "@/lib/form-validity";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FileField } from "@/components/admin/uploader";
+
+/** Error text mixed with the theme foreground (plain red-600 was about 4:1 or worse on dark cards); as the contact form. */
+const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
 
 /** `area`: priced per sq ft (signage, flex, vinyl), so the size, material and finishing choices are signage ones. */
 export type QuoteServiceOption = { id: string; label: string; area?: boolean };
@@ -92,8 +96,18 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
     setSeenState(state);
     if (state.ok) setFiles([]);
   }
+  const bannerRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    const form = formRef.current;
+    if (!form || state === idle) return;
+    if (state.ok) form.reset();
+    // The submit button was disabled while pending, so focus fell to <body>: move it to the first flagged field (the
+    // file button is marked `data-invalid`), else to the result banner, unless the visitor has moved on meanwhile.
+    // focus() also scrolls it into view (the banner sits far above the button on phones).
+    const active = document.activeElement;
+    if (active && active !== document.body && !form.contains(active)) return;
+    const field = state.ok ? null : form.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]');
+    (field ?? bannerRef.current)?.focus();
   }, [state]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -122,23 +136,24 @@ export function QuoteFormClient({ lang, services, defaultServiceId, defaultQty, 
   const err = (k: string) => {
     const msg = fieldError(k);
     return msg ? (
-      <p id={`${fid(k)}-err`} className="mt-1 text-xs text-red-600" role="alert">
+      <p id={`${fid(k)}-err`} className={cn("mt-1 text-xs", ERR_TEXT)} role="alert">
         {msg}
       </p>
     ) : null;
   };
   const aria = (k: string) => ({ "aria-invalid": fieldError(k) ? true : undefined, "aria-describedby": fieldError(k) ? `${fid(k)}-err` : undefined });
-  const lbl = "mb-1 block text-xs font-semibold uppercase tracking-wide text-t-muted-fg";
+  // no letter-spacing in Urdu: it breaks the Nastaliq joins
+  const lbl = "mb-1 block text-xs font-semibold uppercase tracking-wide text-t-muted-fg rtl:tracking-normal";
 
   return (
-    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-5", className)} noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-5", className)} noValidate {...localizedValidityProps(lang)}>
       <input type="hidden" name="formKey" value="quote" />
       <input type="hidden" name="extra" value="" />
       <input type="hidden" name="subject" value="" />
       <input type="hidden" name="fileIds" value={files.map((f) => f.id).join(",")} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {state.message ? (
-        <div role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
+        <div ref={bannerRef} tabIndex={-1} role={state.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] border px-4 py-3 text-sm text-t-fg", state.ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
           {state.message}
         </div>
       ) : null}

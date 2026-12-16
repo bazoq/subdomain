@@ -147,8 +147,8 @@ export function HoursTableView({
                           "inline-flex shrink-0 items-center rounded-[calc(var(--t-radius,9999px)*1000)] px-2 py-0.5",
                           // solid chip: t-primary text on a t-primary/15 tint was only ~4.3:1
                           light ? "bg-white/15" : "bg-t-primary text-t-primary-fg",
-                          // Urdu: a taller line box so the madda of "آج" is not clipped (it read "اج")
-                          ur ? "text-[11px] leading-6 normal-case tracking-normal" : "text-[10px] leading-normal uppercase tracking-wide",
+                          // Urdu: 13px (Nastaliq floor) and a taller line box so the madda of "آج" is not clipped (it read "اج")
+                          ur ? "text-[13px] leading-6 normal-case tracking-normal" : "text-[10px] leading-normal uppercase tracking-wide",
                         )}
                       >
                         {ur ? "آج" : "Today"}

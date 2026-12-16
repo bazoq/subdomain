@@ -154,6 +154,14 @@ body {
   [dir="rtl"] :where(p, li, dd, blockquote):where(.text-xs, .text-sm, .text-base, .text-lg) {
     --tw-leading: 2;
   }
+  /* Nastaliq is unreadable below 13px: in Urdu the `text-xs` step itself is 13px (breadcrumbs, footer © line,
+     badges, labels, struck-through prices, in shared and template code alike), with room for the tall ascenders and
+     deep descenders (1.85 = 24px lines) so pills and one-line labels do not clip them. An `rtl:text-*` or
+     `leading-*` utility still wins: they set other variables / `--tw-leading`. */
+  [dir="rtl"] {
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.85;
+  }
 }
 
 /*
@@ -363,11 +371,10 @@ body {
 
 :root {
   color-scheme: light;
-  /* sticky headers: keep anchor targets visible */
-  scroll-padding-top: 5rem;
-}
-:target {
-  scroll-margin-top: 5rem;
+  /* Sticky headers (64px, 80px from lg): anchor jumps (#faq, #about), scrollIntoView and keyboard focus scrolling
+     stop 5.25rem below the top, just under the bar and its border. The only offset: a `:target { scroll-margin-top }` on top of it
+     added up to 10rem (the previous section showed through). */
+  scroll-padding-top: 5.25rem;
 }
 
 /*
@@ -384,23 +391,34 @@ body {
  * gradients with light text). A surface the classes cannot describe (arbitrary or color-mix() stops, photo heroes)
  * opts in with `data-surface="dark" | "primary" | "secondary"`, and `data-surface="light"` switches back.
  * Layered (base) so a template's `[--t-focus:…]` utility on one of these surfaces wins without `!`.
+ * `--t-pop` / `--t-pop-fg` follow the same surfaces: a small solid badge (the header cart count) that stands out
+ * there, with its text colour. Unset (light surfaces) they fall back to primary / primary-fg at the use site,
+ * `bg-[var(--t-pop,var(--t-primary))]`; on a primary or dark bar a primary badge would vanish into the bar.
  */
 @layer base {
   :where(.bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95, .from-t-dark, .from-t-dark\/90, .from-t-dark\/95, [data-surface="dark"]) {
     --t-focus: var(--t-dark-fg);
     --t-focus-strong: var(--t-dark-fg);
+    --t-pop: var(--t-dark-fg);
+    --t-pop-fg: var(--t-dark);
   }
   :where(.bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95, .from-t-primary, [data-surface="primary"]) {
     --t-focus: var(--t-primary-fg);
     --t-focus-strong: var(--t-primary-fg);
+    --t-pop: var(--t-primary-fg);
+    --t-pop-fg: var(--t-primary);
   }
   :where(.bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95, .from-t-secondary, .from-t-secondary\/90, [data-surface="secondary"]) {
     --t-focus: var(--t-secondary-fg);
     --t-focus-strong: var(--t-secondary-fg);
+    --t-pop: var(--t-secondary-fg);
+    --t-pop-fg: var(--t-secondary);
   }
   :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white, [data-surface="light"]) {
     --t-focus: initial;
     --t-focus-strong: initial;
+    --t-pop: initial;
+    --t-pop-fg: initial;
   }
   :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):where(
       .bg-t-dark,
@@ -431,6 +449,8 @@ body {
     ) {
     --t-focus: inherit;
     --t-focus-strong: inherit;
+    --t-pop: inherit;
+    --t-pop-fg: inherit;
   }
 
   /*

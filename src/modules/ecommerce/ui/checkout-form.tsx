@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, CheckCircle2, ShoppingBag, Tag, X } from "lucide-react";
 import { FileField } from "@/components/admin/uploader";
+import { localizedValidityProps } from "@/lib/form-validity";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { Money } from "./price-tag";
@@ -69,6 +70,17 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   const [message, setMessage] = React.useState<string | null>(null);
   // one key per mounted checkout; survives re-renders and failed attempts so a retry can never double-order
   const [idempotencyKey] = React.useState(newIdempotencyKey);
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const bannerRef = React.useRef<HTMLDivElement>(null);
+  // bumped after every failed submit: once the errors are rendered, focus goes to the first flagged field (in page
+  // order; the prescription button is marked `data-invalid` by FileField), else to the error banner. focus() also
+  // scrolls it into view, below the sticky header (scroll-padding-top).
+  const [failedSubmits, setFailedSubmits] = React.useState(0);
+  React.useEffect(() => {
+    if (!failedSubmits) return;
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]');
+    (field ?? bannerRef.current)?.focus();
+  }, [failedSubmits]);
 
   /**
    * Drop a field's server error as soon as the visitor edits that field (the city select / "other city" input share "city").
@@ -146,14 +158,14 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     if (!res) {
       // network / server hiccup: same idempotency key on retry returns the original order if it did go through
       setMessage(t(ui.somethingWrong, lang));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setFailedSubmits((n) => n + 1);
       return;
     }
     if (!res.ok) {
       setErrors(res.fieldErrors ?? {});
       setMessage(res.message);
       if (res.fieldErrors?.couponCode) setCoupon(null);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setFailedSubmits((n) => n + 1);
     }
   }
 
@@ -176,17 +188,21 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     );
   }
 
-  const err = (k: string, text?: string, id?: string) => (errors[k] ? <p id={id} className={cn("mt-1 text-xs", ERR_TEXT)}>{text ?? errors[k]}</p> : null);
+  // Each server field error is shown under its field (id "co-<key>-err") and linked to the control: aria-invalid +
+  // aria-describedby, so a screen reader reads the message when the field is focused.
+  const errId = (k: string) => `co-${k}-err`;
+  const err = (k: string, text?: string) => (errors[k] ? <p id={errId(k)} className={cn("mt-1 text-xs", ERR_TEXT)}>{text ?? errors[k]}</p> : null);
+  const invalid = (k: string, on = true) => (on && errors[k] ? { "aria-invalid": true as const, "aria-describedby": errId(k) } : {});
   // the city is typed (no zones, or "Other city"): the schema's "Please select your city" would point at the wrong control
   const typedCity = !useSelect || form.citySel === OTHER;
   const cityErr = () => err("city", typedCity && form.cityOther.trim().length < 2 ? t(sui.enterCityError, lang) : undefined);
   const label = "mb-1 block text-sm font-medium";
 
   return (
-    <form onSubmit={onSubmit} className={cn("grid gap-8 lg:grid-cols-5", className)} noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className={cn("grid gap-8 lg:grid-cols-5", className)} noValidate {...localizedValidityProps(lang)}>
       <div className="space-y-6 lg:col-span-3">
         {message ? (
-          <div role="alert" className={cn("rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium", ERR_TEXT)}>
+          <div ref={bannerRef} tabIndex={-1} role="alert" className={cn("rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium", ERR_TEXT)}>
             {message}
           </div>
         ) : null}
@@ -204,14 +220,14 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               <label htmlFor="co-name" className={label}>
                 {t(ui.name, lang)} *
               </label>
-              <input id="co-name" required autoComplete="name" value={form.name} onChange={set("name")} className="t-input" />
+              <input id="co-name" required autoComplete="name" value={form.name} onChange={set("name")} className="t-input" {...invalid("name")} />
               {err("name")}
             </div>
             <div>
               <label htmlFor="co-phone" className={label}>
                 {t(ui.phone, lang)} *
               </label>
-              <input id="co-phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="03XX-XXXXXXX" value={form.phone} onChange={set("phone")} className="t-input" />
+              <input id="co-phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="03XX-XXXXXXX" value={form.phone} onChange={set("phone")} className="t-input" {...invalid("phone")} />
               {err("phone")}
             </div>
           </div>
@@ -219,7 +235,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <label htmlFor="co-email" className={label}>
               {t(ui.email, lang)}
             </label>
-            <input id="co-email" type="email" autoComplete="email" value={form.email} onChange={set("email")} className="t-input" />
+            <input id="co-email" type="email" autoComplete="email" value={form.email} onChange={set("email")} className="t-input" {...invalid("email")} />
             {err("email")}
           </div>
           <div className="mt-4">
@@ -227,7 +243,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               {t(ui.address, lang)} *
             </label>
             {/* dir="auto" on the free-text fields: a Latin address / note on an Urdu page keeps its own direction and punctuation */}
-            <textarea id="co-address" dir="auto" required rows={3} autoComplete="street-address" placeholder={t(sui.addressPlaceholder, lang)} value={form.address} onChange={set("address")} className="t-input" />
+            <textarea id="co-address" dir="auto" required rows={3} autoComplete="street-address" placeholder={t(sui.addressPlaceholder, lang)} value={form.address} onChange={set("address")} className="t-input" {...invalid("address")} />
             {err("address")}
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -236,7 +252,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 {t(ui.city, lang)} *
               </label>
               {useSelect ? (
-                <select id="co-city" required value={form.citySel} onChange={set("citySel")} className="t-input">
+                <select id="co-city" required value={form.citySel} onChange={set("citySel")} className="t-input" {...invalid("city", !typedCity)}>
                   <option value="" disabled>
                     {t(sui.selectCity, lang)}
                   </option>
@@ -249,7 +265,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 </select>
               ) : (
                 <>
-                  <input id="co-city" required list="pk-cities" autoComplete="address-level2" placeholder={t(sui.enterCity, lang)} value={form.cityOther} onChange={set("cityOther")} className="t-input" />
+                  <input id="co-city" required list="pk-cities" autoComplete="address-level2" placeholder={t(sui.enterCity, lang)} value={form.cityOther} onChange={set("cityOther")} className="t-input" {...invalid("city")} />
                   <datalist id="pk-cities">
                     {PK_CITIES.map((c) => (
                       <option key={c} value={c} />
@@ -264,7 +280,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 <label htmlFor="co-city-other" className={label}>
                   {t(sui.enterCity, lang)} *
                 </label>
-                <input id="co-city-other" required list="pk-cities" autoComplete="address-level2" value={form.cityOther} onChange={set("cityOther")} className="t-input" />
+                <input id="co-city-other" required list="pk-cities" autoComplete="address-level2" value={form.cityOther} onChange={set("cityOther")} className="t-input" {...invalid("city")} />
                 <datalist id="pk-cities">
                   {PK_CITIES.map((c) => (
                     <option key={c} value={c} />
@@ -278,7 +294,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <label htmlFor="co-notes" className={label}>
               {t(ui.notes, lang)}
             </label>
-            <textarea id="co-notes" dir="auto" rows={2} value={form.notes} onChange={set("notes")} className="t-input" />
+            <textarea id="co-notes" dir="auto" rows={2} value={form.notes} onChange={set("notes")} className="t-input" {...invalid("notes")} />
             {err("notes")}
           </div>
           {showGiftMessage ? (
@@ -286,8 +302,8 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               <label htmlFor="co-gift" className={label}>
                 {t(sui.giftMessage, lang)}
               </label>
-              <textarea id="co-gift" dir="auto" rows={2} maxLength={300} value={form.giftMessage} onChange={set("giftMessage")} className="t-input" />
-              <p className="mt-1 text-xs text-t-muted-fg">{t(sui.giftMessageHelp, lang)}</p>
+              <textarea id="co-gift" dir="auto" rows={2} maxLength={300} value={form.giftMessage} onChange={set("giftMessage")} className="t-input" aria-describedby={errors.giftMessage ? `co-gift-help ${errId("giftMessage")}` : "co-gift-help"} aria-invalid={errors.giftMessage ? true : undefined} />
+              <p id="co-gift-help" className="mt-1 text-xs text-t-muted-fg">{t(sui.giftMessageHelp, lang)}</p>
               {err("giftMessage")}
             </div>
           ) : null}
@@ -309,14 +325,14 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 label={t(sui.rxFile, lang)}
                 lang={lang}
                 invalid={Boolean(errors.prescriptionMediaId)}
-                describedBy={errors.prescriptionMediaId ? "co-rx-err" : undefined}
+                describedBy={errors.prescriptionMediaId ? errId("prescriptionMediaId") : undefined}
               />
               {rx.id ? (
                 <p className={cn("mt-2 inline-flex items-center gap-1 text-xs", OK_TEXT)}>
                   <CheckCircle2 className="size-4" /> {rx.fileName}
                 </p>
               ) : null}
-              {err("prescriptionMediaId", undefined, "co-rx-err")}
+              {err("prescriptionMediaId")}
             </div>
           </section>
         ) : null}
@@ -325,6 +341,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
           <section className="t-card p-5 sm:p-6">
             <label className="flex items-start gap-3 text-sm">
               <input
+                id="co-age"
                 type="checkbox"
                 checked={ageConfirmed}
                 onChange={(e) => {
@@ -333,6 +350,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 }}
                 className="mt-0.5 size-4"
                 required
+                {...invalid("ageConfirmed")}
               />
               <span>{t(sui.ageConfirm, lang)} *</span>
             </label>
@@ -401,6 +419,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                     if (!couponBusy) void applyCoupon();
                   }}
                   enterKeyHint="done"
+                  {...invalid("couponCode")}
                   className="t-input uppercase placeholder:normal-case"
                   placeholder={t(sui.couponPlaceholder, lang)}
                 />
@@ -457,7 +476,15 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
           </div>
 
           <button type="submit" disabled={submitting || belowMin || !commerce.codEnabled} className="t-btn t-btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
-            {submitting ? t(sui.placingOrder, lang) : `${t(ui.placeOrder, lang)} · ${formatPKR(total, { lang })}`}
+            {/* the amount keeps its own case: under an uppercase button theme (--t-btn-case) "Rs" read "RS" */}
+            {submitting ? (
+              t(sui.placingOrder, lang)
+            ) : (
+              // one inline run (not two flex items of .t-btn), so it wraps like text on a narrow button
+              <span>
+                {t(ui.placeOrder, lang)} · <Money value={total} lang={lang} className="normal-case" />
+              </span>
+            )}
           </button>
         </div>
       </aside>

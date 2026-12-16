@@ -141,7 +141,7 @@ export function HeaderNav({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={brand.logoUrl} alt={brand.name} className="h-9 w-auto max-w-[160px] object-contain lg:h-11" />
           ) : (
-            <span dir="auto" className="font-heading truncate text-xl font-extrabold tracking-tight lg:text-2xl">
+            <span dir="auto" className="font-heading truncate text-xl font-extrabold tracking-tight rtl:tracking-normal lg:text-2xl">
               {brand.name}
             </span>
           )}
@@ -189,8 +189,9 @@ export function HeaderNav({
               href={langHref}
               onPointerDown={syncLangHref}
               onClick={syncLangHref}
-              // below 360px the brand was truncated ("Voltify Electr…"): the bar drops the toggle there, the drawer keeps it
-              className={cn("inline-flex shrink-0 items-center gap-1 rounded-[var(--t-radius)] px-2 py-2 text-sm font-medium whitespace-nowrap max-[359px]:hidden sm:px-2.5", dark ? "hover:bg-white/10" : "hover:bg-t-muted")}
+              // below 360px the brand was truncated ("Voltify Electr…"): the bar drops the toggle there, the drawer keeps it.
+              // Dark bars hover with a black tint: white/10 lightened a mid-tone primary bar under white text (~5:1 → 4.2:1)
+              className={cn("inline-flex shrink-0 items-center gap-1 rounded-[var(--t-radius)] px-2 py-2 text-sm font-medium whitespace-nowrap max-[359px]:hidden sm:px-2.5", dark ? "hover:bg-black/10" : "hover:bg-t-muted")}
               title={t(ui.switchLanguage, lang)}
               // one accessible name (the phone and desktop labels both sit in the DOM: "اردواردو" as text content)
               aria-label={otherLabel}
@@ -240,7 +241,8 @@ export function HeaderNav({
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={dismiss} />
         <div ref={panelRef} className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, lang)}>
           <div className="flex items-center justify-between gap-3 border-b border-t-border px-4 py-3">
-            <span dir="auto" className="font-heading min-w-0 truncate text-lg font-bold">
+            {/* no letter-spacing in Urdu: it breaks the Nastaliq joins */}
+            <span dir="auto" className="font-heading min-w-0 truncate text-lg font-bold rtl:tracking-normal">
               {brand.name}
             </span>
             <button ref={closeRef} type="button" onClick={dismiss} className="shrink-0 rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(ui.closeMenu, lang)}>

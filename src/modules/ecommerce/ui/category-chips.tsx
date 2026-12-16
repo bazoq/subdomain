@@ -51,7 +51,8 @@ export function CategoryChips({
       {categories.map((c) => (
         <Link key={c.id} href={`${basePath}/c/${c.slug}`} className={chip(active === c.slug)} aria-current={active === c.slug ? "page" : undefined}>
           {t(c.name, ctx.lang)}
-          {showCounts && c.productCount > 0 ? <span className={cn("text-xs", active === c.slug ? "opacity-80" : "text-t-muted-fg")}>{c.productCount}</span> : null}
+          {/* the active chip count keeps the chip ink (primary-fg): a translucent white/80 fell below 4.5:1 on mid-tone primaries */}
+          {showCounts && c.productCount > 0 ? <span className={cn("text-xs tabular-nums", active === c.slug ? "font-semibold" : "text-t-muted-fg")}>{c.productCount}</span> : null}
         </Link>
       ))}
     </div>

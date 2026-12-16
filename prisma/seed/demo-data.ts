@@ -25,7 +25,7 @@ const slugify = (s: string) =>
  * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
  * (catalogue, team, reviews, FAQ, gallery, posts, section rows and their seeded photos) and seeds it again.
  */
-export const DEMO_DATA_VERSION = 9; // 9: round-4 catalog overrides; per-brief catalogues, pools, teams, FAQ and jobs; distinct gallery photos (no "Gallery N" captions). 8: round-3 follow-ups: localized area names, employers page copy, realestate-03 contact subjects, clothing-02 banner, blades-03 stats, promo minimum. 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
+export const DEMO_DATA_VERSION = 10; // 10: blades-01 production pass: COD-only payment FAQ (the checkout offers nothing else), band photos (CTA, banner) never repeat a section photo, dead flyers photo replaced, blades-01 category tiles + forge stats. 9: round-4 catalog overrides; per-brief catalogues, pools, teams, FAQ and jobs; distinct gallery photos (no "Gallery N" captions). 8: round-3 follow-ups: localized area names, employers page copy, realestate-03 contact subjects, clothing-02 banner, blades-03 stats, promo minimum. 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
 
 /* ------------------------------------------------------------------ */
 /* cities (addresses, delivery zones)                                   */
@@ -2002,7 +2002,7 @@ async function seedPrinting(db: Db, tenantId: string, profile: Profile = {}) {
   }
   await seedServices(db, tenantId, [
     { name: "Business Cards", ur: "بزنس کارڈز", summary: "Matte, glossy, spot-UV and textured cards on 300–400gsm art card.", summaryUr: "300 سے 400 جی ایس ایم آرٹ کارڈ پر میٹ، گلوسی، اسپاٹ یو وی اور ٹیکسچرڈ کارڈز۔", priceFrom: 1200, priceNote: "per 100 cards", features: tiers(1200), icon: "CreditCard", img: "1718670013921-2f144aba173a" },
-    { name: "Flyers & Brochures", ur: "فلائرز اور بروشرز", summary: "A5/A4 flyers and tri-fold brochures, single or double sided, full colour.", summaryUr: "A5/A4 فلائرز اور ٹرائی فولڈ بروشرز، یک طرفہ یا دو طرفہ، مکمل رنگین۔", priceFrom: 2500, priceNote: "per 100 A5", features: tiers(2500), icon: "FileText", img: "1695634621121-691d54259d37" },
+    { name: "Flyers & Brochures", ur: "فلائرز اور بروشرز", summary: "A5/A4 flyers and tri-fold brochures, single or double sided, full colour.", summaryUr: "A5/A4 فلائرز اور ٹرائی فولڈ بروشرز، یک طرفہ یا دو طرفہ، مکمل رنگین۔", priceFrom: 2500, priceNote: "per 100 A5", features: tiers(2500), icon: "FileText", img: "1769893715447-8f12c382e49c" },
     { name: "Banners & Standees", ur: "بینرز اور اسٹینڈیز", summary: "Flex and vinyl banners, roll-up standees and backdrops for events and shops.", summaryUr: "دکانوں اور تقریبات کے لیے فلیکس اور وینائل بینرز، رول اپ اسٹینڈیز اور بیک ڈراپس۔", priceFrom: 60, priceNote: "per sq ft", features: [{ qty: 1, price: 60 }, { qty: 50, price: 55 }, { qty: 200, price: 48 }], icon: "Flag", img: T.banner[0] },
     { name: "Packaging & Boxes", ur: "پیکیجنگ اور ڈبے", summary: "Custom printed boxes, mailer boxes and food packaging with die-cutting.", summaryUr: "ڈائی کٹنگ کے ساتھ کسٹم پرنٹڈ ڈبے، میلر باکس اور فوڈ پیکیجنگ۔", priceFrom: 45, priceNote: "per box (min 500)", features: [{ qty: 500, price: 45 }, { qty: 1000, price: 38 }, { qty: 5000, price: 29 }], icon: "Package", img: "1626253934161-08cfea22e968" },
     { name: "Stickers & Labels", ur: "اسٹیکرز اور لیبلز", summary: "Die-cut vinyl stickers, product labels and roll labels, waterproof options.", summaryUr: "ڈائی کٹ وینائل اسٹیکرز، پروڈکٹ لیبلز اور رول لیبلز، واٹر پروف آپشن کے ساتھ۔", priceFrom: 800, priceNote: "per 100 (3\" round)", features: tiers(800), icon: "Tag", img: "1621252756235-7f37e5e5125e" },
@@ -2388,20 +2388,22 @@ function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
   if (profile.faq) return profile.faq(city);
   const c = cityInfo(city);
   const cu = c.ur;
-  // a store that delivers in its own city (same day, or a 60-minute express) does not promise COD "across Pakistan"
+  // a store that delivers in its own city (same day, or a 60-minute express) does not promise COD "across Pakistan".
+  // Payment: cash on delivery only. The checkout has no other method (tenant settings: `commerce.codEnabled`; orders
+  // store paymentMethod "COD"), so the FAQ promises no bank transfer, JazzCash, EasyPaisa or card.
   const delivery: [Faq, Faq] =
     profile.delivery === "express"
       ? [
-          ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", `Yes, cash on delivery everywhere we deliver in ${city}. You can also pay the rider by JazzCash, EasyPaisa or card.`, `جی ہاں، ${cu} میں جہاں بھی ہم ڈیلیوری کرتے ہیں وہاں کیش آن ڈیلیوری ہے۔ آپ رائیڈر کو جاز کیش، ایزی پیسہ یا کارڈ سے بھی ادائیگی کر سکتے ہیں۔`],
+          ["How do I pay?", "ادائیگی کیسے ہوتی ہے؟", `Cash on delivery: you pay the rider in cash when your order reaches you, anywhere we deliver in ${city}. Nothing is paid in advance.`, `کیش آن ڈیلیوری: ${cu} میں جہاں بھی ہم ڈیلیوری کرتے ہیں، آرڈر ملنے پر رائیڈر کو نقد ادائیگی کریں۔ پیشگی کوئی رقم نہیں لی جاتی۔`],
           ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `Within 60 minutes anywhere in ${city}, every day until closing time.`, `${cu} میں کہیں بھی 60 منٹ کے اندر، ہر روز دکان بند ہونے تک۔`],
         ]
       : profile.delivery === "city"
         ? [
-            ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", `Yes. Our own riders take cash on delivery in ${city}, and courier orders to other cities can be paid by bank transfer, JazzCash or EasyPaisa.`, `جی ہاں۔ ${cu} میں ہمارے اپنے رائیڈر کیش آن ڈیلیوری لیتے ہیں، اور دوسرے شہروں کے کوریئر آرڈرز کی ادائیگی بینک ٹرانسفر، جاز کیش یا ایزی پیسہ سے ہو سکتی ہے۔`],
+            ["How do I pay?", "ادائیگی کیسے ہوتی ہے؟", `Cash on delivery: in ${city} you pay our rider, and in other cities the courier, when the parcel reaches you. Nothing is paid in advance.`, `کیش آن ڈیلیوری: ${cu} میں ہمارے رائیڈر کو اور دوسرے شہروں میں کوریئر کو، پارسل ملنے پر ادائیگی کریں۔ پیشگی کوئی رقم نہیں لی جاتی۔`],
             ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `Same day in ${city} for orders placed before 3pm, and 2-4 working days to other cities.`, `${cu} میں دوپہر 3 بجے سے پہلے کے آرڈر اسی دن، اور دوسرے شہروں میں 2 سے 4 ورکنگ دن۔`],
           ]
         : [
-            ["Do you offer cash on delivery?", "کیا آپ کیش آن ڈیلیوری کی سہولت دیتے ہیں؟", "Yes, cash on delivery is available across Pakistan. You can also pay by bank transfer, JazzCash or EasyPaisa.", "جی ہاں، پورے پاکستان میں کیش آن ڈیلیوری دستیاب ہے۔ آپ بینک ٹرانسفر، جاز کیش یا ایزی پیسہ سے بھی ادائیگی کر سکتے ہیں۔"],
+            ["How do I pay?", "ادائیگی کیسے ہوتی ہے؟", "Cash on delivery, anywhere in Pakistan: you pay the courier when the parcel reaches you. Nothing is paid in advance.", "پورے پاکستان میں کیش آن ڈیلیوری: پارسل ملنے پر کوریئر کو ادائیگی کریں۔ پیشگی کوئی رقم نہیں لی جاتی۔"],
             ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `1-2 working days within ${city} and 2-4 working days for the rest of Pakistan.`, `${cu} میں 1 سے 2 ورکنگ دن اور باقی پاکستان میں 2 سے 4 ورکنگ دن۔`],
           ];
   const ecom = (last: Faq): Faq[] => [
@@ -2847,6 +2849,13 @@ const PHOTO_ID = /images\.unsplash\.com\/photo-([0-9a-f]+-[0-9a-f]+)/g;
 /** Unsplash photo ids anywhere in a JSON value (a URL, a section's data, a list of URLs). */
 const photoIds = (v: unknown): string[] => [...JSON.stringify(v ?? null).matchAll(PHOTO_ID)].map((m) => m[1]);
 
+/**
+ * Full-width band sections whose image is a background (CTA, banner, Umrah band …). Their photo is never a second copy
+ * of a photo already shown in another section: when no unused photo is left the field stays empty (the band then
+ * renders on its colour, which reads better than the craft or hero photo again).
+ */
+const BAND_SECTIONS = new Set(["cta", "banner", "umrah", "employersCta", "customCake", "prescriptionCta"]);
+
 /** Short identifying texts of a section / repeater item (not body copy, which mentions everything). */
 const CONTEXT_KEYS = new Set(["name", "title", "label", "href", "cta", "caption", "alt", "tag"]);
 
@@ -2892,6 +2901,10 @@ export async function fillDemoSectionImages(
   const pool = photoPool(profile, categoryKey);
   const people = Array.isArray(profile.people) ? profile.people : profile.people === "women" ? WOMEN : profile.people === "men" ? MEN : PEOPLE;
   const topics = topicsFor(profile, categoryKey);
+  // Every photo the template may show (pool, then each topic's and the gallery's photos; only its own with `own`): the
+  // reserve once the pool and the field's topic are used up, before a card's main photo or a second copy is taken
+  // (blades-01's 9-photo pool gave the craft essay two product photos and the CTA band the craft photo again).
+  const wide = [...new Set([...pool, ...(profile.own ? (profile.topics ?? []) : topics).flatMap(([, ids]) => ids), ...galleryPhotos(profile, categoryKey)])];
   // photos the template's catalog entry sets in its section defaults: kept on a refresh, and not repeated elsewhere
   const pinned = new Set(sections.flatMap((s) => photoIds(s.defaults)));
   const seeded = (v: unknown) => isSeedPhoto(v) && !photoIds(v).some((id) => pinned.has(id));
@@ -2929,7 +2942,7 @@ export async function fillDemoSectionImages(
   // hero and full-bleed bands need wide photos; the rest sits in half-width blocks or small tiles
   const width = (sectionKey: string, top: boolean, person: boolean) =>
     person ? (top ? 900 : 500) : !top ? 800 : sectionKey === "hero" || sectionKey === "cta" ? 1600 : 1200;
-  const pick = (sectionKey: string, fieldKey: string, context: string, top: boolean) => {
+  const pick = (sectionKey: string, fieldKey: string, context: string, top: boolean): string => {
     if (PERSON_KEY.test(fieldKey)) return u(people[p++ % people.length], width(sectionKey, top, true));
     // The hero follows the template's own topic (profile) or pool: its copy is pack-wide and names every
     // service ("Umrah, tours and tickets"), so matching it would give every template of a category the same hero.
@@ -2943,11 +2956,14 @@ export async function fillDemoSectionImages(
     const start = n++;
     const fromTopic = (level: 0 | 1 | 2) => (topic ? firstFree(topic, 0, level) : undefined);
     const fromPool = (level: 0 | 1 | 2) => firstFree(pool, start, level);
-    const id =
-      (top
-        ? (fromTopic(2) ?? fromPool(2) ?? fromTopic(1) ?? fromPool(1) ?? fromTopic(0) ?? fromPool(0))
-        : (fromTopic(2) ?? fromTopic(1) ?? fromTopic(0) ?? fromPool(2) ?? fromPool(1) ?? fromPool(0))) ??
-      (topic ? topic[start % topic.length] : pool[start % pool.length]);
+    const fromWide = (level: 0 | 1 | 2) => firstFree(wide, 0, level);
+    // the wider reserve comes before any card's main photo; a tile still prefers its own topic (also a card photo)
+    const fresh = top
+      ? (fromTopic(2) ?? fromPool(2) ?? fromTopic(1) ?? fromPool(1) ?? fromWide(2) ?? fromWide(1) ?? fromTopic(0) ?? fromPool(0) ?? fromWide(0))
+      : (fromTopic(2) ?? fromTopic(1) ?? fromTopic(0) ?? fromPool(2) ?? fromPool(1) ?? fromWide(2) ?? fromWide(1) ?? fromPool(0) ?? fromWide(0));
+    // everything shown once: a band background stays empty rather than repeat a section photo; other fields repeat
+    if (!fresh && top && BAND_SECTIONS.has(sectionKey)) return "";
+    const id = fresh ?? (topic ? topic[start % topic.length] : pool[start % pool.length]);
     used.add(id);
     return u(id, width(sectionKey, top, false));
   };
@@ -2957,8 +2973,10 @@ export async function fillDemoSectionImages(
     for (const f of fields) {
       const v = data[f.key];
       if (f.type === "image" && empty(v)) {
-        data[f.key] = pick(sectionKey, f.key, context, top);
-        filled++;
+        const url = pick(sectionKey, f.key, context, top);
+        data[f.key] = url;
+        // (a band left empty on a refresh drops the repeated photo a previous seed wrote: that is a change too)
+        if (url || (typeof v === "string" && v)) filled++;
       } else if (f.type === "images" && (!Array.isArray(v) || v.length === 0 || (opts.refresh === true && v.every(seeded)))) {
         data[f.key] = Array.from({ length: Math.min(f.max ?? 3, 3) }, () => pick(sectionKey, f.key, context, top));
         filled++;
@@ -2969,8 +2987,9 @@ export async function fillDemoSectionImages(
     }
   };
 
-  const rows = await db.siteSection.findMany({ where: { tenantId }, select: { id: true, key: true, data: true } });
-  // hero first, so it gets the best topic photo and later sections avoid repeating it
+  // page order (the database returned rows in update order, so which section got the last fresh photo changed from one
+  // seed to the next), then the hero first, so it gets the best topic photo and later sections avoid repeating it
+  const rows = await db.siteSection.findMany({ where: { tenantId }, select: { id: true, key: true, data: true }, orderBy: { sortOrder: "asc" } });
   rows.sort((a, b) => Number(b.key === "hero") - Number(a.key === "hero"));
   // photos already in the sections stay, and are not repeated (on a refresh only the pinned ones stay)
   if (!opts.refresh) for (const row of rows) for (const id of photoIds(row.data)) used.add(id);

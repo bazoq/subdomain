@@ -45,20 +45,20 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   const badges = (
     // one wrapping row (not a stack), so "-12%" and "Featured" sit side by side instead of covering the photo
     <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
-      {/* dir="ltr" keeps "-12%" from being reordered to "12%-" in Urdu */}
+      {/* dir="ltr" keeps "-12%" from being reordered to "12%-" in Urdu; the word badges are 13px in Urdu (Nastaliq floor) */}
       {pct ? (
         <span dir="ltr" className="rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase text-t-accent-fg">
           -{pct}%
         </span>
       ) : null}
       {product.isFeatured && !hideFeaturedBadge ? (
-        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg">
+        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg rtl:text-[13px] rtl:leading-6">
           <Sparkles className="size-3" /> {t(ui.featured, lang)}
         </span>
       ) : null}
       {product.requiresPrescription ? (
         // theme secondary (a fixed sky-600 clashed with green / amber pharmacy palettes); distinct from the primary "Featured" badge
-        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-secondary px-2 py-0.5 text-[11px] font-semibold text-t-secondary-fg">
+        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-secondary px-2 py-0.5 text-[11px] font-semibold text-t-secondary-fg rtl:text-[13px] rtl:leading-6">
           <FileHeart className="size-3" /> {t(rxLabel, lang)}
         </span>
       ) : null}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { cartCountLabel } from "@/modules/shared/i18n-format";
 import type { LangCtx } from "../types";
 import { useCart } from "./cart-provider";
 
@@ -21,7 +22,7 @@ export function CartButton({ ctx, mode = "link", showLabel = false, className }:
       <ShoppingBag className="size-5" aria-hidden="true" />
       {showLabel ? <span className="text-sm font-medium">{label}</span> : null}
       {count > 0 ? (
-        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-t-accent px-1 text-[11px] font-bold leading-none text-t-accent-fg rtl:-left-1.5 rtl:right-auto">
+        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-t-accent px-1 text-[11px] font-bold leading-none text-t-accent-fg rtl:-left-1.5 rtl:right-auto">
           {count > 99 ? "99+" : count}
         </span>
       ) : null}
@@ -30,13 +31,13 @@ export function CartButton({ ctx, mode = "link", showLabel = false, className }:
   const cls = cn("relative inline-flex items-center gap-2 rounded-full p-2 transition hover:bg-t-muted", className);
   if (mode === "drawer") {
     return (
-      <button type="button" onClick={cart.openDrawer} className={cls} aria-label={`${label} (${count})`}>
+      <button type="button" onClick={cart.openDrawer} className={cls} aria-label={cartCountLabel(label, count, lang)}>
         {inner}
       </button>
     );
   }
   return (
-    <Link href="/cart" className={cls} aria-label={`${label} (${count})`}>
+    <Link href="/cart" className={cls} aria-label={cartCountLabel(label, count, lang)}>
       {inner}
     </Link>
   );

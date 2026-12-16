@@ -47,8 +47,9 @@ export function OrderStatusSteps({ status, ctx, className }: { status: string; c
               <span className={cn("h-0.5 flex-1", i === FLOW.length - 1 ? "bg-transparent" : i < idx ? "bg-t-primary" : "bg-t-border")} />
             </div>
             {/* labels wrap between words, never inside one ("Delivere/d"): a word wider than its column (320px, wide
-                fonts) is hyphenated where the language allows, else it stays whole and overhangs both sides evenly */}
-            <span className={cn("mt-1.5 text-[10px] leading-tight hyphens-auto min-[400px]:text-[11px] sm:text-xs rtl:leading-normal", done ? "font-semibold" : "text-t-muted-fg")}>{statusLabel(s, lang)}</span>
+                fonts) is hyphenated where the language allows, else it stays whole and overhangs both sides evenly. Urdu: 13px
+                at every width (the `text-xs` step is 13px there), Nastaliq is unreadable at 10-11px */}
+            <span className={cn("mt-1.5 text-[10px] leading-tight hyphens-auto min-[400px]:text-[11px] sm:text-xs rtl:text-xs rtl:leading-normal", done ? "font-semibold" : "text-t-muted-fg")}>{statusLabel(s, lang)}</span>
           </li>
         );
       })}
@@ -148,10 +149,9 @@ export function OrderSummary({
                 <Money value={order.total} lang={lang} />
               </dd>
             </div>
-            <p className="pt-1 text-xs text-t-muted-fg">
-              {t(ui.cashOnDelivery, lang)}
-            </p>
           </dl>
+          {/* after the list: a <p> inside <dl> is invalid markup (axe definition-list, serious) */}
+          <p className="mt-1 pt-1 text-xs text-t-muted-fg">{t(ui.cashOnDelivery, lang)}</p>
         </div>
         <div className="space-y-6">
           <div className="t-card p-5">

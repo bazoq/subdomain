@@ -12,6 +12,7 @@ import { isOpenNow, type DayHours, type KarachiTime } from "@/lib/hours";
 import { useKarachiNow } from "@/lib/use-karachi-now";
 import { cn, formatPKR } from "@/lib/utils";
 import { localizedValidityProps } from "@/lib/form-validity";
+import { joinList } from "@/modules/shared/i18n-format";
 import { placeFoodOrder } from "../actions";
 import { rs } from "../strings";
 import { orderTypeLabel, type DeliveryZoneDto, type OrderType, type RestaurantCtx } from "../types";
@@ -360,7 +361,7 @@ export function CheckoutForm({
                       {")"}
                     </span>
                   ) : null}
-                  {l.modifiers.length ? <span className="block text-xs text-t-muted-fg">{l.modifiers.map((m) => m.name).join(", ")}</span> : null}
+                  {l.modifiers.length ? <span className="block text-xs text-t-muted-fg">{joinList(l.modifiers.map((m) => m.name), lang)}</span> : null}
                 </span>
                 <span className="shrink-0 tabular-nums">{formatPKR(l.unitPrice * l.qty, { lang })}</span>
               </li>

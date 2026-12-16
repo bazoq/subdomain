@@ -11,6 +11,7 @@ import * as React from "react";
 import { useActionState } from "react";
 import { submitLead } from "@/modules/leads/actions";
 import { idle } from "@/lib/action-result";
+import { localizedValidityProps } from "@/lib/form-validity";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -161,8 +162,10 @@ export function ContactForm({
   const showBanner = !!state.message && !(fieldErrorKeys.length > 0 && fieldErrorKeys.every((k) => editedKeys.has(k)));
   const pairCls = compact ? null : fluid ? "@sm:grid-cols-2" : "sm:grid-cols-2";
 
+  // noValidate: the server's localized errors (linked to their fields, focus on the first one) replace the browser
+  // bubbles; localizedValidityProps still turns any bubble a check might raise (reportValidity) into Urdu.
   return (
-    <form ref={formRef} action={action} onSubmit={onSubmit} onChange={onFieldInput} className={cn("space-y-4", fluid && "@container", className)} noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} onChange={onFieldInput} className={cn("space-y-4", fluid && "@container", className)} noValidate {...localizedValidityProps(lang)}>
       <input type="hidden" name="formKey" value={formKey} />
       <input type="hidden" name="extra" value="" />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />

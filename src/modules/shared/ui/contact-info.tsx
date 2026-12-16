@@ -109,7 +109,7 @@ export function ContactInfo({
             <a href={it.href} target={it.external ? "_blank" : undefined} rel="noreferrer" className="flex items-start gap-4">
               <span className={iconCls}>{it.icon}</span>
               <span className="min-w-0">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-t-muted-fg">{it.label}</span>
+                <span className="block text-xs font-semibold uppercase tracking-wide text-t-muted-fg rtl:tracking-normal">{it.label}</span>
                 {/* value isolated inside a block that keeps the page direction, so Latin text aligns to the start in RTL */}
                 <span className="mt-0.5 block break-words font-medium text-t-fg">
                   <bdi dir={it.dir ?? "ltr"}>{it.value}</bdi>
@@ -128,7 +128,7 @@ export function ContactInfo({
           <a href={it.href} target={it.external ? "_blank" : undefined} rel="noreferrer" className={cn("group flex items-start gap-4", it.alt && "min-w-0")}>
             <span className={iconCls}>{it.icon}</span>
             <span className="min-w-0">
-              <span className={cn("block text-xs font-semibold uppercase tracking-wide", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{it.label}</span>
+              <span className={cn("block text-xs font-semibold uppercase tracking-wide rtl:tracking-normal", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{it.label}</span>
               <span className={cn("mt-0.5 block break-words font-medium group-hover:underline", light ? "text-t-dark-fg" : "text-t-fg")}>
                 <bdi dir={it.dir ?? "ltr"}>{it.value}</bdi>
               </span>

@@ -7,6 +7,7 @@
 import * as React from "react";
 import { ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cartCountLabel } from "@/modules/shared/i18n-format";
 import { FOOD_CART_EVENT, foodCartKey } from "./order-provider";
 
 const cache = new Map<string, { raw: string | null; count: number }>();
@@ -54,15 +55,26 @@ export function useCartCount(host: string): number {
   );
 }
 
-/** Header link to checkout with a count bubble. */
-export function CartCountLink({ host, className, label }: { host: string; className?: string; label?: string }) {
+const URDU_SCRIPT = /[\u0600-\u06FF]/;
+
+/**
+ * Header link to checkout with a count bubble. The accessible name carries the count ("Cart, 2 items" /
+ * "کارٹ، 2 آئٹمز"); the language follows `lang`, else the script of the (already localized) `label`.
+ * The bubble takes the surface's contrast pair (`--t-pop` / `--t-pop-fg`, globals.css): primary on light bars,
+ * the bar's own foreground on primary / dark bars, where a primary bubble disappeared.
+ */
+export function CartCountLink({ host, className, label, lang }: { host: string; className?: string; label?: string; lang?: "en" | "ur" }) {
   const count = useCartCount(host);
+  const name = label ?? "Your order";
+  const l = lang ?? (URDU_SCRIPT.test(name) ? "ur" : "en");
   return (
-    <a href="/menu/checkout" className={cn("relative inline-flex items-center gap-2", className)} aria-label={label ?? "Your order"}>
-      <ShoppingBag className="size-5" />
+    <a href="/menu/checkout" className={cn("relative inline-flex items-center gap-2", className)} aria-label={cartCountLabel(name, count, l)}>
+      <ShoppingBag className="size-5" aria-hidden="true" />
       {label ? <span>{label}</span> : null}
       {count > 0 ? (
-        <span className="absolute -end-2 -top-2 flex min-w-5 items-center justify-center rounded-full bg-t-primary px-1 text-[10px] font-bold leading-5 text-t-primary-fg">{count}</span>
+        <span aria-hidden="true" className="absolute -end-2 -top-2 flex min-w-5 items-center justify-center rounded-full bg-[var(--t-pop,var(--t-primary))] px-1 text-[10px] font-bold leading-5 text-[var(--t-pop-fg,var(--t-primary-fg))]">
+          {count > 99 ? "99+" : count}
+        </span>
       ) : null}
     </a>
   );
