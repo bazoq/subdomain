@@ -24,6 +24,10 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     clearMocks: true,
     restoreMocks: true,
+    // Vitest 5.1's persistent module cache (node_modules/.vitest-cache) is shared by every vitest process; parallel
+    // runs (several agents / CI jobs at once) corrupted it and every suite then failed to load with
+    // "Cannot read properties of undefined (reading 'config')". The suite is fast enough without it.
+    fsModuleCache: false,
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "lcov"],
