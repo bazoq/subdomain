@@ -84,6 +84,8 @@ export function tenantNav(category: BusinessCategory, counts: Partial<Record<str
     items: [
       { label: "Page sections", href: "/admin/content", icon: "LayoutTemplate" },
       { label: "Pages", href: "/admin/pages", icon: "FileText" },
+      // stores: Terms, Privacy, Returns, Shipping and Product Disclaimer (src/modules/legal)
+      ...(has("ecommerce") ? [{ label: "Policies", href: "/admin/policies", icon: "Scale" }] : []),
       { label: "Testimonials", href: "/admin/testimonials", icon: "MessageSquareQuote" },
       { label: "FAQ", href: "/admin/faq", icon: "CircleHelp" },
       { label: "Gallery", href: "/admin/gallery", icon: "Images" },

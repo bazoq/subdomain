@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentTenant } from "@/server/tenant";
 import { buildTenantSitemap, sitemapXml } from "@/server/site-seo";
 import { log, errorFields } from "@/lib/log";
+import { withPolicySitemap } from "@/modules/legal/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,8 @@ export async function GET() {
   try {
     const tc = await getCurrentTenant();
     if (!tc) return new NextResponse("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-    const xml = sitemapXml(await buildTenantSitemap(tc));
+    // + published store policies (/policies/*), minus the old /p/<alias> pages that now redirect to them
+    const xml = sitemapXml(withPolicySitemap(tc, await buildTenantSitemap(tc)));
     return new NextResponse(xml, {
       headers: {
         "content-type": "application/xml; charset=utf-8",

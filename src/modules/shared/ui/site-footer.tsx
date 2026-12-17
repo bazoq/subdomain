@@ -10,6 +10,7 @@ import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { sectionData } from "@/modules/shared/ui/section-blocks";
 import type { FooterData } from "@/modules/shared/ui/section-types";
 import { hasModule } from "@/modules/shared/module-gate";
+import { FooterPolicyLinks } from "@/modules/legal/ui/footer-links";
 
 type FooterColumn = FooterData["columns"][number];
 
@@ -140,6 +141,8 @@ export function SiteFooter({
           {showHours ? <TodayHours ctx={ctx} light={light} /> : null}
         </div>
       </Container>
+      {/* stores: Terms / Privacy / Returns / Shipping / Disclaimer row (src/modules/legal), only the published ones */}
+      <FooterPolicyLinks ctx={ctx} light={light} linkClassName={cn(muted, light ? "hover:text-t-dark-fg" : "hover:text-t-fg")} />
       <div className={cn("border-t", light ? "border-white/10" : "border-t-border")}>
         {/* no extra bottom room here: WhatsAppFloat already pads this footer by the button height (4rem) below
             1400px, and the restaurant CartBar adds its own height while it shows */}
