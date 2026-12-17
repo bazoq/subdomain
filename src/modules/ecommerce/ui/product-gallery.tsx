@@ -13,6 +13,14 @@ const MAX_RATIO = 3 / 2;
 /** Photos outside that range are cropped to fill the frame when that cuts off at most this share (a 2:3 shot in 3:4 loses 11%). */
 const MAX_CROP = 0.2;
 
+/**
+ * Rendered width of the main photo: the left half of the PDP's `lg:grid-cols-2 lg:gap-12` split inside `.t-container`,
+ * the full container width below lg. The frame follows the photo's ratio, so the width alone decides the candidate.
+ */
+const MAIN_SIZES = "(min-width: 1280px) 584px, (min-width: 1024px) calc(50vw - 56px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+/** Thumbnails: `size-16 sm:size-20` square buttons (2px border). */
+const THUMB_SIZES = "(min-width: 640px) 76px, 60px";
+
 /** Main image + thumbnail strip with keyboard-accessible prev/next (mirrored on Urdu pages). */
 export function ProductGallery({ images, alt, lang = "en", className }: { images: string[]; alt: string; lang?: Lang; className?: string }) {
   const list = React.useMemo(() => Array.from(new Set(images.filter(Boolean))), [images]);
@@ -40,6 +48,17 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
     [current],
   );
 
+  // Hydration attaches the <img> load listener before the gallery is committed and yields to the browser in between,
+  // so a cached photo can fire onLoad on a not-yet-mounted component ("Can't perform a React state update on a
+  // component that hasn't mounted yet" in dev, UR PDP). Loads before mount are skipped; the effect below measures them.
+  const mounted = React.useRef(false);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   // the first photo usually finishes loading before hydration, when React's onLoad is not attached yet
   React.useEffect(() => {
     const img = frame.current?.querySelector<HTMLImageElement>("img[data-main]");
@@ -50,9 +69,23 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
     <div className={cn("space-y-3", className)}>
       <div ref={frame} className="relative overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted" style={{ aspectRatio: shape?.frame ?? 1 }}>
         {/* a blurred cover copy fills the sides when a very tall or very wide photo is shown whole */}
-        {current && shape && !shape.cover ? <Img src={current} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" /> : null}
-        {/* cover until measured (and for photos close to the frame, e.g. 2:3 in 3:4), so the frame never shows bars */}
-        <Img key={current} src={current} alt={alt} data-main="" onLoad={(e) => measure(e.currentTarget)} className={cn("relative h-full w-full", shape && !shape.cover ? "object-contain" : "object-cover")} loading="eager" />
+        {/* heavily blurred, so a small candidate is enough */}
+        {current && shape && !shape.cover ? <Img src={current} alt="" aria-hidden="true" sizes="160px" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" /> : null}
+        {/* cover until measured (and for photos close to the frame, e.g. 2:3 in 3:4), so the frame never shows bars.
+            The first photo is the page's LCP image (high priority); later ones load when picked. */}
+        <Img
+          key={current}
+          src={current}
+          alt={alt}
+          data-main=""
+          onLoad={(e) => {
+            if (mounted.current) measure(e.currentTarget);
+          }}
+          sizes={MAIN_SIZES}
+          priority={safeIndex === 0}
+          loading="eager"
+          className={cn("relative h-full w-full", shape && !shape.cover ? "object-contain" : "object-cover")}
+        />
         {list.length > 1 ? (
           <>
             <button
@@ -89,7 +122,7 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
                 i === safeIndex ? "border-t-primary" : "border-transparent hover:border-t-border",
               )}
             >
-              <Img src={src} alt="" className="h-full w-full object-cover" />
+              <Img src={src} alt="" sizes={THUMB_SIZES} crop={1} width={80} height={80} className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

@@ -330,6 +330,9 @@ function saturation(hex: string): number {
   return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
 }
 
+/** Width of `.t-container` content (max 80rem, padding 1rem / 1.5rem from sm / 2rem from lg), as an image `sizes`. */
+const CONTAINER_SIZES = "(min-width: 1280px) 1216px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+
 export function CtaBlock({
   ctx,
   variant = "banner",
@@ -357,7 +360,7 @@ export function CtaBlock({
   // under the wash shows instead of the browser's broken-image glyph (the card and split boxes get `bg-t-dark` too).
   const bg = d.image ? (
     <>
-      <Img src={d.image} alt="" className="absolute inset-0 h-full w-full bg-transparent object-cover" fallback={false} />
+      <Img src={d.image} alt="" sizes={variant === "banner" ? "100vw" : CONTAINER_SIZES} className="absolute inset-0 h-full w-full bg-transparent object-cover" fallback={false} />
       <div className={cn("absolute inset-0", overlay)} />
     </>
   ) : null;
@@ -451,7 +454,12 @@ export function AboutBlock({ ctx, variant = "split", className, light, id = "abo
       </div>
     </div>
   );
-  const image = d.image ? <Img src={d.image} alt="" className={cn("aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover md:max-lg:aspect-video", PHOTO_SHADOW)} /> : null;
+  // centred: max-w-3xl column; split / image-left: half of the lg two-column grid (gap-10), full width below lg
+  const imageSizes =
+    variant === "centered"
+      ? "(min-width: 832px) 768px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+      : "(min-width: 1280px) 588px, (min-width: 1024px) calc(50vw - 52px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+  const image = d.image ? <Img src={d.image} alt="" sizes={imageSizes} className={cn("aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover md:max-lg:aspect-video", PHOTO_SHADOW)} /> : null;
   const body =
     variant === "centered" ? (
       <div className="mx-auto max-w-3xl text-center">

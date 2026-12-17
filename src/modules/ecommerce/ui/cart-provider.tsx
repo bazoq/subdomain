@@ -6,18 +6,21 @@
  * and `useCart()` outside any provider returns an inert cart so headers never crash.
  */
 import * as React from "react";
+import { MAX_QTY_PER_LINE } from "../pricing";
 import { cartKey, type CartItem, type StoreCtx } from "../types";
 
+// storage cap only; checkout explains its own (lower) line limit instead of dropping what the visitor added
 const MAX_LINES = 50;
 const EMPTY: CartItem[] = [];
 
-const HARD_MAX_QTY = 99;
+/** checkout accepts at most this many units of one line (security review 1-A) */
+const HARD_MAX_QTY = MAX_QTY_PER_LINE;
 
 const optStr = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 
 /**
  * Validate + clamp one persisted cart line. localStorage is user-editable, so every numeric field is coerced into the
- * range the server accepts (qty 1..maxQty..99, non-negative integer price); anything unusable is dropped.
+ * range the server accepts (qty 1..maxQty..MAX_QTY_PER_LINE, non-negative integer price); anything unusable is dropped.
  * Prices here are only a preview — the server re-prices every line at checkout.
  */
 function sanitizeCartItem(x: unknown): CartItem | null {

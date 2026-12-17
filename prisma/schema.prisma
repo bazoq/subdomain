@@ -32,6 +32,7 @@ enum SuperRole {
 enum SessionKind {
   SUPER
   TENANT
+  CUSTOMER // storefront customer account (tenant-scoped)
 }
 
 enum MediaVisibility {
@@ -92,6 +93,10 @@ model Tenant {
   faqs           FaqItem[]
   gallery        GalleryItem[]
   posts          TenantPost[]
+  payments       Payment[]
+  gatewayConfigs PaymentGatewayConfig[]
+  customerTokens CustomerToken[]
+  reviews        ProductReview[]
 
   @@index([category])
   @@index([templateId])
@@ -125,8 +130,9 @@ model TenantUser {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  sessions Session[]
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions         Session[]
+  verifiedPayments Payment[]
 
   @@unique([tenantId, username])
   @@index([tenantId, role, isActive])
@@ -155,6 +161,7 @@ model Session {
   tokenHash    String      @unique
   superUserId  String?
   tenantUserId String?
+  customerId   String? // kind = CUSTOMER (storefront account); tenantId is set too
   tenantId     String?
   ip           String?
   userAgent    String?
@@ -163,11 +170,13 @@ model Session {
 
   superUser  SuperUser?  @relation(fields: [superUserId], references: [id], onDelete: Cascade)
   tenantUser TenantUser? @relation(fields: [tenantUserId], references: [id], onDelete: Cascade)
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: Cascade)
   tenant     Tenant?     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
   @@index([superUserId])
   @@index([tenantUserId])
+  @@index([customerId])
   @@index([tenantId])
 }
 
@@ -222,7 +231,8 @@ model Media {
   createdBy  String?
   createdAt  DateTime        @default(now())
 
-  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant        Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  paymentProofs Payment[]
 
   @@index([tenantId, folder])
   @@index([tenantId, createdAt])
@@ -353,15 +363,58 @@ enum OrderStatus {
   RETURNED
 }
 
+/// How much of a product's line total is paid up front (made-to-order items). See src/modules/ecommerce/quote.ts.
+enum AdvanceType {
+  NONE // nothing up front
+  PERCENT // advanceValue % of the line total, rounded up to whole rupees
+  FIXED // advanceValue PKR per unit
+  FULL // the whole line total
+}
+
+/// Order-level payment state (derived from its Payment rows; fulfilment lives in OrderStatus).
+enum PaymentStatus {
+  UNPAID
+  PENDING_VERIFICATION // customer submitted a manual transfer reference / proof; staff must verify
+  PARTIALLY_PAID // advance (or part) received, balance still due (usually on delivery)
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum PaymentKind {
+  ADVANCE
+  FULL
+  BALANCE
+  REFUND
+}
+
+/// State of one Payment row.
+enum PaymentState {
+  PENDING
+  PENDING_VERIFICATION
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model ProductCategory {
-  id        String  @id @default(cuid())
-  tenantId  String
-  parentId  String?
-  slug      String
-  name      Json // LocalizedString
-  imageUrl  String?
-  sortOrder Int     @default(0)
-  isActive  Boolean @default(true)
+  id          String  @id @default(cuid())
+  tenantId    String
+  parentId    String?
+  slug        String
+  name        Json // LocalizedString
+  description Json    @default("{}") // LocalizedString: intro text on the category page
+  seo         Json    @default("{}") // { title?, description? } (per language allowed: { title: { en, ur } })
+  imageUrl    String?
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
 
   tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   parent   ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
@@ -374,39 +427,46 @@ model ProductCategory {
 }
 
 model Product {
-  id                   String   @id @default(cuid())
+  id                   String      @id @default(cuid())
   tenantId             String
   categoryId           String?
   slug                 String
   name                 Json // LocalizedString
-  description          Json     @default("{}") // LocalizedString (rich text/markdown)
-  shortDesc            Json     @default("{}")
+  description          Json        @default("{}") // LocalizedString (rich text/markdown)
+  shortDesc            Json        @default("{}")
   price                Int // PKR
   comparePrice         Int?
   costPrice            Int?
   sku                  String?
-  stock                Int      @default(0)
-  trackStock           Boolean  @default(true)
-  images               String[] @default([]) // public URLs (Media.url)
-  attributes           Json     @default("{}") // { brand, material, warranty, specs: {...} }
-  tags                 String[] @default([])
-  isFeatured           Boolean  @default(false)
-  isActive             Boolean  @default(true)
-  sortOrder            Int      @default(0)
+  stock                Int         @default(0)
+  trackStock           Boolean     @default(true)
+  images               String[]    @default([]) // public URLs (Media.url)
+  attributes           Json        @default("{}") // { brand, material, warranty, specs: {...} }
+  tags                 String[]    @default([])
+  isFeatured           Boolean     @default(false)
+  isActive             Boolean     @default(true)
+  sortOrder            Int         @default(0)
   // medical-store extras
-  requiresPrescription Boolean  @default(false)
+  requiresPrescription Boolean     @default(false)
   genericName          String?
   manufacturer         String?
   dosageForm           String?
   strength             String?
-  seo                  Json     @default("{}")
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  seo                  Json        @default("{}")
+  // payment / fulfilment rules (see src/modules/ecommerce/quote.ts)
+  codAllowed           Boolean     @default(true) // false: the order must be prepaid in full
+  madeToOrder          Boolean     @default(false) // "prepare on order": orderable at stock 0, stock never decremented
+  leadTimeDays         Int? // preparation days before dispatch (made-to-order)
+  advanceType          AdvanceType @default(NONE)
+  advanceValue         Int         @default(0) // PERCENT: 1–100 · FIXED: PKR per unit · NONE/FULL: ignored
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
 
   tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category   ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   variants   ProductVariant[]
   orderItems OrderItem[]
+  reviews    ProductReview[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, isActive, isFeatured])
@@ -434,27 +494,57 @@ model ProductVariant {
 }
 
 model Customer {
-  id        String   @id @default(cuid())
-  tenantId  String
-  phone     String
-  name      String
-  email     String?
-  address   String?
-  city      String?
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String    @id @default(cuid())
+  tenantId        String
+  phone           String
+  name            String
+  email           String?
+  address         String?
+  city            String?
+  notes           String?
+  // storefront account (null passwordHash = guest record created by checkout)
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  failedLogins    Int       @default(0)
+  lockedUntil     DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   orders     Order[]
   foodOrders FoodOrder[]
+  sessions   Session[]
+  tokens     CustomerToken[]
+  reviews    ProductReview[]
 
   @@unique([tenantId, phone])
   @@index([tenantId, createdAt])
+  @@index([tenantId, email])
+}
+
+/// Single-use customer tokens (password reset, e-mail verification). Only the SHA-256 hash is stored.
+model CustomerToken {
+  id         String    @id @default(cuid())
+  tenantId   String
+  customerId String
+  tokenHash  String    @unique
+  purpose    String // "password_reset" | "email_verify" (C3)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([tenantId, purpose])
+  @@index([expiresAt])
 }
 
 model Order {
-  id             String      @id @default(cuid())
+  id             String        @id @default(cuid())
   tenantId       String
   number         Int
   customerId     String?
@@ -467,29 +557,41 @@ model Order {
   postalCode     String?
   notes          String?
   subtotal       Int
-  shipping       Int         @default(0)
-  discount       Int         @default(0)
+  shipping       Int           @default(0)
+  discount       Int           @default(0)
   total          Int
   couponCode     String?
-  paymentMethod  String      @default("COD")
-  status         OrderStatus @default(PENDING)
-  timeline       Json        @default("[]") // [{status, at, note}]
+  paymentMethod  String        @default("COD") // PaymentMethodKey (src/server/payments/types.ts): method of the first / up-front payment
+  status         OrderStatus   @default(PENDING)
+  timeline       Json          @default("[]") // [{status, at, note}]
   giftMessage    String?
   prescriptionId String?
-  ageConfirmed   Boolean     @default(false)
+  ageConfirmed   Boolean       @default(false)
   ip             String?
   idempotencyKey String? // client-generated per checkout; a retried placeOrder returns the original order
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  // payments (see src/modules/ecommerce/quote.ts): balance due on delivery = total - advanceDue
+  paymentStatus  PaymentStatus @default(UNPAID)
+  amountPaid     Int           @default(0) // sum of verified payments minus refunds (PKR)
+  advanceDue     Int           @default(0) // to be prepaid before the order is processed (0 = pure COD; total = fully prepaid)
+  leadTimeDays   Int? // made-to-order preparation days (max over the lines), snapshot at checkout
+  shippingEta    String? // shipping zone ETA ("2-3") snapshot at checkout
+  lang           String? // checkout language ("en" | "ur") for customer messages
+  consentAt      DateTime? // customer accepted the store policies at checkout
+  consentVersion String? // version of the consent text accepted
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
-  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  customer     Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  tenant       Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer     Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items        OrderItem[]
-  prescription Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  prescription Prescription?   @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  payments     Payment[]
+  reviews      ProductReview[]
 
   @@unique([tenantId, number])
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, status, createdAt])
+  @@index([tenantId, paymentStatus, createdAt])
   @@index([tenantId, createdAt])
   @@index([tenantId, customerPhone])
   @@index([customerId])
@@ -508,6 +610,8 @@ model OrderItem {
   unitPrice   Int
   quantity    Int
   total       Int
+  madeToOrder Boolean @default(false) // snapshot: prepared on order (stock was not decremented)
+  advance     Int     @default(0) // snapshot: this line's share of Order.advanceDue (before the order-total cap)
 
   tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -516,6 +620,83 @@ model OrderItem {
   @@index([orderId])
   @@index([productId])
   @@index([tenantId])
+}
+
+/// One payment attempt / receipt for a shop order (manual transfer, online gateway, COD collection, refund).
+model Payment {
+  id           String       @id @default(cuid())
+  tenantId     String
+  orderId      String
+  method       String // PaymentMethodKey: "COD" | "BANK_TRANSFER" | "JAZZCASH_WALLET" | … | "ONLINE"
+  provider     String? // online gateway key ("safepay", "payfast", "jazzcash", "easypaisa"); null for manual methods
+  kind         PaymentKind
+  amount       Int // PKR, always positive (a refund is kind REFUND)
+  status       PaymentState @default(PENDING)
+  reference    String? // transaction id / reference typed by the customer (manual methods)
+  proofMediaId String? // private screenshot of the transfer
+  providerRef  String? // gateway transaction id (unique per provider)
+  raw          Json         @default("{}") // sanitised gateway payload / notes (never card data or secrets)
+  verifiedById String? // TenantUser who verified a manual payment
+  verifiedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  proofMedia Media?      @relation(fields: [proofMediaId], references: [id], onDelete: SetNull)
+  verifiedBy TenantUser? @relation(fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerRef])
+  @@index([tenantId, orderId])
+  @@index([tenantId, status, createdAt])
+  @@index([orderId])
+  @@index([proofMediaId])
+  @@index([verifiedById])
+}
+
+/// Online payment gateway credentials per tenant (C2). Secrets are encrypted at rest (secretCipher) and never echoed back.
+model PaymentGatewayConfig {
+  id           String   @id @default(cuid())
+  tenantId     String
+  provider     String // "safepay" | "payfast" | "jazzcash" | "easypaisa" | …
+  enabled      Boolean  @default(false)
+  sandbox      Boolean  @default(true)
+  publicConfig Json     @default("{}") // non-secret settings (merchant id, store id, display name …)
+  secretCipher String? // encrypted JSON of the secret keys
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider])
+}
+
+/// Customer product reviews (moderated; only APPROVED ones are public / in JSON-LD).
+model ProductReview {
+  id         String       @id @default(cuid())
+  tenantId   String
+  productId  String
+  customerId String?
+  orderId    String?
+  name       String
+  rating     Int // 1–5
+  title      String?
+  body       String
+  status     ReviewStatus @default(PENDING)
+  verified   Boolean      @default(false) // reviewer bought the product (linked delivered order)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product  Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  order    Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, productId, status])
+  @@index([tenantId, status, createdAt])
+  @@index([productId])
+  @@index([customerId])
+  @@index([orderId])
 }
 
 model Coupon {
@@ -902,33 +1083,33 @@ model Booking {
 // ───────────────────────────── Real estate ─────────────────────────────
 
 model Property {
-  id          String   @id @default(cuid())
-  tenantId    String
-  slug        String
-  title       Json
-  purpose     String   @default("SALE") // SALE | RENT
-  type        String   @default("HOUSE") // HOUSE | FLAT | PLOT | COMMERCIAL | FARMHOUSE
-  price       Int
-  priceUnit   String   @default("TOTAL") // TOTAL | MONTHLY
-  areaValue   Float?
-  areaUnit    String   @default("MARLA") // MARLA | KANAL | SQFT | SQYD
-  bedrooms    Int?
-  bathrooms   Int?
-  city        String
-  location    String // "DHA Phase 6, Lahore" — English; also the keyword-search key
+  id            String   @id @default(cuid())
+  tenantId      String
+  slug          String
+  title         Json
+  purpose       String   @default("SALE") // SALE | RENT
+  type          String   @default("HOUSE") // HOUSE | FLAT | PLOT | COMMERCIAL | FARMHOUSE
+  price         Int
+  priceUnit     String   @default("TOTAL") // TOTAL | MONTHLY
+  areaValue     Float?
+  areaUnit      String   @default("MARLA") // MARLA | KANAL | SQFT | SQYD
+  bedrooms      Int?
+  bathrooms     Int?
+  city          String
+  location      String // "DHA Phase 6, Lahore" — English; also the keyword-search key
   /// LocalizedString display label for `location` ({} = show `location`; see propertyLocation()).
-  locationLabel Json   @default("{}")
-  description Json     @default("{}")
-  features    String[] @default([])
-  images      String[] @default([])
-  videoUrl    String?
-  mapUrl      String?
-  agentId     String? // TeamMember (agent)
-  isFeatured  Boolean  @default(false)
-  isActive    Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  locationLabel Json     @default("{}")
+  description   Json     @default("{}")
+  features      String[] @default([])
+  images        String[] @default([])
+  videoUrl      String?
+  mapUrl        String?
+  agentId       String? // TeamMember (agent)
+  isFeatured    Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   agent  TeamMember? @relation("PropertyAgent", fields: [agentId], references: [id], onDelete: SetNull)

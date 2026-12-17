@@ -1,13 +1,14 @@
 import type { TenantContext } from "@/server/tenant";
-import { businessId, tenantUrl, type JsonLdObject } from "@/server/site-seo";
+import { businessId, customSeoText, displayName, nameInSentence, sentence, siteActionText, tenantUrl, type JsonLdObject } from "@/server/site-seo";
 import { t, type Lang } from "@/lib/i18n";
+import { clampDescription, squash } from "@/lib/seo-text";
 import { safeExternalUrl } from "@/lib/utils";
-import type { ProductDTO } from "./types";
+import type { CategoryDTO, ProductDTO } from "./types";
 import { effectivePrice } from "./pricing";
 
 /** Drop undefined / null / empty-array values so the emitted JSON-LD only contains real data. */
 function compact(obj: Record<string, unknown>): JsonLdObject {
-  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)));
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)));
 }
 
 /** Absolute http(s) image URLs only (search engines ignore relative or unsafe values). */
@@ -15,12 +16,46 @@ export function absoluteImages(urls: (string | null | undefined)[]): string[] {
   return Array.from(new Set(urls.map((u) => safeExternalUrl(u)).filter((u): u is string => Boolean(u))));
 }
 
-const IN_STOCK = "https://schema.org/InStock";
-const OUT_OF_STOCK = "https://schema.org/OutOfStock";
+/** Rich text / markdown → one plain line (tags, markdown marks and link targets removed). */
+export function plainText(value: string): string {
+  return squash(
+    value
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*_#>`~]/g, ""),
+  );
+}
 
 /**
- * schema.org Product for `/shop/[slug]` with PKR offers. Variants become an AggregateOffer (low/high price);
- * availability follows the same rule as the storefront badge (untracked stock is always "in stock").
+ * Text of an admin field in `lang`: a localized `{ en, ur }` value uses its own language only (an Urdu page with no
+ * Urdu text gets nothing, so the caller composes an Urdu fallback instead of showing English); a plain string counts
+ * on Urdu pages only when written in Urdu script (`customSeoText`).
+ */
+export function localizedField(value: unknown, lang: Lang): string {
+  if (typeof value === "string") return plainText(customSeoText(value, lang) ?? "");
+  if (value && typeof value === "object") {
+    const v = (value as { en?: unknown; ur?: unknown })[lang];
+    return typeof v === "string" ? plainText(v) : "";
+  }
+  return "";
+}
+
+const IN_STOCK = "https://schema.org/InStock";
+const OUT_OF_STOCK = "https://schema.org/OutOfStock";
+const NEW_CONDITION = "https://schema.org/NewCondition";
+
+/** Brand of a product: the manufacturer, else a "brand" attribute / spec (the seed and admin use that key). Brand names are not translated. */
+function productBrand(p: ProductDTO): string | undefined {
+  if (p.manufacturer?.trim()) return p.manufacturer.trim();
+  return [...p.attributes, ...p.specs].find((x) => x.key.trim().toLowerCase() === "brand" && x.value.trim())?.value.trim();
+}
+
+/**
+ * schema.org Product for `/shop/[slug]` (Google product snippet / merchant listing fields that the catalogue has):
+ * name, image[], description, sku, brand, category and a PKR offer with price, availability, condition and URL.
+ * Variants become an AggregateOffer (low/high price); availability follows the storefront badge (untracked stock is
+ * always "in stock"). No aggregateRating / review: the store has no product reviews, and invented ratings are a
+ * structured-data policy violation.
  */
 export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host: string = tc.host): JsonLdObject {
   const url = tenantUrl(tc, `/shop/${p.slug}`, host);
@@ -33,20 +68,49 @@ export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host
   const seller = { "@id": businessId(tc, host) };
   const offers =
     low === high
-      ? compact({ "@type": "Offer", url, price: low, priceCurrency: "PKR", availability, itemCondition: "https://schema.org/NewCondition", seller })
-      : compact({ "@type": "AggregateOffer", url, lowPrice: low, highPrice: high, offerCount: variants.length, priceCurrency: "PKR", availability, seller });
-  const description = p.seo.description?.trim() || t(p.shortDesc, lang).trim() || undefined;
+      ? compact({ "@type": "Offer", url, price: low, priceCurrency: "PKR", availability, itemCondition: NEW_CONDITION, seller })
+      : compact({ "@type": "AggregateOffer", url, lowPrice: low, highPrice: high, offerCount: variants.length, priceCurrency: "PKR", availability, itemCondition: NEW_CONDITION, seller });
+  const description = localizedField(p.seo.description, lang) || plainText(t(p.shortDesc, lang)) || plainText(t(p.description, lang));
+  const brand = productBrand(p);
   return compact({
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${url}#product`,
     name: t(p.name, lang),
-    description: description ? description.slice(0, 300) : undefined,
+    description: description ? description.slice(0, 5000) : undefined,
     image: absoluteImages([...p.images, ...p.variants.map((v) => v.imageUrl)]),
     sku: p.sku ?? undefined,
     url,
     category: p.category ? t(p.category.name, lang) : undefined,
-    brand: p.manufacturer ? { "@type": "Brand", name: p.manufacturer } : undefined,
+    brand: brand ? { "@type": "Brand", name: brand } : undefined,
     offers,
   });
+}
+
+/** SEO fields a category may carry (added by the commerce-core migration: `description`, `seo`); absent → empty. */
+type CategorySeoFields = { description?: unknown; seo?: { title?: unknown; description?: unknown } | null };
+
+/** The category's own title / description for meta tags in `lang` (Settings first, then the intro text). */
+export function categorySeoText(cat: CategoryDTO, lang: Lang): { title?: string; description?: string } {
+  const c = cat as CategoryDTO & CategorySeoFields;
+  const title = localizedField(c.seo?.title, lang) || undefined;
+  const description = localizedField(c.seo?.description, lang) || localizedField(c.description, lang) || undefined;
+  return { title, description };
+}
+
+/**
+ * Meta description of a category page: the category's own text when it has one, else
+ * "Shop <category> at <store> — <n> products. <how to order>" in the page language, within 160 characters.
+ */
+export function categoryMetaDescription(tc: TenantContext, cat: CategoryDTO, lang: Lang): string {
+  const own = categorySeoText(cat, lang).description;
+  if (own && own.length >= 50) return clampDescription(own);
+  const name = t(cat.name, lang).trim();
+  const store = nameInSentence(displayName(tc, lang));
+  const n = cat.productCount;
+  const lead =
+    lang === "ur"
+      ? sentence(`${store} پر ${name}${n > 0 ? ` — ${n} مصنوعات` : ""} دیکھیں`, lang)
+      : sentence(`Shop ${name} at ${store}${n > 0 ? ` — ${n} ${n === 1 ? "product" : "products"}` : ""}`, lang);
+  return clampDescription([lead, own ? sentence(own, lang) : "", siteActionText(tc, lang, own ?? "")].filter(Boolean).join(" "));
 }

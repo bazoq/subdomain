@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { breadcrumbJsonLd, tenantPageMetadata, type BreadcrumbItem } from "@/server/site-seo";
+import { breadcrumbJsonLd, customSeoText, tenantPageMetadata, type BreadcrumbItem } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { hasModule, requireModulePage } from "@/modules/shared/module-gate";
 import { RichText } from "@/templates/ui";
@@ -11,6 +11,8 @@ import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { getProduct, getRelatedProducts } from "@/modules/ecommerce/queries";
 import { productJsonLd } from "@/modules/ecommerce/seo";
 import { tagLabel } from "@/modules/ecommerce/ui/strings";
+import { productTrackItem } from "@/modules/marketing/items";
+import { ViewItemTracker } from "@/modules/marketing/ui/trackers";
 import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, attributeValue, sui, toStoreCtx } from "@/modules/ecommerce/ui";
 
 type Params = { slug: string };
@@ -57,10 +59,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const [ctx, tc, { slug }] = await Promise.all([getSiteContext(), requireTenant(), params]);
   const product = await getProduct(ctx.tenant.id, slug);
   if (!product) return {};
-  return tenantPageMetadata(tc, ctx.lang, {
-    // the admin's SEO title is a bare page title; the layout template appends the business name
-    title: product.seo.title?.trim() || t(product.name, ctx.lang),
-    description: product.seo.description?.trim() || t(product.shortDesc, ctx.lang) || undefined,
+  const lang = ctx.lang;
+  return tenantPageMetadata(tc, lang, {
+    // the admin's SEO title is a bare page title ("<title> | <store>" is composed within 60 characters); like
+    // Settings › SEO it applies on Urdu pages only when written in Urdu
+    title: customSeoText(product.seo.title, lang) || t(product.name, lang),
+    description: customSeoText(product.seo.description, lang) || t(product.shortDesc, lang) || undefined,
+    // a short text ("Hand-made, gift boxed.") becomes "<store>: <name> — <category>. <text> <how to order>"
+    subject: { name: t(product.name, lang), category: product.category ? t(product.category.name, lang) : null },
     path: `/shop/${product.slug}`,
     image: product.images[0] ?? product.variants.find((v) => v.imageUrl)?.imageUrl ?? null,
   });
@@ -131,6 +137,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
             ) : null}
             {t(product.shortDesc, lang) ? <p className="mt-3 text-t-muted-fg">{t(product.shortDesc, lang)}</p> : null}
             <AddToCart product={product} ctx={store} className="mt-6" />
+            <ViewItemTracker item={productTrackItem(product)} />
 
             {product.attributes.length ? (
               <dl className="mt-8 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-t-border pt-5 text-sm">

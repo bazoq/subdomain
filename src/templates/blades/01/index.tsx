@@ -15,6 +15,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
@@ -119,7 +120,7 @@ function Hero({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   return (
     <section className="relative overflow-hidden bg-t-dark">
-      <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover opacity-50" fallback={<Flame className="size-24 text-t-primary/20" />} />
+      <Img src={h.image} alt="" priority sizes="100vw" className="absolute inset-0 h-full w-full object-cover opacity-50" fallback={<Flame className="size-24 text-t-primary/20" />} />
       <div className="absolute inset-0" style={EMBER} aria-hidden="true" />
       <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/60 to-transparent" aria-hidden="true" />
       <Container className="relative max-w-3xl py-24 text-center lg:py-36">
@@ -163,6 +164,11 @@ function Collections({ ctx }: TemplatePageProps) {
   // Columns that divide the tile count, so tablets do not end on a lone tile (3 tiles in 2 columns left an empty cell
   // at 640–1023px): 3/6 → three columns from sm, 4/8 → 2 then 4; other counts keep 2 then 3.
   const cols = n === 1 ? "" : n % 3 === 0 ? "sm:grid-cols-3" : n % 4 === 0 ? "sm:grid-cols-2 lg:grid-cols-4" : n === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3";
+  // rendered photo width for the same column steps (gap-4; the tile's p-1 + 1px border take 10px)
+  const tileSizes =
+    n === 1
+      ? "(min-width: 640px) 566px, calc(100vw - 42px)"
+      : gridSizes({ base: 1, ...(n % 3 === 0 ? { sm: 3 } : n % 4 === 0 ? { sm: 2, lg: 4 } : n === 2 ? { sm: 2 } : { sm: 2, lg: 3 }), gap: 16, gapSm: 16, inset: 10 });
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
@@ -176,7 +182,7 @@ function Collections({ ctx }: TemplatePageProps) {
                   <span className="absolute -start-px -top-px h-4 w-4 border-s-2 border-t-2 border-t-primary" aria-hidden="true" />
                   <span className="absolute -bottom-px -end-px h-4 w-4 border-b-2 border-e-2 border-t-primary" aria-hidden="true" />
                   {/* phones stack the tiles one per row: a wider crop keeps three of them from filling three screens */}
-                  <Img src={it.image} alt="" className="aspect-[4/3] w-full object-cover opacity-90 transition group-hover:opacity-100 max-sm:aspect-[16/9]" fallback={<Swords className="size-12 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" sizes={tileSizes} className="aspect-[4/3] w-full object-cover opacity-90 transition group-hover:opacity-100 max-sm:aspect-[16/9]" fallback={<Swords className="size-12 text-t-primary/40" />} />
                   <div className="p-4">
                     <h3 className="font-heading text-lg font-semibold uppercase tracking-wide text-t-secondary group-hover:text-t-primary sm:max-lg:text-base">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
@@ -192,7 +198,22 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card with steel chip + mini spec table ---------- */
-function ForgeCard({ product, ctx, quickAdd = true, className }: { product: ProductDTO; ctx: ProductCardProps["ctx"]; quickAdd?: boolean; className?: string }) {
+/** Photo width in the home grid (2 → 4 columns, gap-3 sm:gap-5); listing grids pass their own via `imageSizes`. */
+const HOME_CARD_SIZES = gridSizes({ base: 2, lg: 4 });
+
+function ForgeCard({
+  product,
+  ctx,
+  quickAdd = true,
+  imageSizes = HOME_CARD_SIZES,
+  className,
+}: {
+  product: ProductDTO;
+  ctx: ProductCardProps["ctx"];
+  quickAdd?: boolean;
+  imageSizes?: string;
+  className?: string;
+}) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -214,7 +235,7 @@ function ForgeCard({ product, ctx, quickAdd = true, className }: { product: Prod
   return (
     <article className={cn("group flex flex-col border border-t-border bg-t-card transition hover:border-t-primary/60", className)}>
       <Link href={href} aria-label={name} className="relative block overflow-hidden bg-t-muted">
-        <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Swords className="size-12 text-t-primary/40" />} />
+        <Img src={product.images[0]} alt={name} sizes={imageSizes} crop={1} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Swords className="size-12 text-t-primary/40" />} />
         {steel ? (
           <span dir="auto" title={steel} className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate border border-t-primary/70 bg-t-dark/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-t-primary sm:tracking-[0.15em] rtl:text-[13px] rtl:tracking-normal">
             {steel}
@@ -289,6 +310,9 @@ async function Products({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Craft: horizontal numbered timeline ---------- */
+const CRAFT_FULL = "(min-width: 1280px) 616px, (min-width: 1024px) calc((100vw - 104px) * 0.524), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+const CRAFT_HALF = "(min-width: 1280px) 302px, (min-width: 1024px) calc((100vw - 104px) * 0.262 - 6px), (min-width: 640px) calc((100vw - 60px) / 2), calc((100vw - 44px) / 2)";
+
 function CraftTimeline({ ctx }: TemplatePageProps) {
   const d = section(ctx, craftSection);
   if (!d) return null;
@@ -311,6 +335,9 @@ function CraftTimeline({ ctx }: TemplatePageProps) {
                   key={i}
                   src={src}
                   alt=""
+                  // second column of the lg 1fr / 1.1fr split (gap-10), full container width below lg; gap-3 between photos
+                  sizes={images.length === 1 || (images.length === 3 && i === 0) ? CRAFT_FULL : CRAFT_HALF}
+                  crop={images.length === 1 ? 4 / 3 : images.length === 3 && i === 0 ? 2 : 1}
                   // three images: the first spans both columns so no grid cell is left empty
                   className={cn("w-full border border-t-border object-cover", images.length === 1 ? "aspect-[4/3]" : images.length === 3 && i === 0 ? "col-span-2 aspect-[2/1]" : "aspect-square")}
                   fallback={<Flame className="size-10 text-t-primary/40" />}
@@ -361,7 +388,15 @@ function Banner({ ctx }: TemplatePageProps) {
           </div>
           <div className="relative">
             <div className="absolute inset-0" style={EMBER} aria-hidden="true" />
-            <Img src={d.image} alt="" className="relative aspect-[4/3] w-full object-cover" fallback={<Flame className="size-16 text-t-primary/40" />} />
+            <Img
+              src={d.image}
+              alt=""
+              // half of the bordered card from lg, full container width below
+              sizes="(min-width: 1280px) 607px, (min-width: 1024px) calc(50vw - 33px), (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"
+              crop={4 / 3}
+              className="relative aspect-[4/3] w-full object-cover"
+              fallback={<Flame className="size-16 text-t-primary/40" />}
+            />
           </div>
         </div>
       </Container>
@@ -409,7 +444,7 @@ function Home({ ctx }: TemplatePageProps) {
  */
 function ShopCard(props: ProductCardProps) {
   if (props.layout === "list") return <ProductCard {...props} />;
-  return <ForgeCard product={props.product} ctx={props.ctx} quickAdd={props.showQuickAdd} className={props.className} />;
+  return <ForgeCard product={props.product} ctx={props.ctx} quickAdd={props.showQuickAdd} imageSizes={props.imageSizes} className={props.className} />;
 }
 
 export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };

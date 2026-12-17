@@ -25,6 +25,7 @@ const BASE = {
   RESEND_API_KEY: undefined,
   NOTIFY_FROM_EMAIL: undefined,
   CRON_SECRET: undefined,
+  SETTINGS_ENCRYPTION_KEY: undefined,
 } as const;
 
 const STRONG_SECRET = "kR9vT2mZ8qL4wN6hP1xC3bJ7dF5gY0sA2uE9iO4rQ6tW8yHv";
@@ -117,5 +118,13 @@ describe("env.ts — production rules are scoped to a real production runtime", 
     expect(off.r2Configured).toBe(false);
     const on = await load({ VERCEL: "1", VERCEL_ENV: "preview" });
     expect(on.isVercel).toBe(true);
+  });
+
+  it("SETTINGS_ENCRYPTION_KEY is optional; when set it must be 32 base64 bytes (blank = unset)", async () => {
+    await expect(load({ SETTINGS_ENCRYPTION_KEY: "" })).resolves.toBeTruthy();
+    const ok = await load({ SETTINGS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") });
+    expect(ok.env.SETTINGS_ENCRYPTION_KEY).toBeTruthy();
+    await expect(load({ SETTINGS_ENCRYPTION_KEY: Buffer.alloc(16, 7).toString("base64") })).rejects.toThrow(/SETTINGS_ENCRYPTION_KEY: must be 32 random bytes/);
+    await expect(load({ SETTINGS_ENCRYPTION_KEY: "not a key" })).rejects.toThrow(/SETTINGS_ENCRYPTION_KEY/);
   });
 });

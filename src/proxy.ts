@@ -131,8 +131,9 @@ export type RewriteDecision =
 /** Same name as `LANG_COOKIE` in src/server/site.ts (proxy cannot import server-only modules). */
 const LANG_COOKIE = "sf_lang";
 
-/** Tenant files answered by Route Handlers outside the language segment (`app/%5Fsites/[host]/<file>`). */
-const TENANT_HOST_FILES = new Set(["/robots.txt", "/sitemap.xml", "/manifest.webmanifest"]);
+/** Tenant files answered by Route Handlers outside the language segment (`app/%5Fsites/[host]/<file>`), incl. the
+ * product feeds of src/modules/marketing/feeds. */
+const TENANT_HOST_FILES = new Set(["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/feeds/google.xml", "/feeds/meta.csv", "/feeds/tiktok.xml"]);
 
 /**
  * Language segment of the internal tenant URL: the visitor's explicit choice (`sf_lang` cookie) or `d`, which

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Noto_Nastaliq_Urdu } from "next/font/google";
 import "@/app/globals.css";
 import { getSiteTenant, siteLang } from "@/server/site";
-import { tenantMetadata, tenantViewport } from "@/server/site-seo";
+import { siteShareImage, tenantMetadata, tenantViewport } from "@/server/site-seo";
 import { getTemplateMeta } from "@/templates/registry";
 import { DEFAULT_THEME, DEFAULT_URDU_FONT, googleFontsHref, safeFontName, themeVars } from "@/templates/theme";
 import { dirFor, htmlLang } from "@/lib/i18n";
@@ -35,7 +35,9 @@ const URDU_FONT_VAR = "--font-nastaliq";
 export async function generateMetadata(): Promise<Metadata> {
   const tc = await getSiteTenant();
   if (!tc) return { title: "Site not found", robots: { index: false, follow: false } };
-  return tenantMetadata(tc, await siteLang());
+  // default share image for pages that set none: Settings › SEO, else the hero photo, else the logo
+  const [lang, siteImage] = await Promise.all([siteLang(), siteShareImage(tc)]);
+  return tenantMetadata(tc, lang, undefined, siteImage);
 }
 
 export async function generateViewport(): Promise<Viewport> {

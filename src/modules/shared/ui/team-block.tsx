@@ -42,6 +42,9 @@ export function teamPageTitle(ctx: SiteContext, memberCount: number): string {
   return t(ui.team, ctx.lang);
 }
 
+/** Portrait card photo: up to 4 columns from lg, 2 from sm, full width on phones (erring large: never upscaled). */
+const TEAM_CARD_SIZES = "(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, calc(100vw - 32px)";
+
 export function TeamCard({
   ctx,
   member,
@@ -85,7 +88,7 @@ export function TeamCard({
           {/* alt="": the name is printed right below inside the same link (a repeated alt is axe image-redundant-alt).
               A fluid square: two 4-column circles per phone row are 132px wide at 320, so a fixed 144px portrait was
               squeezed into an oval. */}
-          <Img src={member.imageUrl ?? ""} alt="" className="mx-auto aspect-square h-auto w-36 max-w-full rounded-full object-cover ring-4 ring-t-primary/10 transition group-hover:ring-t-primary/40 sm:w-40" />
+          <Img src={member.imageUrl ?? ""} alt="" sizes="(min-width: 640px) 160px, 144px" crop={1} className="mx-auto aspect-square h-auto w-36 max-w-full rounded-full object-cover ring-4 ring-t-primary/10 transition group-hover:ring-t-primary/40 sm:w-40" />
           <h3 className={cn("font-heading mt-4 text-lg font-bold", light ? "text-t-dark-fg" : cn("text-t-fg", primaryHoverText(ctx, true)))}>{name}</h3>
         </Link>
         {role ? (
@@ -105,7 +108,7 @@ export function TeamCard({
             hidden from AT, so each member is one tab stop with one announced name. */}
         <Link href={href} tabIndex={-1} aria-hidden="true" className="block sm:w-56 sm:shrink-0">
           {/* phones: a full-width 4:5 portrait made each card ~575px tall; a top-anchored square keeps the face in frame */}
-          <Img src={member.imageUrl ?? ""} alt="" className="aspect-[4/5] h-full w-full object-cover max-sm:aspect-square max-sm:object-top" />
+          <Img src={member.imageUrl ?? ""} alt="" sizes="(min-width: 640px) 224px, calc(100vw - 34px)" className="aspect-[4/5] h-full w-full object-cover max-sm:aspect-square max-sm:object-top" />
         </Link>
         {/* sm+: short content sits centred beside the photo instead of hugging its top edge. */}
         <div className="flex flex-1 flex-col p-5 sm:justify-center sm:ps-0">
@@ -150,7 +153,7 @@ export function TeamCard({
     <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
       {/* one tab stop per member: the photo link duplicates the name link (see the `wide` variant) */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="block overflow-hidden">
-        <Img src={member.imageUrl ?? ""} alt="" className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
+        <Img src={member.imageUrl ?? ""} alt="" sizes={TEAM_CARD_SIZES} crop={4 / 5} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>

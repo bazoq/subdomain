@@ -65,6 +65,21 @@ const schema = z
       .optional(),
     /** Shared secret for scheduled maintenance calls (Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`). */
     CRON_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
+    /**
+     * Key for secrets tenants store in their settings (Meta / TikTok server tokens, payment gateway keys): 32 random
+     * bytes, base64 (`openssl rand -base64 32`). Optional: unset disables those fields. See src/server/crypto/secret-box.ts.
+     */
+    SETTINGS_ENCRYPTION_KEY: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v), // `KEY=` copied from .env.example = unset
+      z
+        .string()
+        .trim()
+        .refine((v) => {
+          if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(v)) return false;
+          return Buffer.from(v.replace(/-/g, "+").replace(/_/g, "/"), "base64").length === 32;
+        }, "must be 32 random bytes, base64-encoded (openssl rand -base64 32)")
+        .optional(),
+    ),
   })
   .superRefine((e, ctx) => {
     const prod = isProdEnv;

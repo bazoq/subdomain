@@ -10,7 +10,11 @@ import { fail, success, type ActionResult } from "@/lib/action-result";
 
 export type { SettingsSection };
 
-const SECTIONS: SettingsSection[] = ["business", "branding", "contact", "social", "languages", "commerce", "restaurant", "hours", "seo", "notifications", "announcement"];
+/** sections this generic action saves; `payments` has its own action and write schema (src/server/payments/actions.ts) */
+type GenericSection = Exclude<SettingsSection, "payments">;
+const SECTIONS: GenericSection[] = ["business", "branding", "contact", "social", "languages", "commerce", "restaurant", "hours", "seo", "notifications", "announcement"];
+
+const isGenericSection = (s: SettingsSection): s is GenericSection => (SECTIONS as SettingsSection[]).includes(s);
 
 /**
  * Merge a partial update for one settings section into Tenant.settings.
@@ -22,7 +26,7 @@ const SECTIONS: SettingsSection[] = ["business", "branding", "contact", "social"
 export async function saveSettings(section: SettingsSection, partial: unknown): Promise<ActionResult<{ settings: TenantSettings }>> {
   try {
     const ctx = await requireTenantAdminAction();
-    if (!SECTIONS.includes(section)) return fail("Unknown settings section.");
+    if (!isGenericSection(section)) return fail("Unknown settings section.");
     if (section === "commerce" && !ctx.category.modules.includes("ecommerce")) return fail("Not available for this business type.");
     if (section === "restaurant" && !ctx.category.modules.includes("restaurant")) return fail("Not available for this business type.");
 

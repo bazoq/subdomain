@@ -139,17 +139,56 @@ describe("tenant settings - strict write schema", () => {
     }
   });
 
-  it("seo: title <= 70, description <= 170, analytics ids shaped", () => {
-    expect(w.seo.safeParse({ title: "x".repeat(70), description: "y".repeat(170), googleAnalyticsId: "g-abcd1234", facebookPixelId: "123456" }).success).toBe(true);
-    const bad = w.seo.safeParse({ title: "x".repeat(71), description: "y".repeat(171), googleAnalyticsId: "abc", facebookPixelId: "12" });
+  it("seo: title <= 70, description <= 170; legacy analytics ids kept when valid, dropped silently when not", () => {
+    // GA / Pixel moved to Settings › Marketing (marketing.*): an SEO save must never fail on the old stored values
+    const ok = w.seo.safeParse({ title: "x".repeat(70), description: "y".repeat(170), googleAnalyticsId: "g-abcd1234", facebookPixelId: "123456" });
+    expect(ok.success).toBe(true);
+    if (ok.success) expect([ok.data.googleAnalyticsId, ok.data.facebookPixelId]).toEqual(["G-ABCD1234", "123456"]);
+    const legacy = w.seo.safeParse({ googleAnalyticsId: "abc", facebookPixelId: "12" });
+    expect(legacy.success).toBe(true);
+    if (legacy.success) expect([legacy.data.googleAnalyticsId, legacy.data.facebookPixelId]).toEqual([undefined, undefined]);
+    const bad = w.seo.safeParse({ title: "x".repeat(71), description: "y".repeat(171), googleAnalyticsId: "abc" });
     expect(bad.success).toBe(false);
     if (!bad.success) {
       const errs = settingsFieldErrors("seo", bad.error);
       expect(errs.title).toBe(SETTINGS_MESSAGES.seoTitle);
       expect(errs.description).toBe(SETTINGS_MESSAGES.seoDescription);
-      expect(errs.googleAnalyticsId).toBe(SETTINGS_MESSAGES.gaId);
-      expect(errs.facebookPixelId).toBe(SETTINGS_MESSAGES.pixelId);
+      expect(errs.googleAnalyticsId).toBeUndefined();
     }
+  });
+
+  it("marketing: tag ids shaped (pasted snippets / URLs normalised), label needs an Ads id, consent mode", () => {
+    const ok = w.marketing.safeParse({
+      ga4Id: " g-abcd12345 ",
+      gtmId: "GTM-TEST001",
+      adsId: "AW-000000001",
+      adsPurchaseLabel: "AbC-123_x",
+      metaPixelId: "000000000000001",
+      tiktokPixelId: "test0000000",
+      googleVerification: '<meta name="google-site-verification" content="abcDEF123_-xyz" />',
+      bingVerification: "0123456789abcdef0123456789abcdef",
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data).toMatchObject({ ga4Id: "G-ABCD12345", tiktokPixelId: "TEST0000000", googleVerification: "abcDEF123_-xyz", consentMode: "ask" });
+      expect(ok.data.bingVerification).toBe("0123456789ABCDEF0123456789ABCDEF");
+    }
+    const bad = w.marketing.safeParse({ ga4Id: "UA-1234-1", gtmId: "G-123", adsPurchaseLabel: "label01", metaPixelId: "12", tiktokPixelId: "x", bingVerification: "nope", consentMode: "never" });
+    expect(bad.success).toBe(false);
+    if (!bad.success) {
+      const errs = settingsFieldErrors("marketing", bad.error);
+      expect(errs.ga4Id).toBe(SETTINGS_MESSAGES.ga4Id);
+      expect(errs.gtmId).toBe(SETTINGS_MESSAGES.gtmId);
+      expect(errs.metaPixelId).toBe(SETTINGS_MESSAGES.metaPixelId);
+      expect(errs.tiktokPixelId).toBe(SETTINGS_MESSAGES.tiktokPixelId);
+      expect(errs.bingVerification).toBe(SETTINGS_MESSAGES.bingVerification);
+      expect(errs.consentMode).toBe(SETTINGS_MESSAGES.consentMode);
+    }
+    const label = w.marketing.safeParse({ adsPurchaseLabel: "label01" });
+    expect(label.success).toBe(false);
+    if (!label.success) expect(settingsFieldErrors("marketing", label.error).adsId).toBe(SETTINGS_MESSAGES.adsLabelNeedsId);
+    // the read side never fails: an unknown consent mode falls back to "ask"
+    expect(tenantSettingsSchema.parse({ marketing: { consentMode: "never" } }).marketing.consentMode).toBe("ask");
   });
 
   it("contact.mapEmbedUrl accepts only a Google Maps embed link", () => {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { t, ui } from "@/lib/i18n";
 import { getFaqs } from "@/modules/shared/queries";
@@ -12,17 +12,20 @@ import { Container } from "@/templates/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.faq, ctx.lang), description: `Frequently asked questions about ${ctx.tenant.name}.`, path: "/faq" });
+  // ctx.tenant.name is the business name in the page language (Urdu name on Urdu pages when set)
+  const description = ctx.lang === "ur" ? `${ctx.tenant.name} کے بارے میں اکثر پوچھے گئے سوالات اور ان کے جوابات۔` : `Frequently asked questions about ${ctx.tenant.name}, with answers.`;
+  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.faq, ctx.lang), description, path: "/faq" });
 }
 
 export default async function FaqPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const faqs = await getFaqs(ctx.tenant.id); // same cached call FaqBlock makes
   const title = ctx.lang === "ur" ? "اکثر پوچھے گئے سوالات" : "Frequently asked questions";
   const faqLd = faqPageJsonLd(faqs, ctx.lang);
+  const crumbs = breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(ui.faq, ctx.lang), path: "/faq" }]);
   return (
     <>
-      {faqLd ? <JsonLd data={faqLd} /> : null}
+      <JsonLd data={faqLd ? [faqLd, crumbs] : crumbs} />
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: t(ui.faq, ctx.lang) }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container className="max-w-3xl">

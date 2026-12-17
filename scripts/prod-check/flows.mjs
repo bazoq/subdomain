@@ -340,7 +340,9 @@ async function ecommerceFlow(flow, base, disc) {
   });
 
   await flow.step("checkout: fill delivery details", async () => {
-    await fillForm(page, form);
+    // a fresh mobile per run: checkout allows only a few open (unconfirmed) orders per phone (security 1-A), so the
+    // fixed test number would be refused after a few runs
+    await fillForm(page, form, { phone: `0300${String(Date.now()).slice(-7)}` });
   });
 
   if (flow.ok) {

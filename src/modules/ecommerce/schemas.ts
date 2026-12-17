@@ -4,11 +4,14 @@
  */
 import { z } from "zod";
 import { localizedString } from "@/lib/i18n";
+import { cleanText } from "@/lib/clean-text";
 import { ORDER_STATUSES } from "./types";
+import { ADVANCE_TYPES, type AdvanceTypeValue } from "./quote";
+import { MAX_ORDER_LINES, MAX_ORDER_UNITS, MAX_QTY_PER_LINE } from "./pricing";
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
 const money = z.coerce.number().int().min(0).max(100_000_000);
-const optionalMoney = z.union([money, z.null(), z.literal(""), z.undefined()]).transform((v) => (v === "" || v === undefined || v === null ? null : v));
+const optionalMoney = z.union([money, z.null(), z.literal("")]).optional().transform((v) => (v === "" || v === undefined || v === null ? null : v));
 
 const keyValue = z.object({ key: z.string().trim().max(60), value: z.string().trim().max(500), valueUr: z.string().trim().max(500).optional() });
 
@@ -55,6 +58,17 @@ export const productInputSchema = z.object({
   isActive: z.boolean().default(true),
   seoTitle: optionalText(120),
   seoDescription: optionalText(300),
+  // payment / fulfilment rules (src/modules/ecommerce/quote.ts). Optional so older admin forms keep working: an absent
+  // field keeps the product's current value (see upsertProduct).
+  codAllowed: z.boolean().optional(),
+  madeToOrder: z.boolean().optional(),
+  leadTimeDays: z.union([z.coerce.number().int().min(0, "Lead time cannot be negative").max(365, "Lead time: at most 365 days"), z.null(), z.literal("")]).optional().transform((v) => (v === "" ? null : v)),
+  advanceType: z.enum(ADVANCE_TYPES as unknown as [AdvanceTypeValue, ...AdvanceTypeValue[]]).optional(),
+  advanceValue: z.coerce.number().int("Enter a whole number").min(0).max(100_000_000).optional(),
+}).superRefine((p, ctx) => {
+  if (p.advanceType === "PERCENT" && (p.advanceValue == null || p.advanceValue < 1 || p.advanceValue > 100)) ctx.addIssue({ code: "custom", path: ["advanceValue"], message: "Advance percent must be between 1 and 100" });
+  if (p.advanceType === "FIXED" && (p.advanceValue == null || p.advanceValue < 1)) ctx.addIssue({ code: "custom", path: ["advanceValue"], message: "Enter the advance per unit in rupees (1 or more)" });
+  if (p.advanceType === "FIXED" && p.advanceValue != null && p.price > 0 && p.advanceValue > p.price) ctx.addIssue({ code: "custom", path: ["advanceValue"], message: "The advance per unit cannot be more than the price" });
 });
 export type ProductInput = z.input<typeof productInputSchema>;
 
@@ -103,39 +117,68 @@ export type ShippingZoneInput = z.input<typeof shippingZoneInputSchema>;
 
 export const orderStatusSchema = z.enum(ORDER_STATUSES);
 
+/** Visitor text: control / bidi characters removed (security 1-D), then length-checked. */
+const visitorLine = (min: number, max: number, message: string) => z.string().transform((v) => cleanText(v)).pipe(z.string().min(min, message).max(max, message));
+// .optional() (not a union with undefined): zod 4 treats a missing key as "nonoptional" unless the schema is optional
+const visitorText = (max: number) => z.string().optional().transform((v) => (v === undefined ? "" : cleanText(v, { multiline: true }))).pipe(z.string().max(max));
+const visitorShort = (max: number) => z.string().optional().transform((v) => (v === undefined ? "" : cleanText(v))).pipe(z.string().max(max));
+
 export const checkoutLineSchema = z.object({
   productId: z.string().min(1).max(60),
-  variantId: z.union([z.string().max(60), z.null(), z.undefined()]).transform((v) => v || null),
-  qty: z.coerce.number().int().min(1).max(99),
+  // nullish (not a union with undefined): a line without the key is a product without options, not "expected nonoptional" (1-H)
+  variantId: z.string().max(60).nullish().transform((v) => v || null),
+  qty: z.coerce.number().int().min(1).max(MAX_QTY_PER_LINE),
 });
 
 export const checkoutInputSchema = z.object({
-  items: z.array(checkoutLineSchema).min(1, "Your cart is empty").max(50),
-  name: z.string().trim().min(2, "Please enter your full name").max(80),
+  items: z
+    .array(checkoutLineSchema)
+    .min(1, "Your cart is empty")
+    .max(MAX_ORDER_LINES, "Too many different items")
+    .refine((items) => items.reduce((n, i) => n + i.qty, 0) <= MAX_ORDER_UNITS, { message: "Too many items in one order" }),
+  name: visitorLine(2, 80, "Please enter your full name"),
   phone: z.string().trim().min(7, "Please enter a valid mobile number").max(20),
   email: z.string().trim().email("Invalid email address").max(120).optional().or(z.literal("")),
-  address: z.string().trim().min(8, "Please enter your complete address").max(500),
-  city: z.string().trim().min(2, "Please select your city").max(60),
-  notes: optionalText(1000),
+  address: z.string().transform((v) => cleanText(v, { multiline: true })).pipe(z.string().min(8, "Please enter your complete address").max(500, "Please enter your complete address")),
+  city: visitorLine(2, 60, "Please select your city"),
+  notes: visitorText(1000),
   couponCode: optionalText(40),
-  giftMessage: optionalText(300),
+  giftMessage: visitorText(300),
   ageConfirmed: z.boolean().optional(),
   prescriptionMediaId: optionalText(60),
+  /** PaymentMethodKey chosen at checkout; validated against the quote's allowedMethods in placeOrder */
+  paymentMethod: z.string().max(40).default("COD"),
+  /** the customer placed the order under the policy consent line (LegalConsentNote); required by placeOrder */
+  consent: z.boolean().optional(),
+  /** totals the customer saw; when the server's differ the order is NOT placed and the fresh totals come back (1-F) */
+  expectedTotal: z.number().int().min(0).max(100_000_000_000).optional(),
+  expectedPayNow: z.number().int().min(0).max(100_000_000_000).optional(),
   /** random client-generated key; a retry with the same key never creates a second order */
   idempotencyKey: z
     .string()
     .regex(/^[A-Za-z0-9_-]{16,64}$/)
     .optional(),
-  website: z.string().max(0).optional(), // honeypot
+  // honeypot: accepted here (any short value) so placeOrder can pretend success to a bot instead of naming the field (1-C)
+  website: z.string().max(200).optional(),
 });
 export type CheckoutInput = z.input<typeof checkoutInputSchema>;
 
+/** Customer submits the transfer reference (+ optional screenshot) for a manual payment on the order page. */
+export const paymentReferenceSchema = z.object({
+  number: z.coerce.number().int().min(1).max(1_000_000_000),
+  token: z.string().min(16).max(128),
+  reference: visitorShort(40).pipe(z.string().min(4, "Enter the transaction ID / reference").regex(/^[A-Za-z0-9][A-Za-z0-9 ._\/#-]*$/, "Use letters, digits, dashes and spaces only")),
+  proofMediaId: optionalText(60),
+  website: z.string().max(200).optional(),
+});
+export type PaymentReferenceInput = z.input<typeof paymentReferenceSchema>;
+
 export const prescriptionInputSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your full name").max(80),
+  name: visitorLine(2, 80, "Please enter your full name"),
   phone: z.string().trim().min(7, "Please enter a valid mobile number").max(20),
-  notes: optionalText(1000),
+  notes: visitorText(1000),
   mediaId: z.string().min(1, "Please upload your prescription").max(60),
-  website: z.string().max(0).optional(),
+  website: z.string().max(200).optional(), // honeypot (see checkoutInputSchema)
 });
 export type PrescriptionInput = z.input<typeof prescriptionInputSchema>;
 

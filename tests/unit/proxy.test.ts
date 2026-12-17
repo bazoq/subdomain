@@ -310,6 +310,19 @@ describe("proxy(req): tenant hosts", () => {
     }
   });
 
+  it("rewrites the product feeds to the tenant feed handlers (outside the language segment)", () => {
+    for (const p of ["/feeds/google.xml", "/feeds/meta.csv", "/feeds/tiktok.xml"]) {
+      const rewrite = proxy(req("pizza.example.pk", p)).headers.get("x-middleware-rewrite");
+      expect(new URL(rewrite as string).pathname, p).toBe(`/_sites/pizza.example.pk${p}`);
+      expect(resolveRewrite("www.karachipizza.com", p, ROOT, "ur"), p).toMatchObject({ kind: "tenant", pathname: `/_sites/www.karachipizza.com${p}` });
+      expect(isProbePath(p), p).toBe(false);
+    }
+    // other paths under /feeds stay ordinary (language-segment) pages
+    expect(resolveRewrite("pizza.example.pk", "/feeds/other.xml", ROOT)).toMatchObject({ pathname: "/_sites/pizza.example.pk/d/feeds/other.xml" });
+    // the platform host never serves tenant feeds
+    expect(resolveRewrite(ROOT, "/feeds/google.xml", ROOT)).toMatchObject({ kind: "root" });
+  });
+
   it("puts the visitor's language choice (sf_lang cookie) into the internal path, `d` when there is none", () => {
     const at = (cookie?: string) => new URL(proxy(req("pizza.example.pk", "/menu", cookie ? { cookie } : {})).headers.get("x-middleware-rewrite") as string).pathname;
     expect(at()).toBe("/_sites/pizza.example.pk/d/menu");

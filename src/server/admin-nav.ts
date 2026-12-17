@@ -26,6 +26,7 @@ export function tenantNav(category: BusinessCategory, counts: Partial<Record<str
       { label: "Customers", href: "/admin/customers", icon: "Users" },
       { label: "Coupons", href: "/admin/coupons", icon: "TicketPercent" },
       { label: "Shipping", href: "/admin/shipping", icon: "Truck" },
+      { label: "Payments", href: "/admin/payments", icon: "Wallet" },
     );
   }
   if (has("medical")) business.items.push({ label: "Prescriptions", href: "/admin/prescriptions", icon: "FileHeart", badge: counts.prescriptions });

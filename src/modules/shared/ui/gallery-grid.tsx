@@ -3,7 +3,8 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, safeImageSrc } from "@/lib/utils";
+import { gridSizes, responsiveSrcSet } from "@/lib/responsive-image";
 
 export type GalleryImage = { id: string; src: string; caption: string };
 
@@ -70,29 +71,36 @@ export function GalleryGrid({
   if (!items.length) return null;
   const r = rounded ? "rounded-[var(--t-radius)]" : "";
   const colCls = columns === 2 ? "grid-cols-2" : columns === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-3";
-  const tile = (img: GalleryImage, i: number, extra?: string, style?: React.CSSProperties) => (
-    <button
-      key={img.id}
-      type="button"
-      style={style}
-      onClick={(e) => {
-        openerRef.current = e.currentTarget;
-        setActive(i);
-      }}
-      className={cn("group relative block w-full overflow-hidden bg-t-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-t-primary", r, extra)}
-      aria-label={img.caption || `${t(gs.openImage, lang)} ${i + 1}`}
-      aria-haspopup="dialog"
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={img.src} alt="" loading="lazy" className={cn("h-full w-full object-cover transition duration-500 group-hover:scale-105", variant === "masonry" && (legacyMasonry ? "h-auto" : "absolute inset-0"))} />
-      <span className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-3 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
-        <span className="flex w-full items-center justify-between text-xs font-medium text-white">
-          <span className="line-clamp-1">{img.caption}</span>
-          <ZoomIn className="size-4 shrink-0" />
+  // photo width: a strip slide (w-64 sm:w-80), else one of 2 columns on phones / `columns` from md (gap-3);
+  // CDN photos (Unsplash) then load a right-sized candidate
+  const tileSizes = variant === "strip" ? "(min-width: 640px) 320px, 256px" : gridSizes({ base: 2, md: columns, gap: 12, gapSm: 12 });
+  const tile = (img: GalleryImage, i: number, extra?: string, style?: React.CSSProperties) => {
+    const src = safeImageSrc(img.src) ?? undefined;
+    const srcSet = responsiveSrcSet(src);
+    return (
+      <button
+        key={img.id}
+        type="button"
+        style={style}
+        onClick={(e) => {
+          openerRef.current = e.currentTarget;
+          setActive(i);
+        }}
+        className={cn("group relative block w-full overflow-hidden bg-t-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-t-primary", r, extra)}
+        aria-label={img.caption || `${t(gs.openImage, lang)} ${i + 1}`}
+        aria-haspopup="dialog"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} srcSet={srcSet} sizes={srcSet ? tileSizes : undefined} alt="" loading="lazy" decoding="async" className={cn("h-full w-full object-cover transition duration-500 group-hover:scale-105", variant === "masonry" && (legacyMasonry ? "h-auto" : "absolute inset-0"))} />
+        <span className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-3 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+          <span className="flex w-full items-center justify-between text-xs font-medium text-white">
+            <span className="line-clamp-1">{img.caption}</span>
+            <ZoomIn className="size-4 shrink-0" />
+          </span>
         </span>
-      </span>
-    </button>
-  );
+      </button>
+    );
+  };
 
   /**
    * Masonry as `n` flex columns filled round-robin (reading order stays row by row). Tiles alternate tall 4:5 and

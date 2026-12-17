@@ -4,7 +4,8 @@ import { db } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { slugify } from "@/lib/utils";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
-import { toCategoryDTO, toOrderDTO, toProductDTO, toShippingZoneDTO } from "./mappers";
+import { toCategoryDTO, toOrderDTO, toProductDTO, toPublicOrderDTO, toShippingZoneDTO } from "./mappers";
+import { descendantIds, visibleCategoryIds } from "./category-tree";
 import type { CategoryDTO, OrderDTO, ProductDTO, ShippingZoneDTO } from "./types";
 
 export type ProductSort = "newest" | "price_asc" | "price_desc" | "featured";
@@ -28,15 +29,35 @@ export interface ProductPage {
 
 const productInclude = { category: true, variants: { where: { isActive: true }, orderBy: { id: "asc" } } } satisfies Prisma.ProductInclude;
 
-/** Active categories (with active product counts), ordered for display. */
+/**
+ * Visible categories (active, and every parent active: a paused category hides its whole branch), ordered for
+ * display. productCount = active products of the category plus those of its visible sub-categories, matching what the
+ * category page lists.
+ */
 export const getCategories = cache(async (tenantId: string): Promise<CategoryDTO[]> => {
   const rows = await db.productCategory.findMany({
-    where: { tenantId, isActive: true },
+    where: { tenantId },
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     include: { _count: { select: { products: { where: { isActive: true } } } } },
   });
-  return rows.map(toCategoryDTO);
+  const visible = visibleCategoryIds(rows);
+  const own = new Map(rows.map((r) => [r.id, r._count.products]));
+  return rows
+    .filter((r) => visible.has(r.id))
+    .map((r) => {
+      const below = Array.from(descendantIds(rows, r.id)).filter((id) => visible.has(id));
+      return toCategoryDTO({ ...r, _count: { products: (own.get(r.id) ?? 0) + below.reduce((n, id) => n + (own.get(id) ?? 0), 0) } });
+    });
 });
+
+/** Ids of a visible category and its visible sub-categories (the category page lists the products of all of them). */
+async function categoryBranchIds(tenantId: string, slug: string): Promise<string[]> {
+  const rows = await db.productCategory.findMany({ where: { tenantId }, select: { id: true, parentId: true, sortOrder: true, isActive: true, slug: true } });
+  const self = rows.find((r) => r.slug === slug);
+  const visible = visibleCategoryIds(rows);
+  if (!self || !visible.has(self.id)) return [];
+  return [self.id, ...Array.from(descendantIds(rows, self.id)).filter((id) => visible.has(id))];
+}
 
 function orderBy(sort: ProductSort | undefined): Prisma.ProductOrderByWithRelationInput[] {
   switch (sort) {
@@ -65,7 +86,7 @@ export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {
     tenantId,
     isActive: true,
     ...(opts.featured ? { isFeatured: true } : {}),
-    ...(opts.categorySlug ? { category: { tenantId, slug: opts.categorySlug } } : {}),
+    ...(opts.categorySlug ? { categoryId: { in: await categoryBranchIds(tenantId, opts.categorySlug) } } : {}),
     ...(opts.tags?.length ? { tags: { hasSome: opts.tags } } : {}),
   };
   if (q) {
@@ -139,19 +160,35 @@ export const getShippingZones = cache(async (tenantId: string): Promise<Shipping
   return rows.map(toShippingZoneDTO);
 });
 
-/** Order by number for the public order page (caller must verify the phone before showing details). */
+/**
+ * Order by number for the public order page (caller must verify the order token first). Customer details are masked
+ * (toPublicOrderDTO, security 1-B); payments are included for the payment status / instructions panel.
+ */
 export const getOrderByNumber = cache(async (tenantId: string, number: number, lang?: Lang): Promise<OrderDTO | null> => {
   if (!Number.isFinite(number) || number <= 0) return null;
-  const row = await db.order.findFirst({ where: { tenantId, number }, include: { items: { include: { product: { select: { slug: true, name: true } } } } } });
+  const row = await db.order.findFirst({
+    where: { tenantId, number },
+    include: { items: { include: { product: { select: { slug: true, name: true } } } }, payments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  });
   if (!row) return null;
-  const dto = toOrderDTO(row);
+  const dto = toPublicOrderDTO(toOrderDTO(row));
   if (!lang) return dto;
   // item names are snapshotted in the checkout language; show the product's current name in the visitor's language
   const names = new Map(row.items.map((i) => [i.id, i.product ? t(i.product.name as LocalizedString, lang) : ""]));
   return { ...dto, items: dto.items.map((i) => ({ ...i, name: names.get(i.id) || i.name })) };
 });
 
+/**
+ * A visible category by slug (null when missing, paused, or under a paused parent → the category page 404s). The DTO
+ * also carries the category's own intro text and SEO fields (read by categorySeoText in seo.ts).
+ */
 export const getCategoryBySlug = cache(async (tenantId: string, slug: string): Promise<CategoryDTO | null> => {
   const row = await db.productCategory.findFirst({ where: { tenantId, slug, isActive: true }, include: { _count: { select: { products: { where: { isActive: true } } } } } });
-  return row ? toCategoryDTO(row) : null;
+  if (!row) return null;
+  if (row.parentId) {
+    const rows = await db.productCategory.findMany({ where: { tenantId }, select: { id: true, parentId: true, sortOrder: true, isActive: true } });
+    if (!visibleCategoryIds(rows).has(row.id)) return null;
+  }
+  const dto = Object.assign(toCategoryDTO(row), { description: row.description, seo: row.seo });
+  return dto;
 });

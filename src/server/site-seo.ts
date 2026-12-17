@@ -13,6 +13,10 @@ import { getTemplateMeta } from "@/templates/registry";
 import { businessName, contactPlace } from "@/lib/tenant-settings";
 import { getSiteTenant, siteLang } from "@/server/site";
 import { safeHex, themePrimary } from "@/templates/theme";
+import { loadSections } from "@/server/site-content";
+import { tenantDataTtl } from "@/server/cache-policy";
+import { DESCRIPTION_MIN, TITLE_MAX, clampDescription, composeTitle, cutAtWord, squash } from "@/lib/seo-text";
+import { resizeImageUrl } from "@/lib/responsive-image";
 
 /**
  * Per-tenant SEO: sitemap, robots, web manifest, base metadata, viewport and schema.org JSON-LD.
@@ -339,8 +343,13 @@ function siteAction(tc: TenantContext, lang: Lang, intro = ""): SiteAction {
   return { text: ur ? "خدمات اور رابطے کی تفصیلات۔" : "Services and contact details." };
 }
 
+/** "How to order" sentence for a page in `lang` (category-aware; skips a cash-on-delivery promise `intro` already makes). */
+export function siteActionText(tc: TenantContext, lang: Lang, intro = ""): string {
+  return siteAction(tc, lang, intro).text;
+}
+
 /** Ends a sentence with a full stop in the script of `lang` unless it already ends with punctuation. */
-function sentence(text: string, lang: Lang): string {
+export function sentence(text: string, lang: Lang): string {
   const v = text.trim().replace(/\s+/g, " ");
   return /[.!?۔؟]$/u.test(v) ? v : `${v}${lang === "ur" ? "۔" : "."}`;
 }
@@ -381,7 +390,11 @@ export function defaultTitle(tc: TenantContext, lang: Lang): string {
   const city = cityName(tc, lang);
   const cat = categoryName(tc, lang);
   const name = displayName(tc, lang);
-  return city ? `${name} — ${cat}${lang === "ur" ? "،" : ","} ${city}` : `${name} — ${cat}`;
+  // within the ~60 characters a result shows: the city goes first, then the kind of business
+  const full = city ? `${name} — ${cat}${lang === "ur" ? "،" : ","} ${city}` : `${name} — ${cat}`;
+  if (full.length <= TITLE_MAX) return full;
+  const short = `${name} — ${cat}`;
+  return short.length <= TITLE_MAX ? short : cutAtWord(name, TITLE_MAX);
 }
 
 /** Absolute, validated share image for a tenant (Settings › SEO first, then the given fallback e.g. hero image). */
@@ -394,6 +407,54 @@ export function tenantOgImage(tc: TenantContext, fallback?: string | null, host:
   return null;
 }
 
+/**
+ * The site's own share photo for pages without one: the home hero image (or first slide). Read from the cached
+ * section rows the page already loaded (React `cache` + tagged data cache), so it costs no extra query; null when the
+ * template has no hero photo or the lookup fails.
+ */
+export async function siteShareImage(tc: TenantContext): Promise<string | null> {
+  try {
+    const meta = getTemplateMeta(tc.tenant.templateId);
+    if (!meta) return null;
+    const sections = await loadSections(tc.tenant.id, meta, tenantDataTtl(tc.tenant.isDemo));
+    const hero = sections.hero?.enabled === false ? undefined : (sections.hero?.data as { image?: unknown; slides?: unknown } | undefined);
+    const slides = Array.isArray(hero?.slides) ? hero.slides : [];
+    for (const c of [hero?.image, slides[0]]) if (typeof c === "string" && safeImageSrc(c)) return c;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Share image size platforms render (Facebook / WhatsApp / X large card): 1.91:1. */
+const OG_W = 1200;
+const OG_H = 630;
+
+/**
+ * og:image entry for an absolute image URL. A CDN photo that resizes by URL (Unsplash) is requested at exactly
+ * 1200×630 (centre crop, as the platforms crop anyway), so the declared size is true; other images carry no size.
+ */
+export function ogImageEntry(url: string, alt: string): { url: string; width?: number; height?: number; alt: string } {
+  const sized = resizeImageUrl(url, OG_W, { ratio: OG_W / OG_H });
+  return sized ? { url: sized, width: OG_W, height: OG_H, alt } : { url, alt };
+}
+
+/**
+ * Share image for a page, absolute: the page's own photo (product, category, post…), else Settings › SEO, else the
+ * site's hero photo, else the logo. Unsafe values (javascript:, data:, blob:) are skipped.
+ */
+export function pageShareImage(tc: TenantContext, pageImage: string | null | undefined, siteImage: string | null | undefined, host: string = tc.host): string | null {
+  for (const candidate of [pageImage, tc.settings.seo.ogImageUrl, siteImage, tc.settings.branding.logoUrl]) {
+    const safe = safeImageSrc(candidate);
+    if (!safe || safe.startsWith("data:") || safe.startsWith("blob:")) continue;
+    return safe.startsWith("/") ? tenantUrl(tc, safe, host) : safe;
+  }
+  return null;
+}
+
+const NOINDEX = { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false } } as const;
+const NOINDEX_FOLLOW = { index: false, follow: true, googleBot: { index: false, follow: true } } as const;
+
 const GOOGLEBOT = { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } as const;
 
 /**
@@ -401,12 +462,12 @@ const GOOGLEBOT = { index: true, follow: true, "max-image-preview": "large", "ma
  * `description`, `alternates.canonical` and OG images; `metadataBase` makes relative values absolute.
  * DRAFT / SUSPENDED / demo tenants are `noindex`.
  */
-export function tenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.host): Metadata {
+export function tenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.host, siteImage: string | null = null): Metadata {
   const origin = tenantOrigin(tc, host);
   const name = displayName(tc, lang);
   const title = defaultTitle(tc, lang);
-  const description = describeTenant(tc, lang);
-  const image = tenantOgImage(tc, null, host);
+  const description = clampDescription(describeTenant(tc, lang));
+  const image = pageShareImage(tc, null, siteImage, host);
   const icon = safeImageSrc(tc.settings.branding.faviconUrl);
   const indexable = tenantIsIndexable(tc);
   const urdu = tc.settings.languages.urduEnabled;
@@ -427,15 +488,15 @@ export function tenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.
       title,
       description,
       url: "/",
-      images: image ? [{ url: image, width: 1200, height: 630, alt: name }] : undefined,
+      images: image ? [ogImageEntry(image, name)] : undefined,
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
       title,
       description,
-      images: image ? [{ url: image, alt: name }] : undefined,
+      images: image ? [{ url: ogImageEntry(image, name).url, alt: name }] : undefined,
     },
-    robots: indexable ? { index: true, follow: true, googleBot: GOOGLEBOT } : { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false } },
+    robots: indexable ? { index: true, follow: true, googleBot: GOOGLEBOT } : NOINDEX,
   };
 }
 
@@ -446,29 +507,57 @@ export interface TenantPageMetadataInput {
   description?: string;
   /** Path of this page, e.g. "/shop/lawn-3pc" — becomes the canonical URL and og:url. */
   path: string;
-  /** Page-specific share image (product photo, post cover…); falls back to Settings › SEO. */
+  /** Page-specific share image (product photo, post cover…); falls back to Settings › SEO, the hero photo, the logo. */
   image?: string | null;
+  /**
+   * What the page is about, for a fuller description when the page's own one is under ~50 characters (e.g. a product
+   * whose short text is "Hand-made, gift boxed."): "<store>: <name> — <category>. <own text> <how to order>".
+   */
+  subject?: { name: string; category?: string | null };
   type?: "website" | "article";
   publishedTime?: string;
   modifiedTime?: string;
-  noIndex?: boolean;
+  /** `true`: noindex, nofollow (cart, checkout, orders); `"follow"`: noindex but follow links (search results). */
+  noIndex?: boolean | "follow";
+  /** Site-wide fallback share image (hero photo); `tenantPageMetadata` looks it up when omitted. */
+  siteImage?: string | null;
 }
 
 /**
- * Per-page metadata on a tenant host. Next.js replaces (does not deep-merge) `openGraph`/`twitter` from the
- * layout when a page sets them, so this builds the complete objects — pages should use it instead of
- * writing partial `openGraph: { images }` blocks.
+ * A page's meta description: its own text when it says enough, else a fuller one in the page language, always within
+ * 160 characters (whole sentences when possible, see `clampDescription`).
+ *  - no own text → the site description (`describeTenant`);
+ *  - own text under ~50 characters → "<store>: <subject> — <category>. <own text> <how to order>" for a page about
+ *    something (product, category), else "<own text> <site description>".
  */
-export function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host: string = tc.host): Metadata {
+export function pageDescription(tc: TenantContext, lang: Lang, own: string | undefined, subject?: TenantPageMetadataInput["subject"]): string {
+  const text = squash(own ?? "");
+  if (!text) return clampDescription(describeTenant(tc, lang));
+  if (text.length >= DESCRIPTION_MIN) return clampDescription(text);
+  const name = subject?.name?.trim();
+  if (!name) return clampDescription(`${sentence(text, lang)} ${describeTenant(tc, lang)}`);
+  const store = nameInSentence(displayName(tc, lang));
+  const cat = subject?.category?.trim();
+  const lead = sentence(`${store}: ${name}${cat && cat !== name ? ` — ${cat}` : ""}`, lang);
+  return clampDescription(`${lead} ${sentence(text, lang)} ${siteAction(tc, lang, text).text}`);
+}
+
+/**
+ * Per-page metadata on a tenant host (pure; `tenantPageMetadata` adds the site image lookup). Next.js replaces (does
+ * not deep-merge) `openGraph`/`twitter` from the layout when a page sets them, so this builds the complete objects.
+ * Titles are absolute "<page> | <store>" within 60 characters (store name shortened or dropped, `composeTitle`).
+ */
+export function buildTenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host: string = tc.host): Metadata {
   const name = displayName(tc, lang);
   const rawTitle = input.title?.trim();
-  const fullTitle = rawTitle ? (input.absoluteTitle ? truncate(rawTitle, 120) : `${truncate(rawTitle, 90)} | ${name}`) : defaultTitle(tc, lang);
-  const description = input.description?.trim() ? truncate(input.description.trim(), 300) : describeTenant(tc, lang);
-  const image = tenantOgImage(tc, input.image, host);
+  const fullTitle = rawTitle ? (input.absoluteTitle ? truncate(rawTitle, 120) : composeTitle(rawTitle, name)) : defaultTitle(tc, lang);
+  const description = pageDescription(tc, lang, input.description, input.subject);
+  const image = pageShareImage(tc, input.image, input.siteImage, host);
   const path = input.path.startsWith("/") ? input.path : `/${input.path}`;
   const indexable = tenantIsIndexable(tc) && !input.noIndex;
+  const og = image ? ogImageEntry(image, fullTitle) : null;
   return {
-    ...(rawTitle ? { title: input.absoluteTitle ? { absolute: truncate(rawTitle, 120) } : truncate(rawTitle, 90) } : {}),
+    ...(rawTitle ? { title: { absolute: fullTitle } } : {}),
     description,
     alternates: { canonical: path },
     openGraph: {
@@ -479,17 +568,23 @@ export function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantP
       url: path,
       title: fullTitle,
       description,
-      images: image ? [{ url: image, width: 1200, height: 630, alt: fullTitle }] : undefined,
+      images: og ? [og] : undefined,
       ...(input.type === "article" ? { publishedTime: input.publishedTime, modifiedTime: input.modifiedTime } : {}),
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: og ? "summary_large_image" : "summary",
       title: fullTitle,
       description,
-      images: image ? [{ url: image, alt: fullTitle }] : undefined,
+      images: og ? [{ url: og.url, alt: fullTitle }] : undefined,
     },
-    ...(indexable ? {} : { robots: { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false } } }),
+    ...(indexable ? {} : { robots: input.noIndex === "follow" && tenantIsIndexable(tc) ? NOINDEX_FOLLOW : NOINDEX }),
   };
+}
+
+/** `buildTenantPageMetadata` with the site's hero photo as the last-resort share image, so every page has one. */
+export async function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host: string = tc.host): Promise<Metadata> {
+  const siteImage = input.siteImage !== undefined ? input.siteImage : await siteShareImage(tc);
+  return buildTenantPageMetadata(tc, lang, { ...input, siteImage }, host);
 }
 
 /**
@@ -503,12 +598,14 @@ export async function tenantNotFoundMetadata(): Promise<Metadata> {
   const lang: Lang = tc ? await siteLang() : "en";
   const title = t(ui.pageNotFound, lang);
   const description = t(ui.pageNotFoundText, lang);
+  const image = tc ? pageShareImage(tc, null, await siteShareImage(tc)) : null;
+  const og = image ? ogImageEntry(image, title) : null;
   return {
     title,
     description,
     robots: { index: false, follow: true },
-    openGraph: { title, description, ...(tc ? { siteName: displayName(tc, lang) } : {}) },
-    twitter: { title, description },
+    openGraph: { title, description, ...(tc ? { siteName: displayName(tc, lang) } : {}), ...(og ? { images: [og] } : {}) },
+    twitter: { card: og ? "summary_large_image" : "summary", title, description, ...(og ? { images: [{ url: og.url, alt: title }] } : {}) },
   };
 }
 
@@ -645,8 +742,5 @@ export function breadcrumbJsonLd(tc: TenantContext, items: BreadcrumbItem[], hos
   };
 }
 
-/** Serialise JSON-LD for an inline `<script type="application/ld+json">`; `<` is escaped so content can never close the tag. */
-export function jsonLdString(data: JsonLdObject | JsonLdObject[]): string {
-  const payload = Array.isArray(data) && data.length === 1 ? data[0] : data;
-  return JSON.stringify(payload).replace(/</g, "\\u003c");
-}
+/** Serialise JSON-LD for an inline `<script type="application/ld+json">` (escaping: see `@/lib/json-ld`). */
+export { jsonLdString } from "@/lib/json-ld";

@@ -28,7 +28,16 @@ export function safeSubject(subject: string): string {
     .slice(0, SUBJECT_MAX);
 }
 
-export async function sendEmail(to: string, subject: string, text: string, html?: string): Promise<boolean> {
+/**
+ * Hosts whose links become clickable in notification e-mails: the platform domain (and its subdomains), WhatsApp
+ * reply links, plus the tenant host passed by the caller. Every other URL in the text (visitor-supplied) is shown
+ * defanged (`https[:]//…`), so a phishing link in a contact message never becomes a trusted-looking link (security 2-B).
+ */
+function trustedHosts(extra: readonly string[] = []): string[] {
+  return ["wa.me", env.ROOT_DOMAIN, `.${env.ROOT_DOMAIN}`, ...extra].filter(Boolean).map((h) => h.toLowerCase().replace(/:\d+$/, ""));
+}
+
+export async function sendEmail(to: string, subject: string, text: string, html?: string, opts: { trustedHosts?: readonly string[] } = {}): Promise<boolean> {
   if (!env.RESEND_API_KEY || !to || !isEmail(to)) return false;
   const cleanSubject = safeSubject(subject) || "(no subject)";
   try {
@@ -40,7 +49,7 @@ export async function sendEmail(to: string, subject: string, text: string, html?
         to: [to],
         subject: cleanSubject,
         text,
-        html: html ?? textToHtml(text),
+        html: html ?? textToHtml(text, trustedHosts(opts.trustedHosts)),
       }),
       signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
     });
@@ -57,7 +66,7 @@ export async function notifyTenant(tc: TenantContext, msg: { subject: string; te
   try {
     const to = tc.settings.notifications.emailTo || tc.settings.contact.email;
     if (!to) return false;
-    return await sendEmail(to, `[${tc.tenant.name}] ${msg.subject}`, msg.text, msg.html);
+    return await sendEmail(to, `[${tc.tenant.name}] ${msg.subject}`, msg.text, msg.html, { trustedHosts: [tc.host] });
   } catch (err) {
     log.error("notify.tenant_failed", { tenantId: tc.tenant.id, ...errorFields(err) });
     return false;
@@ -188,8 +197,20 @@ function isEmail(s: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
-function textToHtml(text: string) {
-  const escaped = escapeHtml(text).replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}">${u}</a>`);
+/** Plain text → minimal HTML. Only URLs on `trusted` hosts are linked (".example.com" = any subdomain); others are defanged. */
+export function textToHtml(text: string, trusted: readonly string[] = []) {
+  const exact = new Set(trusted.filter((h) => !h.startsWith(".")));
+  const suffixes = trusted.filter((h) => h.startsWith("."));
+  const escaped = escapeHtml(text).replace(/(https?:\/\/[^\s<]+)/g, (u) => {
+    let host = "";
+    try {
+      host = new URL(u.replace(/&amp;/g, "&")).hostname.toLowerCase();
+    } catch {
+      host = "";
+    }
+    const ok = !!host && (exact.has(host) || suffixes.some((sfx) => host.endsWith(sfx)));
+    return ok ? `<a href="${u}">${u}</a>` : u.replace("://", "[:]//");
+  });
   return `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;font-size:14px;line-height:1.5">${escaped}</pre>`;
 }
 

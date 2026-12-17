@@ -103,6 +103,16 @@ const check = {
           const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
           const iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
           if (ix <= 4 || iy <= 4) continue;
+          // an inline link that wraps onto a second line has a bounding box spanning both lines, which "overlaps" the
+          // neighbouring links of the paragraph; only its line fragments (client rects) are real targets
+          const frags = (el) => Array.from(el.getClientRects()).filter((q) => q.width >= 2 && q.height >= 2);
+          const fa = frags(a.el);
+          const fb = frags(b.el);
+          if (
+            (fa.length > 1 || fb.length > 1) &&
+            !fa.some((p) => fb.some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 4 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 4))
+          )
+            continue;
           const inside = (p, q) => p.left >= q.left - 1 && p.right <= q.right + 1 && p.top >= q.top - 1 && p.bottom <= q.bottom + 1;
           if (inside(ra, rb) || inside(rb, ra)) continue;
           // a floating (fixed) control over a large in-flow link (e.g. a WhatsApp button over a card) only matters

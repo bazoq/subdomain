@@ -190,6 +190,26 @@ describe("buildTenantSitemap", () => {
     expect(logged.join("\n")).not.toContain("postgres");
   });
 
+  it("a live (non-demo) blades store gets home, shop, contact, every category and every product, and robots points at it", async () => {
+    rows.productCategory.push({ slug: "damascus" }, { slug: "swords" }, { slug: "hunting" });
+    rows.product.push({ slug: "damascus-chef-knife-8-rosewood-handle", updatedAt: new Date("2026-12-01T00:00:00Z") }, { slug: "damascus-kitchen-set-3-pcs" });
+    rows.sitePage.push({ slug: "warranty" });
+    const tc = ctx({ category: "blades", host: "damascusforge.pk" });
+    const urls = (await seo.buildTenantSitemap(tc)).map((e) => e.url);
+    expect(urls.slice(0, 3)).toEqual(["https://damascusforge.pk/", "https://damascusforge.pk/contact", "https://damascusforge.pk/shop"]);
+    for (const path of ["/shop/c/damascus", "/shop/c/swords", "/shop/c/hunting", "/shop/damascus-chef-knife-8-rosewood-handle", "/shop/damascus-kitchen-set-3-pcs", "/p/warranty"]) {
+      expect(urls).toContain(`https://damascusforge.pk${path}`);
+    }
+    expect(urls.some((u) => /\/(cart|checkout|order)\b/.test(u))).toBe(false);
+    const robots = seo.robotsTxt(seo.buildTenantRobots(tc));
+    expect(robots).toContain("Sitemap: https://damascusforge.pk/sitemap.xml");
+    expect(robots).toContain("Disallow: /checkout");
+    // the same tenant as a demo: empty sitemap and Disallow: / (demo sites are noindex by design)
+    const demo = ctx({ category: "blades", host: "demo-blades-01.baxoq.com", isDemo: true });
+    expect(await seo.buildTenantSitemap(demo)).toEqual([]);
+    expect(seo.robotsTxt(seo.buildTenantRobots(demo))).toBe("User-agent: *\nDisallow: /\n");
+  });
+
   it("uses the requested host when the sitemap is served from an alias", async () => {
     const map = await seo.buildTenantSitemap(ctx(), "www.karachipizza.pk");
     expect(map.every((e) => e.url.startsWith("https://www.karachipizza.pk/"))).toBe(true);
@@ -362,28 +382,97 @@ describe("describeTenant / defaultTitle / tenantMetadata", () => {
   });
 });
 
-describe("tenantPageMetadata", () => {
-  it("builds complete OG/Twitter objects with a canonical path and the title suffix", () => {
-    const md = seo.tenantPageMetadata(ctx(), "en", { title: "Lawn 3pc", description: "Nice", path: "shop/lawn-3pc", image: "https://cdn.example/p.jpg" });
-    expect(md.title).toBe("Lawn 3pc");
+// P3b (2026-12-16): page metadata is built by the pure `buildTenantPageMetadata`; `tenantPageMetadata` is now async
+// (it looks up the site's hero photo as the last-resort share image). Intended changes covered here: the title is an
+// absolute "<page> | <store>" within 60 characters, descriptions are clamped to 160 and short ones composed fuller.
+describe("buildTenantPageMetadata", () => {
+  const ogImages = (md: { openGraph?: unknown }) => (md.openGraph as { images?: Array<{ url: string; width?: number; height?: number }> }).images;
+
+  it("builds complete OG/Twitter objects with a canonical path and an absolute '<page> | <store>' title", () => {
+    const md = seo.buildTenantPageMetadata(ctx(), "en", { title: "Lawn 3pc", description: "Nice", path: "shop/lawn-3pc", image: "https://cdn.example/p.jpg" });
+    expect(md.title).toEqual({ absolute: "Lawn 3pc | Karachi Pizza Co." });
     expect(md.alternates).toEqual({ canonical: "/shop/lawn-3pc" });
-    expect(md.openGraph).toMatchObject({ url: "/shop/lawn-3pc", title: "Lawn 3pc | Karachi Pizza Co.", description: "Nice", type: "website" });
-    expect((md.openGraph as { images?: Array<{ url: string }> }).images?.[0].url).toBe("https://cdn.example/p.jpg");
+    // "Nice" is under 50 characters: the site description follows it
+    expect(md.description).toBe("Nice. Karachi Pizza Co. — Pizza Shop in Pakistan. Order online for delivery or pickup.");
+    expect(md.openGraph).toMatchObject({ url: "/shop/lawn-3pc", title: "Lawn 3pc | Karachi Pizza Co.", description: md.description, type: "website" });
+    expect(ogImages(md)?.[0]).toEqual({ url: "https://cdn.example/p.jpg", alt: "Lawn 3pc | Karachi Pizza Co." });
+    expect(md.twitter).toMatchObject({ card: "summary_large_image" });
     expect(md.robots).toBeUndefined();
   });
 
   it("absoluteTitle skips the suffix; article type carries the dates; noIndex adds robots", () => {
-    const md = seo.tenantPageMetadata(ctx(), "en", { title: "Standalone", absoluteTitle: true, path: "/blog/x", type: "article", publishedTime: "2026-09-01", modifiedTime: "2026-09-02", noIndex: true });
+    const md = seo.buildTenantPageMetadata(ctx(), "en", { title: "Standalone", absoluteTitle: true, path: "/blog/x", type: "article", publishedTime: "2026-09-01", modifiedTime: "2026-09-02", noIndex: true });
     expect(md.title).toEqual({ absolute: "Standalone" });
     expect(md.openGraph).toMatchObject({ type: "article", title: "Standalone", publishedTime: "2026-09-01", modifiedTime: "2026-09-02" });
     expect(md.robots).toMatchObject({ index: false, follow: false });
   });
 
   it("falls back to the tenant defaults when a page gives no title/description", () => {
-    const md = seo.tenantPageMetadata(ctx(), "en", { path: "/contact" });
+    const md = seo.buildTenantPageMetadata(ctx(), "en", { path: "/contact" });
     expect(md.title).toBeUndefined();
     expect(md.description).toBe("Karachi Pizza Co. — Pizza Shop in Pakistan. Order online for delivery or pickup.");
     expect(md.openGraph).toMatchObject({ title: "Karachi Pizza Co. — Pizza Shop" });
+    expect(ogImages(md)).toBeUndefined();
+    expect(md.twitter).toMatchObject({ card: "summary" });
+  });
+
+  it("shortens the store suffix to keep titles within 60 characters", () => {
+    const tc = ctx({ category: "blades", name: "Damascus Forge Wazirabad" });
+    const md = seo.buildTenantPageMetadata(tc, "en", { title: 'Damascus Chef Knife 8" – Rosewood Handle', path: "/shop/x" });
+    expect(md.title).toEqual({ absolute: 'Damascus Chef Knife 8" – Rosewood Handle | Damascus Forge' });
+  });
+
+  it("clamps long descriptions to 160 characters at a sentence boundary", () => {
+    const long = `${"Hand-forged Damascus steel knives and swords made by third-generation smiths in Wazirabad".repeat(1)}. ${"Every blade is tested and gift boxed. ".repeat(4)}`;
+    const md = seo.buildTenantPageMetadata(ctx(), "en", { title: "About", description: long, path: "/p/about" });
+    expect((md.description as string).length).toBeLessThanOrEqual(160);
+    expect(md.description).toMatch(/\.$/);
+  });
+
+  it("composes a fuller description for a short product text, in the page language", () => {
+    const tc = ctx({ category: "blades", name: "Damascus Forge Wazirabad", settings: { languages: { urduEnabled: true } } });
+    const ur = seo.buildTenantPageMetadata(tc, "ur", {
+      title: "دمشقی کچن سیٹ",
+      description: "پاکستان میں ہاتھ سے تیار، حفاظتی ڈبے میں پیک۔",
+      subject: { name: "دمشقی کچن سیٹ (3 پیس)", category: "دمشقی" },
+      path: "/shop/damascus-kitchen-set-3-pcs",
+    });
+    const d = ur.description as string;
+    expect(d.length).toBeGreaterThanOrEqual(50);
+    expect(d.length).toBeLessThanOrEqual(160);
+    expect(d.startsWith("Damascus Forge Wazirabad: دمشقی کچن سیٹ (3 پیس) — دمشقی۔ پاکستان میں ہاتھ سے تیار، حفاظتی ڈبے میں پیک۔")).toBe(true);
+    const en = seo.buildTenantPageMetadata(tc, "en", { title: "Kitchen set", description: "Hand-made, gift boxed.", subject: { name: "Kitchen Set", category: "Damascus" }, path: "/shop/k" });
+    expect(en.description).toBe("Damascus Forge Wazirabad: Kitchen Set — Damascus. Hand-made, gift boxed. Order online with cash on delivery across Pakistan.");
+  });
+
+  it("noIndex 'follow' (search results) keeps links followed; demo tenants stay nofollow", () => {
+    expect(seo.buildTenantPageMetadata(ctx(), "en", { path: "/shop", noIndex: "follow" }).robots).toMatchObject({ index: false, follow: true });
+    expect(seo.buildTenantPageMetadata(ctx({ isDemo: true }), "en", { path: "/shop", noIndex: "follow" }).robots).toMatchObject({ index: false, follow: false });
+  });
+
+  it("share image: page photo, then Settings › SEO, then the site (hero) photo, then the logo; Unsplash cropped to 1200×630", () => {
+    const hero = "https://images.unsplash.com/photo-1?w=1600&q=80&auto=format&fit=crop";
+    const withOg = ctx({ settings: { seo: { ogImageUrl: "/og.png" }, branding: { logoUrl: "https://cdn.example/logo.png" } } });
+    expect(seo.pageShareImage(withOg, "https://cdn.example/p.jpg", hero)).toBe("https://cdn.example/p.jpg");
+    expect(seo.pageShareImage(withOg, null, hero)).toBe("https://karachipizza.pk/og.png");
+    const noOg = ctx({ settings: { branding: { logoUrl: "https://cdn.example/logo.png" } } });
+    expect(seo.pageShareImage(noOg, "javascript:alert(1)", hero)).toBe(hero);
+    expect(seo.pageShareImage(noOg, null, null)).toBe("https://cdn.example/logo.png");
+    const md = seo.buildTenantPageMetadata(ctx(), "en", { title: "Cart", path: "/cart", siteImage: hero, noIndex: true });
+    expect(ogImages(md)?.[0]).toEqual({
+      url: "https://images.unsplash.com/photo-1?w=1200&q=80&auto=format&fit=crop&h=630",
+      width: 1200,
+      height: 630,
+      alt: "Cart | Karachi Pizza Co.",
+    });
+    expect(md.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+
+  it("tenantPageMetadata resolves to the same object and never throws when the hero lookup fails", async () => {
+    const md = await seo.tenantPageMetadata(ctx(), "en", { title: "Contact", path: "/contact" });
+    expect(md.title).toEqual({ absolute: "Contact | Karachi Pizza Co." });
+    const given = await seo.tenantPageMetadata(ctx(), "en", { title: "Contact", path: "/contact", siteImage: "https://cdn.example/h.jpg" });
+    expect(ogImages(given)?.[0].url).toBe("https://cdn.example/h.jpg");
   });
 });
 
@@ -444,11 +533,11 @@ describe("JSON-LD", () => {
     ]);
   });
 
-  it("jsonLdString escapes < so content can never close the script tag, and unwraps a single-item array", () => {
-    const s = seo.jsonLdString({ name: "</script><script>alert(1)</script>" });
-    expect(s).not.toContain("</script>");
-    expect(s).toContain("\\u003c/script>");
-    expect(JSON.parse(s).name).toBe("</script><script>alert(1)</script>");
+  it("jsonLdString escapes < > & and line separators so content can never close the script tag, and unwraps a single-item array", () => {
+    const s = seo.jsonLdString({ name: "</script><script>alert(1)</script> & <!-- \u2028" });
+    expect(s).not.toMatch(/[<>&\u2028]/);
+    expect(s).toContain("\\u003c/script\\u003e");
+    expect(JSON.parse(s).name).toBe("</script><script>alert(1)</script> & <!-- \u2028");
     expect(seo.jsonLdString([{ a: 1 }])).toBe('{"a":1}');
     expect(seo.jsonLdString([{ a: 1 }, { b: 2 }])).toBe('[{"a":1},{"b":2}]');
   });

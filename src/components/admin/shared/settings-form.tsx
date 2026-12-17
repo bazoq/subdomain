@@ -11,6 +11,8 @@ import { saveSettings, type SettingsSection } from "@/server/settings/actions";
 import { DEFAULT_HOURS, type TenantSettings } from "@/lib/tenant-settings";
 import { cn, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 import { brand } from "@/config/brand";
+import { MarketingSettings } from "@/modules/marketing/ui/marketing-settings";
+import type { MarketingAdminState } from "@/modules/marketing/admin";
 
 type TabKey = SettingsSection;
 type Errors = Record<string, string>;
@@ -26,6 +28,7 @@ const ALL_TABS: { key: TabKey; label: string }[] = [
   { key: "restaurant", label: "Restaurant" },
   { key: "hours", label: "Opening hours" },
   { key: "seo", label: "SEO" },
+  { key: "marketing", label: "Marketing" },
   { key: "notifications", label: "Notifications" },
   { key: "announcement", label: "Announcement" },
 ];
@@ -100,10 +103,7 @@ export function validateSection(tab: TabKey, s: TenantSettings): Errors {
       set("prepTimeMins", intError(s.restaurant.prepTimeMins, "Preparation time"));
       break;
     case "seo": {
-      const ga = (s.seo.googleAnalyticsId ?? "").trim();
-      if (ga && !/^(G|UA|AW|GT)-[A-Z0-9-]{4,}$/i.test(ga)) set("googleAnalyticsId", "Looks wrong — Google IDs start with G- (e.g. G-XXXXXXXXXX)");
-      const px = (s.seo.facebookPixelId ?? "").trim();
-      if (px && !/^\d{6,20}$/.test(px)) set("facebookPixelId", "A Pixel ID is a number of 6–20 digits");
+      // analytics / pixel IDs moved to the Marketing tab (validated by MarketingSettings)
       if ((s.seo.title ?? "").length > 70) set("title", "Keep the title under 70 characters");
       if ((s.seo.description ?? "").length > 170) set("description", "Keep the description under 170 characters");
       break;
@@ -142,8 +142,8 @@ function focusFirstInvalid(root: HTMLElement | null) {
 
 /* ---------- form ---------- */
 
-export function SettingsForm({ initial, modules, initialTab }: { initial: TenantSettings; modules: string[]; initialTab?: string }) {
-  const tabs = ALL_TABS.filter((t) => (t.key === "commerce" ? modules.includes("ecommerce") : t.key === "restaurant" ? modules.includes("restaurant") : true));
+export function SettingsForm({ initial, modules, initialTab, marketing }: { initial: TenantSettings; modules: string[]; initialTab?: string; marketing?: MarketingAdminState }) {
+  const tabs = ALL_TABS.filter((t) => (t.key === "commerce" ? modules.includes("ecommerce") : t.key === "restaurant" ? modules.includes("restaurant") : t.key === "marketing" ? Boolean(marketing) : true));
   const [tab, setTabState] = React.useState<TabKey>(tabs.some((t) => t.key === initialTab) ? (initialTab as TabKey) : "branding");
   const [s, setS] = React.useState<TenantSettings>(initial);
   const [saving, setSaving] = React.useState(false);
@@ -301,6 +301,13 @@ export function SettingsForm({ initial, modules, initialTab }: { initial: Tenant
         })}
       </div>
 
+      {tab === "marketing" && marketing ? (
+        // own form + save bar (IDs + encrypted server tokens, src/modules/marketing)
+        <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+          <h2 className="sr-only">{current?.label}</h2>
+          <MarketingSettings initial={s.marketing} state={marketing} onSaved={(saved) => setS((prev) => ({ ...prev, marketing: saved, seo: { ...prev.seo, googleAnalyticsId: undefined, facebookPixelId: undefined } }))} />
+        </div>
+      ) : (
       <form
         ref={formRef}
         noValidate
@@ -624,30 +631,15 @@ export function SettingsForm({ initial, modules, initialTab }: { initial: Tenant
               <Field label="Social share image (Open Graph)" help="1200×630 recommended.">
                 <ImageField label="Social share image" value={seo.ogImageUrl ?? ""} onChange={(url) => patch("seo", { ogImageUrl: url })} folder="branding" aspect="aspect-[1.91/1]" className="max-w-md" />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Google Analytics ID" error={e("googleAnalyticsId")}>
-                  <Input
-                    placeholder="G-XXXXXXXXXX"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    value={seo.googleAnalyticsId ?? ""}
-                    onChange={(ev) => {
-                      clearError("googleAnalyticsId");
-                      patch("seo", { googleAnalyticsId: ev.target.value.trim() });
-                    }}
-                  />
-                </Field>
-                <Field label="Facebook Pixel ID" error={e("facebookPixelId")}>
-                  <Input
-                    inputMode="numeric"
-                    value={seo.facebookPixelId ?? ""}
-                    onChange={(ev) => {
-                      clearError("facebookPixelId");
-                      patch("seo", { facebookPixelId: ev.target.value.trim() });
-                    }}
-                  />
-                </Field>
-              </div>
+              {tabs.some((t) => t.key === "marketing") ? (
+                <p className="text-sm text-slate-500">
+                  Google Analytics, Tag Manager, Google Ads, Meta and TikTok pixels and site-verification codes are under{" "}
+                  <button type="button" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800" onClick={() => setTab("marketing", true)}>
+                    Marketing
+                  </button>
+                  .
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -738,6 +730,7 @@ export function SettingsForm({ initial, modules, initialTab }: { initial: Tenant
           </Button>
         </div>
       </form>
+      )}
     </div>
   );
 }

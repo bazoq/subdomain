@@ -45,6 +45,23 @@ export const checkoutMessages = {
   cityRequired: ls("Please select your city.", "براہ کرم اپنا شہر منتخب کریں۔"),
   tooLong: ls("This is too long.", "یہ بہت لمبا ہے۔"),
   rxUploadRequired: ls("Please attach your prescription.", "براہ کرم اپنا نسخہ منسلک کریں۔"),
+  // order size caps (security 1-A) and friendly fallbacks (1-H)
+  tooManyLines: ls("Too many different items in one order (up to {n}). For bigger orders please contact us on WhatsApp.", "ایک آرڈر میں زیادہ سے زیادہ {n} مختلف اشیاء۔ بڑے آرڈر کے لیے واٹس ایپ پر رابطہ کریں۔"),
+  tooManyUnits: ls("Up to {n} items per order. For bigger orders please contact us on WhatsApp.", "ایک آرڈر میں زیادہ سے زیادہ {n} اشیاء۔ بڑے آرڈر کے لیے واٹس ایپ پر رابطہ کریں۔"),
+  qtyTooHigh: ls("Up to {n} of each item per order.", "ہر چیز زیادہ سے زیادہ {n} عدد فی آرڈر۔"),
+  invalidRequest: ls("Something in your order could not be read. Please refresh the page and try again.", "آپ کے آرڈر کی کچھ معلومات پڑھی نہیں جا سکیں۔ براہ کرم صفحہ ریفریش کر کے دوبارہ کوشش کریں۔"),
+  tooManyOpenOrders: ls("You already have orders waiting for confirmation. Please wait for our call, or contact us on WhatsApp.", "آپ کے آرڈر پہلے ہی تصدیق کے منتظر ہیں۔ براہ کرم ہماری کال کا انتظار کریں یا واٹس ایپ پر رابطہ کریں۔"),
+  // payments
+  consentRequired: ls("Please accept the store policies to place your order.", "آرڈر دینے کے لیے براہ کرم اسٹور کی پالیسیاں قبول کریں۔"),
+  paymentMethodRequired: ls("Please choose how you want to pay.", "براہ کرم ادائیگی کا طریقہ منتخب کریں۔"),
+  paymentMethodUnavailable: ls("This payment method is not available for your order. Please choose another one.", "یہ ادائیگی کا طریقہ آپ کے آرڈر کے لیے دستیاب نہیں۔ براہ کرم کوئی اور طریقہ منتخب کریں۔"),
+  noPaymentMethod: ls("This order can't be paid online right now. Please contact us on WhatsApp to order.", "یہ آرڈر فی الحال آن لائن ادا نہیں ہو سکتا۔ آرڈر کے لیے واٹس ایپ پر رابطہ کریں۔"),
+  pricesChanged: ls("Your order total has changed. Please check the new amounts and place your order again.", "آپ کے آرڈر کی رقم بدل گئی ہے۔ براہ کرم نئی رقم دیکھ کر دوبارہ آرڈر دیں۔"),
+  referenceSaved: ls("Thank you! We will verify your payment and confirm your order.", "شکریہ! ہم آپ کی ادائیگی کی تصدیق کر کے آرڈر کنفرم کریں گے۔"),
+  referenceInvalid: ls("Enter the transaction ID / reference from your payment receipt.", "ادائیگی کی رسید سے ٹرانزیکشن آئی ڈی / ریفرنس درج کریں۔"),
+  paymentNotPending: ls("This payment is already being processed. Please contact us if you need help.", "یہ ادائیگی پہلے ہی زیرِ کارروائی ہے۔ مدد کے لیے ہم سے رابطہ کریں۔"),
+  proofInvalid: ls("The uploaded screenshot could not be verified. Please upload it again.", "اپ لوڈ کیا گیا اسکرین شاٹ تصدیق نہیں ہو سکا۔ دوبارہ اپ لوڈ کریں۔"),
+  linkExpired: ls("This order link is not valid. Use Track order with your phone number.", "یہ آرڈر لنک درست نہیں۔ اپنے فون نمبر سے آرڈر ٹریک کریں۔"),
 } as const;
 
 /**
@@ -52,8 +69,11 @@ export const checkoutMessages = {
  * order page shows it through `timelineNote()` in the visitor's language.
  */
 export const ORDER_PLACED_NOTE = "Order placed from website";
+/** Timeline note when the customer submits a manual payment reference. */
+export const PAYMENT_REFERENCE_NOTE = "Payment reference submitted (awaiting verification)";
 const TIMELINE_NOTES: Record<string, LocalizedString> = {
   [ORDER_PLACED_NOTE]: ls(ORDER_PLACED_NOTE, "ویب سائٹ سے آرڈر دیا گیا"),
+  [PAYMENT_REFERENCE_NOTE]: ls(PAYMENT_REFERENCE_NOTE, "ادائیگی کی تفصیل جمع کرائی گئی (تصدیق باقی)"),
 };
 
 export function timelineNote(note: string, lang: Lang): string {
@@ -75,6 +95,31 @@ export function checkoutFieldMessages(lang: Lang): Record<string, string> {
     giftMessage: m("tooLong", lang),
     mediaId: m("rxUploadRequired", lang),
   };
+}
+
+/**
+ * zod issues of `checkoutInputSchema` → friendly localized field errors (security 1-H): never a raw zod text (regex
+ * patterns, "expected nonoptional") on a visitor screen. Errors on fields the form does not show (idempotency key,
+ * honeypot, totals) become one generic `message` with no field highlighted.
+ */
+export function checkoutZodErrors(issues: readonly { path: readonly PropertyKey[]; code: string }[], lang: Lang, caps: { lines: number; units: number; qty: number }): { message: string; fieldErrors: Record<string, string> } {
+  const known = checkoutFieldMessages(lang);
+  const fieldErrors: Record<string, string> = {};
+  let generic = false;
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "");
+    if (key === "items") {
+      if (fieldErrors.items) continue;
+      if (issue.path.length === 1) fieldErrors.items = issue.code === "too_big" ? m("tooManyLines", lang, { n: caps.lines }) : issue.code === "custom" ? m("tooManyUnits", lang, { n: caps.units }) : m("cartEmpty", lang);
+      else fieldErrors.items = issue.path[2] === "qty" && issue.code === "too_big" ? m("qtyTooHigh", lang, { n: caps.qty }) : m("invalidRequest", lang);
+    } else if (key in known && key !== "mediaId") {
+      if (!fieldErrors[key]) fieldErrors[key] = known[key];
+    } else generic = true;
+  }
+  const onlyItems = Object.keys(fieldErrors).length === 1 && fieldErrors.items;
+  if (onlyItems) return { message: fieldErrors.items, fieldErrors };
+  if (!Object.keys(fieldErrors).length && generic) return { message: m("invalidRequest", lang), fieldErrors };
+  return { message: m("fixFields", lang), fieldErrors };
 }
 
 export type CheckoutMessageKey = keyof typeof checkoutMessages;

@@ -12,6 +12,8 @@ import { useCart } from "./cart-provider";
 import { PriceTag } from "./price-tag";
 import { StockBadge } from "./stock-badge";
 import { fmt, optionLabel, sui } from "./strings";
+import { trackEvent } from "@/modules/marketing/events";
+import { productTrackItem } from "@/modules/marketing/items";
 
 function optionNames(variants: VariantDTO[]): string[] {
   const names: string[] = [];
@@ -87,9 +89,15 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
     };
   }
 
+  /** analytics: add_to_cart (GA4 / Meta / TikTok, consent-aware; src/modules/marketing) */
+  function trackAdd() {
+    trackEvent({ name: "add_to_cart", items: [productTrackItem(product, { variant, quantity: safeQty, price })] });
+  }
+
   function add() {
     if (!canBuy) return;
     cart.add(buildItem(), safeQty);
+    trackAdd();
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAdded(false), 2500);
@@ -98,6 +106,7 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
   function buyNow() {
     if (!canBuy) return;
     cart.add(buildItem(), safeQty);
+    trackAdd();
     router.push("/checkout");
   }
 

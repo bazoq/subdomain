@@ -126,8 +126,9 @@ export async function discover(browser, base, { maxPages = 40, lang = "en" } = {
   const allHomeKeys = new Set([...navKeys, ...mainKeys]);
   const linked = (p) => [...allHomeKeys].some((k) => k.split("?")[0] === p);
 
-  // sitemap (same host only)
-  const sm = await httpGet(`${base}/sitemap.xml`, { body: true });
+  // sitemap (same host only). Longer timeout: under `next dev` the first sitemap request compiles the route and
+  // regularly takes 15-25 s, which the 20 s default turned into a false "sitemap.xml HTTP 0" note.
+  const sm = await httpGet(`${base}/sitemap.xml`, { body: true, timeout: 60_000 });
   const sitemapKeys = [];
   if (sm.status === 200 && sm.body) {
     for (const m of sm.body.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {

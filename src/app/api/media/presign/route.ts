@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { getCurrentTenant } from "@/server/tenant";
 import { ls, resolveLang, t, type Lang } from "@/lib/i18n";
 import { log, errorFields } from "@/lib/log";
+import { publicUploadAllowed } from "@/server/storage/public-uploads";
 
 const MAX_BODY = 4 * 1024;
 
@@ -16,6 +17,8 @@ const UPLOAD_UNAVAILABLE = ls(
   "فی الحال فائل اپ لوڈ نہیں ہو سکتی۔ براہ کرم بعد میں کوشش کریں یا واٹس ایپ پر رابطہ کریں۔",
 );
 const TOO_MANY = ls("Too many uploads. Try again later.", "بہت زیادہ اپ لوڈز۔ براہ کرم کچھ دیر بعد کوشش کریں۔");
+/** A visitor upload into a folder no form of this store uses (security 8-A). */
+const NOT_HERE = ls("File upload is not available on this website.", "اس ویب سائٹ پر فائل اپ لوڈ دستیاب نہیں۔");
 const FAILED = ls("Upload failed. Please try again.", "اپ لوڈ ناکام رہا۔ براہ کرم دوبارہ کوشش کریں۔");
 
 const bodySchema = z.object({
@@ -47,10 +50,20 @@ export async function POST(req: NextRequest) {
   if (!rl.ok) {
     return NextResponse.json({ error: t(TOO_MANY, lang) }, { status: 429, headers: { "Retry-After": String(rl.retryAfterSec ?? 60) } });
   }
+  if (actor.kind === "PUBLIC") {
+    // visitors: also a daily budget per IP, so one address cannot keep uploading 25 MB files all day
+    const daily = await rateLimit({ bucket: `upload:PUBLIC:day:${ip}`, limit: 30, windowSec: 86_400, tenantId: actor.tenantId });
+    if (!daily.ok) return NextResponse.json({ error: t(TOO_MANY, lang) }, { status: 429, headers: { "Retry-After": String(daily.retryAfterSec ?? 3600) } });
+  }
 
   const json = await req.json().catch(() => null);
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  if (actor.kind === "PUBLIC") {
+    // only the upload purposes of this store's own public forms (prescriptions, CVs, print files, payment proofs …)
+    const tc = await getCurrentTenant();
+    if (!tc || tc.tenant.id !== actor.tenantId || !publicUploadAllowed(tc, parsed.data.folder)) return NextResponse.json({ error: t(NOT_HERE, lang) }, { status: 403 });
+  }
 
   try {
     const result = await requestUpload(actor, parsed.data);

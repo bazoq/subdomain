@@ -3,8 +3,10 @@
  * No "server-only" import so admin client components may reuse the pure helpers (`parseAttributes` …).
  */
 import type { LocalizedString } from "@/lib/i18n";
-import type { Order, OrderItem, Product, ProductCategory, ProductVariant, ShippingZone } from "@/generated/prisma/client";
-import type { AttributeValue, CategoryDTO, KeyValue, OrderDTO, OrderStatusValue, ProductAttributes, ProductDTO, ShippingZoneDTO, TimelineEntry, VariantDTO, VariantOptions } from "./types";
+import type { Order, OrderItem, Payment, Product, ProductCategory, ProductVariant, ShippingZone } from "@/generated/prisma/client";
+import type { OrderPaymentStatusValue, PaymentKindValue, PaymentStateValue } from "@/server/payments/types";
+import { ADVANCE_TYPES, type AdvanceTypeValue, type ProductPaymentRules } from "./quote";
+import type { AttributeValue, CategoryDTO, KeyValue, OrderDTO, OrderPaymentDTO, OrderStatusValue, ProductAttributes, ProductDTO, ShippingZoneDTO, TimelineEntry, VariantDTO, VariantOptions } from "./types";
 
 export function asLocalized(raw: unknown): LocalizedString {
   if (raw && typeof raw === "object" && "en" in raw) {
@@ -118,6 +120,19 @@ export function toProductDTO(p: Product & { category?: ProductCategory | null; v
     variants: (p.variants ?? []).filter((v) => v.isActive).map(toVariantDTO),
     seo: { title: typeof seo.title === "string" ? seo.title : undefined, description: typeof seo.description === "string" ? seo.description : undefined },
     createdAt: p.createdAt.toISOString(),
+    ...toPaymentRules(p),
+  };
+}
+
+/** Product payment / fulfilment rules from a row (defaults for rows read without the new columns). */
+export function toPaymentRules(p: Partial<Pick<Product, "codAllowed" | "madeToOrder" | "leadTimeDays" | "advanceType" | "advanceValue">>): ProductPaymentRules {
+  const type = (ADVANCE_TYPES as readonly string[]).includes(String(p.advanceType)) ? (p.advanceType as AdvanceTypeValue) : "NONE";
+  return {
+    codAllowed: p.codAllowed !== false,
+    madeToOrder: p.madeToOrder === true,
+    leadTimeDays: typeof p.leadTimeDays === "number" && p.leadTimeDays > 0 ? p.leadTimeDays : null,
+    advanceType: type,
+    advanceValue: typeof p.advanceValue === "number" && Number.isFinite(p.advanceValue) ? Math.max(0, Math.floor(p.advanceValue)) : 0,
   };
 }
 
@@ -125,7 +140,20 @@ export function toShippingZoneDTO(z: ShippingZone): ShippingZoneDTO {
   return { id: z.id, name: z.name, cities: z.cities, fee: z.fee, freeAbove: z.freeAbove, etaDays: z.etaDays };
 }
 
-export function toOrderDTO(o: Order & { items: (OrderItem & { product?: { slug: string } | null })[] }): OrderDTO {
+export function toOrderPaymentDTO(p: Payment): OrderPaymentDTO {
+  return {
+    id: p.id,
+    method: p.method,
+    kind: p.kind as PaymentKindValue,
+    amount: p.amount,
+    status: p.status as PaymentStateValue,
+    reference: p.reference,
+    hasProof: !!p.proofMediaId,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+export function toOrderDTO(o: Order & { items: (OrderItem & { product?: { slug: string } | null })[]; payments?: Payment[] }): OrderDTO {
   return {
     id: o.id,
     number: o.number,
@@ -154,7 +182,57 @@ export function toOrderDTO(o: Order & { items: (OrderItem & { product?: { slug: 
       quantity: i.quantity,
       total: i.total,
       slug: i.product?.slug ?? null,
+      madeToOrder: i.madeToOrder,
     })),
     createdAt: o.createdAt.toISOString(),
+    paymentStatus: o.paymentStatus as OrderPaymentStatusValue,
+    amountPaid: o.amountPaid,
+    advanceDue: o.advanceDue,
+    balanceDue: Math.max(0, o.total - o.advanceDue),
+    leadTimeDays: o.leadTimeDays,
+    shippingEta: o.shippingEta,
+    payments: (o.payments ?? []).filter((p) => p.kind !== "REFUND" || p.status === "REFUNDED").map(toOrderPaymentDTO),
+  };
+}
+
+/** "Muhammad Ali Khan" → "Muhammad A. K."; keeps the first word whole. */
+function maskName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.length <= 1 ? parts[0] ?? "" : [parts[0], ...parts.slice(1).map((p) => `${Array.from(p)[0] ?? ""}.`)].join(" ");
+}
+
+/** "+923001234567" → "0300 ***4567" */
+function maskPhone(phone: string): string {
+  const local = phone.startsWith("+92") ? `0${phone.slice(3)}` : phone;
+  return local.length > 8 ? `${local.slice(0, 4)} ***${local.slice(-4)}` : "***";
+}
+
+/** "ali.khan@gmail.com" → "a***@gmail.com" */
+function maskEmail(email: string | null): string | null {
+  if (!email) return null;
+  const at = email.indexOf("@");
+  return at > 0 ? `${email[0]}***${email.slice(at)}` : "***";
+}
+
+/** "House 12, Street 4, Gulberg III" → "House 12, …" (first comma part, at most 12 characters). */
+function maskAddress(address: string): string {
+  const first = address.split(/[,،\n]/)[0]?.trim() ?? "";
+  const cut = Array.from(first).slice(0, 12).join("");
+  return cut ? `${cut}…` : "…";
+}
+
+/**
+ * What a visitor holding only an order link / order number + phone may see (security 1-B): items, totals, status,
+ * payments and city; the name, phone, e-mail and street address are masked, notes are dropped. The customer already
+ * knows their own details, so the tracker and the order page never need them in full.
+ */
+export function toPublicOrderDTO(o: OrderDTO): OrderDTO {
+  return {
+    ...o,
+    customerName: maskName(o.customerName),
+    customerPhone: maskPhone(o.customerPhone),
+    customerEmail: maskEmail(o.customerEmail),
+    address: maskAddress(o.address),
+    notes: null,
   };
 }

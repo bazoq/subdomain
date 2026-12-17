@@ -16,7 +16,15 @@ export function CartLine({ item, lang, compact = false, className }: { item: Car
   return (
     <div className={cn("flex gap-3 py-4", className)}>
       <Link href={`/shop/${item.slug}`} className="shrink-0 overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
-        <Img src={item.imageUrl} alt={item.name} className={cn("object-cover", compact ? "size-16" : "size-20 sm:size-24")} />
+        <Img
+          src={item.imageUrl}
+          alt={item.name}
+          sizes={compact ? "64px" : "(min-width: 640px) 96px, 80px"}
+          crop={1}
+          width={compact ? 64 : 96}
+          height={compact ? 64 : 96}
+          className={cn("object-cover", compact ? "size-16" : "size-20 sm:size-24")}
+        />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">

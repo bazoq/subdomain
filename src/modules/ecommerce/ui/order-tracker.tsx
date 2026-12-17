@@ -7,7 +7,9 @@ import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getOrderStatus } from "../actions";
 import type { OrderDTO, StoreCtx } from "../types";
+import { paymentMethodLabel } from "@/server/payments/types";
 import { OrderSummary } from "./order-summary";
+import { PaymentPanel } from "./payment-panel";
 import { sui } from "./strings";
 
 /**
@@ -48,7 +50,8 @@ export function OrderTracker({ ctx, initialNumber = "", title, className }: { ct
   if (order) {
     return (
       <div className={className}>
-        <OrderSummary order={order} ctx={ctx} prefix={ctx.commerce.orderPrefix} />
+        {/* the tokenised order page (router.replace above) adds the account details and the reference form */}
+        <OrderSummary order={order} ctx={ctx} prefix={ctx.commerce.orderPrefix} payment={<PaymentPanel order={order} lang={lang} methodLabel={paymentMethodLabel(order.paymentMethod, lang)} instructions={null} />} />
         <button type="button" onClick={() => setOrder(null)} className="mt-4 text-sm text-t-muted-fg underline underline-offset-2 hover:text-t-fg">
           {t(sui.trackTitle, lang)}
         </button>

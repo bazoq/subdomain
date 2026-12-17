@@ -8,6 +8,8 @@ import { maxQtyFor } from "../pricing";
 import type { ProductDTO } from "../types";
 import { useCart } from "./cart-provider";
 import { fmt, sui } from "./strings";
+import { trackEvent } from "@/modules/marketing/events";
+import { productTrackItem } from "@/modules/marketing/items";
 
 /** Short confirmation for the card button ("Added to cart" does not fit a phone card in Urdu); screen readers get the full text. */
 const addedShort = ls("Added", "شامل ہو گیا");
@@ -41,6 +43,7 @@ export function QuickAddButton({ product, lang, className }: { product: ProductD
       },
       1,
     );
+    trackEvent({ name: "add_to_cart", items: [productTrackItem(product, { quantity: 1 })] });
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAdded(false), 2500);

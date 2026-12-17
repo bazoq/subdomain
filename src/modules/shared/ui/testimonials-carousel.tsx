@@ -3,7 +3,8 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
+import { cn, safeImageSrc } from "@/lib/utils";
 
 export type TestimonialItem = { id: string; name: string; role: string | null; text: string; rating: number; imageUrl: string | null };
 
@@ -41,6 +42,30 @@ export function usePrefersReducedMotion(): boolean {
  */
 const AVATAR_RADIUS = "rounded-[calc(var(--t-radius,9999px)*999)]";
 
+/**
+ * Round reviewer photo (validated URL, fixed size so the caption never shifts, right-sized candidates for CDN URLs).
+ * Shared by the card and the single-quote layout.
+ */
+export function TestimonialAvatar({ src, size, className }: { src: string; size: number; className?: string }) {
+  const safe = safeImageSrc(src);
+  if (!safe) return null;
+  const srcSet = responsiveSrcSet(safe, { ratio: 1 });
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={safe}
+      srcSet={srcSet}
+      sizes={srcSet ? `${size}px` : undefined}
+      width={size}
+      height={size}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className={cn("shrink-0 object-cover", AVATAR_RADIUS, className)}
+    />
+  );
+}
+
 export function TestimonialCard({ item, light, lang = "en", className }: { item: TestimonialItem; light?: boolean; lang?: Lang; className?: string }) {
   return (
     // `self-stretch` (not `h-full`): a percentage height cannot resolve in a flex row and would block
@@ -55,9 +80,8 @@ export function TestimonialCard({ item, light, lang = "en", className }: { item:
       </span>
       <blockquote className={cn("mt-3 flex-1 text-base leading-relaxed rtl:leading-[1.9]", light ? "text-t-dark-fg/85" : "text-t-fg")}>{item.text}</blockquote>
       <figcaption className="mt-5 flex items-center gap-3">
-        {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt="" className={cn("size-11 object-cover", AVATAR_RADIUS)} loading="lazy" />
+        {item.imageUrl && safeImageSrc(item.imageUrl) ? (
+          <TestimonialAvatar src={item.imageUrl} size={44} className="size-11" />
         ) : (
           <span className={cn("flex size-11 items-center justify-center font-semibold", AVATAR_RADIUS, light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")} aria-hidden="true">
             {item.name.charAt(0).toUpperCase()}

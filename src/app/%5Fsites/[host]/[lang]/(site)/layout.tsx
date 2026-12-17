@@ -1,4 +1,4 @@
-import { getSiteContext, requireTenant, siteContentVisible, siteLang } from "@/server/site";
+import { getSiteContext, getSiteTenant, requireTenant, siteContentVisible, siteLang } from "@/server/site";
 import { localBusinessJsonLd, webSiteJsonLd } from "@/server/site-seo";
 import { loadTemplateComponents } from "@/templates/registry";
 import { SkipLink } from "@/templates/ui";
@@ -6,6 +6,19 @@ import { SuspendedSite } from "@/components/site/suspended";
 import { ComingSoon } from "@/components/site/coming-soon";
 import { PreviewBanner } from "@/components/site/preview-banner";
 import { JsonLd } from "@/components/site/json-ld";
+import type { Metadata } from "next";
+import { hasAnyTag, resolveMarketing, resolveVerification, verificationMetadata } from "@/modules/marketing/ids";
+import { MarketingTags } from "@/modules/marketing/ui/marketing-tags";
+
+/**
+ * Site-verification <meta> tags (Google, Meta, TikTok, Bing; Settings › Marketing). Merged by Next into the root
+ * layout's metadata; only on public pages (the admin never carries them).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const tc = await getSiteTenant();
+  const verification = tc ? verificationMetadata(resolveVerification(tc.settings)) : undefined;
+  return verification ? { verification } : {};
+}
 
 /**
  * Public site shell for a tenant host.
@@ -30,6 +43,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const ctx = await getSiteContext();
   const { Layout } = await loadTemplateComponents(ctx.template.id);
   const heroImage = (ctx.sections.hero?.data as { image?: string } | undefined)?.image;
+  // tracking tags: live sites only (not in a staff draft preview), only when an ID is set
+  const marketing = resolveMarketing(tc.settings);
+  const tags = !preview && hasAnyTag(marketing);
 
   return (
     <>
@@ -37,6 +53,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {preview ? <PreviewBanner lang={ctx.lang} /> : null}
       <JsonLd data={[localBusinessJsonLd(tc, { lang: ctx.lang, image: heroImage }), webSiteJsonLd(tc)]} />
       <Layout ctx={ctx}>{children}</Layout>
+      {tags ? <MarketingTags config={marketing} lang={ctx.lang} /> : null}
     </>
   );
 }

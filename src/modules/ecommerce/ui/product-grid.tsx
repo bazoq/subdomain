@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PackageSearch } from "lucide-react";
 import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import type { LangCtx, ProductDTO } from "../types";
 import { ProductCard, type ProductCardLayout, type ProductCardProps } from "./product-card";
 import { sui } from "./strings";
@@ -37,16 +38,21 @@ const CENTER_LAST_TABLET =
 const SM_COLS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" } as const;
 const LG_COLS = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" } as const;
 const DEFAULT_COLS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-2 lg:grid-cols-3", 4: "sm:grid-cols-3 lg:grid-cols-4", 5: "sm:grid-cols-3 lg:grid-cols-5" } as const;
+/** Column counts behind DEFAULT_COLS (sm, lg), for the card photo `sizes`. */
+const DEFAULT_COUNTS = { 2: [2, 2], 3: [2, 3], 4: [3, 4], 5: [3, 5] } as const;
+
+/** Card photo width in a list row: `w-28 sm:w-36` (see ProductCard). */
+const LIST_SIZES = "(min-width: 640px) 144px, 112px";
 
 /**
  * Column classes that avoid a lone card in the last row (e.g. 9 products in 4 columns → 3 × 3, 8 products at tablet
  * width → 2 × 4 instead of 3 + 3 + 2). An odd count in a 2-column grid centres its last card. Callers that set their
  * own `grid-cols-*`, gap or last-child rules in `className` keep the plain column classes.
  */
-function gridColumns(columns: 2 | 3 | 4 | 5, n: number, callerClassName?: string): string {
-  if (/grid-cols|gap-|last-child/.test(callerClassName ?? "")) return DEFAULT_COLS[columns];
+function gridColumns(columns: 2 | 3 | 4 | 5, n: number, callerClassName?: string): { className: string; sm: number; lg: number } {
+  if (/grid-cols|gap-|last-child/.test(callerClassName ?? "")) return { className: DEFAULT_COLS[columns], sm: DEFAULT_COUNTS[columns][0], lg: DEFAULT_COUNTS[columns][1] };
   const odd = n % 2 === 1 && n > 1;
-  if (columns === 2) return cn(SM_COLS[2], odd && CENTER_LAST_PHONE, odd && CENTER_LAST_SM);
+  if (columns === 2) return { className: cn(SM_COLS[2], odd && CENTER_LAST_PHONE, odd && CENTER_LAST_SM), sm: 2, lg: 2 };
 
   // tablet (sm–lg): 2 columns for 2/3-column grids; 3 for wider ones unless that leaves a short last row and 2 does not
   const sm: 2 | 3 = columns === 3 || (n % 3 !== 0 && n % 2 === 0) ? 2 : 3;
@@ -54,7 +60,7 @@ function gridColumns(columns: 2 | 3 | 4 | 5, n: number, callerClassName?: string
   let lg: 2 | 3 | 4 | 5 = columns;
   if (n >= 3 && n < columns) lg = n as 3 | 4;
   else if (columns >= 4 && n > columns && n % columns !== 0 && n % (columns - 1) === 0) lg = (columns - 1) as 3 | 4;
-  return cn(SM_COLS[sm], LG_COLS[lg], odd && CENTER_LAST_PHONE, odd && sm === 2 && CENTER_LAST_TABLET);
+  return { className: cn(SM_COLS[sm], LG_COLS[lg], odd && CENTER_LAST_PHONE, odd && sm === 2 && CENTER_LAST_TABLET), sm, lg };
 }
 
 /** Responsive product grid (or stacked list) with an empty state. */
@@ -98,10 +104,13 @@ export async function ProductGrid({
   }
   const Card: ProductCardComponent = (card === undefined ? await templateCard(ctx) : card) ?? ProductCard;
   const hideFeatured = hideFeaturedBadge ?? (products.length > 1 && products.every((p) => p.isFeatured));
+  const cols = gridColumns(columns, products.length, className);
+  // photo width per breakpoint (2 columns on phones, gap-3 sm:gap-5), so cards load a right-sized candidate
+  const imageSizes = layout === "list" ? LIST_SIZES : gridSizes({ base: 2, sm: cols.sm, lg: cols.lg });
   const grid = (
-    <div className={cn(layout === "list" ? "flex flex-col gap-3" : cn("grid grid-cols-2 gap-3 sm:gap-5", gridColumns(columns, products.length, className)), className)}>
+    <div className={cn(layout === "list" ? "flex flex-col gap-3" : cn("grid grid-cols-2 gap-3 sm:gap-5", cols.className), className)}>
       {products.map((p) => (
-        <Card key={p.id} product={p} ctx={ctx} layout={layout} showQuickAdd={showQuickAdd} hideFeaturedBadge={hideFeatured} />
+        <Card key={p.id} product={p} ctx={ctx} layout={layout} showQuickAdd={showQuickAdd} hideFeaturedBadge={hideFeatured} imageSizes={imageSizes} />
       ))}
     </div>
   );

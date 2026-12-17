@@ -2,6 +2,8 @@ import { z } from "zod";
 import { normalizePkPhone, safeExternalUrl, safeLinkHref } from "@/lib/utils";
 import type { Lang } from "@/lib/i18n";
 import { pkCityUr } from "@/lib/pk-cities";
+import { DEFAULT_PAYMENT_SETTINGS, paymentSettingsSchema } from "@/server/payments/settings";
+import { normalizeMarketingId, type MarketingIdField } from "@/modules/marketing/ids";
 
 /**
  * `Tenant.settings` — one JSON document, two schemas:
@@ -44,6 +46,16 @@ export const SETTINGS_MESSAGES = {
   addressLength: m("Keep the address under 300 characters", "پتہ 300 حروف سے کم رکھیں"),
   cityLength: m("Keep the city under 80 characters", "شہر کا نام 80 حروف سے کم رکھیں"),
   nameLength: m("Keep the name under 120 characters", "نام 120 حروف سے کم رکھیں"),
+  ga4Id: m("A GA4 Measurement ID looks like G-XXXXXXXXXX (Admin › Data streams)", "GA4 میژرمنٹ آئی ڈی G-XXXXXXXXXX جیسی ہوتی ہے (Admin › Data streams)"),
+  gtmId: m("A Tag Manager ID looks like GTM-XXXXXXX", "ٹیگ مینیجر آئی ڈی GTM-XXXXXXX جیسی ہوتی ہے"),
+  adsId: m("A Google Ads ID looks like AW-123456789", "گوگل ایڈز آئی ڈی AW-123456789 جیسی ہوتی ہے"),
+  adsLabel: m("A conversion label is 4–64 letters, digits, - or _ (the part after the / in AW-…/label)", "کنورژن لیبل 4 سے 64 حروف، ہندسے، - یا _ ہوتا ہے (AW-…/label میں / کے بعد والا حصہ)"),
+  adsLabelNeedsId: m("Enter the Google Ads ID (AW-…) for this conversion label", "اس کنورژن لیبل کے لیے گوگل ایڈز آئی ڈی (AW-…) درج کریں"),
+  metaPixelId: m("A Meta Pixel ID is a number of 6–20 digits (Events Manager › Data sources)", "میٹا پکسل آئی ڈی 6 سے 20 ہندسوں کا نمبر ہوتی ہے (Events Manager › Data sources)"),
+  tiktokPixelId: m("A TikTok Pixel ID is 8–32 capital letters and digits (Events Manager › Web events)", "ٹک ٹاک پکسل آئی ڈی 8 سے 32 بڑے حروف اور ہندسوں پر مشتمل ہوتی ہے (Events Manager › Web events)"),
+  verificationCode: m("Paste the code from the meta tag (the content=\"…\" value), or the whole tag", "میٹا ٹیگ والا کوڈ (content=\"…\" کی ویلیو) یا پورا ٹیگ لگائیں"),
+  bingVerification: m("The msvalidate.01 code is 32 letters/digits (0–9, A–F)", "msvalidate.01 کوڈ 32 حروف/ہندسوں (0–9، A–F) پر مشتمل ہوتا ہے"),
+  consentMode: m("Choose how visitors give cookie consent", "منتخب کریں کہ وزیٹر کوکی کی اجازت کیسے دیں"),
 } as const;
 
 /* ---------- READ schema (lenient, defaults everywhere) ---------- */
@@ -133,8 +145,30 @@ const seoSchema = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   ogImageUrl: z.string().optional(),
+  /** legacy: superseded by `marketing.ga4Id` / `marketing.adsId` (read as a fallback, cleared when Marketing is saved) */
   googleAnalyticsId: z.string().optional(),
+  /** legacy: superseded by `marketing.metaPixelId` (fallback, see `resolveMarketing`) */
   facebookPixelId: z.string().optional(),
+});
+
+/**
+ * Tracking IDs, verification codes and the consent mode (src/modules/marketing). Public values only: the server
+ * tokens (Meta Conversions API, TikTok Events API) are sealed in the separate top-level key `marketingSecrets`,
+ * which this schema does not own, so they never reach `TenantSettings` or a browser.
+ */
+const marketingSchema = z.object({
+  ga4Id: z.string().optional(),
+  gtmId: z.string().optional(),
+  adsId: z.string().optional(),
+  adsPurchaseLabel: z.string().optional(),
+  metaPixelId: z.string().optional(),
+  tiktokPixelId: z.string().optional(),
+  googleVerification: z.string().optional(),
+  facebookVerification: z.string().optional(),
+  tiktokVerification: z.string().optional(),
+  bingVerification: z.string().optional(),
+  /** "ask": consent banner, nothing tracked before a choice (default) · "implied": no banner, consent granted */
+  consentMode: z.enum(["ask", "implied"]).catch("ask").default("ask"),
 });
 
 const notificationsSchema = z.object({
@@ -180,8 +214,11 @@ export const tenantSettingsSchema = z.object({
   }),
   hours: openingHoursSchema.default([]),
   seo: seoSchema.default({}),
+  marketing: marketingSchema.default({ consentMode: "ask" }),
   notifications: notificationsSchema.default({}),
   announcement: announcementSchema.default({ enabled: false, text: "" }),
+  /** manual payment methods + COD rules (src/server/payments/settings.ts); saved only by the admin payments page */
+  payments: paymentSettingsSchema.default(DEFAULT_PAYMENT_SETTINGS),
 });
 
 export type TenantSettings = z.infer<typeof tenantSettingsSchema>;
@@ -197,8 +234,10 @@ const SECTION_OBJECTS: Partial<Record<SettingsSection, z.ZodObject>> = {
   commerce: commerceSchema,
   restaurant: restaurantSchema,
   seo: seoSchema,
+  marketing: marketingSchema,
   notifications: notificationsSchema,
   announcement: announcementSchema,
+  payments: paymentSettingsSchema,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -290,6 +329,11 @@ const validMapEmbedUrl: Validator = (v) => {
 };
 const validGaId: Validator = (v) => (GA_RE.test(v) ? v.toUpperCase() : null);
 const validPixelId: Validator = (v) => (PIXEL_RE.test(v) ? v : null);
+/** Tracking ID / verification code in the format of `field` (src/modules/marketing/ids.ts; pasted snippets accepted). */
+const marketingId =
+  (field: MarketingIdField): Validator =>
+  (v) =>
+    normalizeMarketingId(field, v);
 
 const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 
@@ -381,9 +425,28 @@ export const tenantSettingsWriteSchema = z.object({
     title: optionalText(70, SETTINGS_MESSAGES.seoTitle),
     description: optionalText(170, SETTINGS_MESSAGES.seoDescription),
     ogImageUrl: optional(validImageUrl, SETTINGS_MESSAGES.image),
-    googleAnalyticsId: optional(validGaId, SETTINGS_MESSAGES.gaId),
-    facebookPixelId: optional(validPixelId, SETTINGS_MESSAGES.pixelId),
+    // legacy fields, no longer in the SEO form (Settings › Marketing): keep a valid stored value, drop an invalid one
+    // silently so it can never block an SEO save
+    googleAnalyticsId: z.preprocess((v) => (typeof v === "string" && validGaId(v.trim()) ? validGaId(v.trim()) : undefined), z.string().optional()),
+    facebookPixelId: z.preprocess((v) => (typeof v === "string" && validPixelId(v.trim()) ? v.trim() : undefined), z.string().optional()),
   }),
+  marketing: marketingSchema
+    .extend({
+      ga4Id: optional(marketingId("ga4Id"), SETTINGS_MESSAGES.ga4Id),
+      gtmId: optional(marketingId("gtmId"), SETTINGS_MESSAGES.gtmId),
+      adsId: optional(marketingId("adsId"), SETTINGS_MESSAGES.adsId),
+      adsPurchaseLabel: optional(marketingId("adsPurchaseLabel"), SETTINGS_MESSAGES.adsLabel),
+      metaPixelId: optional(marketingId("metaPixelId"), SETTINGS_MESSAGES.metaPixelId),
+      tiktokPixelId: optional(marketingId("tiktokPixelId"), SETTINGS_MESSAGES.tiktokPixelId),
+      googleVerification: optional(marketingId("googleVerification"), SETTINGS_MESSAGES.verificationCode),
+      facebookVerification: optional(marketingId("facebookVerification"), SETTINGS_MESSAGES.verificationCode),
+      tiktokVerification: optional(marketingId("tiktokVerification"), SETTINGS_MESSAGES.verificationCode),
+      bingVerification: optional(marketingId("bingVerification"), SETTINGS_MESSAGES.bingVerification),
+      consentMode: z.enum(["ask", "implied"], SETTINGS_MESSAGES.consentMode).default("ask"),
+    })
+    .superRefine((v, ctx) => {
+      if (v.adsPurchaseLabel && !v.adsId) ctx.addIssue({ code: "custom", message: SETTINGS_MESSAGES.adsLabelNeedsId, path: ["adsId"] });
+    }),
   notifications: notificationsSchema.extend({
     emailTo: optional(validEmail, SETTINGS_MESSAGES.email),
     whatsappTo: optional(validPkPhone, SETTINGS_MESSAGES.phone),

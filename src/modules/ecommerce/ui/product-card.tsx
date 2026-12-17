@@ -22,14 +22,24 @@ export interface ProductCardProps {
   showQuickAdd?: boolean;
   /** hide the "Featured" badge, e.g. inside a "Featured products" section where every card would repeat it */
   hideFeaturedBadge?: boolean;
+  /**
+   * `sizes` of the card photo (its rendered width per breakpoint; `ProductGrid` passes the one for its columns).
+   * Default: a 2-column phone grid up to 3–4 columns on desktop, erring large so photos are never upscaled.
+   */
+  imageSizes?: string;
   className?: string;
 }
+
+/** Card photo width when no grid says otherwise: half the phone screen, a third from lg, at most 400px. */
+export const DEFAULT_CARD_SIZES = "(min-width: 1280px) 400px, (min-width: 1024px) 33vw, 50vw";
+/** Photo width of a list-layout card (`w-28 sm:w-36`). */
+const LIST_CARD_SIZES = "(min-width: 640px) 144px, 112px";
 
 /**
  * Server-safe product card. `showQuickAdd` renders a client button for simple products
  * (products with variants link to the detail page instead).
  */
-export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, hideFeaturedBadge = false, className }: ProductCardProps) {
+export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, hideFeaturedBadge = false, imageSizes, className }: ProductCardProps) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -75,7 +85,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
     return (
       <article className={cn("t-card group relative flex gap-4 p-3 transition hover:shadow-md", className)}>
         <Link href={href} className="relative block w-28 shrink-0 overflow-hidden rounded-[var(--t-radius)] bg-t-muted sm:w-36" aria-label={name}>
-          <Img src={product.images[0]} alt={name} className="aspect-square h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+          <Img src={product.images[0]} alt={name} sizes={LIST_CARD_SIZES} crop={1} className="aspect-square h-full w-full object-cover transition duration-300 group-hover:scale-105" />
           {badges}
           {soldOut}
         </Link>
@@ -107,7 +117,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
     return (
       <article className={cn("group relative", className)}>
         <Link href={href} className="relative block overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label={name}>
-          <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
+          <Img src={product.images[0]} alt={name} sizes={imageSizes ?? DEFAULT_CARD_SIZES} crop={1} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
           {badges}
           {soldOut}
         </Link>
@@ -124,9 +134,9 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   return (
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-md", className)}>
       <Link href={href} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
-        <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
+        <Img src={product.images[0]} alt={name} sizes={imageSizes ?? DEFAULT_CARD_SIZES} crop={1} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
         {product.images[1] ? (
-          <Img src={product.images[1]} alt="" className="absolute inset-0 aspect-square w-full object-cover opacity-0 transition duration-300 group-hover:opacity-100" aria-hidden="true" />
+          <Img src={product.images[1]} alt="" sizes={imageSizes ?? DEFAULT_CARD_SIZES} crop={1} className="absolute inset-0 aspect-square w-full object-cover opacity-0 transition duration-300 group-hover:opacity-100" aria-hidden="true" />
         ) : null}
         {badges}
         {soldOut}

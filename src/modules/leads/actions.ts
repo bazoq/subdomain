@@ -17,7 +17,9 @@ import { fail, success, type ActionResult } from "@/lib/action-result";
 import { notifyNewLead } from "@/server/notify";
 import { currentLang } from "@/server/site";
 import { publicFailure, publicFormGuard, publicMessages, publicZodFailure } from "@/modules/shared/public-form";
-import { hasModule } from "@/modules/shared/module-gate";
+import { rateLimit } from "@/server/rate-limit";
+import { log, errorFields } from "@/lib/log";
+import { LEAD_RATE_LIMITS, PHONE_LIMIT_MESSAGE, formKeyAllowed, leadPhoneBucket } from "./form-keys";
 import { ISO_DATE, normalizeContactPhone, parseExtraFields, zEmailOptional, zPhone } from "@/modules/shared/validation";
 
 const leadSchema = z.object({
@@ -136,17 +138,26 @@ export async function submitLead(_prev: ActionResult, fd: FormData): Promise<Act
   if (extraMsgs.length) return fail(extraMsgs.length === 1 && extraMsgs[0] ? extraMsgs[0] : t(publicMessages.fixFields, vLang), extraErrors);
   const d = parsed.data;
 
-  const guard = await publicFormGuard({ bucket: `form:${d.formKey}`, honeypot: d.website, limit: 5, windowSec: 600 });
+  // One budget per IP for ALL lead forms of the tenant (finding 2-A: a per-form-key bucket was reset by rotating the key).
+  const guard = await publicFormGuard({ ...LEAD_RATE_LIMITS.ip, honeypot: d.website });
   if (!guard.ok) return guard.result;
   const { tc, lang } = guard;
 
-  // Bakeries only (same gate as /custom-cake: restaurant module + category key). Other tenants never see the form,
-  // so a submission with this key is a forged request; answer with the bilingual "unavailable" message.
-  if (d.formKey === "custom_cake" && !(hasModule(tc, "restaurant") && tc.category.key === "bakery")) return fail(t(publicMessages.unavailable, lang));
+  // Only the forms this tenant actually renders (contact + its modules' forms; custom_cake for bakeries only). Any other
+  // key is a forged request: answer with the bilingual "unavailable" message instead of storing it.
+  if (!formKeyAllowed(tc, d.formKey)) return fail(t(publicMessages.unavailable, lang));
 
   try {
     const phone = normalizeContactPhone(d.phone);
     if (!phone) return fail(t(publicMessages.fixFields, lang), { phone: t(publicMessages.invalidPhone, lang) });
+
+    // ...and per phone number (rotating IPs does not flood one number's inbox entries either); fails open like the IP limit
+    try {
+      const rl = await rateLimit({ bucket: leadPhoneBucket(phone), limit: LEAD_RATE_LIMITS.phone.limit, windowSec: LEAD_RATE_LIMITS.phone.windowSec, tenantId: tc.tenant.id });
+      if (!rl.ok) return fail(t(PHONE_LIMIT_MESSAGE, lang));
+    } catch (err) {
+      log.error("public_form.ratelimit_unavailable", { bucket: "form:phone", tenantId: tc.tenant.id, ...errorFields(err) });
+    }
 
     const enriched = await enrichExtra(tc, d.formKey, parseExtraFields(d.extra), lang);
     if (enriched.error) return enriched.error;

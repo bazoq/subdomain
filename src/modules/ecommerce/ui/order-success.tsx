@@ -1,3 +1,4 @@
+import type * as React from "react";
 import Link from "next/link";
 import { CheckCircle2, MessageCircle } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
@@ -7,8 +8,11 @@ import type { OrderDTO, StoreCtx } from "../types";
 import { OrderSummary } from "./order-summary";
 import { sui } from "./strings";
 
-/** "Thank you" banner + full summary shown right after checkout. */
-export function OrderSuccess({ order, ctx, className }: { order: OrderDTO; ctx: StoreCtx; className?: string }) {
+/**
+ * "Thank you" banner + full summary shown right after checkout. `payment` is the order page's PaymentPanel (status,
+ * amounts, account details for a bank / wallet transfer); `methodLabel` the payment method in the page language.
+ */
+export function OrderSuccess({ order, ctx, payment, methodLabel, className }: { order: OrderDTO; ctx: StoreCtx; payment?: React.ReactNode; methodLabel?: string; className?: string }) {
   const lang = ctx.lang;
   const label = orderLabel(ctx.commerce.orderPrefix, order.number);
   const wa = ctx.contact.whatsapp || ctx.contact.phone;
@@ -36,7 +40,7 @@ export function OrderSuccess({ order, ctx, className }: { order: OrderDTO; ctx: 
           </Link>
         </div>
       </div>
-      <OrderSummary order={order} ctx={ctx} prefix={ctx.commerce.orderPrefix} showNumber={false} />
+      <OrderSummary order={order} ctx={ctx} prefix={ctx.commerce.orderPrefix} showNumber={false} payment={payment} methodLabel={methodLabel} />
     </div>
   );
 }

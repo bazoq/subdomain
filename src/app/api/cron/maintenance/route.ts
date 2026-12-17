@@ -3,6 +3,7 @@ import { env } from "@/config/env";
 import { purgeExpiredSessions } from "@/server/auth/session";
 import { purgeExpiredRateLimits } from "@/server/rate-limit";
 import { purgeUnconfirmedMedia } from "@/server/storage/media";
+import { purgeOrphanPublicUploads } from "@/server/storage/public-uploads";
 import { timingSafeEqualHex } from "@/server/auth/hmac";
 import { log, errorFields } from "@/lib/log";
 
@@ -12,8 +13,8 @@ export const maxDuration = 60;
 /**
  * GET /api/cron/maintenance — scheduled housekeeping (Vercel Cron sends
  * `Authorization: Bearer <CRON_SECRET>`; see docs/DEPLOY.md). Disabled (404) until CRON_SECRET
- * is configured. Purges expired sessions and rate-limit windows and deletes uploads that were
- * never confirmed (row + object). Each task is isolated: one failing task does not stop the rest.
+ * is configured. Purges expired sessions and rate-limit windows, deletes uploads that were
+ * never confirmed (row + object) and confirmed visitor uploads nothing refers to after 24 h. Each task is isolated: one failing task does not stop the rest.
  */
 export async function GET(req: NextRequest) {
   const secret = env.CRON_SECRET;
@@ -30,6 +31,8 @@ export async function GET(req: NextRequest) {
     ["sessions", purgeExpiredSessions],
     ["rateLimits", purgeExpiredRateLimits],
     ["unconfirmedMedia", () => purgeUnconfirmedMedia({ batch: 500 })],
+    // visitor uploads that no lead / application / prescription / payment uses after 24 h (security 8-A)
+    ["orphanUploads", () => purgeOrphanPublicUploads({ batch: 500 })],
   ];
   for (const [name, run] of tasks) {
     try {

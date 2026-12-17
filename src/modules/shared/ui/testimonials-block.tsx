@@ -4,10 +4,7 @@ import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTestimonials } from "@/modules/shared/queries";
 import { localizedText } from "@/modules/shared/content-types";
-import { TestimonialCard, TestimonialsCarousel, type TestimonialItem } from "@/modules/shared/ui/testimonials-carousel";
-
-/** Same avatar shape as TestimonialCard (kept here: a value imported from a "use client" module is a client reference on the server). */
-const AVATAR_RADIUS = "rounded-[calc(var(--t-radius,9999px)*999)]";
+import { TestimonialAvatar, TestimonialCard, TestimonialsCarousel, type TestimonialItem } from "@/modules/shared/ui/testimonials-carousel";
 
 /**
  * Centres an odd last card at column width where the grid is 2 columns wide (from sm for `columns={2}`, sm–lg
@@ -75,10 +72,7 @@ export async function TestimonialsBlock({
         </p>
         {/* phones: photo above a centred name/role (a wrapped start-aligned block sat off-centre under the quote) */}
         <figcaption className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          {it.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={it.imageUrl} alt="" className={cn("size-12 object-cover", AVATAR_RADIUS)} loading="lazy" />
-          ) : null}
+          {it.imageUrl ? <TestimonialAvatar src={it.imageUrl} size={48} className="size-12" /> : null}
           <span className="text-center sm:text-start">
             <span className="block font-semibold">{it.name}</span>
             {it.role ? <span className={cn("block text-sm", light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>{it.role}</span> : null}

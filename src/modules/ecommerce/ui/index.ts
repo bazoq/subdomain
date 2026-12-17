@@ -20,6 +20,8 @@ export { ProductGallery } from "./product-gallery";
 export { AddToCart } from "./add-to-cart";
 export { CheckoutForm } from "./checkout-form";
 export { OrderSummary, OrderStatusSteps, statusLabel } from "./order-summary";
+export { PaymentPanel, PaymentStatusChip, paymentStatusLabel } from "./payment-panel";
+export { pui } from "./payment-strings";
 export { OrderTracker } from "./order-tracker";
 export { OrderSuccess } from "./order-success";
 export { FeaturedProducts } from "./featured-products";

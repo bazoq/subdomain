@@ -15,6 +15,7 @@ import { ROOT_DOMAIN } from "@/config/site";
 import { getCategory } from "@/lib/categories";
 import { getTemplateMeta } from "@/templates/registry";
 import { parseSettings, tenantSettingsSchema } from "@/lib/tenant-settings";
+import { foreignKeys } from "@/server/settings/store";
 import { log, errorFields } from "@/lib/log";
 import { normalizePkPhone } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
@@ -189,9 +190,10 @@ export async function updateTenantBasics(id: string, input: unknown): Promise<Ac
       contact: { ...current.contact, ...contact },
       languages: { ...current.languages, urduEnabled: parsed.data.urduEnabled },
     });
+    // tenantSettingsSchema.parse drops keys it does not know (settings.legal, marketing drafts …): carry them over
     await db.tenant.update({
       where: { id },
-      data: { name: parsed.data.name, status: parsed.data.status, isDemo: parsed.data.isDemo, settings: json(settings) },
+      data: { name: parsed.data.name, status: parsed.data.status, isDemo: parsed.data.isDemo, settings: json({ ...foreignKeys(tenant.settings), ...settings }) },
     });
     const revoked = await onSuspended(id, tenant.status, parsed.data.status);
     await superAudit(user, { tenantId: id, action: "tenant.update", entity: "Tenant", entityId: id, meta: { status: parsed.data.status, ...(revoked ? { revokedSessions: revoked } : {}) } });

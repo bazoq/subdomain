@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import type { CategoryKey } from "@/lib/categories";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -59,10 +60,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const title = t(ui.contactUs, ctx.lang);
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/contact" }])} />
       {/* stores and restaurants use the muted inner-page header (shop, PDP, menu); service sites keep the gradient hero of their services/team pages */}
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant={hasModule(ctx, "ecommerce") || hasModule(ctx, "restaurant") ? "simple" : "gradient"} />
       <ContactBlock

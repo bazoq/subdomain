@@ -5,6 +5,8 @@
 import type { Lang, LocalizedString } from "@/lib/i18n";
 import type { TenantSettings } from "@/lib/tenant-settings";
 import type { SiteContext } from "@/templates/types";
+import type { OrderPaymentStatusValue, PaymentKindValue, PaymentStateValue } from "@/server/payments/types";
+import type { AdvanceTypeValue } from "./quote";
 
 /* ---------- product data (DTOs produced by queries.ts) ---------- */
 
@@ -73,6 +75,12 @@ export interface ProductDTO {
   variants: VariantDTO[];
   seo: { title?: string; description?: string };
   createdAt: string;
+  /** payment / fulfilment rules (see quote.ts) */
+  codAllowed: boolean;
+  madeToOrder: boolean;
+  leadTimeDays: number | null;
+  advanceType: AdvanceTypeValue;
+  advanceValue: number;
 }
 
 export interface ShippingZoneDTO {
@@ -139,6 +147,29 @@ export interface PlacedOrder {
   token: string;
   /** kept for older templates that build the tracking URL themselves */
   phoneLast4: string;
+  /** online gateway (C2): send the customer here to pay instead of the order page */
+  redirectUrl?: string;
+}
+
+/**
+ * `placeOrder` refused because the totals the customer saw are stale (security 1-F): nothing was created. The form
+ * updates the cart prices and shows the fresh amounts; the customer confirms by placing the order again.
+ */
+export interface PriceChanged {
+  priceChanged: true;
+  lines: { productId: string; variantId: string | null; unitPrice: number }[];
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  payNow: number;
+  onDelivery: number;
+}
+
+export type PlaceOrderData = PlacedOrder | PriceChanged;
+
+export function isPriceChanged(d: PlaceOrderData | undefined | null): d is PriceChanged {
+  return !!d && (d as PriceChanged).priceChanged === true;
 }
 
 export interface TimelineEntry {
@@ -156,6 +187,20 @@ export interface OrderItemDTO {
   quantity: number;
   total: number;
   slug?: string | null;
+  madeToOrder?: boolean;
+}
+
+/** Customer-safe view of one Payment row (no gateway payload, no staff ids). */
+export interface OrderPaymentDTO {
+  id: string;
+  method: string;
+  kind: PaymentKindValue;
+  amount: number;
+  status: PaymentStateValue;
+  /** reference typed by the customer (manual methods) */
+  reference: string | null;
+  hasProof: boolean;
+  createdAt: string;
 }
 
 /** Public-safe order view (what the customer sees on /order/[number]). */
@@ -180,6 +225,16 @@ export interface OrderDTO {
   timeline: TimelineEntry[];
   items: OrderItemDTO[];
   createdAt: string;
+  /* payments (Order columns; see quote.ts for the definitions) */
+  paymentStatus: OrderPaymentStatusValue;
+  amountPaid: number;
+  /** to be prepaid before processing (0 for plain COD) */
+  advanceDue: number;
+  /** cash on delivery: total − advanceDue */
+  balanceDue: number;
+  leadTimeDays: number | null;
+  shippingEta: string | null;
+  payments: OrderPaymentDTO[];
 }
 
 /* ---------- serialisable slice of SiteContext for client components ---------- */

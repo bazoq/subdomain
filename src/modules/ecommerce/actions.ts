@@ -2,7 +2,7 @@
 
 /**
  * Ecommerce server actions.
- *  - Public (visitor on a tenant host): placeOrder, validateCoupon, getOrderStatus, submitPrescription
+ *  - Public (visitor on a tenant host): placeOrder, getCartRules, validateCoupon, getOrderStatus, submitPrescription
  *  - Tenant admin: products, categories, orders, coupons, shipping zones, prescriptions
  * Every query is scoped by the tenant resolved from the host / session — never from the request body.
  */
@@ -13,17 +13,24 @@ import { requireRequestTenant, currentLang } from "@/server/site";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { audit } from "@/server/audit";
-import { notifyTenant, replyWhatsAppLink } from "@/server/notify";
-import { formatPKR, normalizePkPhone } from "@/lib/utils";
+import { notifyTenant, replyWhatsAppLink, sendEmail } from "@/server/notify";
+import { getCheckoutPaymentConfig, getPaymentProvider } from "@/server/payments/registry";
+import { derivePaymentState, type LedgerRow } from "@/server/payments/ledger";
+import { isOnlineMethod, paymentMethodLabel, providerOf } from "@/server/payments/types";
+import { formatPKR, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { errorFields, log } from "@/lib/log";
-import { buildAttributes, asTimeline, toOrderDTO, toShippingZoneDTO } from "./mappers";
-import { computeShipping, couponDiscount, effectivePrice, orderLabel, phoneLast4 } from "./pricing";
+import { buildAttributes, asTimeline, toOrderDTO, toPaymentRules, toPublicOrderDTO, toShippingZoneDTO } from "./mappers";
+import { MAX_ORDER_LINES, MAX_ORDER_UNITS, MAX_QTY_PER_LINE, effectivePrice, orderLabel, phoneLast4 } from "./pricing";
+import { paymentSplit, quoteOrder, type ProductPaymentRules } from "./quote";
+import { checkCoupon, type CouponRow } from "./coupon";
+import { buildOrderEmail } from "./order-email";
+import { CHECKOUT_CONSENT_VERSION } from "./consent";
 import { orderToken } from "./order-token";
 import { findOrderByIdempotencyKey } from "./idempotency";
 import { hasModule } from "@/modules/shared/module-gate";
-import { checkoutFieldMessages, m, ORDER_PLACED_NOTE } from "./messages";
+import { checkoutFieldMessages, checkoutZodErrors, m, ORDER_PLACED_NOTE } from "./messages";
 import {
   categoryInputSchema,
   checkoutInputSchema,
@@ -34,23 +41,11 @@ import {
   productInputSchema,
   shippingZoneInputSchema,
 } from "./schemas";
-import { canTransitionOrder, ORDER_TRANSITIONS, STOCK_RELEASING_STATUSES, type OrderDTO, type OrderStatusValue, type PlacedOrder, type TimelineEntry } from "./types";
+import { canTransitionOrder, ORDER_TRANSITIONS, STOCK_RELEASING_STATUSES, type OrderDTO, type OrderStatusValue, type PlaceOrderData, type PlacedOrder, type TimelineEntry } from "./types";
 import type { TenantContext } from "@/server/tenant";
 import type { TenantAdminContext } from "@/server/auth/guards";
 
 /* ═══════════════════════════════ helpers ═══════════════════════════════ */
-
-type CouponRow = { id: string; code: string; type: string; value: number; minOrder: number; maxUses: number | null; usedCount: number; expiresAt: Date | null; isActive: boolean };
-
-function checkCoupon(c: CouponRow | null, subtotal: number, lang: Lang): { ok: true; coupon: CouponRow; discount: number } | { ok: false; message: string } {
-  if (!c || !c.isActive) return { ok: false, message: m("couponInvalid", lang) };
-  if (c.expiresAt && c.expiresAt.getTime() < Date.now()) return { ok: false, message: m("couponExpired", lang) };
-  if (c.maxUses != null && c.usedCount >= c.maxUses) return { ok: false, message: m("couponUsedUp", lang) };
-  if (subtotal < c.minOrder) return { ok: false, message: m("couponMin", lang, { amount: formatPKR(c.minOrder) }) };
-  const discount = couponDiscount(c, subtotal);
-  if (discount <= 0) return { ok: false, message: m("couponNoEffect", lang) };
-  return { ok: true, coupon: c, discount };
-}
 
 async function findCoupon(tenantId: string, code: string): Promise<CouponRow | null> {
   return db.coupon.findFirst({ where: { tenantId, code: { equals: code.trim(), mode: "insensitive" } } });
@@ -83,6 +78,7 @@ type PricedLine = {
   qty: number;
   trackStock: boolean;
   requiresPrescription: boolean;
+  rules: ProductPaymentRules;
 };
 
 class CheckoutError extends Error {
@@ -94,14 +90,18 @@ class CheckoutError extends Error {
   }
 }
 
-/** Re-price every line from the database; throws CheckoutError on any problem. */
+/**
+ * Re-price every line from the database; throws CheckoutError on any problem.
+ * Stock: a tracked, ready-made product needs the quantity in stock. A made-to-order product is built for the order:
+ * it can be ordered at stock 0 and its stock is never decremented (nor restored on cancel), whatever trackStock says.
+ */
 async function priceLines(tc: TenantContext, lines: { productId: string; variantId: string | null; qty: number }[], lang: Lang): Promise<PricedLine[]> {
-  // merge duplicate lines
+  // merge duplicate lines (the per-line cap applies to the merged quantity)
   const merged = new Map<string, { productId: string; variantId: string | null; qty: number }>();
   for (const l of lines) {
     const key = `${l.productId}:${l.variantId ?? ""}`;
     const prev = merged.get(key);
-    if (prev) prev.qty = Math.min(99, prev.qty + l.qty);
+    if (prev) prev.qty += l.qty;
     else merged.set(key, { ...l });
   }
   const ids = Array.from(new Set(lines.map((l) => l.productId)));
@@ -112,11 +112,13 @@ async function priceLines(tc: TenantContext, lines: { productId: string; variant
     const p = byId.get(l.productId);
     if (!p) throw new CheckoutError(m("itemUnavailable", lang));
     const name = t(p.name as { en: string; ur?: string }, lang) || (p.name as { en: string }).en;
+    if (l.qty > MAX_QTY_PER_LINE) throw new CheckoutError(m("qtyTooHigh", lang, { n: MAX_QTY_PER_LINE }), { items: m("qtyTooHigh", lang, { n: MAX_QTY_PER_LINE }) });
     const variant = l.variantId ? p.variants.find((v) => v.id === l.variantId && v.isActive) : null;
     if (l.variantId && !variant) throw new CheckoutError(m("optionUnavailable", lang, { name }));
     if (!l.variantId && p.variants.some((v) => v.isActive)) throw new CheckoutError(m("chooseOption", lang, { name }));
+    const rules = toPaymentRules(p);
     const available = variant ? variant.stock : p.stock;
-    if (p.trackStock && l.qty > available) {
+    if (p.trackStock && !rules.madeToOrder && l.qty > available) {
       const label = `${name}${variant ? ` (${variant.name})` : ""}`;
       throw new CheckoutError(available > 0 ? m("onlyLeft", lang, { n: available, name: label }) : m("outOfStock", lang, { name: label }));
     }
@@ -128,21 +130,33 @@ async function priceLines(tc: TenantContext, lines: { productId: string; variant
       imageUrl: variant?.imageUrl || p.images[0] || null,
       unitPrice: effectivePrice(p, variant),
       qty: l.qty,
-      trackStock: p.trackStock,
+      trackStock: p.trackStock && !rules.madeToOrder,
       requiresPrescription: p.requiresPrescription,
+      rules,
     });
   }
   return out;
 }
 
 const IDEM_SCOPE = "shop";
+/** Open (PENDING) orders one phone may have at a time; more need a call / WhatsApp (security 1-A). */
+const MAX_OPEN_ORDERS_PER_PHONE = 3;
 
-export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrder>> {
+/**
+ * Place a shop order. Everything is recomputed on the server from DB data (prices, rules, coupon, shipping zone,
+ * payment settings) with the same quote engine the form uses (quote.ts); the chosen payment method must be one the
+ * quote allows. The order is only created when the totals match what the customer saw (`expectedTotal` /
+ * `expectedPayNow`); otherwise nothing is written and `PriceChanged` comes back so the form can show the new amounts.
+ */
+export async function placeOrder(input: unknown): Promise<ActionResult<PlaceOrderData>> {
   const tc = await requireRequestTenant();
   const lang = await currentLang();
   if (!hasModule(tc, "ecommerce")) return fail(m("notAvailable", lang));
   const parsed = checkoutInputSchema.safeParse(input);
-  if (!parsed.success) return fromZod(parsed.error, { message: m("fixFields", lang), messages: checkoutFieldMessages(lang) });
+  if (!parsed.success) {
+    const z = checkoutZodErrors(parsed.error.issues, lang, { lines: MAX_ORDER_LINES, units: MAX_ORDER_UNITS, qty: MAX_QTY_PER_LINE });
+    return fail(z.message, z.fieldErrors);
+  }
   const d = parsed.data;
   const tid = tc.tenant.id;
   const commerce = tc.settings.commerce;
@@ -153,18 +167,20 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
   if (tc.tenant.status === "SUSPENDED") return fail(m("storeUnavailable", lang));
 
   const ip = await clientIp();
-  // Pakistani mobile networks put whole neighbourhoods behind one CGNAT address, so the per-IP limit is generous
-  // and abuse is caught by the per-phone limit instead.
+  // Pakistani mobile networks put whole neighbourhoods behind one CGNAT address, so the per-IP limits are generous
+  // and abuse is caught by the per-phone limits instead.
   const rl = await rateLimit({ bucket: `checkout:${ip}`, limit: 15, windowSec: 600, tenantId: tid });
   if (!rl.ok) return fail(m("tooManyAttempts", lang));
-
-  if (!commerce.codEnabled) return fail(m("orderingPaused", lang));
+  const rlDay = await rateLimit({ bucket: `checkout:day:${ip}`, limit: 60, windowSec: 86_400, tenantId: tid });
+  if (!rlDay.ok) return fail(m("tooManyAttempts", lang));
 
   const phone = normalizePkPhone(d.phone);
   if (!phone) return fail(m("fixFields", lang), { phone: m("invalidPhone", lang) });
   const rlPhone = await rateLimit({ bucket: `checkout:phone:${phone}`, limit: 10, windowSec: 3600, tenantId: tid });
   if (!rlPhone.ok) return fail(m("tooManyAttempts", lang));
   if (commerce.ageConfirmation && !d.ageConfirmed) return fail(m("fixFields", lang), { ageConfirmed: m("ageRequired", lang) });
+  // the consent line (LegalConsentNote) sits above the button; the form sends consent: true with the order
+  if (d.consent !== true) return fail(m("consentRequired", lang), { consent: m("consentRequired", lang) });
 
   // duplicate-submit protection: same key → same order (Order.idempotencyKey is unique per tenant, see idempotency.ts)
   const idem = d.idempotencyKey ?? null;
@@ -179,9 +195,16 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
   }
 
   try {
+    const payConfig = await getCheckoutPaymentConfig(tc);
+    if (!payConfig.codEnabled && payConfig.prepayMethods.length === 0) return fail(m("orderingPaused", lang));
+
+    // open (unconfirmed) orders per phone: stock is reserved at placement, so one phone cannot hold the shelf (1-A)
+    const open = await db.order.count({ where: { tenantId: tid, customerPhone: phone, status: "PENDING", createdAt: { gt: new Date(Date.now() - 7 * 86_400_000) } } });
+    if (open >= MAX_OPEN_ORDERS_PER_PHONE) return fail(m("tooManyOpenOrders", lang));
+
     const lines = await priceLines(tc, d.items, lang);
     const subtotal = lines.reduce((n, l) => n + l.unitPrice * l.qty, 0);
-    if (commerce.minOrder > 0 && subtotal < commerce.minOrder) throw new CheckoutError(m("minOrder", lang, { amount: formatPKR(commerce.minOrder) }));
+    if (commerce.minOrder > 0 && subtotal < commerce.minOrder) throw new CheckoutError(m("minOrder", lang, { amount: formatPKR(commerce.minOrder, { lang }) }));
 
     // prescription
     const needsRx = lines.some((l) => l.requiresPrescription);
@@ -193,36 +216,66 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
       rxMediaId = media.id;
     }
 
-    // shipping (authoritative: zones + settings from the DB, city from the form)
-    const zones = (await db.shippingZone.findMany({ where: { tenantId: tid, isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] })).map(toShippingZoneDTO);
-    const quote = computeShipping({ zones, city: d.city, subtotal, commerce });
-
     // coupon (validated here; usage is claimed atomically inside the transaction)
-    let discount = 0;
     let coupon: CouponRow | null = null;
     if (d.couponCode) {
       const res = checkCoupon(await findCoupon(tid, d.couponCode), subtotal, lang);
       if (!res.ok) throw new CheckoutError(m("fixFields", lang), { couponCode: res.message });
-      discount = res.discount;
       coupon = res.coupon;
     }
-    const total = Math.max(0, subtotal - discount) + quote.fee;
+
+    // authoritative quote: zones + settings + product rules from the DB, city from the form
+    const zones = (await db.shippingZone.findMany({ where: { tenantId: tid, isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] })).map(toShippingZoneDTO);
+    const quote = quoteOrder({ lines: lines.map((l) => ({ unitPrice: l.unitPrice, qty: l.qty, rules: l.rules })), coupon, zones, city: d.city, commerce, payments: payConfig });
+    if (quote.blocked) throw new CheckoutError(m("noPaymentMethod", lang));
+    const method = d.paymentMethod;
+    const split = paymentSplit(quote, method);
+    if (!split) throw new CheckoutError(m("fixFields", lang), { paymentMethod: m(method ? "paymentMethodUnavailable" : "paymentMethodRequired", lang) });
+
+    // the customer must see the amounts they are about to commit to (1-F): stale cart prices / rules → nothing placed
+    if ((d.expectedTotal != null && d.expectedTotal !== quote.total) || (d.expectedPayNow != null && d.expectedPayNow !== split.payNow)) {
+      return success(m("pricesChanged", lang), {
+        priceChanged: true as const,
+        lines: lines.map((l) => ({ productId: l.productId, variantId: l.variantId, unitPrice: l.unitPrice })),
+        subtotal: quote.subtotal,
+        discount: quote.discount,
+        shipping: quote.shipping,
+        total: quote.total,
+        payNow: split.payNow,
+        onDelivery: split.onDelivery,
+      });
+    }
+
+    const { total, discount } = quote;
     const now = new Date();
     const timeline: TimelineEntry[] = [{ status: "PENDING", at: now.toISOString(), note: ORDER_PLACED_NOTE }];
+    const provider = providerOf(method);
+    const paymentRows: (LedgerRow & { provider: string | null })[] = [];
+    if (split.payNow > 0 && split.nowKind) paymentRows.push({ method, provider, kind: split.nowKind, amount: split.payNow, status: "PENDING" });
+    if (split.onDelivery > 0) paymentRows.push({ method: "COD", provider: null, kind: split.payNow > 0 ? "BALANCE" : "FULL", amount: split.onDelivery, status: "PENDING" });
+    const payState = derivePaymentState(total, paymentRows);
 
     let number = 0;
     let orderId = "";
+    let nowPaymentId: string | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const created = await db.$transaction(async (tx) => {
           const agg = await tx.order.aggregate({ where: { tenantId: tid }, _max: { number: true } });
           const nextNumber = (agg._max.number ?? 0) + 1;
 
-          const customer = await tx.customer.upsert({
-            where: { tenantId_phone: { tenantId: tid, phone } },
-            create: { tenantId: tid, phone, name: d.name, email: d.email || null, address: d.address, city: d.city },
-            update: { name: d.name, ...(d.email ? { email: d.email } : {}), address: d.address, city: d.city },
-          });
+          // C3: link customer session — when a storefront customer is signed in (getCustomerSession() in
+          // src/server/customer-auth/session.ts), use that customer's id here (and let them update their own profile).
+          // Guest checkout: the CRM row is keyed by phone. It is created on the first order; later orders only fill in
+          // fields that are still empty, so whoever knows a customer's phone cannot rewrite their record (1-G).
+          const existing = await tx.customer.findUnique({ where: { tenantId_phone: { tenantId: tid, phone } }, select: { id: true, email: true, address: true, city: true } });
+          const customer = existing
+            ? existing
+            : await tx.customer.create({ data: { tenantId: tid, phone, name: d.name, email: d.email || null, address: d.address, city: d.city }, select: { id: true, email: true, address: true, city: true } });
+          if (existing) {
+            const fill = { ...(!existing.email && d.email ? { email: d.email } : {}), ...(!existing.address ? { address: d.address } : {}), ...(!existing.city ? { city: d.city } : {}) };
+            if (Object.keys(fill).length) await tx.customer.update({ where: { id: existing.id }, data: fill });
+          }
 
           let prescriptionId: string | null = null;
           if (rxMediaId) {
@@ -242,11 +295,11 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
               city: d.city,
               notes: d.notes || null,
               subtotal,
-              shipping: quote.fee,
+              shipping: quote.shipping,
               discount,
               total,
               couponCode: coupon?.code ?? null,
-              paymentMethod: "COD",
+              paymentMethod: method,
               status: "PENDING",
               timeline: json(timeline),
               idempotencyKey: idem,
@@ -254,8 +307,16 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
               prescriptionId,
               ageConfirmed: !!d.ageConfirmed,
               ip,
+              paymentStatus: payState.paymentStatus,
+              amountPaid: payState.amountPaid,
+              advanceDue: split.payNow,
+              leadTimeDays: quote.leadTimeDays,
+              shippingEta: quote.etaDays,
+              lang,
+              consentAt: now,
+              consentVersion: CHECKOUT_CONSENT_VERSION,
               items: {
-                create: lines.map((l) => ({
+                create: lines.map((l, i) => ({
                   tenantId: tid,
                   productId: l.productId,
                   variantId: l.variantId,
@@ -265,12 +326,14 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
                   unitPrice: l.unitPrice,
                   quantity: l.qty,
                   total: l.unitPrice * l.qty,
+                  madeToOrder: l.rules.madeToOrder,
+                  advance: quote.lines[i].advance,
                 })),
               },
             },
           });
 
-          // atomic stock guard: the row is only decremented when enough stock is still there
+          // atomic stock guard: the row is only decremented when enough stock is still there (made-to-order lines skip)
           for (const l of lines) {
             if (!l.trackStock) continue;
             const r = l.variantId
@@ -286,10 +349,17 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
             });
             if (!r.count) throw new CheckoutError(m("fixFields", lang), { couponCode: m("couponUsedUp", lang) });
           }
-          return order;
+          // expected payments: the up-front one (manual transfer / gateway) and the cash collected on delivery
+          let firstId: string | null = null;
+          for (const p of paymentRows) {
+            const row = await tx.payment.create({ data: { tenantId: tid, orderId: order.id, method: p.method, provider: p.provider, kind: p.kind, amount: p.amount, status: p.status }, select: { id: true } });
+            if (p.method !== "COD" && !firstId) firstId = row.id;
+          }
+          return { order, firstId };
         });
-        number = created.number;
-        orderId = created.id;
+        number = created.order.number;
+        orderId = created.order.id;
+        nowPaymentId = created.firstId;
         break;
       } catch (e) {
         if (!isUniqueViolation(e)) throw e;
@@ -304,24 +374,81 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
     if (!number) throw new Error("order number allocation failed");
 
     const result = placed(number, phone);
+    const proto = tc.host.includes("localhost") ? "http" : "https";
+    const trackUrl = `${proto}://${tc.host}/order/${number}?t=${result.token}`;
+
+    // online gateway (C2): start the payment now and send the customer to the gateway. Failures leave the order unpaid
+    // with its order page (which offers "Pay now" again), never a lost order.
+    if (isOnlineMethod(method) && split.payNow > 0 && split.nowKind) {
+      try {
+        const gw = await getPaymentProvider(tc, method);
+        const started = gw
+          ? await gw.createPayment(
+              { id: orderId, tenantId: tid, number, label: result.label, total, customerName: d.name, customerPhone: phone, customerEmail: d.email || null, lang, returnUrl: trackUrl },
+              split.payNow,
+              split.nowKind,
+            )
+          : null;
+        if (started && started.kind === "redirect") {
+          result.redirectUrl = started.url;
+          if (started.providerRef && nowPaymentId) await db.payment.updateMany({ where: { id: nowPaymentId, tenantId: tid }, data: { providerRef: started.providerRef } });
+        }
+      } catch (e) {
+        log.error("payment.start_failed", { tenantId: tid, method, ...errorFields(e) });
+      }
+    }
+
+    const methodLabel = paymentMethodLabel(method, "en", payConfig.online);
+    const payLine =
+      split.payNow === 0
+        ? `Payment: cash on delivery, collect ${formatPKR(split.onDelivery)}`
+        : split.onDelivery > 0
+          ? `Payment: ${methodLabel}: advance ${formatPKR(split.payNow)} to be paid now (not yet received) · balance ${formatPKR(split.onDelivery)} cash on delivery`
+          : `Payment: ${methodLabel}: full ${formatPKR(split.payNow)} to be paid now (not yet received), nothing on delivery`;
     notifyTenant(tc, {
       subject: `New order ${result.label} — ${formatPKR(total)} (${d.name}, ${d.city})`,
       text: [
-        `${d.name} · ${phone}${d.email ? ` · ${d.email}` : ""}`,
+        `${d.name} · ${formatPkPhone(phone)}${d.email ? ` · ${d.email}` : ""}`,
         `${d.address}, ${d.city}`,
         `Reply on WhatsApp: ${replyWhatsAppLink(phone, `Assalam o Alaikum ${d.name}, this is ${tc.tenant.name} regarding your order ${result.label}.`) ?? phone}`,
-        `Tracking link for the customer: https://${tc.host}/order/${number}?t=${result.token}`,
+        `Tracking link for the customer: ${trackUrl}`,
         "",
-        ...lines.map((l) => `${l.qty} × ${l.name}${l.variantName ? ` (${l.variantName})` : ""} — ${formatPKR(l.unitPrice * l.qty)}`),
+        ...lines.map((l, i) => `${l.qty} × ${l.name}${l.variantName ? ` (${l.variantName})` : ""}${l.rules.madeToOrder ? " [made to order]" : ""} — ${formatPKR(l.unitPrice * l.qty)}${quote.lines[i].advance ? ` (advance ${formatPKR(quote.lines[i].advance)})` : ""}`),
         "",
-        `Subtotal ${formatPKR(subtotal)} · Shipping ${formatPKR(quote.fee)}${discount ? ` · Discount -${formatPKR(discount)}` : ""} · Total ${formatPKR(total)} (COD)`,
+        `Subtotal ${formatPKR(subtotal)} · Shipping ${formatPKR(quote.shipping)}${quote.zone ? ` (${quote.zone.name})` : ""}${discount ? ` · Discount -${formatPKR(discount)}${coupon ? ` (${coupon.code})` : ""}` : ""} · Total ${formatPKR(total)}`,
+        payLine,
+        quote.leadTimeDays ? `Made to order: prepare in ${quote.leadTimeDays} days${quote.etaDays ? `, then ${quote.etaDays} days shipping` : ""}.` : "",
         d.notes ? `Notes: ${d.notes}` : "",
         needsRx ? "Prescription attached." : "",
-        `Open admin: https://${tc.host}/admin/orders/${orderId}`,
+        `Open admin: ${proto}://${tc.host}/admin/orders/${orderId}`,
       ]
         .filter((line, i, arr) => line !== "" || arr[i - 1] !== "")
         .join("\n"),
     }).catch(() => undefined);
+
+    // customer confirmation (only when they gave an e-mail and Resend is configured; sendEmail is a no-op otherwise)
+    if (d.email) {
+      const mail = buildOrderEmail({
+        lang,
+        storeName: tc.tenant.name,
+        label: result.label,
+        customerName: d.name,
+        lines: lines.map((l) => ({ qty: l.qty, name: l.name, variantName: l.variantName, total: l.unitPrice * l.qty, madeToOrder: l.rules.madeToOrder })),
+        subtotal,
+        shipping: quote.shipping,
+        discount,
+        total,
+        method,
+        payNow: split.payNow,
+        onDelivery: split.onDelivery,
+        leadTimeDays: quote.leadTimeDays,
+        etaDays: quote.etaDays,
+        trackUrl,
+        storePhone: tc.settings.contact.whatsapp || tc.settings.contact.phone ? formatPkPhone(tc.settings.contact.whatsapp || tc.settings.contact.phone) : null,
+        online: payConfig.online,
+      });
+      sendEmail(d.email, mail.subject, mail.text, undefined, { trustedHosts: [tc.host] }).catch(() => undefined);
+    }
 
     // stock changed → storefront availability badges and admin lists must not show stale data
     revalidateTenantSoon(tc.tenant.id); // stock badges on public product pages
@@ -331,6 +458,33 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlacedOrd
     log.error("order.place_failed", { tenantId: tid, ...errorFields(e) });
     return fail(t(ui.somethingWrong, lang));
   }
+}
+
+/**
+ * Payment rules of the products in a cart (public data, also shown on product pages), so the checkout form can run the
+ * same quote engine as placeOrder for its live estimate. Unknown / inactive ids are simply missing from the answer.
+ */
+export async function getCartRules(productIds: unknown): Promise<ActionResult<Record<string, ProductPaymentRules & { unitPrices: Record<string, number> }>>> {
+  const tc = await requireRequestTenant();
+  const lang = await currentLang();
+  if (!hasModule(tc, "ecommerce")) return fail(m("notAvailable", lang));
+  const ids = Array.isArray(productIds) ? Array.from(new Set(productIds.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 60))).slice(0, MAX_ORDER_LINES * 2) : [];
+  if (!ids.length) return success(undefined, {});
+  const ip = await clientIp();
+  const rl = await rateLimit({ bucket: `cartrules:${ip}`, limit: 120, windowSec: 600, tenantId: tc.tenant.id });
+  if (!rl.ok) return fail(m("tooManyRequests", lang));
+  const rows = await db.product.findMany({
+    where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true },
+    select: { id: true, price: true, codAllowed: true, madeToOrder: true, leadTimeDays: true, advanceType: true, advanceValue: true, variants: { where: { isActive: true }, select: { id: true, price: true } } },
+  });
+  const out: Record<string, ProductPaymentRules & { unitPrices: Record<string, number> }> = {};
+  for (const r of rows) {
+    // current unit price per variant ("" = no variant), so the estimate uses today's prices, not the cart snapshot
+    const unitPrices: Record<string, number> = { "": r.price };
+    for (const v of r.variants) unitPrices[v.id] = effectivePrice(r, v);
+    out[r.id] = { ...toPaymentRules(r), unitPrices };
+  }
+  return success(undefined, out);
 }
 
 export async function validateCoupon(code: unknown, subtotal: unknown): Promise<ActionResult<{ code: string; type: string; value: number; discount: number }>> {
@@ -351,7 +505,9 @@ export async function validateCoupon(code: unknown, subtotal: unknown): Promise<
 
 /**
  * Public order lookup: order number (with or without prefix) + the full phone used at checkout.
- * Returns the order plus an access token so the client can move to the bookmarkable /order/[n]?t=… URL.
+ * Returns the order (customer details masked, security 1-B) plus an access token so the client can move to the
+ * bookmarkable /order/[n]?t=… URL. Limited per IP, per phone and per order number, so a known phone number cannot be
+ * used to walk the order numbers.
  */
 export async function getOrderStatus(number: unknown, phone: unknown): Promise<ActionResult<OrderDTO & { token: string }>> {
   const tc = await requireRequestTenant();
@@ -360,14 +516,21 @@ export async function getOrderStatus(number: unknown, phone: unknown): Promise<A
   const n = parseInt(String(number ?? "").replace(/\D/g, ""), 10);
   const p = typeof phone === "string" ? normalizePkPhone(phone) : null;
   if (tc.tenant.status === "SUSPENDED") return fail(m("storeUnavailable", lang));
-  if (!Number.isFinite(n) || n <= 0) return fail(m("enterOrderNumber", lang), { number: m("enterOrderNumber", lang) });
+  if (!Number.isFinite(n) || n <= 0 || n > 1_000_000_000) return fail(m("enterOrderNumber", lang), { number: m("enterOrderNumber", lang) });
   if (!p) return fail(m("enterPhoneUsed", lang), { phone: m("invalidPhone", lang) });
   const ip = await clientIp();
-  const rl = await rateLimit({ bucket: `track:${ip}`, limit: 20, windowSec: 600, tenantId: tc.tenant.id });
+  const tid = tc.tenant.id;
+  const rl = await rateLimit({ bucket: `track:${ip}`, limit: 20, windowSec: 600, tenantId: tid });
   if (!rl.ok) return fail(m("tooManyRequests", lang));
-  const order = await db.order.findFirst({ where: { tenantId: tc.tenant.id, number: n, customerPhone: p }, include: { items: { include: { product: { select: { slug: true } } } } } });
+  const rlPhone = await rateLimit({ bucket: `track:phone:${p}`, limit: 10, windowSec: 3600, tenantId: tid });
+  const rlOrder = await rateLimit({ bucket: `track:order:${n}`, limit: 10, windowSec: 3600, tenantId: tid });
+  if (!rlPhone.ok || !rlOrder.ok) return fail(m("tooManyRequests", lang));
+  const order = await db.order.findFirst({
+    where: { tenantId: tid, number: n, customerPhone: p },
+    include: { items: { include: { product: { select: { slug: true } } } }, payments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  });
   if (!order) return fail(m("orderNotFound", lang));
-  return success(undefined, { ...toOrderDTO(order), token: orderToken("shop", tc.tenant.id, order.number) });
+  return success(undefined, { ...toPublicOrderDTO(toOrderDTO(order)), token: orderToken("shop", tid, order.number) });
 }
 
 /** Standalone prescription upload (medical stores). */
@@ -390,11 +553,9 @@ export async function submitPrescription(input: unknown): Promise<ActionResult> 
   const media = await db.media.findFirst({ where: { id: d.mediaId, tenantId: tc.tenant.id, visibility: "PRIVATE", confirmed: true }, select: { id: true } });
   if (!media) return fail(m("fixFields", lang), { mediaId: m("rxInvalid", lang) });
   const rx = await db.prescription.create({ data: { tenantId: tc.tenant.id, mediaId: media.id, customerName: d.name, customerPhone: phone, notes: d.notes || null } });
-  await db.customer.upsert({
-    where: { tenantId_phone: { tenantId: tc.tenant.id, phone } },
-    create: { tenantId: tc.tenant.id, phone, name: d.name },
-    update: { name: d.name },
-  });
+  // CRM row by phone: created when new, never overwritten by an anonymous form (1-G)
+  const existing = await db.customer.findUnique({ where: { tenantId_phone: { tenantId: tc.tenant.id, phone } }, select: { id: true } });
+  if (!existing) await db.customer.create({ data: { tenantId: tc.tenant.id, phone, name: d.name } }).catch(() => undefined);
   notifyTenant(tc, {
     subject: `New prescription from ${d.name}`,
     text: [`${d.name} · ${phone}`, `Reply on WhatsApp: ${replyWhatsAppLink(phone, `Assalam o Alaikum ${d.name}, this is ${tc.tenant.name} regarding your prescription.`) ?? phone}`, d.notes ? `\n${d.notes}` : "", "", `Open admin: https://${tc.host}/admin/prescriptions (id ${rx.id})`].filter((l) => l !== "").join("\n"),
@@ -443,6 +604,11 @@ export async function upsertProduct(id: string | null, input: unknown): Promise<
       dosageForm: isMedical ? d.dosageForm || null : null,
       strength: isMedical ? d.strength || null : null,
       seo: json({ ...(d.seoTitle ? { title: d.seoTitle } : {}), ...(d.seoDescription ? { description: d.seoDescription } : {}) }),
+      // payment / fulfilment rules (quote.ts): only written when the form sends them, so an older form keeps the values
+      ...(d.codAllowed !== undefined ? { codAllowed: d.codAllowed } : {}),
+      ...(d.madeToOrder !== undefined ? { madeToOrder: d.madeToOrder } : {}),
+      ...(d.leadTimeDays !== undefined ? { leadTimeDays: d.leadTimeDays && d.leadTimeDays > 0 ? d.leadTimeDays : null } : {}),
+      ...(d.advanceType !== undefined ? { advanceType: d.advanceType, advanceValue: d.advanceType === "PERCENT" || d.advanceType === "FIXED" ? (d.advanceValue ?? 0) : 0 } : {}),
     };
 
     const productId = await db.$transaction(async (tx) => {
@@ -609,8 +775,16 @@ export async function updateOrderStatus(id: string, status: string, note?: strin
       if (!r.count) return { kind: "conflict" as const };
 
       const releasesNow = STOCK_RELEASING_STATUSES.includes(next) && !STOCK_RELEASING_STATUSES.includes(current);
-      if (releasesNow) await restoreStock(tx, tid, order.items);
-      return { kind: "ok" as const, from: current, restored: releasesNow };
+      let couponReleased = false;
+      if (releasesNow) {
+        await restoreStock(tx, tid, order.items);
+        // give the coupon use back exactly once, with the stock (security 1-G); never below 0
+        if (order.couponCode) {
+          const r = await tx.coupon.updateMany({ where: { tenantId: tid, code: { equals: order.couponCode, mode: "insensitive" }, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
+          couponReleased = r.count > 0;
+        }
+      }
+      return { kind: "ok" as const, from: current, restored: releasesNow, couponReleased };
     });
 
     if (outcome.kind === "missing") return fail("Order not found.");
@@ -621,7 +795,7 @@ export async function updateOrderStatus(id: string, status: string, note?: strin
     if (outcome.kind === "conflict") return fail("This order was just updated by someone else. Refresh the page and try again.");
     if (outcome.kind === "noop") return success("No change.", { status: outcome.current });
 
-    await adminAudit(ctx, "order.status", "Order", id, { from: outcome.from, to: next, note: cleanNote || undefined, stockRestored: outcome.restored });
+    await adminAudit(ctx, "order.status", "Order", id, { from: outcome.from, to: next, note: cleanNote || undefined, stockRestored: outcome.restored, couponReleased: outcome.couponReleased || undefined });
     revalidateTenant(ctx.tenant.id);
     const msg = outcome.from === next ? "Note added to the timeline." : `Order marked as ${pretty(next)}.${outcome.restored ? " Stock for its items has been restored." : ""}`;
     return success(msg, { status: next });
@@ -630,10 +804,13 @@ export async function updateOrderStatus(id: string, status: string, note?: strin
   }
 }
 
-/** Hand the items of a cancelled / returned order back to the shelf (increment only; skips untracked products). */
-async function restoreStock(tx: Prisma.TransactionClient, tenantId: string, items: { productId: string | null; variantId: string | null; quantity: number }[]) {
+/**
+ * Hand the items of a cancelled / returned order back to the shelf (increment only; skips untracked products and lines
+ * that were made to order: their stock was never decremented at checkout).
+ */
+async function restoreStock(tx: Prisma.TransactionClient, tenantId: string, items: { productId: string | null; variantId: string | null; quantity: number; madeToOrder?: boolean }[]) {
   for (const it of items) {
-    if (!it.productId || it.quantity <= 0) continue;
+    if (!it.productId || it.quantity <= 0 || it.madeToOrder) continue;
     const product = await tx.product.findFirst({ where: { id: it.productId, tenantId }, select: { trackStock: true } });
     if (!product?.trackStock) continue;
     if (it.variantId) await tx.productVariant.updateMany({ where: { id: it.variantId, tenantId }, data: { stock: { increment: it.quantity } } });

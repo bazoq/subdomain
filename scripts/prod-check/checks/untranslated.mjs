@@ -1,7 +1,7 @@
 /**
  * Check 11: untranslated text on UR pages. Visible text nodes written only in Latin script that still contain a
  * Latin word of 3+ letters after removing brand tokens (tenant name), currency (Rs/PKR), numbers, e-mails, URLs,
- * SKU-like tokens and well-known product/service brand names. Elements marked lang="en…" or translate="no" are
+ * host names, SKU-like tokens and well-known product/service brand names. Elements marked lang="en…" or translate="no" are
  * intentional and skipped.
  */
 const ALLOW = [
@@ -46,6 +46,9 @@ const check = {
           const cleaned = raw
             .replace(/https?:\/\/\S+|www\.\S+/gi, " ")
             .replace(/\S+@\S+\.\S+/g, " ")
+            // bare host names ("damascusforge.pk", "demo-blades-01.localhost", e.g. a store's domain in legal text)
+            // are URLs too and stay Latin on Urdu pages
+            .replace(/\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,24}|localhost)\b/gi, " ")
             .replace(/\b[\w-]*\d[\w-]*\b/g, " ") // numbers, SKUs, sizes like 8in, 1095
             .replace(/\b(Rs|PKR)\.?/gi, " ");
           const words = (cleaned.match(/[A-Za-z][A-Za-z'’]{2,}/g) ?? []).filter((w) => !allow.includes(w.toLowerCase().replace(/['’]s$/, "")));

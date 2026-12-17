@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
@@ -8,8 +8,10 @@ import { ls, t, ui } from "@/lib/i18n";
 import { getCategories, getProducts, type ProductPage, type ProductSort } from "@/modules/ecommerce/queries";
 import { salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
-import { SALE_TAG, parseShopSearch, shopHref, type ShopSearch } from "@/modules/ecommerce/shop-params";
+import { SALE_TAG, listingCanonical, pageLabel, pageOutOfRange, parseShopSearch, shopHref, type ShopSearch } from "@/modules/ecommerce/shop-params";
 import { tagLabel } from "@/modules/ecommerce/ui/strings";
+import { productTrackItem } from "@/modules/marketing/items";
+import { ViewItemListTracker } from "@/modules/marketing/ui/trackers";
 import { EcommerceProviders, CategoryChips, PageTitle, ProductGrid, ShopFilters, ShopPagination, sui } from "@/modules/ecommerce/ui";
 
 /** Reads `searchParams` (filters, pagination, pre-fill or an order token), so it renders per request; never ISR-cached. */
@@ -18,10 +20,21 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 24;
 const saleTitle = ls("Sale", "سیل");
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
-  // search/sort/page/tags are query params; the canonical is the bare /shop URL
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.shop, ctx.lang), description: t(sui.shopSubtitle, ctx.lang), path: "/shop" });
+/**
+ * Search results (`?q=`) are noindex, follow (thin, endless variants); sort and tag filters canonicalise to /shop;
+ * later pages of the plain listing keep `?page=N` in the canonical and say "Page N" in the title and description.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<ShopSearch> }): Promise<Metadata> {
+  const [ctx, tc, sp] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
+  const { q, page, tags } = parseShopSearch(sp);
+  const lang = ctx.lang;
+  const paged = page > 1 ? ` · ${pageLabel(page, lang)}` : "";
+  return tenantPageMetadata(tc, lang, {
+    title: `${t(ui.shop, lang)}${paged}`,
+    description: `${t(sui.shopSubtitle, lang)}${paged ? ` ${pageLabel(page, lang)}.` : ""}`,
+    path: listingCanonical("/shop", { q, tags, page }),
+    noIndex: q ? "follow" : undefined,
+  });
 }
 
 /**
@@ -51,6 +64,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   if (category && categories.some((c) => c.slug === category)) redirect(shopHref(`/shop/c/${category}`, { q, sort, tags }));
   const isSale = tags.includes(SALE_TAG);
   const result = isSale ? await getSaleProducts(ctx.tenant.id, { q, sort, page, tags }) : await getProducts(ctx.tenant.id, { q, sort, page, tags, take: PAGE_SIZE });
+  // a page past the last one is a 404 (noindex), not an empty listing served as 200
+  if (pageOutOfRange(page, result.pageCount)) notFound();
   // a collection link (`?tags=eid`, `?tags=sale`) gets its own heading; several tags join as "Eid collection · Corporate gifts"
   const title = isSale ? t(saleTitle, ctx.lang) : tags.length ? tags.map((tag) => tagLabel(tag, ctx.lang)).join(" · ") : t(sui.shopTitle, ctx.lang);
   const isCollection = isSale || tags.length > 0;
@@ -67,6 +82,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         <CategoryChips categories={categories} ctx={ctx} pageLevel />
         <ShopFilters ctx={ctx} categories={categories} current={{ q, sort, category: null, tags }} total={result.total} />
         <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading />
+        <ViewItemListTracker listId={q ? "search" : isSale ? "sale" : tags.length ? `tags:${tags.join(",")}` : "shop"} listName={q ? "Search results" : isSale ? "Sale" : tags.length ? tags.join(", ") : "Shop"} items={result.items.map((p) => productTrackItem(p))} />
         <ShopPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => shopHref("/shop", { q, sort, tags, page: p })} ctx={ctx} />
       </div>
     </EcommerceProviders>

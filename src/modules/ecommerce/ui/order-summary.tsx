@@ -1,9 +1,14 @@
-import { Check, MapPin, Package } from "lucide-react";
+import * as React from "react";
+import { Check, Hammer, MapPin, Package } from "lucide-react";
 import { Img } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatDate, formatPkPhone } from "@/lib/utils";
 import { timelineNote } from "../messages";
 import { orderLabel } from "../pricing";
+import { deliveryEstimate } from "../quote";
+import { fill } from "../messages";
+import { paymentMethodLabel } from "@/server/payments/types";
+import { pui } from "./payment-strings";
 import type { LangCtx, OrderDTO } from "../types";
 import { Money } from "./price-tag";
 import { STATUS_LABEL, cityLabel, sui, variantLabel } from "./strings";
@@ -63,6 +68,8 @@ export function OrderSummary({
   ctx,
   prefix = "ORD",
   showNumber = true,
+  payment,
+  methodLabel,
   className,
 }: {
   order: OrderDTO;
@@ -70,9 +77,14 @@ export function OrderSummary({
   prefix?: string;
   /** false when the page already shows the number prominently (the checkout success banner) */
   showNumber?: boolean;
+  /** payment box (PaymentPanel) shown at the top of the side column; omitted on the phone tracker */
+  payment?: React.ReactNode;
+  /** label of the payment method in the page language (server-computed; falls back to the built-in labels) */
+  methodLabel?: string;
   className?: string;
 }) {
   const lang = ctx.lang;
+  const est = deliveryEstimate(order.leadTimeDays, order.shippingEta);
   return (
     <div className={cn("space-y-6", className)}>
       <div className="t-card p-5 sm:p-6">
@@ -108,6 +120,11 @@ export function OrderSummary({
                     {i.variantName ? `${variantLabel(i.variantName, lang)} · ` : ""}
                     {i.quantity} × <Money value={i.unitPrice} lang={lang} />
                   </p>
+                  {i.madeToOrder ? (
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium">
+                      <Hammer className="size-3" aria-hidden="true" /> {t(pui.madeToOrder, lang)}
+                    </p>
+                  ) : null}
                 </div>
                 <p className="text-sm font-semibold">
                   <Money value={i.total} lang={lang} />
@@ -151,9 +168,16 @@ export function OrderSummary({
             </div>
           </dl>
           {/* after the list: a <p> inside <dl> is invalid markup (axe definition-list, serious) */}
-          <p className="mt-1 pt-1 text-xs text-t-muted-fg">{t(ui.cashOnDelivery, lang)}</p>
+          <p className="mt-1 pt-1 text-xs text-t-muted-fg">
+            {t(pui.payment, lang)}: {methodLabel ?? paymentMethodLabel(order.paymentMethod, lang)}
+          </p>
+          {order.leadTimeDays ? <p className="mt-1 text-xs text-t-muted-fg">{fill(t(pui.preparedIn, lang), { n: order.leadTimeDays })}</p> : null}
+          {est && order.leadTimeDays ? (
+            <p className="mt-1 text-xs text-t-muted-fg">{est.min === est.max ? fill(t(pui.estimatedDeliveryOne, lang), { a: est.min }) : fill(t(pui.estimatedDelivery, lang), { a: est.min, b: est.max })}</p>
+          ) : null}
         </div>
         <div className="space-y-6">
+          {payment}
           <div className="t-card p-5">
             <h3 className="font-heading mb-2 inline-flex items-center gap-2 text-base font-semibold">
               <MapPin className="size-4" /> {t(sui.deliverTo, lang)}

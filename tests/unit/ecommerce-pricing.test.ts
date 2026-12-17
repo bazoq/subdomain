@@ -14,28 +14,65 @@ const state = vi.hoisted(() => ({
   products: [] as unknown[],
   coupon: null as unknown,
   orderData: null as Record<string, unknown> | null,
+  /** CRM row already on file for the phone (null = first order) */
+  customer: null as Record<string, unknown> | null,
+  customerCreate: null as Record<string, unknown> | null,
+  customerUpdate: null as Record<string, unknown> | null,
+  payments: [] as Record<string, unknown>[],
+  openOrders: 0,
+  zones: [] as unknown[],
+  /** order row read by updateOrderStatus */
+  orderRow: null as Record<string, unknown> | null,
+  couponCalls: [] as Record<string, unknown>[],
+  /** applied to the parsed settings of the test tenant */
+  patch: null as null | ((s: Record<string, unknown>) => void),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/server/db", () => {
   const tx = {
     order: {
+      findFirst: vi.fn(async () => state.orderRow),
+      updateMany: vi.fn(async () => ({ count: 1 })),
       aggregate: vi.fn(async () => ({ _max: { number: 41 } })),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         state.orderData = data;
         return { id: "ord_1", number: data.number };
       }),
     },
-    customer: { upsert: vi.fn(async () => ({ id: "cus_1" })) },
+    customer: {
+      findUnique: vi.fn(async () => state.customer),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        state.customerCreate = data;
+        return { id: "cus_new", email: data.email ?? null, address: data.address, city: data.city };
+      }),
+      update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        state.customerUpdate = data;
+        return {};
+      }),
+    },
+    payment: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        state.payments.push(data);
+        return { id: `pay_${state.payments.length}` };
+      }),
+    },
     prescription: { create: vi.fn() },
     productVariant: { updateMany: vi.fn(async () => ({ count: 1 })) },
-    product: { updateMany: vi.fn(async () => ({ count: 1 })) },
-    coupon: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    product: { updateMany: vi.fn(async () => ({ count: 1 })), findFirst: vi.fn(async () => ({ trackStock: true })) },
+    coupon: {
+      updateMany: vi.fn(async (args: Record<string, unknown>) => {
+        state.couponCalls.push(args);
+        return { count: 1 };
+      }),
+    },
   };
   return {
     db: {
       product: { findMany: vi.fn(async () => state.products) },
-      shippingZone: { findMany: vi.fn(async () => []) },
+      shippingZone: { findMany: vi.fn(async () => state.zones) },
+      order: { count: vi.fn(async () => state.openOrders) },
+      payment: { updateMany: vi.fn() },
       coupon: { findFirst: vi.fn(async () => state.coupon) },
       media: { findFirst: vi.fn() },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -49,6 +86,7 @@ function ctx(): TenantContext {
   const cat = CATEGORY_MAP.clothing;
   const settings = parseSettings({});
   settings.commerce = { ...settings.commerce, codEnabled: true, minOrder: 0, defaultShippingFee: 200, freeShippingAbove: undefined };
+  state.patch?.(settings as unknown as Record<string, unknown>);
   return {
     tenant: { id: "t_1", slug: "acme", name: "Acme", category: cat.key, templateId: `${cat.key}-01`, status: "ACTIVE", isDemo: false } as unknown as TenantContext["tenant"],
     settings,
@@ -59,7 +97,7 @@ function ctx(): TenantContext {
 
 vi.mock("@/server/site", () => ({ requireRequestTenant: vi.fn(async () => ctx()), currentLang: vi.fn(async () => "en") }));
 vi.mock("@/server/rate-limit", () => ({ clientIp: vi.fn(async () => "1.2.3.4"), rateLimit: vi.fn(async () => ({ ok: true })) }));
-vi.mock("@/server/notify", () => ({ notifyTenant: vi.fn(async () => undefined), replyWhatsAppLink: () => null }));
+vi.mock("@/server/notify", () => ({ notifyTenant: vi.fn(async () => undefined), sendEmail: vi.fn(async () => undefined), replyWhatsAppLink: () => null, trustedHosts: () => [] }));
 vi.mock("@/server/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/server/auth/guards", () => ({ requireTenantAdminAction: vi.fn() }));
 vi.mock("@/modules/ecommerce/idempotency", () => ({ findOrderByIdempotencyKey: vi.fn(async () => null) }));
@@ -67,7 +105,8 @@ vi.mock("@/modules/shared/module-gate", () => ({ hasModule: () => true }));
 
 const { effectivePrice, minPrice } = await import("@/modules/ecommerce/pricing");
 const { productJsonLd } = await import("@/modules/ecommerce/seo");
-const { placeOrder } = await import("@/modules/ecommerce/actions");
+const { placeOrder, updateOrderStatus } = await import("@/modules/ecommerce/actions");
+const guards = await import("@/server/auth/guards");
 
 function variant(overrides: Partial<VariantDTO> = {}): VariantDTO {
   return { id: "v_1", name: "M", options: {}, price: null, sku: null, stock: 5, imageUrl: null, isActive: true, ...overrides } as unknown as VariantDTO;
@@ -99,6 +138,11 @@ function product(overrides: Partial<ProductDTO> = {}): ProductDTO {
     variants: [],
     seo: {},
     createdAt: "2026-09-01T00:00:00.000Z",
+    codAllowed: true,
+    madeToOrder: false,
+    leadTimeDays: null,
+    advanceType: "NONE",
+    advanceValue: 0,
     ...overrides,
   };
 }
@@ -141,11 +185,19 @@ describe("placeOrder pricing", () => {
     phone: "0300-1234567",
     address: "House 1, Street 2, Gulberg",
     city: "Lahore",
+    consent: true,
   };
 
   beforeEach(() => {
     state.orderData = null;
     state.coupon = null;
+    state.customer = null;
+    state.customerCreate = null;
+    state.customerUpdate = null;
+    state.payments = [];
+    state.openOrders = 0;
+    state.zones = [];
+    state.patch = null;
     state.products = [
       {
         id: "p_1",
@@ -166,7 +218,7 @@ describe("placeOrder pricing", () => {
 
   it("charges the effective price per line and totals from it", async () => {
     const res = await placeOrder(checkout);
-    expect(res.ok).toBe(true);
+    expect(res).toMatchObject({ ok: true });
     const data = state.orderData!;
     const items = (data.items as { create: { unitPrice: number; quantity: number; total: number }[] }).create;
     expect(items.map((i) => i.unitPrice)).toEqual([2500, 2800]);
@@ -186,5 +238,175 @@ describe("placeOrder pricing", () => {
     expect(data.discount).toBe(780);
     expect(data.total).toBe(7800 - 780 + 200);
     expect(data.couponCode).toBe("SAVE10");
+  });
+});
+
+/**
+ * C1 payment rules, consent and abuse guards in placeOrder (security review 1-A, 1-C, 1-F, 1-G, 1-H). The amounts
+ * are the hand calculations from docs/work-log/blades-01-production/commerce-core.md.
+ */
+describe("placeOrder payments + guards", () => {
+  const base = { name: "Ali Khan", phone: "0300-1234567", address: "House 1, Street 2, Gulberg", city: "Lahore", consent: true };
+  const ready = { id: "p_ready", name: { en: "Ready knife" }, price: 2500, stock: 10, trackStock: true, images: [], requiresPrescription: false, variants: [], codAllowed: true, madeToOrder: false, leadTimeDays: null, advanceType: "NONE", advanceValue: 0 };
+  const mto = { ...ready, id: "p_mto", name: { en: "Custom knife" }, price: 10_000, stock: 0, madeToOrder: true, leadTimeDays: 7, advanceType: "PERCENT", advanceValue: 30 };
+  const full = { ...ready, id: "p_full", name: { en: "Full knife" }, price: 5_000, advanceType: "FULL" };
+  const noCod = { ...ready, id: "p_nocod", name: { en: "No COD knife" }, price: 3_000, codAllowed: false };
+  const enableManual = (s: Record<string, unknown>) => {
+    const p = s.payments as Record<string, unknown>;
+    p.bank = { enabled: true, accounts: [{ bank: "Meezan Bank", accountTitle: "Acme Blades", accountNumber: "01234567890", iban: "" }], instructions: "" };
+    p.jazzcash = { enabled: true, number: "03001234567", title: "Acme Blades" };
+  };
+
+  beforeEach(() => {
+    state.orderData = null;
+    state.coupon = null;
+    state.customer = null;
+    state.customerCreate = null;
+    state.customerUpdate = null;
+    state.payments = [];
+    state.openOrders = 0;
+    state.zones = [];
+    state.patch = enableManual;
+    state.products = [ready, mto, full, noCod];
+  });
+
+  const order = (items: { productId: string; qty: number }[], extra: Record<string, unknown> = {}) => placeOrder({ ...base, items: items.map((i) => ({ ...i, variantId: null })), ...extra });
+  const rows = () => state.payments.map((p) => [p.method, p.kind, p.amount, p.status]);
+
+  it("(a) ready item, COD: one COD FULL row for the whole total, nothing up front", async () => {
+    const res = await order([{ productId: "p_ready", qty: 2 }], { paymentMethod: "COD", expectedTotal: 5_200, expectedPayNow: 0 });
+    expect(res.ok).toBe(true);
+    // 2 × 2,500 + Lahore default 200 = 5,200
+    expect(state.orderData).toMatchObject({ total: 5_200, paymentMethod: "COD", paymentStatus: "UNPAID", amountPaid: 0, advanceDue: 0, consentVersion: expect.any(String) });
+    expect(state.orderData!.consentAt).toBeInstanceOf(Date);
+    expect(rows()).toEqual([["COD", "FULL", 5_200, "PENDING"]]);
+  });
+
+  it("(b) made-to-order 30% via bank transfer: advance now + COD balance, stock never touched, lead time stored", async () => {
+    const res = await order([{ productId: "p_mto", qty: 1 }], { paymentMethod: "BANK_TRANSFER", expectedTotal: 10_200, expectedPayNow: 3_000 });
+    expect(res.ok).toBe(true);
+    // 10,000 + 200 = 10,200; advance ceil(30% × 10,000) = 3,000; balance 7,200
+    expect(state.orderData).toMatchObject({ total: 10_200, advanceDue: 3_000, leadTimeDays: 7, paymentStatus: "UNPAID" });
+    const items = (state.orderData!.items as { create: Record<string, unknown>[] }).create;
+    expect(items[0]).toMatchObject({ madeToOrder: true, advance: 3_000 });
+    expect(rows()).toEqual([
+      ["BANK_TRANSFER", "ADVANCE", 3_000, "PENDING"],
+      ["COD", "BALANCE", 7_200, "PENDING"],
+    ]);
+  });
+
+  it("(b') an advance item cannot be ordered with plain COD", async () => {
+    const res = await order([{ productId: "p_mto", qty: 1 }], { paymentMethod: "COD" });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.fieldErrors?.paymentMethod).toBeTruthy();
+    expect(state.orderData).toBeNull();
+  });
+
+  it("(c) FULL item via JazzCash: the item is prepaid, shipping stays cash on delivery", async () => {
+    const res = await order([{ productId: "p_full", qty: 1 }], { paymentMethod: "JAZZCASH_WALLET", expectedTotal: 5_200, expectedPayNow: 5_000 });
+    expect(res.ok).toBe(true);
+    expect(rows()).toEqual([
+      ["JAZZCASH_WALLET", "ADVANCE", 5_000, "PENDING"],
+      ["COD", "BALANCE", 200, "PENDING"],
+    ]);
+  });
+
+  it("(d) mixed cart with a COD-disabled item: everything is paid up front", async () => {
+    const res = await order(
+      [
+        { productId: "p_ready", qty: 1 },
+        { productId: "p_mto", qty: 1 },
+        { productId: "p_nocod", qty: 1 },
+      ],
+      { paymentMethod: "BANK_TRANSFER", expectedTotal: 15_700, expectedPayNow: 15_700 },
+    );
+    expect(res.ok).toBe(true);
+    // 2,500 + 10,000 + 3,000 + 200 = 15,700; COD blocked by p_nocod → full prepayment
+    expect(rows()).toEqual([["BANK_TRANSFER", "FULL", 15_700, "PENDING"]]);
+    expect(state.orderData).toMatchObject({ advanceDue: 15_700, leadTimeDays: 7 });
+  });
+
+  it("a switched-off method is refused", async () => {
+    state.patch = null;
+    const res = await order([{ productId: "p_ready", qty: 1 }], { paymentMethod: "BANK_TRANSFER" });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.fieldErrors?.paymentMethod).toBeTruthy();
+  });
+
+  it("1-F: a stale shown total places nothing and returns the server's amounts", async () => {
+    const res = await order([{ productId: "p_ready", qty: 1 }], { paymentMethod: "COD", expectedTotal: 2_000 });
+    expect(res.ok).toBe(true);
+    expect(res.ok && res.data && "priceChanged" in res.data ? res.data : null).toMatchObject({ priceChanged: true, total: 2_700, payNow: 0, onDelivery: 2_700, lines: [{ productId: "p_ready", unitPrice: 2_500 }] });
+    expect(state.orderData).toBeNull();
+  });
+
+  it("consent is required (C11)", async () => {
+    const res = await order([{ productId: "p_ready", qty: 1 }], { consent: false });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.fieldErrors?.consent).toBeTruthy();
+    expect(state.orderData).toBeNull();
+  });
+
+  it("1-C: a filled honeypot pretends success and stores nothing", async () => {
+    const res = await order([{ productId: "p_ready", qty: 1 }], { website: "http://spam.example" });
+    expect(res.ok).toBe(true);
+    expect(res.ok && res.data && "number" in res.data ? res.data.number : -1).toBe(0);
+    expect(state.orderData).toBeNull();
+  });
+
+  it("1-A: quantity / line caps and the open-orders-per-phone limit", async () => {
+    const tooMany = await order([{ productId: "p_ready", qty: 11 }]);
+    expect(tooMany.ok).toBe(false);
+    const merged = await order([
+      { productId: "p_ready", qty: 6 },
+      { productId: "p_ready", qty: 6 },
+    ]);
+    expect(merged.ok).toBe(false);
+    state.openOrders = 3;
+    const open = await order([{ productId: "p_ready", qty: 1 }]);
+    expect(open.ok).toBe(false);
+    expect(state.orderData).toBeNull();
+  });
+
+  it("1-H: 51 lines get their own message, not 'cart is empty'", async () => {
+    const items = Array.from({ length: 51 }, (_, i) => ({ productId: `p_${i}`, qty: 1 }));
+    const res = await order(items);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.message.toLowerCase()).not.toContain("empty");
+      expect(res.message).toMatch(/20/);
+    }
+  });
+
+  it("1-H: a line without a variantId key and an order without notes are valid (zod 4 missing keys)", async () => {
+    const res = await placeOrder({ ...base, items: [{ productId: "p_ready", qty: 1 }] });
+    expect(res).toMatchObject({ ok: true });
+  });
+
+  it("1-G: a repeat order never overwrites the CRM record, it only fills empty fields", async () => {
+    state.customer = { id: "cus_1", email: null, address: "Old address", city: "Lahore" };
+    const res = await order([{ productId: "p_ready", qty: 1 }], { name: "Someone Else", email: "new@example.com", address: "Elsewhere 5" });
+    expect(res.ok).toBe(true);
+    expect(state.customerCreate).toBeNull();
+    expect(state.customerUpdate).toEqual({ email: "new@example.com" });
+    expect(state.orderData).toMatchObject({ customerId: "cus_1", customerName: "Someone Else", address: "Elsewhere 5" });
+  });
+});
+
+describe("updateOrderStatus coupon release (security 1-G)", () => {
+  beforeEach(() => {
+    state.couponCalls = [];
+    state.orderRow = { id: "ord_9", status: "PENDING", couponCode: "SAVE10", timeline: [], items: [{ productId: "p_ready", variantId: null, quantity: 1, madeToOrder: false }] };
+    vi.mocked(guards.requireTenantAdminAction).mockResolvedValue({ ...ctx(), user: { id: "u_1", name: "Owner", role: "OWNER" } } as never);
+  });
+  it("gives the coupon use back once, on the first cancel, never below 0", async () => {
+    const res = await updateOrderStatus("ord_9", "CANCELLED");
+    expect(res).toMatchObject({ ok: true });
+    expect(state.couponCalls).toHaveLength(1);
+    expect(state.couponCalls[0]).toMatchObject({ where: { usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
+  });
+  it("does not touch the coupon on a non-releasing transition", async () => {
+    await updateOrderStatus("ord_9", "CONFIRMED");
+    expect(state.couponCalls).toHaveLength(0);
   });
 });

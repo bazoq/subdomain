@@ -3,19 +3,25 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CheckCircle2, ShoppingBag, Tag, X } from "lucide-react";
+import { Banknote, CheckCircle2, CreditCard, Hammer, Landmark, ShoppingBag, Smartphone, Tag, Wallet, X, Zap, type LucideIcon } from "lucide-react";
 import { FileField } from "@/components/admin/uploader";
 import { localizedValidityProps } from "@/lib/form-validity";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { LegalConsentNote } from "@/modules/legal/ui/consent-note";
+import type { PolicySlug } from "@/modules/legal/meta";
+import type { CheckoutPaymentConfig } from "@/server/payments/settings";
+import { PAYMENT_METHOD_META, isManualMethod, type PaymentIcon } from "@/server/payments/types";
 import { Money } from "./price-tag";
-import { placeOrder, validateCoupon } from "../actions";
-import { computeShipping, couponDiscount } from "../pricing";
-import { PK_CITIES, cartKey, type ShippingZoneDTO, type StoreCtx } from "../types";
+import { getCartRules, placeOrder, validateCoupon } from "../actions";
+import { DEFAULT_PAYMENT_RULES, deliveryEstimate, paymentSplit, quoteOrder, type OrderQuote, type ProductPaymentRules } from "../quote";
+import { PK_CITIES, cartKey, isPriceChanged, type ShippingZoneDTO, type StoreCtx } from "../types";
 import { useCart } from "./cart-provider";
 import { cityLabel, etaDaysLabel, fmt, sui, variantLabel } from "./strings";
+import { pui } from "./payment-strings";
 
 type AppliedCoupon = { code: string; type: string; value: number };
+type CartRules = Record<string, ProductPaymentRules & { unitPrices: Record<string, number> }>;
 const OTHER = "__other";
 /**
  * Status text mixed with the theme foreground: deep red / green on light cards, light red / green on dark cards
@@ -24,6 +30,8 @@ const OTHER = "__other";
 const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
 const OK_TEXT = "text-[color-mix(in_srgb,#047857_70%,var(--t-fg))]";
 const WARN_TEXT = "text-[color-mix(in_srgb,#b45309_70%,var(--t-fg))]";
+
+const ICONS: Record<PaymentIcon, LucideIcon> = { banknote: Banknote, landmark: Landmark, smartphone: Smartphone, zap: Zap, wallet: Wallet, "credit-card": CreditCard };
 
 /** Random per-checkout key so a double tap / retried request never creates a second order. */
 function newIdempotencyKey(): string {
@@ -35,15 +43,40 @@ function newIdempotencyKey(): string {
 }
 
 /**
- * COD checkout: delivery details, city (from shipping zones), coupon, optional gift message,
- * age confirmation and prescription upload. Submits JSON to `placeOrder` and redirects to the order page.
+ * Checkout: delivery details, city (shipping-zone cities + the common Pakistani cities, or "Other city" → the store's
+ * catch-all zone), coupon, gift message, age confirmation, prescription upload and the payment method.
+ *
+ * The amounts are a live estimate from the same quote engine the server uses (`quoteOrder`), fed with the products'
+ * current prices and payment rules (`getCartRules`), so "Pay now / On delivery" match what the order will ask for.
+ * The submission carries the shown total and up-front amount; when the server's numbers differ (prices changed in the
+ * meantime) nothing is placed and the form shows the new amounts instead.
  */
-export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }: { ctx: StoreCtx; zones: ShippingZoneDTO[]; showGiftMessage?: boolean; className?: string }) {
+export function CheckoutForm({
+  ctx,
+  zones,
+  showGiftMessage = false,
+  payments,
+  policies,
+  className,
+}: {
+  ctx: StoreCtx;
+  zones: ShippingZoneDTO[];
+  showGiftMessage?: boolean;
+  /** enabled payment methods and COD rules (server: getCheckoutPaymentConfig); without it the form offers COD only */
+  payments?: CheckoutPaymentConfig;
+  /** published policies for the consent line (server: enabledPolicies) */
+  policies?: readonly PolicySlug[];
+  className?: string;
+}) {
   const lang = ctx.lang;
   const router = useRouter();
   const cart = useCart();
   const commerce = ctx.commerce;
+  const pay: CheckoutPaymentConfig = payments ?? { codEnabled: commerce.codEnabled, codMaxTotal: null, shippingInAdvance: false, codNote: null, prepayMethods: [], online: [] };
+  const paused = !pay.codEnabled && pay.prepayMethods.length === 0;
 
+  // city choices: the cities the store's zones name, then the common Pakistani cities ("Other city" types any city;
+  // it is priced by the catch-all zone, a zone without cities, or the default fee)
   const zoneCities = React.useMemo(() => {
     const seen = new Set<string>();
     const out: string[] = [];
@@ -56,7 +89,11 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     }
     return out;
   }, [zones]);
-  const useSelect = zoneCities.length > 0;
+  const cityOptions = React.useMemo(() => {
+    const seen = new Set(zoneCities.map((c) => c.toLowerCase()));
+    const rest = PK_CITIES.filter((c) => !seen.has(c.toLowerCase()));
+    return [...zoneCities, ...rest];
+  }, [zoneCities]);
 
   const [form, setForm] = React.useState({ name: "", phone: "", email: "", address: "", citySel: "", cityOther: "", notes: "", giftMessage: "" });
   const [ageConfirmed, setAgeConfirmed] = React.useState(false);
@@ -65,13 +102,16 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   const [coupon, setCoupon] = React.useState<AppliedCoupon | null>(null);
   const [couponMsg, setCouponMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [couponBusy, setCouponBusy] = React.useState(false);
+  const [method, setMethod] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [message, setMessage] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   // one key per mounted checkout; survives re-renders and failed attempts so a retry can never double-order
   const [idempotencyKey] = React.useState(newIdempotencyKey);
   const formRef = React.useRef<HTMLFormElement>(null);
   const bannerRef = React.useRef<HTMLDivElement>(null);
+  const noticeRef = React.useRef<HTMLDivElement>(null);
   // bumped after every failed submit: once the errors are rendered, focus goes to the first flagged field (in page
   // order; the prescription button is marked `data-invalid` by FileField), else to the error banner. focus() also
   // scrolls it into view, below the sticky header (scroll-padding-top).
@@ -79,8 +119,43 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   React.useEffect(() => {
     if (!failedSubmits) return;
     const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]');
-    (field ?? bannerRef.current)?.focus();
+    (field ?? bannerRef.current ?? noticeRef.current)?.focus();
   }, [failedSubmits]);
+
+  /* ---- current prices + payment rules of the cart's products ---- */
+  const productIds = React.useMemo(() => Array.from(new Set(cart.items.map((i) => i.productId))).sort().join(","), [cart.items]);
+  const [rules, setRules] = React.useState<{ ids: string; data: CartRules | null } | null>(null);
+  const [rulesTick, setRulesTick] = React.useState(0);
+  React.useEffect(() => {
+    if (!cart.hydrated || !productIds) return;
+    let alive = true;
+    getCartRules(productIds.split(","))
+      .then((res) => {
+        if (!alive) return;
+        const data = res.ok && res.data ? res.data : null;
+        setRules({ ids: productIds, data });
+        if (!data) return;
+        // the cart keeps a price snapshot from when the item was added: bring it up to date before the visitor commits
+        let changed = false;
+        for (const i of cart.items) {
+          const price = data[i.productId]?.unitPrices[i.variantId ?? ""];
+          if (price != null && price !== i.unitPrice) {
+            changed = true;
+            cart.add({ ...i, unitPrice: price }, 0);
+          }
+        }
+        if (changed) setNotice(t(pui.pricesUpdated, lang));
+      })
+      .catch(() => alive && setRules({ ids: productIds, data: null }));
+    return () => {
+      alive = false;
+    };
+    // cart.items is read for the one-off repricing only; a new fetch is needed when the set of products changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.hydrated, productIds, rulesTick, lang]);
+  // unknown rules (request failed / rate-limited) fall back to the defaults: the server re-checks everything anyway
+  const rulesLoading = !!productIds && rules?.ids !== productIds;
+  const ruleOf = (productId: string): ProductPaymentRules => rules?.data?.[productId] ?? DEFAULT_PAYMENT_RULES;
 
   /**
    * Drop a field's server error as soon as the visitor edits that field (the city select / "other city" input share "city").
@@ -98,30 +173,70 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     clearError(k === "citySel" || k === "cityOther" ? "city" : k);
   };
 
-  const city = useSelect ? (form.citySel === OTHER ? form.cityOther : form.citySel) : form.cityOther;
+  const city = form.citySel === OTHER ? form.cityOther : form.citySel;
   const hasCity = city.trim().length > 0;
   const subtotal = cart.subtotal;
-  const quote = computeShipping({ zones, city, subtotal, commerce });
-  const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
-  // the server always prices shipping for the chosen city, so the estimate leaves it out until there is one
-  // (the Shipping row says "Select city" meanwhile;a store-wide free-shipping threshold still reads "Free")
-  const shippingFee = hasCity ? quote.fee : 0;
-  const total = Math.max(0, subtotal - discount) + shippingFee;
   const belowMin = commerce.minOrder > 0 && subtotal < commerce.minOrder;
   const needsRx = cart.requiresPrescription;
+
+  // the server always prices shipping for the chosen city, so until there is one the estimate leaves the fee out
+  // (the Shipping row says "Select city"; a free-shipping threshold still reads "Free")
+  const quote: OrderQuote | null = React.useMemo(() => {
+    if (!cart.items.length) return null;
+    try {
+      return quoteOrder({
+        lines: cart.items.map((i) => ({ unitPrice: i.unitPrice, qty: i.qty, rules: rules?.data?.[i.productId] ?? DEFAULT_PAYMENT_RULES })),
+        coupon,
+        zones: hasCity ? zones : [],
+        city,
+        commerce: hasCity ? commerce : { ...commerce, defaultShippingFee: 0 },
+        payments: pay,
+      });
+    } catch {
+      return null;
+    }
+    // pay is rebuilt every render from props that do not change while the page is open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.items, rules, coupon, hasCity, zones, city, commerce, payments]);
+
+  const allowed = quote?.allowedMethods ?? [];
+  const selected = allowed.includes(method as (typeof allowed)[number]) ? method : (allowed[0] ?? "");
+  const split = quote && selected ? paymentSplit(quote, selected) : null;
+  const total = quote?.total ?? subtotal;
+  const blocked = !!quote?.blocked && !paused;
+  const est = quote ? deliveryEstimate(quote.leadTimeDays, hasCity ? quote.etaDays : null) : null;
+
+  function methodMeta(key: string) {
+    if (key === "COD" || isManualMethod(key)) {
+      const m = PAYMENT_METHOD_META[key];
+      return { label: t(m.label, lang), description: t(m.description, lang), Icon: ICONS[m.icon] };
+    }
+    const o = pay.online.find((x) => x.key === key);
+    return { label: o ? t(o.label, lang) : key, description: o ? t(o.description, lang) : "", Icon: ICONS[o?.icon ?? "credit-card"] };
+  }
+
+  /** Why cash on delivery is not offered for this cart (null when it is, or when the store does not offer COD at all). */
+  function codReason(q: OrderQuote): string | null {
+    if (!q.codBlockedReason || q.codBlockedReason === "disabled") return null;
+    if (q.codBlockedReason === "max_total") return fmt(t(pui.codUnavailableMax, lang), { amount: formatPKR(pay.codMaxTotal ?? 0, { lang }) });
+    const blockedItems = q.codBlockedLines.map((i) => cart.items[i]).filter(Boolean);
+    if (blockedItems.length && blockedItems.every((i) => ruleOf(i.productId).madeToOrder)) return t(pui.codUnavailableMto, lang);
+    const sep = lang === "ur" ? "، " : ", ";
+    return fmt(t(pui.codUnavailableItems, lang), { names: Array.from(new Set(blockedItems.map((i) => i.name))).join(sep) });
+  }
 
   async function applyCoupon() {
     const code = couponInput.trim();
     if (!code) return;
     setCouponBusy(true);
-    const res = await validateCoupon(code, subtotal);
+    const res = await validateCoupon(code, subtotal).catch(() => null);
     setCouponBusy(false);
-    if (res.ok && res.data) {
+    if (res?.ok && res.data) {
       setCoupon({ code: res.data.code, type: res.data.type, value: res.data.value });
       setCouponMsg({ ok: true, text: res.message ?? t(sui.couponApplied, lang) });
     } else {
       setCoupon(null);
-      setCouponMsg({ ok: false, text: res.ok ? t(ui.somethingWrong, lang) : res.message });
+      setCouponMsg({ ok: false, text: res && !res.ok ? res.message : t(ui.somethingWrong, lang) });
     }
   }
 
@@ -130,6 +245,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
     if (submitting) return;
     setErrors({});
     setMessage(null);
+    setNotice(null);
     const honeypot = (e.currentTarget.elements.namedItem("website") as HTMLInputElement | null)?.value ?? "";
     setSubmitting(true);
     const res = await placeOrder({
@@ -144,13 +260,37 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
       giftMessage: showGiftMessage ? form.giftMessage : "",
       ageConfirmed,
       prescriptionMediaId: rx.id,
+      paymentMethod: selected,
+      // placing the order under the consent line (LegalConsentNote) is the agreement; the server stores when + version
+      consent: true,
+      expectedTotal: quote && hasCity ? quote.total : undefined,
+      expectedPayNow: split && hasCity ? split.payNow : undefined,
       idempotencyKey,
       website: honeypot,
     }).catch(() => null);
     if (res && res.ok && res.data) {
+      if (isPriceChanged(res.data)) {
+        // nothing was placed: show the server's prices and amounts, the visitor confirms again
+        const fresh = res.data;
+        for (const l of fresh.lines) {
+          const item = cart.items.find((i) => i.productId === l.productId && (i.variantId ?? null) === (l.variantId ?? null));
+          if (item && item.unitPrice !== l.unitPrice) cart.add({ ...item, unitPrice: l.unitPrice }, 0);
+        }
+        setRulesTick((n) => n + 1);
+        setSubmitting(false);
+        setNotice(fmt(t(pui.pricesChangedTotal, lang), { amount: formatPKR(fresh.total, { lang }) }));
+        setFailedSubmits((n) => n + 1);
+        return;
+      }
+      const placed = res.data;
       cart.clear();
+      if (placed.redirectUrl) {
+        // online payment: the gateway's page, then back to the order page
+        window.location.assign(placed.redirectUrl);
+        return;
+      }
       // number 0 = the submission was treated as a bot; nothing to show, go back to the shop
-      if (res.data.number > 0 && res.data.token) router.push(`/order/${res.data.number}?t=${encodeURIComponent(res.data.token)}&new=1`);
+      if (placed.number > 0 && placed.token) router.push(`/order/${placed.number}?t=${encodeURIComponent(placed.token)}&new=1`);
       else router.push("/shop");
       return; // keep the button disabled while the redirect happens
     }
@@ -165,6 +305,7 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
       setErrors(res.fieldErrors ?? {});
       setMessage(res.message);
       if (res.fieldErrors?.couponCode) setCoupon(null);
+      if (res.fieldErrors?.paymentMethod) setRulesTick((n) => n + 1);
       setFailedSubmits((n) => n + 1);
     }
   }
@@ -193,10 +334,12 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
   const errId = (k: string) => `co-${k}-err`;
   const err = (k: string, text?: string) => (errors[k] ? <p id={errId(k)} className={cn("mt-1 text-xs", ERR_TEXT)}>{text ?? errors[k]}</p> : null);
   const invalid = (k: string, on = true) => (on && errors[k] ? { "aria-invalid": true as const, "aria-describedby": errId(k) } : {});
-  // the city is typed (no zones, or "Other city"): the schema's "Please select your city" would point at the wrong control
-  const typedCity = !useSelect || form.citySel === OTHER;
+  // the city is typed ("Other city"): the schema's "Please select your city" would point at the wrong control
+  const typedCity = form.citySel === OTHER;
   const cityErr = () => err("city", typedCity && form.cityOther.trim().length < 2 ? t(sui.enterCityError, lang) : undefined);
   const label = "mb-1 block text-sm font-medium";
+  const reason = quote ? codReason(quote) : null;
+  const showSplit = !!split && split.payNow > 0;
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className={cn("grid gap-8 lg:grid-cols-5", className)} noValidate {...localizedValidityProps(lang)}>
@@ -206,7 +349,12 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             {message}
           </div>
         ) : null}
-        {!commerce.codEnabled ? (
+        {notice ? (
+          <div ref={noticeRef} tabIndex={-1} role="status" className={cn("rounded-[var(--t-radius)] border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium", WARN_TEXT)}>
+            {notice}
+          </div>
+        ) : null}
+        {paused ? (
           <div role="alert" className="rounded-[var(--t-radius)] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             {t(sui.orderingPaused, lang)}
           </div>
@@ -251,41 +399,25 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
               <label htmlFor="co-city" className={label}>
                 {t(ui.city, lang)} *
               </label>
-              {useSelect ? (
-                <select id="co-city" required value={form.citySel} onChange={set("citySel")} className="t-input" {...invalid("city", !typedCity)}>
-                  <option value="" disabled>
-                    {t(sui.selectCity, lang)}
+              <select id="co-city" required autoComplete="address-level2" value={form.citySel} onChange={set("citySel")} className="t-input" {...invalid("city", !typedCity)}>
+                <option value="" disabled>
+                  {t(sui.selectCity, lang)}
+                </option>
+                {cityOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {cityLabel(c, lang)}
                   </option>
-                  {zoneCities.map((c) => (
-                    <option key={c} value={c}>
-                      {cityLabel(c, lang)}
-                    </option>
-                  ))}
-                  <option value={OTHER}>{t(sui.otherCity, lang)}</option>
-                </select>
-              ) : (
-                <>
-                  <input id="co-city" required list="pk-cities" autoComplete="address-level2" placeholder={t(sui.enterCity, lang)} value={form.cityOther} onChange={set("cityOther")} className="t-input" {...invalid("city")} />
-                  <datalist id="pk-cities">
-                    {PK_CITIES.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                </>
-              )}
-              {useSelect && form.citySel === OTHER ? null : cityErr()}
+                ))}
+                <option value={OTHER}>{t(sui.otherCity, lang)}</option>
+              </select>
+              {typedCity ? null : cityErr()}
             </div>
-            {useSelect && form.citySel === OTHER ? (
+            {typedCity ? (
               <div>
                 <label htmlFor="co-city-other" className={label}>
                   {t(sui.enterCity, lang)} *
                 </label>
-                <input id="co-city-other" required list="pk-cities" autoComplete="address-level2" value={form.cityOther} onChange={set("cityOther")} className="t-input" {...invalid("city")} />
-                <datalist id="pk-cities">
-                  {PK_CITIES.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
+                <input id="co-city-other" required autoComplete="address-level2" value={form.cityOther} onChange={set("cityOther")} className="t-input" {...invalid("city")} />
                 {cityErr()}
               </div>
             ) : null}
@@ -308,6 +440,85 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             </div>
           ) : null}
         </section>
+
+        {paused ? null : (
+          <section className="t-card p-5 sm:p-6">
+            <fieldset aria-describedby={errors.paymentMethod ? `co-pay-help ${errId("paymentMethod")}` : "co-pay-help"} aria-busy={rulesLoading || undefined}>
+              <legend className="font-heading text-lg font-semibold">{t(pui.paymentMethod, lang)}</legend>
+              <p id="co-pay-help" className="mt-1 text-sm text-t-muted-fg">
+                {rulesLoading ? t(pui.loadingMethods, lang) : t(pui.choosePayment, lang)}
+              </p>
+              {/* the cards wait for the products' payment rules: an advance item must never flash "Cash on delivery" first */}
+              {allowed.length && !rulesLoading ? (
+                <div className="mt-4 grid gap-3">
+                  {allowed.map((key) => {
+                    const meta = methodMeta(key);
+                    const checked = key === selected;
+                    const id = `co-pm-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+                    return (
+                      <label
+                        key={key}
+                        htmlFor={id}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-[var(--t-radius)] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-t-primary",
+                          checked ? "border-t-primary bg-t-muted" : "border-t-border hover:bg-t-muted",
+                        )}
+                      >
+                        <input
+                          id={id}
+                          type="radio"
+                          name="paymentMethod"
+                          value={key}
+                          checked={checked}
+                          onChange={() => {
+                            setMethod(key);
+                            clearError("paymentMethod");
+                          }}
+                          className="mt-1 size-4 shrink-0"
+                          aria-describedby={`${id}-desc`}
+                          {...invalid("paymentMethod")}
+                        />
+                        <meta.Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                        <span className="min-w-0">
+                          <span className="block font-medium">{meta.label}</span>
+                          <span id={`${id}-desc`} className="block text-xs text-t-muted-fg">
+                            {meta.description}
+                            {key === "COD" && pay.codNote ? <span className="mt-0.5 block">{t(pay.codNote, lang)}</span> : null}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {err("paymentMethod")}
+
+              <div className="mt-4 space-y-2 text-sm" aria-live="polite">
+                {showSplit && split && !rulesLoading ? (
+                  <p className="rounded-[var(--t-radius)] bg-t-muted px-3 py-2 font-semibold">
+                    {split.onDelivery > 0 ? (
+                      <>
+                        {fmt(t(pui.payNowAdvance, lang), { amount: formatPKR(split.payNow, { lang }) })} · {fmt(t(pui.onDelivery, lang), { amount: formatPKR(split.onDelivery, { lang }) })}
+                      </>
+                    ) : (
+                      fmt(t(pui.payNowFull, lang), { amount: formatPKR(split.payNow, { lang }) })
+                    )}
+                  </p>
+                ) : null}
+                {reason ? <p className={WARN_TEXT}>{reason}</p> : null}
+                {quote && !blocked && quote.codAllowed && quote.advanceDue > 0 ? (
+                  <p className="text-t-muted-fg">{pay.shippingInAdvance && quote.advanceDue === quote.shipping ? t(pui.shippingAdvanceNote, lang) : t(pui.advanceNote, lang)}</p>
+                ) : null}
+                {quote && !blocked && !quote.codAllowed && reason ? <p className="text-t-muted-fg">{t(pui.fullPrepayNote, lang)}</p> : null}
+                {blocked ? (
+                  <p role="alert" className={cn("rounded-[var(--t-radius)] border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-medium", WARN_TEXT)}>
+                    {t(pui.noMethod, lang)}
+                  </p>
+                ) : null}
+              </div>
+            </fieldset>
+          </section>
+        )}
 
         {needsRx ? (
           <section className="t-card p-5 sm:p-6">
@@ -371,6 +582,11 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                     {i.variantName ? `${variantLabel(i.variantName, lang)} · ` : ""}
                     {i.qty} × <Money value={i.unitPrice} lang={lang} />
                   </span>
+                  {ruleOf(i.productId).madeToOrder ? (
+                    <span className="mt-0.5 flex items-center gap-1 text-xs font-medium">
+                      <Hammer className="size-3" aria-hidden="true" /> {t(pui.madeToOrder, lang)}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="shrink-0 font-semibold">
                   <Money value={i.unitPrice * i.qty} lang={lang} />
@@ -381,6 +597,19 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
           <Link href="/cart" className="mt-2 inline-block text-xs text-t-muted-fg underline underline-offset-2 hover:text-t-fg">
             {t(sui.viewCart, lang)}
           </Link>
+
+          {quote?.madeToOrder ? (
+            <div className="mt-4 flex items-start gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs">
+              <Hammer className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold">{t(pui.madeToOrder, lang)}</span>
+                <span className="block">{quote.leadTimeDays ? fmt(t(pui.preparedIn, lang), { n: quote.leadTimeDays }) : t(pui.preparedOnOrder, lang)}</span>
+                {est && quote.leadTimeDays ? (
+                  <span className="block text-t-muted-fg">{est.min === est.max ? fmt(t(pui.estimatedDeliveryOne, lang), { a: est.min }) : fmt(t(pui.estimatedDelivery, lang), { a: est.min, b: est.max })}</span>
+                ) : null}
+              </span>
+            </div>
+          ) : null}
 
           <div className="mt-4">
             <label htmlFor="co-coupon" className={label}>
@@ -442,21 +671,23 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
             <div className="flex justify-between">
               <dt className="text-t-muted-fg">
                 {t(ui.shipping, lang)}
-                {quote.zone ? <span className="block text-xs">{cityLabel(quote.zone.name, lang)}</span> : null}
+                {hasCity && quote?.zone ? <span className="block text-xs">{cityLabel(quote.zone.name, lang)}</span> : null}
               </dt>
-              <dd className={cn(quote.free ? cn("font-semibold", OK_TEXT) : !hasCity && "text-xs text-t-muted-fg")}>{quote.free ? t(sui.free, lang) : hasCity ? <Money value={quote.fee} lang={lang} /> : t(sui.shippingSelectCity, lang)}</dd>
+              <dd className={cn(quote?.shippingFree ? cn("font-semibold", OK_TEXT) : !hasCity && "text-xs text-t-muted-fg")}>
+                {quote?.shippingFree ? t(sui.free, lang) : hasCity ? <Money value={quote?.shipping ?? 0} lang={lang} /> : t(sui.shippingSelectCity, lang)}
+              </dd>
             </div>
-            {quote.etaDays ? (
+            {hasCity && quote?.etaDays ? (
               <div className="flex justify-between text-xs text-t-muted-fg">
                 <dt>{t(sui.estimatedDelivery, lang)}</dt>
                 <dd>{etaDaysLabel(quote.etaDays, lang)}</dd>
               </div>
             ) : null}
-            {discount > 0 ? (
+            {quote && quote.discount > 0 ? (
               <div className={cn("flex justify-between", OK_TEXT)}>
                 <dt>{t(ui.discount, lang)}</dt>
                 <dd>
-                  <Money value={-discount} lang={lang} />
+                  <Money value={-quote.discount} lang={lang} />
                 </dd>
               </div>
             ) : null}
@@ -466,16 +697,32 @@ export function CheckoutForm({ ctx, zones, showGiftMessage = false, className }:
                 <Money value={total} lang={lang} />
               </dd>
             </div>
+            {showSplit && split ? (
+              <>
+                <div className="flex justify-between font-semibold">
+                  <dt>{t(pui.payNowLabel, lang)}</dt>
+                  <dd>
+                    <Money value={split.payNow} lang={lang} />
+                  </dd>
+                </div>
+                {split.onDelivery > 0 ? (
+                  <div className="flex justify-between">
+                    <dt className="text-t-muted-fg">{t(pui.onDeliveryLabel, lang)}</dt>
+                    <dd>
+                      <Money value={split.onDelivery} lang={lang} />
+                    </dd>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
           </dl>
-          {commerce.freeShippingAbove && !quote.free ? <p className={cn("mt-2 text-xs", OK_TEXT)}>{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(commerce.freeShippingAbove, { lang }) })}</p> : null}
+          {commerce.freeShippingAbove && !quote?.shippingFree ? <p className={cn("mt-2 text-xs", OK_TEXT)}>{fmt(t(sui.freeShippingHint, lang), { amount: formatPKR(commerce.freeShippingAbove, { lang }) })}</p> : null}
           {belowMin ? <p className={cn("mt-2 text-xs", WARN_TEXT)}>{fmt(t(sui.minOrderNotice, lang), { amount: formatPKR(commerce.minOrder, { lang }) })}</p> : null}
 
-          <div className="mt-4 flex items-start gap-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs text-t-muted-fg">
-            <Banknote className="mt-0.5 size-4 shrink-0" />
-            <span>{t(sui.codOnly, lang)}</span>
-          </div>
+          <LegalConsentNote lang={lang} policies={policies} className="mt-4 text-xs" />
+          {err("consent")}
 
-          <button type="submit" disabled={submitting || belowMin || !commerce.codEnabled} className="t-btn t-btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" disabled={submitting || belowMin || paused || blocked || rulesLoading || !selected} className="t-btn t-btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
             {/* the amount keeps its own case: under an uppercase button theme (--t-btn-case) "Rs" read "RS" */}
             {submitting ? (
               t(sui.placingOrder, lang)

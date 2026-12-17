@@ -39,8 +39,8 @@ function lead(text: string | undefined): string | undefined {
 
 /**
  * Home page metadata: the template's "Home page SEO" section first, then Settings › SEO (via `describeTenant`), then
- * a description built from the hero sub-headline or the about text. The share image falls back to the hero image so
- * every site has an og:image.
+ * a description built from the hero sub-headline or the about text. Share image: Settings › SEO, else the hero image,
+ * else the logo, so every site has an og:image.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
@@ -55,7 +55,7 @@ export async function generateMetadata(): Promise<Metadata> {
     absoluteTitle: true,
     description: seoText(seo?.description, lang) || describeTenant(tc, lang, intro),
     path: "/",
-    image: hero?.image || hero?.slides?.[0] || null,
+    siteImage: hero?.image || hero?.slides?.[0] || null,
   });
 }
 
