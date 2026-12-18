@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { requireSuperAction, requireSuperRole } from "@/server/auth/guards";
 import { hashPassword, passwordPolicy, PASSWORD_MAX, PASSWORD_MIN, verifyPassword } from "@/server/auth/password";
-import { revokeSessions } from "@/server/auth/session";
+import { hashToken, revokeSessions, SUPER_COOKIE } from "@/server/auth/session";
 import { audit } from "@/server/audit";
 import { log } from "@/lib/log";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
+import { superFailure } from "@/server/super/errors";
 
 const USERNAME = /^[a-z0-9][a-z0-9._-]{2,39}$/;
 const PASSWORD_TOO_SHORT = `Password must be at least ${PASSWORD_MIN} characters`;
@@ -50,16 +52,17 @@ export async function createSuperUser(input: unknown): Promise<ActionResult<{ id
     revalidatePath("/super/users");
     return success("Super user created.", { id: row.id });
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "superUser.create");
   }
 }
 
 export async function resetSuperUserPassword(userId: string, password: string): Promise<ActionResult> {
   try {
     const me = await requireSuperAdmin();
+    if (typeof password !== "string") return fail("Invalid request.");
     const target = await db.superUser.findUnique({ where: { id: userId } });
     if (!target) return fail("User not found.");
-    const pw = passwordPolicy(password ?? "", { username: target.username });
+    const pw = passwordPolicy(password, { username: target.username });
     if (pw) return fail(pw);
     await db.superUser.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null } });
     const revoked = await revokeSessions({ superUserId: userId });
@@ -67,13 +70,14 @@ export async function resetSuperUserPassword(userId: string, password: string): 
     log.info("superUser.resetPassword", { by: me.id, userId, revoked });
     return success(`Password reset for ${target.username}. Their sessions were signed out.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "superUser.resetPassword");
   }
 }
 
 export async function toggleSuperUser(userId: string, isActive: boolean): Promise<ActionResult> {
   try {
     const me = await requireSuperAdmin();
+    if (typeof isActive !== "boolean") return fail("Invalid request.");
     if (!isActive && userId === me.id) return fail("You cannot deactivate your own account.");
     const target = await db.superUser.findUnique({ where: { id: userId } });
     if (!target) return fail("User not found.");
@@ -87,7 +91,7 @@ export async function toggleSuperUser(userId: string, isActive: boolean): Promis
     revalidatePath("/super/users");
     return success(isActive ? "User activated." : "User deactivated and signed out everywhere.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "superUser.toggle");
   }
 }
 
@@ -113,7 +117,7 @@ export async function setSuperUserRole(userId: string, role: string): Promise<Ac
     revalidatePath("/super/users");
     return success(`${target.username} is now ${parsed.data}. They were signed out and must sign in again.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "superUser.role");
   }
 }
 
@@ -135,10 +139,17 @@ export async function changeOwnPassword(_prev: ActionResult, fd: FormData): Prom
     if (pw) return fail(pw, { password: pw });
     if (!(await verifyPassword(d.current, me.passwordHash))) return fail("Current password is incorrect.", { current: "Incorrect password." });
     if (await verifyPassword(d.password, me.passwordHash)) return fail("Choose a password you have not used before.", { password: "Same as the current password." });
-    await db.superUser.update({ where: { id: me.id }, data: { passwordHash: await hashPassword(d.password) } });
-    await audit({ actorKind: "SUPER", actorId: me.id, actorName: me.name, action: "superUser.changePassword", entity: "SuperUser", entityId: me.id });
-    return success("Password changed.");
+    // A new password must also end every OTHER session of this account (a stolen cookie or a forgotten browser);
+    // the session making this request stays signed in.
+    const token = (await cookies()).get(SUPER_COOKIE)?.value;
+    const keep = token ? await hashToken(token) : null;
+    const [, signedOut] = await db.$transaction([
+      db.superUser.update({ where: { id: me.id }, data: { passwordHash: await hashPassword(d.password), failedLogins: 0, lockedUntil: null } }),
+      db.session.deleteMany({ where: { superUserId: me.id, ...(keep ? { NOT: { tokenHash: keep } } : {}) } }),
+    ]);
+    await audit({ actorKind: "SUPER", actorId: me.id, actorName: me.name, action: "superUser.changePassword", entity: "SuperUser", entityId: me.id, meta: { otherSessionsSignedOut: signedOut.count } });
+    return success(signedOut.count ? `Password changed. ${signedOut.count} other session(s) were signed out.` : "Password changed.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "superUser.changePassword");
   }
 }

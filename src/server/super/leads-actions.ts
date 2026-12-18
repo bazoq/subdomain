@@ -10,6 +10,7 @@ import { getCategory } from "@/lib/categories";
 import { log, errorFields } from "@/lib/log";
 import { normalizePkPhone } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
+import { superFailure } from "@/server/super/errors";
 
 const LEAD_STATUSES = ["NEW", "CONTACTED", "IN_PROGRESS", "CLOSED", "SPAM"] as const;
 type LeadStatusValue = (typeof LEAD_STATUSES)[number];
@@ -19,27 +20,28 @@ type LeadStatusValue = (typeof LEAD_STATUSES)[number];
 export async function updateSuperLeadStatus(id: string, status: string): Promise<ActionResult> {
   try {
     const user = await requireSuperAction();
-    if (!LEAD_STATUSES.includes(status as LeadStatusValue)) return fail("Invalid status.");
+    if (typeof id !== "string" || !LEAD_STATUSES.includes(status as LeadStatusValue)) return fail("Invalid status.");
     const { count } = await db.superLead.updateMany({ where: { id }, data: { status: status as LeadStatusValue } });
     if (!count) return fail("Lead not found.");
     await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "superLead.status", entity: "SuperLead", entityId: id, meta: { status } });
     revalidatePath("/super/leads");
     return success("Status updated.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "lead.status");
   }
 }
 
 export async function deleteSuperLead(id: string): Promise<ActionResult> {
   try {
     const user = await requireSuperAction();
+    if (typeof id !== "string") return fail("Lead not found.");
     const { count } = await db.superLead.deleteMany({ where: { id } });
     if (!count) return fail("Lead not found.");
     await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "superLead.delete", entity: "SuperLead", entityId: id });
     revalidatePath("/super/leads");
     return success("Lead deleted.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "lead.delete");
   }
 }
 

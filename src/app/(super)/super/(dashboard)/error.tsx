@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { log } from "@/lib/log";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 /** Error boundary for super-admin pages (inside the AdminShell). */
 export default function SuperAdminError({ error, retry, reset }: { error: Error & { digest?: string }; retry?: () => void; reset?: () => void }) {
@@ -22,8 +22,8 @@ export default function SuperAdminError({ error, retry, reset }: { error: Error 
             Try again
           </Button>
         ) : null}
-        <Link href="/super">
-          <Button variant="outline">Back to overview</Button>
+        <Link href="/super" className={buttonVariants({ variant: "outline" })}>
+          Back to overview
         </Link>
       </div>
     </div>

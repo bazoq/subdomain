@@ -46,27 +46,52 @@ export function CopyButton({ text, className }: { text: string; className?: stri
   );
 }
 
-/** Password input with show/hide + generate. */
+/**
+ * Password input with show/hide + generate. Pass `id` together with `<Field htmlFor={id}>` so the label targets the
+ * input (Field only wires plain Input/Select/Textarea children itself); `invalid` / `describedBy` mirror what Field
+ * would set (aria-invalid, the help or error text id).
+ */
 export function PasswordInput({
   value,
   onChange,
   placeholder,
   autoComplete = "new-password",
   id,
+  invalid,
+  describedBy,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   autoComplete?: string;
   id?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const [show, setShow] = React.useState(false);
   return (
     <div className="flex gap-2">
-      <div className="relative flex-1">
-        <Input id={id} type={show ? "text" : "password"} value={value} autoComplete={autoComplete} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="pr-9 font-mono" />
-        <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" aria-label={show ? "Hide" : "Show"}>
-          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      <div className="relative min-w-0 flex-1">
+        <Input
+          id={id}
+          type={show ? "text" : "password"}
+          value={value}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          spellCheck={false}
+          className="pr-11 font-mono"
+        />
+        <button
+          type="button"
+          onClick={() => setShow((s) => !s)}
+          className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          aria-label="Show password"
+          aria-pressed={show}
+        >
+          {show ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </button>
       </div>
       <Button
@@ -77,7 +102,7 @@ export function PasswordInput({
           setShow(true);
         }}
       >
-        <RefreshCw />
+        <RefreshCw aria-hidden="true" />
         Generate
       </Button>
     </div>

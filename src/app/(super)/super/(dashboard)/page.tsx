@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, LayoutTemplate, Inbox, ShoppingBag, Users } from "lucide-react";
+import { Globe, LayoutTemplate, Inbox, ShoppingBag, Shapes } from "lucide-react";
 import { requireSuper } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { PageHeader, StatCard, Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -20,8 +20,9 @@ export default async function SuperDashboard({ searchParams }: { searchParams: P
     db.tenant.count({ where: { isDemo: false, status: "ACTIVE" } }),
     db.tenant.count({ where: { isDemo: true } }),
     db.superLead.count({ where: { status: "NEW" } }),
-    db.order.count({ where: { createdAt: { gte: since } } }),
-    db.foodOrder.count({ where: { createdAt: { gte: since } } }),
+    // real customer activity only: demo websites receive seeded and visitor test orders
+    db.order.count({ where: { createdAt: { gte: since }, tenant: { isDemo: false } } }),
+    db.foodOrder.count({ where: { createdAt: { gte: since }, tenant: { isDemo: false } } }),
     db.tenant.findMany({ where: { isDemo: false }, orderBy: { createdAt: "desc" }, take: 8, include: { domains: true } }),
     db.superLead.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
     db.tenant.groupBy({ by: ["category"], where: { isDemo: false }, _count: true }),
@@ -38,9 +39,9 @@ export default async function SuperDashboard({ searchParams }: { searchParams: P
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Customer websites" value={tenants} hint={`${active} active`} icon={<Globe />} tone="info" />
         <StatCard label="Templates" value={TEMPLATES.length} hint={`${demo} demo sites`} icon={<LayoutTemplate />} />
-        <StatCard label="Orders (30 days)" value={ordersMonth + foodMonth} hint="Across all stores & restaurants" icon={<ShoppingBag />} tone="success" />
+        <StatCard label="Orders (30 days)" value={ordersMonth + foodMonth} hint="Customer stores & restaurants (demos excluded)" icon={<ShoppingBag />} tone="success" />
         <StatCard label="New leads" value={leads} icon={<Inbox />} tone={leads ? "warning" : "default"} />
-        <StatCard label="Categories" value={CATEGORIES.length} icon={<Users />} />
+        <StatCard label="Categories" value={CATEGORIES.length} icon={<Shapes />} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

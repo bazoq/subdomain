@@ -20,6 +20,8 @@ import { log, errorFields } from "@/lib/log";
 import { normalizePkPhone } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { buildTenantSettings, isValidSlug, migrateTenantSections, sectionRowsForTemplate, validateHostname, validateSubdomain } from "@/server/super/provision";
+import { checkDomainStatus, type DomainStatus } from "@/server/super/domain-status";
+import { superFailure } from "@/server/super/errors";
 import type { SuperUser } from "@/generated/prisma/client";
 
 /* ---------------- schemas ---------------- */
@@ -30,10 +32,18 @@ const hostnameEntry = z.discriminatedUnion("kind", [
 ]);
 export type HostnameEntry = z.infer<typeof hostnameEntry>;
 
+/** Empty, or a syntactically valid e-mail address (checked after trimming). */
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(120)
+  .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address")
+  .default("");
+
 const contactSchema = z.object({
   phone: z.string().trim().max(30).default(""),
   whatsapp: z.string().trim().max(30).default(""),
-  email: z.string().trim().max(120).default(""),
+  email: optionalEmail,
   city: z.string().trim().max(60).default(""),
   address: z.string().trim().max(200).default(""),
 });
@@ -49,18 +59,23 @@ const createTenantSchema = z.object({
     name: z.string().trim().min(2, "Owner name is required").max(80),
     username: z.string().trim().min(3, "Username must be at least 3 characters").max(40),
     password: z.string().min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`).max(PASSWORD_MAX),
-    email: z.string().trim().max(120).optional().or(z.literal("")),
+    email: optionalEmail.optional(),
   }),
   contact: contactSchema.default({ phone: "", whatsapp: "", email: "", city: "", address: "" }),
   urduEnabled: z.boolean().default(false),
+  /** language a first-time visitor sees; "ur" needs Urdu enabled */
+  defaultLang: z.enum(["en", "ur"]).default("en"),
 });
 export type CreateTenantInput = z.infer<typeof createTenantSchema>;
 
 const updateBasicsSchema = z.object({
-  name: z.string().trim().min(2).max(80),
+  name: z.string().trim().min(2, "Business name is required").max(80),
   status: z.enum(["DRAFT", "ACTIVE", "SUSPENDED"]),
-  isDemo: z.boolean().default(false),
+  /** omitted = keep the current flag (a client that does not send it must not turn a demo into a customer site) */
+  isDemo: z.boolean().optional(),
   urduEnabled: z.boolean().default(false),
+  /** omitted = keep the current default language */
+  defaultLang: z.enum(["en", "ur"]).optional(),
   contact: contactSchema,
 });
 export type UpdateTenantBasicsInput = z.infer<typeof updateBasicsSchema>;
@@ -91,7 +106,7 @@ async function onSuspended(tenantId: string, previous: string | undefined, next:
 
 function resolveHostname(entry: HostnameEntry): { ok: true; hostname: string } | { ok: false; error: string } {
   if (entry.kind === "subdomain") {
-    const r = validateSubdomain(entry.value);
+    const r = validateSubdomain(entry.value, ROOT_DOMAIN);
     if (!r.ok) return r;
     return validateHostname(`${r.label}.${ROOT_DOMAIN}`, ROOT_DOMAIN);
   }
@@ -147,7 +162,8 @@ export async function createTenant(input: unknown): Promise<ActionResult<{ id: s
       return fail(`${domainTaken.hostname} is already assigned to another website.`, { [`hostnames.${idx}`]: "Already in use." });
     }
 
-    const settings = buildTenantSettings(meta, { contact: normalisePhones(d.contact), urduEnabled: d.urduEnabled });
+    const built = buildTenantSettings(meta, { contact: normalisePhones(d.contact), urduEnabled: d.urduEnabled });
+    const settings = { ...built, languages: { ...built.languages, defaultLang: d.urduEnabled ? d.defaultLang : ("en" as const) } };
     const passwordHash = await hashPassword(d.owner.password);
 
     const tenant = await db.$transaction(async (tx) => {
@@ -170,7 +186,7 @@ export async function createTenant(input: unknown): Promise<ActionResult<{ id: s
     revalidatePath("/super/tenants");
     return success("Website created.", { id: tenant.id });
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.create");
   }
 }
 
@@ -188,19 +204,24 @@ export async function updateTenantBasics(id: string, input: unknown): Promise<Ac
     const settings = tenantSettingsSchema.parse({
       ...current,
       contact: { ...current.contact, ...contact },
-      languages: { ...current.languages, urduEnabled: parsed.data.urduEnabled },
+      languages: {
+        ...current.languages,
+        urduEnabled: parsed.data.urduEnabled,
+        // Urdu can be the default language only while Urdu is enabled
+        defaultLang: parsed.data.urduEnabled ? (parsed.data.defaultLang ?? current.languages.defaultLang) : "en",
+      },
     });
     // tenantSettingsSchema.parse drops keys it does not know (settings.legal, marketing drafts …): carry them over
     await db.tenant.update({
       where: { id },
-      data: { name: parsed.data.name, status: parsed.data.status, isDemo: parsed.data.isDemo, settings: json({ ...foreignKeys(tenant.settings), ...settings }) },
+      data: { name: parsed.data.name, status: parsed.data.status, isDemo: parsed.data.isDemo ?? tenant.isDemo, settings: json({ ...foreignKeys(tenant.settings), ...settings }) },
     });
     const revoked = await onSuspended(id, tenant.status, parsed.data.status);
     await superAudit(user, { tenantId: id, action: "tenant.update", entity: "Tenant", entityId: id, meta: { status: parsed.data.status, ...(revoked ? { revokedSessions: revoked } : {}) } });
     revalidateTenant(id);
     return success(revoked ? `Website updated and suspended; ${revoked} admin session(s) signed out.` : "Website updated.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.updateBasics");
   }
 }
 
@@ -216,7 +237,7 @@ export async function setTenantStatus(id: string, status: "DRAFT" | "ACTIVE" | "
     revalidateTenant(id);
     return success(revoked ? `Website suspended; ${revoked} admin session(s) signed out.` : `Website is now ${status.toLowerCase()}.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.status");
   }
 }
 
@@ -238,7 +259,7 @@ export async function addDomain(tenantId: string, entry: unknown): Promise<Actio
     revalidateTenant(tenantId, { hosts: [r.hostname] }); // drop a cached "unknown host" for the new name
     return success(`${r.hostname} added.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.domainAdd");
   }
 }
 
@@ -260,7 +281,7 @@ export async function removeDomain(tenantId: string, domainId: string): Promise<
     revalidateTenant(tenantId, { hosts: [target.hostname] }); // the removed name must stop serving this site
     return success(`${target.hostname} removed.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.domainRemove");
   }
 }
 
@@ -274,10 +295,27 @@ export async function setPrimaryDomain(tenantId: string, domainId: string): Prom
       db.domain.update({ where: { id: domainId }, data: { isPrimary: true } }),
     ]);
     await superAudit(user, { tenantId, action: "domain.primary", entity: "Domain", entityId: target.hostname });
-    revalidateTenant(tenantId); // canonical URLs / sitemap use the primary hostname
+    revalidateTenant(tenantId); // admin links, feed URLs and the super panel use the primary hostname
     return success(`${target.hostname} is now the primary hostname.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.domainPrimary");
+  }
+}
+
+/**
+ * Live status of one hostname (DNS records + HTTPS health probe), for the "Check" button of the Domains panel.
+ * Read-only: nothing is stored or audited. See src/server/super/domain-status.ts.
+ */
+export async function checkDomain(tenantId: string, domainId: string): Promise<ActionResult<DomainStatus>> {
+  try {
+    await requireTenantManager();
+    if (typeof tenantId !== "string" || typeof domainId !== "string") return fail("Domain not found.");
+    const target = await db.domain.findFirst({ where: { id: domainId, tenantId }, select: { hostname: true } });
+    if (!target) return fail("Domain not found.");
+    const status = await checkDomainStatus(target.hostname, ROOT_DOMAIN);
+    return success(status.advice, status);
+  } catch (e) {
+    return superFailure(e, "tenant.domainCheck");
   }
 }
 
@@ -302,7 +340,7 @@ export async function changeTemplate(tenantId: string, templateId: string): Prom
     revalidateTenant(tenantId);
     return success(`Template changed to ${meta.name}. Kept ${result.kept}, added ${result.added}, removed ${result.removed} section(s).`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.template");
   }
 }
 
@@ -336,7 +374,7 @@ export async function addTenantUser(tenantId: string, input: unknown): Promise<A
     await superAudit(user, { tenantId, action: "tenantUser.create", entity: "TenantUser", entityId: row.id, meta: { username, role: row.role } });
     return success("User added.", { id: row.id });
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.userAdd");
   }
 }
 
@@ -345,7 +383,8 @@ export async function resetTenantUserPassword(tenantId: string, userId: string, 
     const user = await requireTenantManager();
     const target = await db.tenantUser.findFirst({ where: { id: userId, tenantId } });
     if (!target) return fail("User not found.");
-    const pw = passwordPolicy(password ?? "", { username: target.username });
+    if (typeof password !== "string") return fail("Invalid request.");
+    const pw = passwordPolicy(password, { username: target.username });
     if (pw) return fail(pw);
     await db.$transaction([
       db.tenantUser.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null } }),
@@ -354,13 +393,14 @@ export async function resetTenantUserPassword(tenantId: string, userId: string, 
     await superAudit(user, { tenantId, action: "tenantUser.resetPassword", entity: "TenantUser", entityId: userId });
     return success(`Password reset for ${target.username}. Existing sessions were signed out.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.userReset");
   }
 }
 
 export async function toggleTenantUser(tenantId: string, userId: string, isActive: boolean): Promise<ActionResult> {
   try {
     const user = await requireTenantManager();
+    if (typeof isActive !== "boolean") return fail("Invalid request.");
     const target = await db.tenantUser.findFirst({ where: { id: userId, tenantId } });
     if (!target) return fail("User not found.");
     if (!isActive && target.role === "OWNER" && target.isActive) {
@@ -374,7 +414,7 @@ export async function toggleTenantUser(tenantId: string, userId: string, isActiv
     await superAudit(user, { tenantId, action: isActive ? "tenantUser.activate" : "tenantUser.deactivate", entity: "TenantUser", entityId: userId });
     return success(isActive ? "User activated." : "User deactivated.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.userToggle");
   }
 }
 
@@ -387,28 +427,27 @@ export async function deleteTenant(id: string, confirmName: string): Promise<Act
     if (!tenant) return fail("Website not found.");
     if ((confirmName ?? "").trim() !== tenant.name) return fail("Type the website name exactly to confirm.");
 
-    // Best-effort removal of R2 objects; DB rows cascade via Prisma.
-    let objectsDeleted = 0;
-    if (r2Configured) {
-      const media = await db.media.findMany({ where: { tenantId: id }, select: { key: true } });
-      for (const m of media) {
-        try {
-          await deleteObject(m.key);
-          objectsDeleted++;
-        } catch (err) {
-          log.warn("tenant.delete.r2Failed", { key: m.key, ...errorFields(err) });
-        }
-      }
-    }
+    // Collect the uploaded files first, delete the rows (everything cascades from Tenant), then remove the files:
+    // a failed database delete must never leave a live website without its images.
+    const keys = r2Configured ? (await db.media.findMany({ where: { tenantId: id }, select: { key: true } })).map((m) => m.key) : [];
     await db.tenant.delete({ where: { id } });
+    // Best effort, 8 at a time; a failure is logged and never fails the delete. Without R2 (local dev) nothing runs.
+    let objectsDeleted = 0;
+    for (let i = 0; i < keys.length; i += 8) {
+      const batch = await Promise.allSettled(keys.slice(i, i + 8).map((k) => deleteObject(k)));
+      batch.forEach((r, j) => {
+        if (r.status === "fulfilled") objectsDeleted++;
+        else log.warn("tenant.delete.r2Failed", { key: keys[i + j], ...errorFields(r.reason) });
+      });
+    }
     // Sections cascaded away with the tenant; drop the cached copy so a re-created host never sees stale rows.
     revalidateTenantContent(id);
     // Its cached pages and host lookups must stop serving the deleted website at once.
     revalidateTenant(id, { hosts: tenant.domains.map((d) => d.hostname) });
-    await superAudit(user, { tenantId: null, action: "tenant.delete", entity: "Tenant", entityId: id, meta: { slug: tenant.slug, name: tenant.name, objectsDeleted } });
+    await superAudit(user, { tenantId: null, action: "tenant.delete", entity: "Tenant", entityId: id, meta: { slug: tenant.slug, name: tenant.name, hostnames: tenant.domains.map((d) => d.hostname), objectsDeleted } });
     revalidatePath("/super/tenants");
     return success(`"${tenant.name}" was deleted.`);
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "tenant.delete");
   }
 }

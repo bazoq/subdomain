@@ -17,7 +17,7 @@ export const metadata = { title: "Leads" };
 const PAGE = 25;
 const STATUSES = ["NEW", "CONTACTED", "IN_PROGRESS", "CLOSED", "SPAM"] as const;
 /** `SuperLead.source` is a client token such as `home`, `pricing`, `template:901`, `templates/bakery`, `guide:gym`. */
-const SOURCE_RE = /^[w:/.-]{1,80}$/;
+const SOURCE_RE = /^[\w:/.-]{1,80}$/;
 
 /** Short badge text: `template:901` → `#901`, `contact:starter` → `contact · starter`, others as-is. */
 function sourceLabel(source: string): string {
@@ -26,13 +26,18 @@ function sourceLabel(source: string): string {
   return source.replace(":", " · ");
 }
 
-export default async function SuperLeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+/** First value of a query parameter (`?q=a&q=b` arrives as an array). */
+function one(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+export default async function SuperLeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireSuper();
   const sp = await searchParams;
-  const q = sp.q?.trim() ?? "";
-  const status = sp.status ?? "";
-  const source = SOURCE_RE.test(sp.source ?? "") ? (sp.source as string) : "";
-  const page = Math.max(1, Number(sp.page ?? 1) || 1);
+  const q = one(sp.q).trim().slice(0, 100);
+  const status = one(sp.status);
+  const source = SOURCE_RE.test(one(sp.source)) ? one(sp.source) : "";
+  const page = Math.min(10_000, Math.max(1, Math.trunc(Number(one(sp.page) || 1)) || 1));
   const where: Prisma.SuperLeadWhereInput = {
     ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }, { email: { contains: q, mode: "insensitive" } }, { business: { contains: q, mode: "insensitive" } }] } : {}),
     ...(STATUSES.includes(status as (typeof STATUSES)[number]) ? { status: status as (typeof STATUSES)[number] } : {}),
@@ -51,8 +56,8 @@ export default async function SuperLeadsPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Leads" description="Business owners who asked for a website through the platform site." />
       <form method="get" className="mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-        <Input name="q" defaultValue={q} placeholder="Search name, phone, email, business" className="w-72" />
-        <Select name="status" defaultValue={status} className="w-40">
+        <Input name="q" defaultValue={q} placeholder="Search name, phone, email, business" aria-label="Search name, phone, email, business" type="search" className="w-full sm:w-72" />
+        <Select name="status" defaultValue={status} className="w-40" aria-label="Status">
           <option value="">Any status</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -73,7 +78,7 @@ export default async function SuperLeadsPage({ searchParams }: { searchParams: P
         </Button>
       </form>
       {rows.length === 0 ? (
-        <EmptyState icon={<Inbox />} title="No leads" description="Leads from the platform contact form will show up here." />
+        <EmptyState icon={<Inbox />} title="No leads" description={q || status || source ? "No lead matches these filters. Try clearing them." : "Leads from the platform contact form will show up here."} />
       ) : (
         <Table>
           <THead>
@@ -118,12 +123,12 @@ export default async function SuperLeadsPage({ searchParams }: { searchParams: P
                   )}
                 </TD>
                 <TD>
-                  <LeadStatusSelect id={l.id} status={l.status} />
+                  <LeadStatusSelect id={l.id} status={l.status} name={l.name} />
                 </TD>
                 <TD className="text-xs text-slate-500">{formatDate(l.createdAt, true)}</TD>
                 <TD>
                   <div className="flex justify-end">
-                    <LeadDeleteButton id={l.id} />
+                    <LeadDeleteButton id={l.id} name={l.name} />
                   </div>
                 </TD>
               </TR>

@@ -57,7 +57,7 @@ export default async function TemplatesPage() {
                             </CardTitle>
                             <CardDescription>{t.tagline}</CardDescription>
                           </div>
-                          <span className="shrink-0 font-mono text-[11px] text-slate-400">{t.id}</span>
+                          <span className="shrink-0 font-mono text-[11px] text-slate-500">{t.id}</span>
                         </div>
                       </CardHeader>
                       <CardContent className="space-y-3">
@@ -72,7 +72,7 @@ export default async function TemplatesPage() {
                           {t.features.length} features · {t.sections.length} sections · used by {usageById.get(t.id) ?? 0} website{(usageById.get(t.id) ?? 0) === 1 ? "" : "s"}
                         </p>
                         <a href={demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-brand-600 hover:underline">
-                          {subdomainHost(`demo-${t.id}`)} <ExternalLink className="size-3" />
+                          {subdomainHost(`demo-${t.id}`)} <ExternalLink className="size-3" aria-hidden="true" />
                         </a>
                         <TemplateControls templateId={t.id} enabled={enabled} featured={featured} sortOrder={s?.sortOrder ?? 0} />
                       </CardContent>

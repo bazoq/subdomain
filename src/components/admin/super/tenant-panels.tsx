@@ -6,9 +6,9 @@
  */
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Plus, Star, Trash2, UserPlus } from "lucide-react";
+import { KeyRound, Plus, RefreshCw, Star, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, useConfirm } from "@/components/ui/dialog";
 import { Field, Input, Select, Switch, Help } from "@/components/ui/input";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
@@ -19,6 +19,7 @@ import {
   addDomain,
   addTenantUser,
   changeTemplate,
+  checkDomain,
   deleteTenant,
   removeDomain,
   resetTenantUserPassword,
@@ -30,6 +31,7 @@ import {
   type UpdateTenantBasicsInput,
 } from "@/server/super/tenants-actions";
 import type { TemplateOption } from "@/components/admin/super/tenant-form";
+import type { DomainStatus } from "@/server/super/domain-status";
 import { formatDate } from "@/lib/utils";
 
 /* ---------------- edit basics ---------------- */
@@ -89,10 +91,18 @@ export function EditBasicsButton({ tenantId, initial }: { tenantId: string; init
               </Select>
             </Field>
             <div className="space-y-3 pt-7">
-              <Switch checked={v.isDemo} onChange={(isDemo) => setV({ ...v, isDemo })} label="Demo website" />
-              <Switch checked={v.urduEnabled} onChange={(urduEnabled) => setV({ ...v, urduEnabled })} label="Urdu enabled" />
+              <Switch checked={Boolean(v.isDemo)} onChange={(isDemo) => setV({ ...v, isDemo })} label="Demo website" />
+              <Switch checked={v.urduEnabled} onChange={(urduEnabled) => setV({ ...v, urduEnabled, defaultLang: urduEnabled ? v.defaultLang : "en" })} label="Urdu enabled" />
             </div>
           </div>
+          {v.urduEnabled ? (
+            <Field label="Default language" error={errors.defaultLang} help="What a first-time visitor sees. Visitors can switch at any time.">
+              <Select value={v.defaultLang ?? "en"} onChange={(e) => setV({ ...v, defaultLang: e.target.value as "en" | "ur" })}>
+                <option value="en">English</option>
+                <option value="ur">Urdu</option>
+              </Select>
+            </Field>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Phone" error={errors["contact.phone"]}>
               <Input value={v.contact.phone} onChange={(e) => setV({ ...v, contact: { ...v.contact, phone: e.target.value } })} />
@@ -125,12 +135,35 @@ export interface DomainRow {
   createdAt: string;
 }
 
+const VERDICT_TONE: Record<DomainStatus["verdict"], "success" | "warning" | "danger" | "info" | "default"> = {
+  live: "success",
+  redirects: "info",
+  local: "default",
+  waiting_ssl: "warning",
+  dns_missing: "warning",
+  dns_wrong: "danger",
+  error: "danger",
+};
+const VERDICT_LABEL: Record<DomainStatus["verdict"], string> = {
+  live: "live",
+  redirects: "redirects",
+  local: "local",
+  waiting_ssl: "waiting for SSL",
+  dns_missing: "no DNS yet",
+  dns_wrong: "DNS wrong",
+  error: "not serving",
+};
+
 export function DomainsPanel({ tenantId, domains, rootDomain, hostUrlFor }: { tenantId: string; domains: DomainRow[]; rootDomain: string; hostUrlFor: Record<string, string> }) {
   const [entry, setEntry] = React.useState<HostnameEntry>({ kind: "subdomain", value: "" });
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [checking, setChecking] = React.useState<string | null>(null);
+  const [statusById, setStatusById] = React.useState<Record<string, DomainStatus>>({});
   const toast = useToast();
   const router = useRouter();
+  const inputId = React.useId();
+  const errorId = `${inputId}-error`;
 
   async function add() {
     setSaving(true);
@@ -147,67 +180,119 @@ export function DomainsPanel({ tenantId, domains, rootDomain, hostUrlFor }: { te
     }
   }
 
+  async function check(d: DomainRow) {
+    setChecking(d.id);
+    const res = await checkDomain(tenantId, d.id);
+    setChecking(null);
+    if (res.ok && res.data) setStatusById((m) => ({ ...m, [d.id]: res.data as DomainStatus }));
+    else if (!res.ok) toast.push("error", res.message);
+  }
+
   return (
     <div className="space-y-4">
       <Table>
         <THead>
           <tr>
             <TH>Hostname</TH>
-            <TH>Added</TH>
+            <TH>Status</TH>
             <TH className="text-right">Actions</TH>
           </tr>
         </THead>
         <TBody>
-          {domains.map((d) => (
-            <TR key={d.id}>
-              <TD>
-                <a href={hostUrlFor[d.hostname]} target="_blank" rel="noreferrer" className="font-medium text-slate-900 hover:underline">
-                  {d.hostname}
-                </a>
-                {d.isPrimary ? (
-                  <Badge tone="brand" className="ml-2">
-                    <Star className="size-3" /> primary
-                  </Badge>
-                ) : null}
-              </TD>
-              <TD className="text-xs text-slate-500">{formatDate(d.createdAt)}</TD>
-              <TD>
-                <div className="flex justify-end gap-2">
-                  {!d.isPrimary ? (
-                    <ActionButton size="sm" variant="ghost" action={() => setPrimaryDomain(tenantId, d.id)}>
-                      Make primary
-                    </ActionButton>
+          {domains.map((d) => {
+            const st = statusById[d.id];
+            return (
+              <TR key={d.id}>
+                <TD>
+                  <a href={hostUrlFor[d.hostname]} target="_blank" rel="noreferrer" className="break-all font-medium text-slate-900 hover:underline">
+                    {d.hostname}
+                  </a>
+                  {d.isPrimary ? (
+                    <Badge tone="brand" className="ml-2">
+                      <Star className="size-3" aria-hidden="true" /> primary
+                    </Badge>
                   ) : null}
-                  <ActionButton size="sm" variant="ghost" className="text-red-600" disabled={domains.length <= 1} confirm={`Remove ${d.hostname}? The site will stop responding on this hostname.`} action={() => removeDomain(tenantId, d.id)}>
-                    <Trash2 />
-                  </ActionButton>
-                </div>
-              </TD>
-            </TR>
-          ))}
+                  <p className="text-xs text-slate-500">Added {formatDate(d.createdAt)}</p>
+                </TD>
+                <TD className="max-w-sm">
+                  {st ? (
+                    <div aria-live="polite">
+                      <Badge tone={VERDICT_TONE[st.verdict]}>{VERDICT_LABEL[st.verdict]}</Badge>
+                      <p className="mt-1 text-xs text-slate-600">{st.advice}</p>
+                      {st.records.a.length || st.records.cname.length || st.records.aaaa.length ? (
+                        <p className="mt-0.5 break-all font-mono text-[11px] text-slate-500">
+                          {[...st.records.cname.map((c) => `CNAME ${c}`), ...st.records.a.map((a) => `A ${a}`), ...st.records.aaaa.map((a) => `AAAA ${a}`)].join(" · ")}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-500">not checked</span>
+                  )}
+                </TD>
+                <TD>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button size="sm" variant="ghost" loading={checking === d.id} onClick={() => check(d)} aria-label={`Check DNS and HTTPS for ${d.hostname}`}>
+                      <RefreshCw aria-hidden="true" /> Check
+                    </Button>
+                    {!d.isPrimary ? (
+                      <ActionButton size="sm" variant="ghost" action={() => setPrimaryDomain(tenantId, d.id)} aria-label={`Make ${d.hostname} the primary hostname`}>
+                        Make primary
+                      </ActionButton>
+                    ) : null}
+                    <ActionButton
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-600"
+                      disabled={domains.length <= 1}
+                      title={domains.length <= 1 ? "A website must keep at least one hostname" : undefined}
+                      aria-label={`Remove ${d.hostname}`}
+                      confirm={{ title: "Remove hostname", message: `Remove ${d.hostname}? The site will stop responding on this hostname.`, confirmLabel: "Remove" }}
+                      action={() => removeDomain(tenantId, d.id)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </ActionButton>
+                  </div>
+                </TD>
+              </TR>
+            );
+          })}
         </TBody>
       </Table>
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <p className="mb-2 text-sm font-medium text-slate-800">Add hostname</p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Select className="sm:w-44" value={entry.kind} onChange={(e) => setEntry({ kind: e.target.value as HostnameEntry["kind"], value: "" })}>
+        <label htmlFor={inputId} className="mb-2 block text-sm font-medium text-slate-800">
+          Add hostname
+        </label>
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (entry.value) add();
+          }}
+        >
+          <Select className="sm:w-44" aria-label="Hostname type" value={entry.kind} onChange={(e) => setEntry({ kind: e.target.value as HostnameEntry["kind"], value: "" })}>
             <option value="subdomain">Subdomain</option>
             <option value="custom">Custom domain</option>
           </Select>
           {entry.kind === "subdomain" ? (
-            <div className="flex flex-1 items-center">
-              <Input value={entry.value} onChange={(e) => setEntry({ ...entry, value: e.target.value.toLowerCase() })} placeholder="my-shop" className="rounded-r-none" />
-              <span className="flex h-10 items-center rounded-r-lg border border-l-0 border-slate-300 bg-white px-3 text-sm text-slate-600">.{rootDomain}</span>
+            <div className="flex min-w-0 flex-1 items-center">
+              <Input id={inputId} value={entry.value} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} onChange={(e) => setEntry({ ...entry, value: e.target.value.toLowerCase() })} placeholder="my-shop" className="min-w-0 rounded-r-none" autoComplete="off" />
+              <span className="flex h-10 max-w-[50%] items-center truncate rounded-r-lg border border-l-0 border-slate-300 bg-white px-3 text-sm text-slate-600">.{rootDomain}</span>
             </div>
           ) : (
-            <Input className="flex-1" value={entry.value} onChange={(e) => setEntry({ ...entry, value: e.target.value.toLowerCase() })} placeholder="www.example.pk" />
+            <Input id={inputId} className="flex-1" value={entry.value} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} onChange={(e) => setEntry({ ...entry, value: e.target.value.toLowerCase() })} placeholder="www.example.pk" autoComplete="off" spellCheck={false} />
           )}
-          <Button onClick={add} loading={saving} disabled={!entry.value}>
-            <Plus /> Add
+          <Button type="submit" loading={saving} disabled={!entry.value}>
+            <Plus aria-hidden="true" /> Add
           </Button>
-        </div>
-        {error ? <p className="mt-2 text-xs font-medium text-red-600">{error}</p> : null}
-        <Help>Custom domains also need to be added to the Vercel project and pointed at Vercel by CNAME. See docs/DEPLOY.md.</Help>
+        </form>
+        {error ? (
+          <p id={errorId} className="mt-2 text-xs font-medium text-red-600">
+            {error}
+          </p>
+        ) : null}
+        <Help>
+          Custom domain: add both <code>example.pk</code> and <code>www.example.pk</code> here, add the same two in Vercel › Settings › Domains (one redirects to the other) and set the DNS records Vercel shows. Make the one visitors should end on primary, then press Check. Step by step: docs/DOMAIN-SETUP.md.
+        </Help>
       </div>
     </div>
   );
@@ -221,13 +306,15 @@ export function TemplateChanger({ tenantId, currentId, options }: { tenantId: st
   const [saving, setSaving] = React.useState(false);
   const toast = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const target = options.find((o) => o.id === selected);
   const q = query.trim().toLowerCase();
   const visible = options.filter((o) => o.id === selected || !q || String(o.code).includes(q) || o.name.toLowerCase().includes(q) || o.id.includes(q));
 
   async function apply() {
     if (!target || selected === currentId) return;
-    if (!window.confirm(`Switch to "${target.name}"? Sections that do not exist in the new template will be removed; matching sections keep their content.`)) return;
+    const ok = await confirm({ title: "Change template", message: `Switch to "${target.name}"? Sections that do not exist in the new template will be removed; matching sections keep their content.`, confirmLabel: "Change template" });
+    if (!ok) return;
     setSaving(true);
     const res = await changeTemplate(tenantId, selected);
     setSaving(false);
@@ -241,8 +328,8 @@ export function TemplateChanger({ tenantId, currentId, options }: { tenantId: st
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or #code" className="sm:w-48" />
-        <Select value={selected} onChange={(e) => setSelected(e.target.value)} className="sm:max-w-sm">
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or #code" aria-label="Filter templates by name or code" className="sm:w-48" />
+        <Select value={selected} onChange={(e) => setSelected(e.target.value)} aria-label="Template" className="sm:max-w-sm">
           {visible.map((o) => (
             <option key={o.id} value={o.id}>
               #{o.code} {o.name} ({o.id}){o.id === currentId ? " — current" : ""}
@@ -258,6 +345,7 @@ export function TemplateChanger({ tenantId, currentId, options }: { tenantId: st
           <strong>Heads up:</strong> content of sections with matching keys is kept; sections only present in the old template are deleted; new sections get the template&apos;s default content. Review the site after switching.
         </div>
       ) : null}
+      {confirmDialog}
     </div>
   );
 }
@@ -284,6 +372,8 @@ export function UsersPanel({ tenantId, users }: { tenantId: string; users: Tenan
   const [reveal, setReveal] = React.useState<{ username: string; password: string } | null>(null);
   const toast = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
+  const passwordId = React.useId();
 
   function openDialog() {
     setV({ ...emptyUser, password: generateClientPassword() });
@@ -307,7 +397,8 @@ export function UsersPanel({ tenantId, users }: { tenantId: string; users: Tenan
   }
 
   async function reset(u: TenantUserRow) {
-    if (!window.confirm(`Generate a new password for ${u.username}? They will be signed out everywhere.`)) return;
+    const ok = await confirm({ title: "Reset password", message: `Generate a new password for ${u.username}? They will be signed out everywhere.`, confirmLabel: "Reset password", danger: false });
+    if (!ok) return;
     const password = generateClientPassword();
     const res = await resetTenantUserPassword(tenantId, u.id, password);
     if (res.ok) {
@@ -356,10 +447,16 @@ export function UsersPanel({ tenantId, users }: { tenantId: string; users: Tenan
               <TD className="text-xs text-slate-500">{u.lastLoginAt ? formatDate(u.lastLoginAt, true) : "never"}</TD>
               <TD>
                 <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => reset(u)}>
-                    <KeyRound /> Reset password
+                  <Button size="sm" variant="ghost" onClick={() => reset(u)} aria-label={`Reset password for ${u.username}`}>
+                    <KeyRound aria-hidden="true" /> Reset password
                   </Button>
-                  <ActionButton size="sm" variant="ghost" action={() => toggleTenantUser(tenantId, u.id, !u.isActive)}>
+                  <ActionButton
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`${u.isActive ? "Deactivate" : "Activate"} ${u.username}`}
+                    confirm={u.isActive ? { title: "Deactivate user", message: `Deactivate ${u.username}? They are signed out at once and cannot sign in until activated again.`, confirmLabel: "Deactivate" } : undefined}
+                    action={() => toggleTenantUser(tenantId, u.id, !u.isActive)}
+                  >
                     {u.isActive ? "Deactivate" : "Activate"}
                   </ActionButton>
                 </div>
@@ -369,8 +466,9 @@ export function UsersPanel({ tenantId, users }: { tenantId: string; users: Tenan
         </TBody>
       </Table>
       <Button variant="outline" onClick={openDialog}>
-        <UserPlus /> Add user
+        <UserPlus aria-hidden="true" /> Add user
       </Button>
+      {confirmDialog}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
@@ -405,9 +503,8 @@ export function UsersPanel({ tenantId, users }: { tenantId: string; users: Tenan
               </Select>
             </Field>
           </div>
-          <Field label="Password" error={errors.password} required>
-            <PasswordInput value={v.password} onChange={(password) => setV({ ...v, password })} />
-            <Help>Shown once after saving.</Help>
+          <Field label="Password" error={errors.password} required htmlFor={passwordId} help="At least 10 characters with letters and numbers. Shown once after saving.">
+            <PasswordInput id={passwordId} value={v.password} onChange={(password) => setV({ ...v, password })} invalid={Boolean(errors.password)} describedBy={`${passwordId}-${errors.password ? "error" : "help"}`} />
           </Field>
         </div>
       </Dialog>
@@ -457,7 +554,7 @@ export function DangerZone({ tenantId, tenantName }: { tenantId: string; tenantN
           </>
         }
       >
-        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tenantName} autoFocus />
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tenantName} aria-label={`Type ${tenantName} to confirm`} autoComplete="off" autoFocus />
       </Dialog>
     </div>
   );

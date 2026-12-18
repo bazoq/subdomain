@@ -5,6 +5,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/dialog";
 import { Field, Input, Select, Switch, Textarea, Help } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ImageField } from "@/components/admin/uploader";
@@ -43,6 +44,7 @@ export function BlogForm({ id, initial }: { id?: string; initial?: BlogPostInput
   const [saving, setSaving] = React.useState(false);
   const [tab, setTab] = React.useState<"write" | "preview">("write");
   const toast = useToast();
+  const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
 
   async function save() {
@@ -70,7 +72,8 @@ export function BlogForm({ id, initial }: { id?: string; initial?: BlogPostInput
 
   const [deleting, setDeleting] = React.useState(false);
   async function remove() {
-    if (!id || deleting || !window.confirm("Delete this post permanently?")) return;
+    if (!id || deleting) return;
+    if (!(await confirm({ title: "Delete post", message: "Delete this post permanently? It disappears from the blog at once.", confirmLabel: "Delete" }))) return;
     setDeleting(true);
     try {
       const res = await deleteBlogPost(id);
@@ -125,7 +128,7 @@ export function BlogForm({ id, initial }: { id?: string; initial?: BlogPostInput
             <CardTitle>Content (Markdown)</CardTitle>
             <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs">
               {(["write", "preview"] as const).map((t) => (
-                <button key={t} type="button" onClick={() => setTab(t)} className={cn("rounded-md px-3 py-1 capitalize", tab === t ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
+                <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={cn("rounded-md px-3 py-1 capitalize", tab === t ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
                   {t}
                 </button>
               ))}
@@ -134,7 +137,7 @@ export function BlogForm({ id, initial }: { id?: string; initial?: BlogPostInput
           <CardContent>
             {tab === "write" ? (
               <>
-                <Textarea value={v.content} onChange={(e) => setV({ ...v, content: e.target.value })} className="min-h-[420px] font-mono text-[13px]" placeholder={"## Heading\n\nParagraph with **bold**, *italic*, `code` and [links](https://example.com).\n\n- bullet\n- bullet"} />
+                <Textarea value={v.content} aria-label="Content (Markdown)" onChange={(e) => setV({ ...v, content: e.target.value })} className="min-h-[420px] font-mono text-[13px]" placeholder={"## Heading\n\nParagraph with **bold**, *italic*, `code` and [links](https://example.com).\n\n- bullet\n- bullet"} />
                 {errors.content ? <p className="mt-1 text-xs font-medium text-red-600">{errors.content}</p> : null}
                 <Help>Supports headings, paragraphs, bold, italics, links, images, lists, quotes and code blocks.</Help>
               </>
@@ -185,7 +188,7 @@ export function BlogForm({ id, initial }: { id?: string; initial?: BlogPostInput
         <div className="flex items-center justify-between gap-2">
           {id ? (
             <Button type="button" variant="ghost" className="text-red-600" onClick={remove} loading={deleting} disabled={saving}>
-              <Trash2 /> Delete
+              <Trash2 aria-hidden="true" /> Delete
             </Button>
           ) : (
             <span />
@@ -195,6 +198,7 @@ export function BlogForm({ id, initial }: { id?: string; initial?: BlogPostInput
           </Button>
         </div>
       </div>
+      {confirmDialog}
     </form>
   );
 }

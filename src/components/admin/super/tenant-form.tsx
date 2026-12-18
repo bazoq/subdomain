@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Switch, Help } from "@/components/ui/input";
+import { Field, Input, Select, Switch } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
@@ -36,6 +36,7 @@ const initial: FormState = {
   owner: { name: "", username: "", password: generateClientPassword(), email: "" },
   contact: { phone: "", whatsapp: "", email: "", city: "", address: "" },
   urduEnabled: false,
+  defaultLang: "en",
 };
 
 export function TenantForm({ templates, rootDomain }: { templates: TemplateOption[]; rootDomain: string }) {
@@ -48,6 +49,7 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
   const [created, setCreated] = React.useState<{ id: string; username: string; password: string; host: string } | null>(null);
   const toast = useToast();
   const router = useRouter();
+  const passwordId = React.useId();
 
   const templatesForCat = templates.filter((t) => t.category === v.category);
   const tq = tplQuery.trim().toLowerCase();
@@ -153,8 +155,16 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
             </Select>
           </Field>
           <div className="sm:col-span-2">
-            <Switch checked={v.urduEnabled} onChange={(urduEnabled) => setV({ ...v, urduEnabled })} label="Enable Urdu (bilingual website)" />
+            <Switch checked={v.urduEnabled} onChange={(urduEnabled) => setV({ ...v, urduEnabled, defaultLang: urduEnabled ? v.defaultLang : "en" })} label="Enable Urdu (bilingual website)" />
           </div>
+          {v.urduEnabled ? (
+            <Field label="Default language" error={errors.defaultLang} help="What a first-time visitor sees. Visitors can switch at any time.">
+              <Select value={v.defaultLang} onChange={(e) => setV({ ...v, defaultLang: e.target.value as FormState["defaultLang"] })}>
+                <option value="en">English</option>
+                <option value="ur">Urdu</option>
+              </Select>
+            </Field>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -165,7 +175,7 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
         </CardHeader>
         <CardContent>
           {errors.templateId ? <p className="mb-3 text-sm font-medium text-red-600">{errors.templateId}</p> : null}
-          {templatesForCat.length > 0 ? <Input value={tplQuery} onChange={(e) => setTplQuery(e.target.value)} placeholder="Search by name or #code" className="mb-3 max-w-xs" /> : null}
+          {templatesForCat.length > 0 ? <Input value={tplQuery} onChange={(e) => setTplQuery(e.target.value)} placeholder="Search by name or #code" aria-label="Search templates by name or code" className="mb-3 max-w-xs" /> : null}
           {templatesForCat.length > 0 && visibleTemplates.length === 0 ? <p className="text-sm text-slate-500">No template matches &quot;{tplQuery}&quot;.</p> : null}
           {templatesForCat.length === 0 ? (
             <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
@@ -177,6 +187,7 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
                 <button
                   type="button"
                   key={t.id}
+                  aria-pressed={v.templateId === t.id}
                   onClick={() => setV({ ...v, templateId: t.id })}
                   className={cn(
                     "rounded-xl border p-4 text-left transition",
@@ -187,7 +198,7 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
                     <p className="font-semibold text-slate-900">
                       {t.name} <span className="font-mono text-xs text-brand-600">#{t.code}</span>
                     </p>
-                    <span className="font-mono text-[11px] text-slate-400">{t.id}</span>
+                    <span className="font-mono text-[11px] text-slate-600">{t.id}</span>
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs text-slate-600">{t.tagline}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
@@ -206,34 +217,56 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
       <Card>
         <CardHeader>
           <CardTitle>Hostnames</CardTitle>
-          <CardDescription>The first hostname is the primary one. Custom domains must also be added to the Vercel project (see docs/DEPLOY.md).</CardDescription>
+          <CardDescription>The first hostname is the primary one. A custom domain also has to be added in Vercel and pointed at it by DNS; step by step: docs/DOMAIN-SETUP.md. You can add or change hostnames later on the website page.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {v.hostnames.map((h, i) => (
             <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-start">
-              <Select className="sm:w-44" value={h.kind} onChange={(e) => setHost(i, { kind: e.target.value as HostnameEntry["kind"], value: "" })}>
+              <Select className="sm:w-44" aria-label={`Hostname ${i + 1} type`} value={h.kind} onChange={(e) => setHost(i, { kind: e.target.value as HostnameEntry["kind"], value: "" })}>
                 <option value="subdomain">Subdomain</option>
                 <option value="custom">Custom domain</option>
               </Select>
               <div className="flex-1">
                 {h.kind === "subdomain" ? (
                   <div className="flex items-center">
-                    <Input value={h.value} onChange={(e) => setHost(i, { value: e.target.value.toLowerCase() })} placeholder="karachi-pizza" className="rounded-r-none" />
-                    <span className="flex h-10 items-center rounded-r-lg border border-l-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-600">.{rootDomain}</span>
+                    <Input
+                      value={h.value}
+                      aria-label={`Hostname ${i + 1} subdomain`}
+                      aria-invalid={errors[`hostnames.${i}`] ? true : undefined}
+                      aria-describedby={errors[`hostnames.${i}`] ? `host-${i}-error` : undefined}
+                      autoComplete="off"
+                      onChange={(e) => setHost(i, { value: e.target.value.toLowerCase() })}
+                      placeholder="karachi-pizza"
+                      className="min-w-0 rounded-r-none"
+                    />
+                    <span className="flex h-10 max-w-[50%] items-center truncate rounded-r-lg border border-l-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-600">.{rootDomain}</span>
                   </div>
                 ) : (
-                  <Input value={h.value} onChange={(e) => setHost(i, { value: e.target.value.toLowerCase() })} placeholder="www.karachipizza.com" />
+                  <Input
+                    value={h.value}
+                    aria-label={`Hostname ${i + 1} custom domain`}
+                    aria-invalid={errors[`hostnames.${i}`] ? true : undefined}
+                    aria-describedby={errors[`hostnames.${i}`] ? `host-${i}-error` : undefined}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(e) => setHost(i, { value: e.target.value.toLowerCase() })}
+                    placeholder="www.karachipizza.com"
+                  />
                 )}
-                {errors[`hostnames.${i}`] ? <p className="mt-1 text-xs font-medium text-red-600">{errors[`hostnames.${i}`]}</p> : null}
+                {errors[`hostnames.${i}`] ? (
+                  <p id={`host-${i}-error`} className="mt-1 text-xs font-medium text-red-600">
+                    {errors[`hostnames.${i}`]}
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-1">
                 {i === 0 ? (
                   <Badge tone="brand">
-                    <Star className="size-3" /> primary
+                    <Star className="size-3" aria-hidden="true" /> primary
                   </Badge>
                 ) : (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setV({ ...v, hostnames: v.hostnames.filter((_, k) => k !== i) })}>
-                    <Trash2 />
+                  <Button type="button" variant="ghost" size="sm" aria-label={`Remove hostname ${i + 1}`} onClick={() => setV({ ...v, hostnames: v.hostnames.filter((_, k) => k !== i) })}>
+                    <Trash2 aria-hidden="true" />
                   </Button>
                 )}
               </div>
@@ -242,7 +275,7 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
           {errors.hostnames ? <p className="text-xs font-medium text-red-600">{errors.hostnames}</p> : null}
           {v.hostnames.length < 10 ? (
             <Button type="button" variant="outline" size="sm" onClick={() => setV({ ...v, hostnames: [...v.hostnames, { kind: "custom", value: "" }] })}>
-              <Plus /> Add hostname
+              <Plus aria-hidden="true" /> Add hostname
             </Button>
           ) : null}
         </CardContent>
@@ -277,9 +310,20 @@ export function TenantForm({ templates, rootDomain }: { templates: TemplateOptio
           <Field label="Owner email (optional)" error={errors["owner.email"]}>
             <Input type="email" value={v.owner.email ?? ""} onChange={(e) => setV({ ...v, owner: { ...v.owner, email: e.target.value } })} />
           </Field>
-          <Field label="Password" error={errors["owner.password"]} required>
-            <PasswordInput value={v.owner.password} onChange={(password) => setV({ ...v, owner: { ...v.owner, password } })} />
-            <Help>You will see this password once after creation. Share it with the owner privately.</Help>
+          <Field
+            label="Password"
+            error={errors["owner.password"]}
+            required
+            htmlFor={passwordId}
+            help="At least 10 characters with letters and numbers. You will see it once after creation; share it with the owner privately and ask them to change it at first sign-in."
+          >
+            <PasswordInput
+              id={passwordId}
+              value={v.owner.password}
+              onChange={(password) => setV({ ...v, owner: { ...v.owner, password } })}
+              invalid={Boolean(errors["owner.password"])}
+              describedBy={`${passwordId}-${errors["owner.password"] ? "error" : "help"}`}
+            />
           </Field>
         </CardContent>
       </Card>

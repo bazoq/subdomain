@@ -4,7 +4,7 @@ import { requireSuperPage } from "@/server/super/access";
 import { db } from "@/server/db";
 import { PageHeader, Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { StatusBadge, Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { ActionButton } from "@/components/admin/action-button";
 import { EditBasicsButton, DomainsPanel, TemplateChanger, UsersPanel, DangerZone } from "@/components/admin/super/tenant-panels";
 import type { TemplateOption } from "@/components/admin/super/tenant-form";
@@ -53,19 +53,15 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         description={`${category?.name ?? tenant.category} · ${tenant.slug}`}
         backHref="/super/tenants"
         actions={
-          <>
+          <div className="flex flex-wrap gap-2">
             {siteUrl ? (
-              <a href={siteUrl} target="_blank" rel="noreferrer">
-                <Button variant="outline">
-                  <ExternalLink /> Open website
-                </Button>
+              <a href={siteUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
+                <ExternalLink aria-hidden="true" /> Open website
               </a>
             ) : null}
             {adminUrl ? (
-              <a href={adminUrl} target="_blank" rel="noreferrer">
-                <Button variant="outline">
-                  <ShieldCheck /> Open admin
-                </Button>
+              <a href={adminUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
+                <ShieldCheck aria-hidden="true" /> Open admin
               </a>
             ) : null}
             <EditBasicsButton
@@ -75,10 +71,11 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                 status: tenant.status,
                 isDemo: tenant.isDemo,
                 urduEnabled: settings.languages.urduEnabled,
+                defaultLang: settings.languages.defaultLang,
                 contact: { phone: settings.contact.phone, whatsapp: settings.contact.whatsapp, email: settings.contact.email, city: settings.contact.city, address: settings.contact.address },
               }}
             />
-          </>
+          </div>
         }
       />
 
@@ -135,7 +132,10 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-slate-500">Languages</dt>
-                <dd className="mt-1 text-slate-900">English{settings.languages.urduEnabled ? " + Urdu" : ""}</dd>
+                <dd className="mt-1 text-slate-900">
+                  English{settings.languages.urduEnabled ? " + Urdu" : ""}
+                  {settings.languages.urduEnabled ? <span className="text-slate-500"> · default {settings.languages.defaultLang === "ur" ? "Urdu" : "English"}</span> : null}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-slate-500">Storage</dt>
@@ -170,16 +170,16 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {tenant.domains.map((d) => (
-              <div key={d.id} className="flex flex-col gap-0.5 rounded-lg border border-slate-100 p-2">
-                <a href={hostUrl(d.hostname)} target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+              <div key={d.id} className="flex flex-col rounded-lg border border-slate-100 p-2">
+                <a href={hostUrl(d.hostname)} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center break-all font-medium text-brand-600 hover:underline">
                   {d.hostname}
                 </a>
-                <a href={hostUrl(d.hostname, "/admin")} target="_blank" rel="noreferrer" className="text-xs text-slate-500 hover:underline">
+                <a href={hostUrl(d.hostname, "/admin")} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center break-all text-xs text-slate-600 hover:underline">
                   {d.hostname}/admin
                 </a>
               </div>
             ))}
-            <a href={`/super/audit?tenant=${tenant.id}`} className="block text-xs text-slate-500 underline">
+            <a href={`/super/audit?tenant=${tenant.id}`} className="inline-flex min-h-6 items-center text-xs text-slate-600 underline">
               View audit log for this website
             </a>
           </CardContent>

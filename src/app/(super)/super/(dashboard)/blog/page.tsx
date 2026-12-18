@@ -6,7 +6,7 @@ import { PageHeader, EmptyState } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { CATEGORIES, getCategory } from "@/lib/categories";
 import { formatDate } from "@/lib/utils";
@@ -16,12 +16,17 @@ export const metadata = { title: "Blog" };
 
 const PAGE = 25;
 
-export default async function BlogListPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+/** First value of a query parameter (`?a=1&a=2` arrives as an array). */
+function one(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+export default async function BlogListPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireSuper();
   const sp = await searchParams;
-  const category = sp.category ?? "";
-  const published = sp.published ?? "";
-  const page = Math.max(1, Number(sp.page ?? 1) || 1);
+  const category = one(sp.category).slice(0, 40);
+  const published = one(sp.published);
+  const page = Math.min(10_000, Math.max(1, Math.trunc(Number(one(sp.page) || 1)) || 1));
   const where: Prisma.BlogPostWhereInput = {
     ...(category ? { category } : {}),
     ...(published === "1" ? { published: true } : published === "0" ? { published: false } : {}),
@@ -38,15 +43,13 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
         title="Blog"
         description="Articles on the platform website, one blog per business category."
         actions={
-          <Link href="/super/blog/new">
-            <Button>
-              <Plus /> New post
-            </Button>
+          <Link href="/super/blog/new" className={buttonVariants({})}>
+            <Plus aria-hidden="true" /> New post
           </Link>
         }
       />
       <form method="get" className="mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-        <Select name="category" defaultValue={category} className="w-48">
+        <Select name="category" defaultValue={category} className="w-48" aria-label="Category">
           <option value="">All categories</option>
           <option value="general">General</option>
           {CATEGORIES.map((c) => (
@@ -55,7 +58,7 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
             </option>
           ))}
         </Select>
-        <Select name="published" defaultValue={published} className="w-40">
+        <Select name="published" defaultValue={published} className="w-40" aria-label="Status">
           <option value="">Any status</option>
           <option value="1">Published</option>
           <option value="0">Draft</option>
@@ -65,7 +68,16 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
         </Button>
       </form>
       {rows.length === 0 ? (
-        <EmptyState icon={<Newspaper />} title="No posts yet" description="Write the first article for a category." action={<Link href="/super/blog/new"><Button>New post</Button></Link>} />
+        <EmptyState
+          icon={<Newspaper />}
+          title={category || published ? "No matching posts" : "No posts yet"}
+          description={category || published ? "No post matches these filters." : "Write the first article for a category."}
+          action={
+            <Link href={category || published ? "/super/blog" : "/super/blog/new"} className={buttonVariants({ variant: category || published ? "outline" : "default" })}>
+              {category || published ? "Clear filters" : "New post"}
+            </Link>
+          }
+        />
       ) : (
         <Table>
           <THead>

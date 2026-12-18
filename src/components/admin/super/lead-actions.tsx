@@ -10,7 +10,7 @@ import { deleteSuperLead, updateSuperLeadStatus } from "@/server/super/leads-act
 
 const STATUSES = ["NEW", "CONTACTED", "IN_PROGRESS", "CLOSED", "SPAM"] as const;
 
-export function LeadStatusSelect({ id, status }: { id: string; status: string }) {
+export function LeadStatusSelect({ id, status, name }: { id: string; status: string; name?: string }) {
   const [busy, setBusy] = React.useState(false);
   const toast = useToast();
   const router = useRouter();
@@ -18,6 +18,7 @@ export function LeadStatusSelect({ id, status }: { id: string; status: string })
     <Select
       value={status}
       disabled={busy}
+      aria-label={name ? `Status of lead from ${name}` : "Lead status"}
       className="h-8 w-36 text-xs"
       onChange={async (e) => {
         setBusy(true);
@@ -36,10 +37,10 @@ export function LeadStatusSelect({ id, status }: { id: string; status: string })
   );
 }
 
-export function LeadDeleteButton({ id }: { id: string }) {
+export function LeadDeleteButton({ id, name }: { id: string; name?: string }) {
   return (
-    <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this lead?" action={() => deleteSuperLead(id)}>
-      <Trash2 />
+    <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label={name ? `Delete lead from ${name}` : "Delete lead"} confirm={{ title: "Delete lead", message: "Delete this lead permanently?", confirmLabel: "Delete" }} action={() => deleteSuperLead(id)}>
+      <Trash2 aria-hidden="true" />
     </ActionButton>
   );
 }

@@ -8,8 +8,9 @@ import { db } from "@/server/db";
 import { requireSuperAction } from "@/server/auth/guards";
 import { audit } from "@/server/audit";
 import { getCategory } from "@/lib/categories";
-import { slugify } from "@/lib/utils";
+import { safeImageSrc, slugify } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
+import { superFailure } from "@/server/super/errors";
 
 const blogPostSchema = z.object({
   category: z.string().min(1, "Choose a category"),
@@ -34,6 +35,12 @@ export async function upsertBlogPost(id: string | null, input: unknown): Promise
     if (d.category !== "general" && !getCategory(d.category)) return fail("Unknown category.", { category: "Unknown category." });
     const slug = slugify(d.slug);
     if (!slug) return fail("Invalid slug.", { slug: "Slug must contain letters or digits." });
+    // The cover is rendered as <img src> and og:image: only https/http URLs or site-relative paths (/media/…).
+    const coverUrl = d.coverUrl ? safeImageSrc(d.coverUrl) : null;
+    if (d.coverUrl && (!coverUrl || coverUrl.startsWith("data:") || coverUrl.startsWith("blob:"))) {
+      return fail("Invalid cover image URL.", { coverUrl: "Use an https:// image URL or upload an image." });
+    }
+    if (id !== null && typeof id !== "string") return fail("Post not found.");
 
     const clash = await db.blogPost.findUnique({ where: { category_slug: { category: d.category, slug } }, select: { id: true } });
     if (clash && clash.id !== id) return fail("A post with this slug already exists in this category.", { slug: "Already in use." });
@@ -49,7 +56,7 @@ export async function upsertBlogPost(id: string | null, input: unknown): Promise
       title: d.title,
       excerpt: d.excerpt,
       content: d.content,
-      coverUrl: d.coverUrl || null,
+      coverUrl,
       tags: Array.from(new Set(d.tags.map((t) => t.toLowerCase()))),
       published: d.published,
       publishedAt,
@@ -70,13 +77,14 @@ export async function upsertBlogPost(id: string | null, input: unknown): Promise
     revalidatePath("/super/blog");
     return success(id ? "Post updated." : "Post created.", { id: row.id });
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "blog.save");
   }
 }
 
 export async function deleteBlogPost(id: string): Promise<ActionResult> {
   try {
     const user = await requireSuperAction();
+    if (typeof id !== "string") return fail("Post not found.");
     const { count } = await db.blogPost.deleteMany({ where: { id } });
     if (!count) return fail("Post not found.");
     await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "blog.delete", entity: "BlogPost", entityId: id });
@@ -84,6 +92,6 @@ export async function deleteBlogPost(id: string): Promise<ActionResult> {
     revalidatePath("/super/blog");
     return success("Post deleted.");
   } catch (e) {
-    return fail((e as Error).message);
+    return superFailure(e, "blog.delete");
   }
 }

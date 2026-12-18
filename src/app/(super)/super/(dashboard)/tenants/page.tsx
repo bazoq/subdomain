@@ -6,7 +6,7 @@ import { PageHeader, EmptyState } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/pagination";
 import { StatusBadge, Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { CATEGORIES, getCategory } from "@/lib/categories";
 import { getTemplateMeta } from "@/templates/registry";
@@ -18,14 +18,19 @@ export const metadata = { title: "Websites" };
 
 const PAGE = 25;
 
-export default async function TenantsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+/** First value of a query parameter (`?q=a&q=b` arrives as an array). */
+function one(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+export default async function TenantsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireSuperPage(["SUPERADMIN"]);
   const sp = await searchParams;
-  const q = sp.q?.trim() ?? "";
-  const category = sp.category ?? "";
-  const status = sp.status ?? "";
-  const demo = sp.demo ?? ""; // "" all | "1" only demos | "0" hide demos
-  const page = Math.max(1, Number(sp.page ?? 1) || 1);
+  const q = one(sp.q).trim().slice(0, 100);
+  const category = one(sp.category).slice(0, 40);
+  const status = one(sp.status);
+  const demo = one(sp.demo); // "" all | "1" only demos | "0" hide demos
+  const page = Math.min(10_000, Math.max(1, Math.trunc(Number(one(sp.page) || 1)) || 1));
 
   const where: Prisma.TenantWhereInput = {
     ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { slug: { contains: q, mode: "insensitive" } }, { domains: { some: { hostname: { contains: q.toLowerCase() } } } }] } : {}),
@@ -49,16 +54,14 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
         title="Websites"
         description={`${total} website${total === 1 ? "" : "s"} on the platform.`}
         actions={
-          <Link href="/super/tenants/new">
-            <Button>
-              <Plus /> New website
-            </Button>
+          <Link href="/super/tenants/new" className={buttonVariants({})}>
+            <Plus aria-hidden="true" /> New website
           </Link>
         }
       />
       <form method="get" className="mb-4 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[1fr_auto_auto_auto_auto]">
-        <Input name="q" defaultValue={q} placeholder="Search name, slug or hostname" />
-        <Select name="category" defaultValue={category} className="sm:w-48">
+        <Input name="q" defaultValue={q} placeholder="Search name, slug or hostname" aria-label="Search name, slug or hostname" type="search" />
+        <Select name="category" defaultValue={category} className="sm:w-48" aria-label="Category">
           <option value="">All categories</option>
           {CATEGORIES.map((c) => (
             <option key={c.key} value={c.key}>
@@ -66,13 +69,13 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
             </option>
           ))}
         </Select>
-        <Select name="status" defaultValue={status} className="sm:w-36">
+        <Select name="status" defaultValue={status} className="sm:w-36" aria-label="Status">
           <option value="">Any status</option>
           <option value="DRAFT">Draft</option>
           <option value="ACTIVE">Active</option>
           <option value="SUSPENDED">Suspended</option>
         </Select>
-        <Select name="demo" defaultValue={demo} className="sm:w-36">
+        <Select name="demo" defaultValue={demo} className="sm:w-36" aria-label="Demo websites">
           <option value="">Demos + real</option>
           <option value="0">Hide demos</option>
           <option value="1">Demos only</option>
@@ -88,11 +91,15 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
           title="No websites found"
           description={q || category || status || demo ? "Try clearing the filters." : "Create the first customer website."}
           action={
-            <Link href="/super/tenants/new">
-              <Button>
-                <Plus /> New website
-              </Button>
-            </Link>
+            q || category || status || demo ? (
+              <Link href="/super/tenants" className={buttonVariants({ variant: "outline" })}>
+                Clear filters
+              </Link>
+            ) : (
+              <Link href="/super/tenants/new" className={buttonVariants({})}>
+                <Plus aria-hidden="true" /> New website
+              </Link>
+            )
           }
         />
       ) : (
@@ -134,7 +141,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
                     {primary ? (
                       <a href={hostUrl(primary.hostname)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand-600 hover:underline">
                         {primary.hostname}
-                        <ExternalLink className="size-3" />
+                        <ExternalLink className="size-3" aria-hidden="true" />
                       </a>
                     ) : (
                       <span className="text-slate-400">no hostname</span>

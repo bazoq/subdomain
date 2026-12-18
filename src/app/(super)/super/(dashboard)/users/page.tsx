@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { PageHeader } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { AddSuperUserButton, SuperUserRowActions } from "@/components/admin/super/super-users";
 import { formatDate } from "@/lib/utils";
 
@@ -21,17 +21,15 @@ export default async function SuperUsersPage() {
         title="Super users"
         description="People who can sign in to this control panel."
         actions={
-          <>
-            <Link href="/super/users/password">
-              <Button variant="outline">
-                <KeyRound /> Change my password
-              </Button>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/super/users/password" className={buttonVariants({ variant: "outline" })}>
+              <KeyRound aria-hidden="true" /> Change my password
             </Link>
             {canManage ? <AddSuperUserButton /> : null}
-          </>
+          </div>
         }
       />
-      <Table>
+      <Table responsive>
         <THead>
           <tr>
             <TH>User</TH>
@@ -44,7 +42,7 @@ export default async function SuperUsersPage() {
         <TBody>
           {users.map((u) => (
             <TR key={u.id}>
-              <TD>
+              <TD label="User">
                 <p className="font-medium text-slate-900">
                   {u.name}
                   {u.id === me.id ? <span className="ml-2 text-xs text-slate-500">(you)</span> : null}
@@ -53,15 +51,15 @@ export default async function SuperUsersPage() {
                   {u.username} · {u.email}
                 </p>
               </TD>
-              <TD>
+              <TD label="Role">
                 <Badge tone={u.role === "SUPERADMIN" ? "purple" : "info"}>{u.role}</Badge>
               </TD>
-              <TD>
+              <TD label="Status">
                 <StatusBadge status={u.isActive ? "ACTIVE" : "SUSPENDED"} />
                 {u.lockedUntil && u.lockedUntil > new Date() ? <p className="mt-0.5 text-[11px] text-red-600">locked until {formatDate(u.lockedUntil, true)}</p> : null}
               </TD>
-              <TD className="text-xs text-slate-500">{u.lastLoginAt ? formatDate(u.lastLoginAt, true) : "never"}</TD>
-              <TD>
+              <TD label="Last login" className="text-xs text-slate-500">{u.lastLoginAt ? formatDate(u.lastLoginAt, true) : "never"}</TD>
+              <TD label="Actions">
                 <SuperUserRowActions id={u.id} username={u.username} role={u.role} isActive={u.isActive} isSelf={u.id === me.id} canManage={canManage} />
               </TD>
             </TR>

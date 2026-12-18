@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { KeyRound, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select, Help } from "@/components/ui/input";
+import { Dialog, useConfirm } from "@/components/ui/dialog";
+import { Field, Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ActionButton } from "@/components/admin/action-button";
 import { PasswordInput, CredentialReveal, generateClientPassword, PASSWORD_MIN } from "@/components/admin/super/password-utils";
@@ -23,6 +23,7 @@ export function AddSuperUserButton() {
   const [reveal, setReveal] = React.useState<{ username: string; password: string } | null>(null);
   const toast = useToast();
   const router = useRouter();
+  const passwordId = React.useId();
 
   async function save() {
     setSaving(true);
@@ -48,7 +49,7 @@ export function AddSuperUserButton() {
           setOpen(true);
         }}
       >
-        <UserPlus /> Add super user
+        <UserPlus aria-hidden="true" /> Add super user
       </Button>
       {reveal ? (
         <Dialog open onClose={() => setReveal(null)} title="Credentials" footer={<Button onClick={() => setReveal(null)}>Done</Button>}>
@@ -94,9 +95,8 @@ export function AddSuperUserButton() {
               </Select>
             </Field>
           </div>
-          <Field label="Password" error={errors.password} required>
-            <PasswordInput value={v.password} onChange={(password) => setV({ ...v, password })} />
-            <Help>At least {PASSWORD_MIN} characters with letters and numbers. Shown once after creation.</Help>
+          <Field label="Password" error={errors.password} required htmlFor={passwordId} help={`At least ${PASSWORD_MIN} characters with letters and numbers. Shown once after creation.`}>
+            <PasswordInput id={passwordId} value={v.password} onChange={(password) => setV({ ...v, password })} invalid={Boolean(errors.password)} describedBy={`${passwordId}-${errors.password ? "error" : "help"}`} />
           </Field>
         </div>
       </Dialog>
@@ -107,11 +107,13 @@ export function AddSuperUserButton() {
 export function SuperUserRowActions({ id, username, role, isActive, isSelf, canManage }: { id: string; username: string; role: "SUPERADMIN" | "EDITOR"; isActive: boolean; isSelf: boolean; canManage: boolean }) {
   const [reveal, setReveal] = React.useState<string | null>(null);
   const toast = useToast();
+  const { confirm, confirmDialog } = useConfirm();
   if (!canManage) return null;
   const nextRole = role === "SUPERADMIN" ? "EDITOR" : "SUPERADMIN";
 
   async function reset() {
-    if (!window.confirm(`Generate a new password for ${username}?`)) return;
+    const ok = await confirm({ title: "Reset password", message: `Generate a new password for ${username}? They are signed out everywhere.`, confirmLabel: "Reset password", danger: false });
+    if (!ok) return;
     const password = generateClientPassword();
     const res = await resetSuperUserPassword(id, password);
     if (res.ok) {
@@ -133,20 +135,25 @@ export function SuperUserRowActions({ id, username, role, isActive, isSelf, canM
           />
         </Dialog>
       ) : null}
-      <Button size="sm" variant="ghost" onClick={reset}>
-        <KeyRound /> Reset password
-      </Button>
+      {confirmDialog}
+      {/* your own password is changed on /super/users/password (needs the current one, keeps this session) */}
+      {!isSelf ? (
+        <Button size="sm" variant="ghost" onClick={reset} aria-label={`Reset password for ${username}`}>
+          <KeyRound aria-hidden="true" /> Reset password
+        </Button>
+      ) : null}
       {!isSelf ? (
         <>
           <ActionButton
             size="sm"
             variant="ghost"
+            aria-label={`${nextRole === "EDITOR" ? "Make editor" : "Make super admin"}: ${username}`}
             confirm={`Change ${username} to ${nextRole}? They will be signed out and must sign in again.`}
             action={() => setSuperUserRole(id, nextRole)}
           >
             {nextRole === "EDITOR" ? "Make editor" : "Make super admin"}
           </ActionButton>
-          <ActionButton size="sm" variant="ghost" confirm={isActive ? `Deactivate ${username}? Their sessions will be signed out.` : undefined} action={() => toggleSuperUser(id, !isActive)}>
+          <ActionButton size="sm" variant="ghost" aria-label={`${isActive ? "Deactivate" : "Activate"} ${username}`} confirm={isActive ? `Deactivate ${username}? Their sessions will be signed out.` : undefined} action={() => toggleSuperUser(id, !isActive)}>
             {isActive ? "Deactivate" : "Activate"}
           </ActionButton>
         </>

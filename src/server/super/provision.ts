@@ -3,6 +3,7 @@
  * database seed. This file must stay free of "server-only" / Next.js imports so
  * `tsx prisma/seed.ts` can import it.
  */
+import { domainToASCII } from "node:url";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { getTemplateMeta } from "@/templates/registry";
 import type { TemplateMeta } from "@/templates/types";
@@ -107,32 +108,72 @@ export function buildTenantSettings(meta: TemplateMeta | undefined, input: { con
 /* ---------- hostnames ---------- */
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+/** Subdomain labels of the platform root that never go to a tenant. */
+export const RESERVED_SUBDOMAINS = ["www", "api", "admin", "super", "mail", "ftp", "app"];
+
+type HostResult = { ok: true; hostname: string } | { ok: false; error: string };
+
+/** "https://www.shop.pk/" → "www.shop.pk"; null when the URL carries more than a host (path, query, port, login). */
+function hostFromUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw);
+    if ((u.protocol !== "http:" && u.protocol !== "https:") || u.port || u.username || u.password || u.search || u.hash || (u.pathname && u.pathname !== "/")) return null;
+    return u.hostname;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Validate a fully-qualified hostname for a tenant. Returns the normalised
- * hostname or an error message. Rejects the platform root and www.root.
+ * Validate a fully-qualified hostname for a tenant and return it in the form the proxy and the `Domain` table use:
+ * lowercase ASCII, no trailing dot, no scheme/port/path. A pasted URL is reduced to its host; an internationalised
+ * name (e.g. `café.pk`) is converted to punycode (`xn--caf-dma.pk`), which is what browsers send in the Host header.
+ * Refused: wildcards, IP addresses, the platform root / www.root / reserved root subdomains, hosts two or more levels
+ * below the root (the platform wildcard certificate covers one level) and `*.vercel.app`.
  */
-export function validateHostname(raw: string, rootDomain: string): { ok: true; hostname: string } | { ok: false; error: string } {
-  const hostname = raw.trim().toLowerCase().replace(/\.$/, "");
+export function validateHostname(raw: string, rootDomain: string): HostResult {
+  let input = String(raw ?? "").trim();
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) {
+    const host = hostFromUrl(input);
+    if (!host) return { ok: false, error: "Enter a hostname only (no http://, port or path), e.g. www.example.pk." };
+    input = host;
+  }
+  let hostname = input.toLowerCase().replace(/\.$/, "");
   if (!hostname) return { ok: false, error: "Hostname is required." };
-  if (/^[a-z]+:\/\//.test(hostname) || hostname.includes("/")) return { ok: false, error: "Enter a hostname only (no http:// or paths)." };
+  if (hostname.includes("*")) return { ok: false, error: "Wildcard hostnames are not supported. Add each hostname separately, e.g. example.pk and www.example.pk." };
+  if (hostname.includes("/") || hostname.includes("\\") || /\s/.test(hostname)) return { ok: false, error: "Enter a hostname only (no http:// or paths)." };
   if (hostname.includes(":")) return { ok: false, error: "Hostname must not include a port." };
+  if (/[^\x00-\x7f]/.test(hostname)) {
+    // Unicode (IDN) → punycode. domainToASCII returns "" for names that cannot be encoded.
+    const ascii = domainToASCII(hostname);
+    if (!ascii) return { ok: false, error: "This internationalised domain name is not valid." };
+    hostname = ascii.toLowerCase();
+  }
   if (hostname.length > 253) return { ok: false, error: "Hostname is too long." };
   const labels = hostname.split(".");
   if (labels.length < 2) return { ok: false, error: "Enter a full hostname, e.g. shop.example.pk." };
   for (const l of labels) if (!LABEL.test(l)) return { ok: false, error: `"${l}" is not a valid DNS label (letters, digits and hyphens only).` };
+  if (IPV4.test(hostname) || /^\d+$/.test(labels[labels.length - 1])) return { ok: false, error: "Enter a domain name, not an IP address." };
   const root = rootDomain.toLowerCase();
   if (hostname === root || hostname === `www.${root}`) return { ok: false, error: "That hostname is reserved for the platform itself." };
-  if (hostname.endsWith(".vercel.app")) return { ok: false, error: "*.vercel.app hosts are reserved." };
+  if (hostname.endsWith(`.${root}`)) {
+    const sub = hostname.slice(0, -(root.length + 1));
+    if (sub.includes(".")) return { ok: false, error: `Only one level below ${root} is served, e.g. shop.${root}.` };
+    if (RESERVED_SUBDOMAINS.includes(sub)) return { ok: false, error: `"${sub}" is reserved.` };
+  }
+  if (hostname === "vercel.app" || hostname.endsWith(".vercel.app")) return { ok: false, error: "*.vercel.app hosts are reserved." };
   return { ok: true, hostname };
 }
 
-/** Validate a single subdomain label (the part before .ROOT_DOMAIN). */
-export function validateSubdomain(raw: string): { ok: true; label: string } | { ok: false; error: string } {
-  const label = raw.trim().toLowerCase();
+/** Validate a single subdomain label (the part before .ROOT_DOMAIN). A pasted `label.<root>` is accepted too. */
+export function validateSubdomain(raw: string, rootDomain?: string): { ok: true; label: string } | { ok: false; error: string } {
+  let label = String(raw ?? "").trim().toLowerCase().replace(/\.$/, "");
+  const root = rootDomain?.toLowerCase();
+  if (root && label.endsWith(`.${root}`)) label = label.slice(0, -(root.length + 1));
   if (!label) return { ok: false, error: "Subdomain is required." };
   if (!LABEL.test(label)) return { ok: false, error: "Use letters, digits and hyphens only." };
-  if (["www", "api", "admin", "super", "mail", "ftp", "app"].includes(label)) return { ok: false, error: `"${label}" is reserved.` };
+  if (RESERVED_SUBDOMAINS.includes(label)) return { ok: false, error: `"${label}" is reserved.` };
   return { ok: true, label };
 }
 

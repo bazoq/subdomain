@@ -17,7 +17,10 @@ export function TemplateControls({ templateId, enabled, featured, sortOrder }: {
     const res = await upsertTemplateSetting(templateId, patch);
     setBusy(false);
     if (res.ok) router.refresh();
-    else toast.push("error", res.message);
+    else {
+      toast.push("error", res.fieldErrors?.sortOrder ?? res.message);
+      setOrder(String(sortOrder)); // back to the saved value
+    }
   }
 
   return (
@@ -28,6 +31,9 @@ export function TemplateControls({ templateId, enabled, featured, sortOrder }: {
         Order
         <Input
           type="number"
+          min={-1000}
+          max={1000}
+          step={1}
           className="h-8 w-20"
           value={order}
           disabled={busy}
