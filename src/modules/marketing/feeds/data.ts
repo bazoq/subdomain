@@ -7,6 +7,7 @@ import { tenantTag } from "@/server/revalidate";
 import { CACHE_EPOCH, tenantDataTtl } from "@/server/cache-policy";
 import type { TenantContext } from "@/server/tenant";
 import { tenantOrigin } from "@/server/site-seo";
+import { CATEGORY_VISIBILITY_SELECT, hiddenCategoryIds, productCategoryVisible } from "@/modules/ecommerce/product-visibility";
 import { buildFeedItems, googleFeedXml, metaFeedCsv, type AdGroup, type FeedProduct } from "./build";
 import type { FeedKind } from "../ids";
 
@@ -16,12 +17,13 @@ const MAX_PRODUCTS = 5000;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /**
- * Active products whose category (and every parent category) is active, with their active variants, in the shape the
- * pure builders take. JSON-safe (no Dates) because it goes through the data cache.
+ * Active products the storefront sells (not in a paused category or under a paused parent — the shared rule in
+ * product-visibility.ts; uncategorised products included), with their active variants, in the shape the pure
+ * builders take. JSON-safe (no Dates) because it goes through the data cache.
  */
 async function queryFeedProducts(tenantId: string): Promise<FeedProduct[]> {
   const [categories, products] = await Promise.all([
-    db.productCategory.findMany({ where: { tenantId }, select: { id: true, parentId: true, slug: true, name: true, isActive: true } }),
+    db.productCategory.findMany({ where: { tenantId }, select: { ...CATEGORY_VISIBILITY_SELECT, slug: true, name: true } }),
     db.product.findMany({
       where: { tenantId, isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
@@ -52,6 +54,7 @@ async function queryFeedProducts(tenantId: string): Promise<FeedProduct[]> {
   ]);
 
   const byId = new Map(categories.map((c) => [c.id, c]));
+  const hidden = new Set(hiddenCategoryIds(categories));
   /** root → leaf chain, or null when any link is inactive / missing (or a cycle) */
   const chain = (id: string | null): typeof categories | null => {
     const out: typeof categories = [];
@@ -66,8 +69,9 @@ async function queryFeedProducts(tenantId: string): Promise<FeedProduct[]> {
 
   const out: FeedProduct[] = [];
   for (const p of products) {
-    const cats = chain(p.categoryId);
-    if (!cats) continue;
+    if (!productCategoryVisible(p.categoryId, hidden)) continue;
+    // the category path for product_type (a visible category's chain is all active; [] for odd data such as a cycle)
+    const cats = chain(p.categoryId) ?? [];
     const attrs = (p.attributes && typeof p.attributes === "object" ? p.attributes : {}) as Record<string, unknown>;
     const description = t(p.description as LocalizedString, "en") || t(p.shortDesc as LocalizedString, "en");
     out.push({

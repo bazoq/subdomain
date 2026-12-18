@@ -12,6 +12,8 @@ import type { ProductDTO, VariantDTO } from "@/modules/ecommerce/types";
 
 const state = vi.hoisted(() => ({
   products: [] as unknown[],
+  /** the tenant's product categories (P3b: a paused category stops its products being sold) */
+  categories: [] as Array<{ id: string; parentId: string | null; sortOrder: number; isActive: boolean }>,
   coupon: null as unknown,
   orderData: null as Record<string, unknown> | null,
   /** CRM row already on file for the phone (null = first order) */
@@ -95,6 +97,7 @@ vi.mock("@/server/db", () => {
   return {
     db: {
       product: { findMany: vi.fn(async () => state.products) },
+      productCategory: { findMany: vi.fn(async () => state.categories) },
       shippingZone: { findMany: vi.fn(async () => state.zones) },
       order: { count: vi.fn(async () => state.openOrders) },
       payment: { updateMany: vi.fn() },
@@ -136,7 +139,7 @@ vi.mock("@/modules/shared/module-gate", () => ({ hasModule: () => true }));
 
 const { effectivePrice, minPrice } = await import("@/modules/ecommerce/pricing");
 const { productJsonLd } = await import("@/modules/ecommerce/seo");
-const { placeOrder, updateOrderStatus } = await import("@/modules/ecommerce/actions");
+const { getCartRules, placeOrder, updateOrderStatus } = await import("@/modules/ecommerce/actions");
 const guards = await import("@/server/auth/guards");
 
 function variant(overrides: Partial<VariantDTO> = {}): VariantDTO {
@@ -299,6 +302,7 @@ describe("placeOrder payments + guards", () => {
     state.zones = [];
     state.patch = enableManual;
     state.products = [ready, mto, full, noCod];
+    state.categories = [];
     state.cookie = null;
     state.sessionRow = null;
     state.sessionLookups = [];
@@ -413,6 +417,28 @@ describe("placeOrder payments + guards", () => {
       expect(res.message.toLowerCase()).not.toContain("empty");
       expect(res.message).toMatch(/20/);
     }
+  });
+
+  it("P3b: a product whose category is paused (or under a paused parent) is refused like a paused product; uncategorised still sells", async () => {
+    state.categories = [
+      { id: "swords", parentId: null, sortOrder: 0, isActive: false },
+      { id: "katana", parentId: "swords", sortOrder: 0, isActive: true },
+      { id: "knives", parentId: null, sortOrder: 1, isActive: true },
+    ];
+    state.products = [{ ...ready, categoryId: "katana" }, { ...full, categoryId: "knives" }, { ...noCod, categoryId: null }];
+    const refused = await order([{ productId: "p_ready", qty: 1 }], { paymentMethod: "COD" });
+    expect(refused).toMatchObject({ ok: false, message: "One of the items in your cart is no longer available. Please review your cart." });
+    expect(state.orderData).toBeNull();
+    // mixed cart: one hidden line refuses the whole order (the visitor reviews the cart)
+    expect((await order([{ productId: "p_full", qty: 1 }, { productId: "p_ready", qty: 1 }])).ok).toBe(false);
+    // the cart's price / rules refresh leaves the hidden product out, like a paused one
+    const rules = await getCartRules(["p_ready", "p_full", "p_nocod"]);
+    expect(rules.ok && rules.data ? Object.keys(rules.data).sort() : null).toEqual(["p_full", "p_nocod"]);
+    // visible category and no category: sold as before
+    expect((await order([{ productId: "p_full", qty: 1 }], { paymentMethod: "BANK_TRANSFER" })).ok).toBe(true);
+    // resuming the parent makes the katana sellable again
+    state.categories[0].isActive = true;
+    expect((await order([{ productId: "p_ready", qty: 1 }], { paymentMethod: "COD" })).ok).toBe(true);
   });
 
   it("1-H: a line without a variantId key and an order without notes are valid (zod 4 missing keys)", async () => {

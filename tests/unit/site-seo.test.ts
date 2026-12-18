@@ -14,8 +14,8 @@ import type { TenantContext } from "@/server/tenant";
 const rows = vi.hoisted(() => ({
   sitePage: [] as Array<{ slug: string; updatedAt?: Date | null }>,
   tenantPost: [] as Array<{ slug: string; updatedAt?: Date | null }>,
-  product: [] as Array<{ slug: string; updatedAt?: Date | null }>,
-  productCategory: [] as Array<{ slug: string }>,
+  product: [] as Array<{ slug: string; updatedAt?: Date | null; categoryId?: string | null }>,
+  productCategory: [] as Array<{ id: string; parentId: string | null; sortOrder: number; isActive: boolean; slug: string }>,
   job: [] as Array<{ slug: string; updatedAt?: Date | null }>,
   travelPackage: [] as Array<{ slug: string; updatedAt?: Date | null }>,
   property: [] as Array<{ slug: string; updatedAt?: Date | null }>,
@@ -57,6 +57,11 @@ const prevSink = setLogSink((_level, line) => {
 afterAll(() => setLogSink(prevSink));
 
 const UPDATED = new Date("2026-09-01T10:00:00.000Z");
+
+/** A product-category row as the sitemap query selects it (id = slug for readability). */
+function cat(slug: string, over: { parentId?: string | null; isActive?: boolean } = {}) {
+  return { id: slug, parentId: over.parentId ?? null, sortOrder: 0, isActive: over.isActive ?? true, slug };
+}
 
 function ctx(
   overrides: {
@@ -191,7 +196,7 @@ describe("buildTenantSitemap", () => {
   });
 
   it("a live (non-demo) blades store gets home, shop, contact, every category and every product, and robots points at it", async () => {
-    rows.productCategory.push({ slug: "damascus" }, { slug: "swords" }, { slug: "hunting" });
+    rows.productCategory.push(cat("damascus"), cat("swords"), cat("hunting"));
     rows.product.push({ slug: "damascus-chef-knife-8-rosewood-handle", updatedAt: new Date("2026-12-01T00:00:00Z") }, { slug: "damascus-kitchen-set-3-pcs" });
     rows.sitePage.push({ slug: "warranty" });
     const tc = ctx({ category: "blades", host: "damascusforge.pk" });
@@ -204,10 +209,57 @@ describe("buildTenantSitemap", () => {
     const robots = seo.robotsTxt(seo.buildTenantRobots(tc));
     expect(robots).toContain("Sitemap: https://damascusforge.pk/sitemap.xml");
     expect(robots).toContain("Disallow: /checkout");
+    // customer accounts (login, orders, profile …) are private: robots blocks every /account path
+    expect(robots).toContain("Disallow: /account\n");
     // the same tenant as a demo: empty sitemap and Disallow: / (demo sites are noindex by design)
     const demo = ctx({ category: "blades", host: "demo-blades-01.baxoq.com", isDemo: true });
     expect(await seo.buildTenantSitemap(demo)).toEqual([]);
     expect(seo.robotsTxt(seo.buildTenantRobots(demo))).toBe("User-agent: *\nDisallow: /\n");
+  });
+
+  it("leaves out paused categories, every sub-category under a paused parent and their products; uncategorised stay", async () => {
+    rows.productCategory.push(
+      cat("damascus"),
+      cat("kitchen", { parentId: "damascus" }),
+      cat("swords", { isActive: false }),
+      cat("katana", { parentId: "swords" }),
+      cat("tanto", { parentId: "katana" }),
+      cat("hunting"),
+      cat("skinners", { parentId: "hunting", isActive: false }),
+    );
+    // pausing a category stops selling its products: their pages 404, so they leave the sitemap too (product-visibility.ts)
+    rows.product.push(
+      { slug: "chef-knife", categoryId: "kitchen" },
+      { slug: "scimitar", categoryId: "swords" },
+      { slug: "handmade-katana", categoryId: "katana" },
+      { slug: "tanto-blade", categoryId: "tanto" },
+      { slug: "skinner-knife", categoryId: "skinners" },
+      { slug: "hatchet", categoryId: "hunting" },
+      { slug: "gift-card", categoryId: null },
+    );
+    const tc = ctx({ category: "blades", host: "damascusforge.pk" });
+    const urls = (await seo.buildTenantSitemap(tc)).map((e) => e.url);
+    const cats = urls.filter((u) => u.includes("/shop/c/")).map((u) => u.replace("https://damascusforge.pk/shop/c/", ""));
+    expect(cats).toEqual(["damascus", "kitchen", "hunting"]);
+    const products = urls.filter((u) => /\/shop\/(?!c\/)/.test(u)).map((u) => u.replace("https://damascusforge.pk/shop/", ""));
+    expect(products).toEqual(["chef-knife", "hatchet", "gift-card"]);
+  });
+
+  it("sitemapCatalog: categories active with every ancestor active; unknown parents and cycles do not throw", () => {
+    const list = [
+      cat("a"),
+      cat("b", { parentId: "a" }),
+      cat("c", { parentId: "b", isActive: false }),
+      cat("d", { parentId: "c" }),
+      cat("orphan", { parentId: "missing" }),
+      cat("x", { parentId: "y" }),
+      cat("y", { parentId: "x" }),
+    ];
+    const products = [{ slug: "in-d", categoryId: "d" }, { slug: "in-b", categoryId: "b" }, { slug: "loose" }];
+    const out = seo.sitemapCatalog(list, products);
+    expect(out.categories.map((r) => r.slug)).toEqual(["a", "b", "orphan", "x", "y"]);
+    expect(out.products.map((p) => p.slug)).toEqual(["in-b", "loose"]);
+    expect(seo.sitemapCatalog([], [])).toEqual({ categories: [], products: [] });
   });
 
   it("uses the requested host when the sitemap is served from an alias", async () => {

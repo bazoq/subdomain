@@ -17,6 +17,8 @@ import { loadSections } from "@/server/site-content";
 import { tenantDataTtl } from "@/server/cache-policy";
 import { DESCRIPTION_MIN, TITLE_MAX, clampDescription, composeTitle, cutAtWord, squash } from "@/lib/seo-text";
 import { resizeImageUrl } from "@/lib/responsive-image";
+import type { CategoryRowLike } from "@/modules/ecommerce/category-tree";
+import { CATEGORY_VISIBILITY_SELECT, hiddenCategoryIds, productCategoryVisible } from "@/modules/ecommerce/product-visibility";
 
 /**
  * Per-tenant SEO: sitemap, robots, web manifest, base metadata, viewport and schema.org JSON-LD.
@@ -79,8 +81,8 @@ export function tenantPublicPaths(tc: TenantContext): string[] {
   return [...new Set(paths)];
 }
 
-/** Paths that are never useful in a search index (transactional / private). */
-export const TENANT_DISALLOW = ["/admin", "/api/", "/cart", "/checkout", "/order/", "/menu/checkout", "/menu/order/", "/_sites/", "/_next/"];
+/** Paths that are never useful in a search index (transactional / private). "/account" covers every customer-account page. */
+export const TENANT_DISALLOW = ["/admin", "/api/", "/account", "/cart", "/checkout", "/order/", "/menu/checkout", "/menu/order/", "/_sites/", "/_next/"];
 
 /* ───────────────────────── sitemap ───────────────────────── */
 
@@ -114,6 +116,19 @@ interface Slugged {
 }
 
 /**
+ * Product categories and products that belong in the sitemap: what the storefront shows. A paused category hides its
+ * whole branch (its page 404s) and the products in it (not sold: their pages 404 too); products without a category
+ * stay. Same rule as the storefront queries and the feeds (src/modules/ecommerce/product-visibility.ts).
+ */
+export function sitemapCatalog<C extends CategoryRowLike & { slug: string }, P extends Slugged & { categoryId?: string | null }>(
+  categories: readonly C[],
+  products: readonly P[],
+): { categories: C[]; products: P[] } {
+  const hidden = new Set(hiddenCategoryIds(categories));
+  return { categories: categories.filter((c) => !hidden.has(c.id)), products: products.filter((p) => productCategoryVisible(p.categoryId, hidden)) };
+}
+
+/**
  * Full sitemap for a tenant: static module paths plus every public detail page (pages, posts, products,
  * product categories, jobs, packages, properties, services, team). Empty for demo / non-active tenants.
  * A database failure degrades to the static entries so `/sitemap.xml` never 500s.
@@ -140,8 +155,17 @@ export async function buildTenantSitemap(tc: TenantContext, host: string = tc.ho
       hasModule(tc, "posts")
         ? db.tenantPost.findMany({ where: { tenantId: tid, published: true, publishedAt: { lte: now } }, select: { slug: true, updatedAt: true }, orderBy: { publishedAt: "desc" }, ...opts })
         : none,
-      hasModule(tc, "ecommerce") ? db.product.findMany({ where: { tenantId: tid, isActive: true }, select: { slug: true, updatedAt: true }, orderBy: { updatedAt: "desc" }, ...opts }) : none,
-      hasModule(tc, "ecommerce") ? db.productCategory.findMany({ where: { tenantId: tid, isActive: true }, select: { slug: true }, ...opts }) : none,
+      hasModule(tc, "ecommerce")
+        ? db.product.findMany({ where: { tenantId: tid, isActive: true }, select: { slug: true, updatedAt: true, categoryId: true }, orderBy: { updatedAt: "desc" }, ...opts })
+        : none,
+      hasModule(tc, "ecommerce")
+        ? db.productCategory.findMany({
+            where: { tenantId: tid },
+            select: { ...CATEGORY_VISIBILITY_SELECT, slug: true },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            ...opts,
+          })
+        : [],
       hasModule(tc, "recruiting") ? db.job.findMany({ where: { tenantId: tid, isActive: true }, select: { slug: true, updatedAt: true }, orderBy: { updatedAt: "desc" }, ...opts }) : none,
       hasModule(tc, "travel") ? db.travelPackage.findMany({ where: { tenantId: tid, isActive: true }, select: { slug: true, updatedAt: true }, orderBy: { updatedAt: "desc" }, ...opts }) : none,
       hasModule(tc, "realestate") ? db.property.findMany({ where: { tenantId: tid, isActive: true }, select: { slug: true, updatedAt: true }, orderBy: { updatedAt: "desc" }, ...opts }) : none,
@@ -158,8 +182,9 @@ export async function buildTenantSitemap(tc: TenantContext, host: string = tc.ho
     };
     push(pages, "/p", "monthly", 0.5);
     push(posts, "/blog", "monthly", 0.6);
-    push(productCats, "/shop/c", "weekly", 0.7);
-    push(products, "/shop", "weekly", 0.8);
+    const catalog = sitemapCatalog(productCats, products);
+    push(catalog.categories, "/shop/c", "weekly", 0.7);
+    push(catalog.products, "/shop", "weekly", 0.8);
     push(jobs, "/jobs", "weekly", 0.8);
     push(packages, "/packages", "weekly", 0.8);
     push(properties, "/properties", "weekly", 0.8);

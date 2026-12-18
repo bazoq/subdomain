@@ -6,6 +6,7 @@ import { slugify } from "@/lib/utils";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { toCategoryDTO, toOrderDTO, toProductDTO, toPublicOrderDTO, toShippingZoneDTO } from "./mappers";
 import { descendantIds, visibleCategoryIds } from "./category-tree";
+import { CATEGORY_VISIBILITY_SELECT, hiddenCategoryIds, visibleProductWhere } from "./product-visibility";
 import type { CategoryDTO, OrderDTO, ProductDTO, ShippingZoneDTO } from "./types";
 
 export type ProductSort = "newest" | "price_asc" | "price_desc" | "featured";
@@ -50,9 +51,19 @@ export const getCategories = cache(async (tenantId: string): Promise<CategoryDTO
     });
 });
 
+/** The tenant's category tree (ids, parents, status, slugs): one query per request, shared by the lookups below. */
+const categoryRows = cache((tenantId: string) => db.productCategory.findMany({ where: { tenantId }, select: { ...CATEGORY_VISIBILITY_SELECT, slug: true } }));
+
+/**
+ * Ids of the categories hidden from the storefront (paused, or under a paused parent). Their products are not sold:
+ * every product query below filters them out with visibleProductWhere (product-visibility.ts); checkout re-pricing
+ * uses the same list. Request-cached.
+ */
+export const getHiddenCategoryIds = cache(async (tenantId: string): Promise<string[]> => hiddenCategoryIds(await categoryRows(tenantId)));
+
 /** Ids of a visible category and its visible sub-categories (the category page lists the products of all of them). */
 async function categoryBranchIds(tenantId: string, slug: string): Promise<string[]> {
-  const rows = await db.productCategory.findMany({ where: { tenantId }, select: { id: true, parentId: true, sortOrder: true, isActive: true, slug: true } });
+  const rows = await categoryRows(tenantId);
   const self = rows.find((r) => r.slug === slug);
   const visible = visibleCategoryIds(rows);
   if (!self || !visible.has(self.id)) return [];
@@ -82,9 +93,12 @@ export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {
   const take = Math.min(60, Math.max(1, opts.take ?? 24));
   const page = Math.max(1, opts.page ?? 1);
   const q = opts.q?.trim().slice(0, 80);
+  const hidden = await getHiddenCategoryIds(tenantId);
   const where: Prisma.ProductWhereInput = {
     tenantId,
     isActive: true,
+    // products of a paused category are not sold (AND: `where.OR` below is the search)
+    AND: [visibleProductWhere(hidden)],
     ...(opts.featured ? { isFeatured: true } : {}),
     ...(opts.categorySlug ? { categoryId: { in: await categoryBranchIds(tenantId, opts.categorySlug) } } : {}),
     ...(opts.tags?.length ? { tags: { hasSome: opts.tags } } : {}),
@@ -126,15 +140,17 @@ export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {
   return { items: rows.map(toProductDTO), total, page, pageCount: Math.max(1, Math.ceil(total / take)) };
 });
 
-/** Single active product by slug with variants + category; null when missing. */
+/** Single active product by slug with variants + category; null when missing, paused or in a paused category (→ 404). */
 export const getProduct = cache(async (tenantId: string, slug: string): Promise<ProductDTO | null> => {
-  const row = await db.product.findFirst({ where: { tenantId, slug, isActive: true }, include: productInclude });
+  const hidden = await getHiddenCategoryIds(tenantId);
+  const row = await db.product.findFirst({ where: { tenantId, slug, isActive: true, AND: [visibleProductWhere(hidden)] }, include: productInclude });
   return row ? toProductDTO(row) : null;
 });
 
 /** Other active products from the same category (falls back to featured / newest). */
 export const getRelatedProducts = cache(async (tenantId: string, product: Pick<ProductDTO, "id" | "category">, take = 4): Promise<ProductDTO[]> => {
-  const base: Prisma.ProductWhereInput = { tenantId, isActive: true, id: { not: product.id } };
+  const hidden = await getHiddenCategoryIds(tenantId);
+  const base: Prisma.ProductWhereInput = { tenantId, isActive: true, id: { not: product.id }, AND: [visibleProductWhere(hidden)] };
   let rows = product.category
     ? await db.product.findMany({ where: { ...base, categoryId: product.category.id }, orderBy: orderBy("featured"), take, include: productInclude })
     : [];
@@ -151,7 +167,8 @@ export const getRelatedProducts = cache(async (tenantId: string, product: Pick<P
 });
 
 export const getFeaturedProducts = cache(async (tenantId: string, take = 8): Promise<ProductDTO[]> => {
-  const rows = await db.product.findMany({ where: { tenantId, isActive: true, isFeatured: true }, orderBy: orderBy("featured"), take, include: productInclude });
+  const hidden = await getHiddenCategoryIds(tenantId);
+  const rows = await db.product.findMany({ where: { tenantId, isActive: true, isFeatured: true, AND: [visibleProductWhere(hidden)] }, orderBy: orderBy("featured"), take, include: productInclude });
   return rows.map(toProductDTO);
 });
 
@@ -186,8 +203,7 @@ export const getCategoryBySlug = cache(async (tenantId: string, slug: string): P
   const row = await db.productCategory.findFirst({ where: { tenantId, slug, isActive: true }, include: { _count: { select: { products: { where: { isActive: true } } } } } });
   if (!row) return null;
   if (row.parentId) {
-    const rows = await db.productCategory.findMany({ where: { tenantId }, select: { id: true, parentId: true, sortOrder: true, isActive: true } });
-    if (!visibleCategoryIds(rows).has(row.id)) return null;
+    if (!visibleCategoryIds(await categoryRows(tenantId)).has(row.id)) return null;
   }
   const dto = Object.assign(toCategoryDTO(row), { description: row.description, seo: row.seo });
   return dto;

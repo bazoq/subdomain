@@ -29,6 +29,8 @@ import { buildOrderEmail } from "./order-email";
 import { CHECKOUT_CONSENT_VERSION } from "./consent";
 import { orderToken } from "./order-token";
 import { findOrderByIdempotencyKey } from "./idempotency";
+import { getHiddenCategoryIds } from "./queries";
+import { productCategoryVisible } from "./product-visibility";
 import { getCustomerSession } from "@/server/customer-auth/session";
 import { TOKEN_PURPOSE } from "@/server/customer-auth/constants";
 import { linkOrderData } from "@/server/customer-auth/tokens";
@@ -111,8 +113,13 @@ async function priceLines(tc: TenantContext, lines: { productId: string; variant
     else merged.set(key, { ...l });
   }
   const ids = Array.from(new Set(lines.map((l) => l.productId)));
-  const products = await db.product.findMany({ where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true }, include: { variants: true } });
-  const byId = new Map(products.map((p) => [p.id, p]));
+  const [products, hiddenIds] = await Promise.all([
+    db.product.findMany({ where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true }, include: { variants: true } }),
+    getHiddenCategoryIds(tc.tenant.id),
+  ]);
+  // a product of a paused category is not sold (product-visibility.ts): same answer as a paused product
+  const hidden = new Set(hiddenIds);
+  const byId = new Map(products.filter((p) => productCategoryVisible(p.categoryId, hidden)).map((p) => [p.id, p]));
   const out: PricedLine[] = [];
   for (const l of merged.values()) {
     const p = byId.get(l.productId);
@@ -507,12 +514,17 @@ export async function getCartRules(productIds: unknown): Promise<ActionResult<Re
   const ip = await clientIp();
   const rl = await rateLimit({ bucket: `cartrules:${ip}`, limit: 120, windowSec: 600, tenantId: tc.tenant.id });
   if (!rl.ok) return fail(m("tooManyRequests", lang));
-  const rows = await db.product.findMany({
-    where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true },
-    select: { id: true, price: true, codAllowed: true, madeToOrder: true, leadTimeDays: true, advanceType: true, advanceValue: true, variants: { where: { isActive: true }, select: { id: true, price: true } } },
-  });
+  const [rows, hiddenIds] = await Promise.all([
+    db.product.findMany({
+      where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true },
+      select: { id: true, categoryId: true, price: true, codAllowed: true, madeToOrder: true, leadTimeDays: true, advanceType: true, advanceValue: true, variants: { where: { isActive: true }, select: { id: true, price: true } } },
+    }),
+    getHiddenCategoryIds(tc.tenant.id),
+  ]);
+  const hidden = new Set(hiddenIds);
   const out: Record<string, ProductPaymentRules & { unitPrices: Record<string, number> }> = {};
-  for (const r of rows) {
+  // products of a paused category get no rules, like paused products (placeOrder refuses both)
+  for (const r of rows.filter((x) => productCategoryVisible(x.categoryId, hidden))) {
     // current unit price per variant ("" = no variant), so the estimate uses today's prices, not the cart snapshot
     const unitPrices: Record<string, number> = { "": r.price };
     for (const v of r.variants) unitPrices[v.id] = effectivePrice(r, v);
