@@ -63,6 +63,14 @@ vi.mock("@/server/notify", () => ({ sendEmail: vi.fn(async (to: string, subject:
 /* ---- tiny Prisma stand-in: equality + a few operators, enough for the queries under test ---- */
 function matches(row: Row, where: Row = {}): boolean {
   for (const [k, cond] of Object.entries(where)) {
+    if (k === "NOT") {
+      if (matches(row, cond as Row)) return false;
+      continue;
+    }
+    if (k === "OR") {
+      if (!(cond as Row[]).some((w) => matches(row, w))) return false;
+      continue;
+    }
     if (k === "tenantId_phone") {
       const c = cond as Row;
       if (row.tenantId !== c.tenantId || row.phone !== c.phone) return false;
@@ -76,6 +84,7 @@ function matches(row: Row, where: Row = {}): boolean {
       if ("lt" in c && !((v as Date) < (c.lt as Date))) return false;
       if ("in" in c && !(c.in as unknown[]).includes(v)) return false;
       if ("equals" in c && String(v ?? "").toLowerCase() !== String(c.equals).toLowerCase()) return false;
+      if ("startsWith" in c && !String(v ?? "").startsWith(String(c.startsWith))) return false;
       continue;
     }
     if (cond === null ? v != null : v !== cond) return false;
@@ -474,5 +483,54 @@ describe("order claim rules", () => {
     st.rateOk = false;
     expect(await actions.claimOrder({ number: "1015", phone: "0300-1112222" })).toMatchObject({ ok: false, message: cm("tooMany", "en") });
     expect(st.tokens).toHaveLength(0);
+  });
+});
+
+/* ═══════════════════════════════ token purge (cron) ═══════════════════════════════ */
+
+describe("reset-token purge", () => {
+  const day = 86_400_000;
+  function seed() {
+    const now = Date.now();
+    const at = new Date(now - 40 * day);
+    st.tokens.push(
+      { id: "r_expired", tenantId: "t_1", customerId: "cus_1", purpose: "password_reset", tokenHash: "h1", expiresAt: new Date(now - 60_000), usedAt: null },
+      { id: "r_used", tenantId: "t_1", customerId: "cus_1", purpose: "password_reset", tokenHash: "h2", expiresAt: new Date(now + 600_000), usedAt: new Date(now - 1000) },
+      { id: "r_live", tenantId: "t_1", customerId: "cus_2", purpose: "password_reset", tokenHash: "h3", expiresAt: new Date(now + 600_000), usedAt: null },
+      // account ↔ order links: usedAt is always set; even a link whose expiry lies in the past must survive
+      { id: "l_placed", ...tokens.linkOrderData({ tenantId: "t_1", customerId: "cus_1", orderId: "ord_1", purpose: "order_placed", at }) },
+      { id: "l_claimed", ...tokens.linkOrderData({ tenantId: "t_2", customerId: "cus_9", orderId: "ord_2", purpose: "order_claimed", at }) },
+      { id: "l_old", ...tokens.linkOrderData({ tenantId: "t_1", customerId: "cus_1", orderId: "ord_3", purpose: "order_placed", at }), expiresAt: new Date(now - day) },
+      // a mislabelled row carrying an order-link key is never treated as a reset token
+      { id: "l_mislabelled", tenantId: "t_1", customerId: "cus_1", purpose: "password_reset", tokenHash: "order:ord_4", expiresAt: new Date(now - day), usedAt: at },
+    );
+  }
+
+  it("deletes only expired or used password-reset tokens; every order link row survives", async () => {
+    seed();
+    expect(await tokens.purgeExpiredResetTokens()).toBe(2);
+    expect(st.tokens.map((t) => t.id).sort()).toEqual(["l_claimed", "l_mislabelled", "l_old", "l_placed", "r_live"]);
+    // a second run finds nothing more
+    expect(await tokens.purgeExpiredResetTokens()).toBe(0);
+  });
+
+  it("the filter is scoped to the reset purpose and excludes order-link keys", () => {
+    const now = new Date("2026-12-18T00:00:00Z");
+    expect(tokens.resetPurgeWhere(now)).toEqual({
+      purpose: "password_reset",
+      NOT: { tokenHash: { startsWith: "order:" } },
+      OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }],
+    });
+  });
+
+  it("links made by the real flows (claim) survive a purge run", async () => {
+    const me = account();
+    st.orders.push({ id: "ord_7", tenantId: "t_1", number: 1007, customerId: null, customerPhone: "+923001112222" });
+    await session.createCustomerSession(me.id as string, "t_1");
+    expect((await actions.claimOrder({ number: "1007", phone: "0300-1112222" })).ok).toBe(true);
+    await tokens.createResetToken(me.id as string, "t_1");
+    st.tokens.find((t) => t.purpose === "password_reset")!.expiresAt = new Date(Date.now() - 1);
+    expect(await tokens.purgeExpiredResetTokens()).toBe(1);
+    expect(st.tokens).toEqual([expect.objectContaining({ purpose: "order_claimed", tokenHash: "order:ord_7", customerId: me.id })]);
   });
 });

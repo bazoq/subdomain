@@ -13,6 +13,7 @@ import { pui } from "@/modules/ecommerce/ui/payment-strings";
 import { orderLabel } from "@/modules/ecommerce/pricing";
 import { deliveryEstimate } from "@/modules/ecommerce/quote";
 import { aui } from "../strings";
+import { accountOrderAmounts } from "../amounts";
 import { SessionKeepAlive, SignOutButton } from "./member-forms";
 
 type Section = "overview" | "orders" | "profile";
@@ -60,8 +61,8 @@ export function AccountShell({ lang, current, children }: { lang: Lang; current:
 export function AccountOrderCard({ order, lang, prefix }: { order: AccountOrder; lang: Lang; prefix: string }) {
   const label = orderLabel(prefix, order.number);
   const units = order.items.reduce((n, i) => n + i.quantity, 0);
-  const toPayNow = Math.max(0, order.advanceDue - order.amountPaid);
-  const balance = Math.max(0, order.total - Math.max(order.amountPaid, order.advanceDue));
+  // closed orders (cancelled / returned) show no amount due and no pay prompt
+  const { toPayNow, showAdvance, onDelivery } = accountOrderAmounts(order);
   const madeToOrder = order.items.some((i) => i.madeToOrder);
   const est = order.leadTimeDays ? deliveryEstimate(order.leadTimeDays, order.shippingEta) : null;
   const open = !["DELIVERED", "CANCELLED", "RETURNED"].includes(order.status);
@@ -78,7 +79,7 @@ export function AccountOrderCard({ order, lang, prefix }: { order: AccountOrder;
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-[calc(var(--t-radius,9999px)*1000)] border border-t-border px-2.5 py-0.5 text-xs font-semibold">{statusLabel(order.status, lang)}</span>
-          <PaymentStatusChip status={order.paymentStatus} lang={lang} />
+          <PaymentStatusChip status={order.paymentStatus} lang={lang} amountPaid={order.amountPaid} />
         </div>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
@@ -94,7 +95,7 @@ export function AccountOrderCard({ order, lang, prefix }: { order: AccountOrder;
             <Money value={order.amountPaid} lang={lang} />
           </dd>
         </div>
-        {order.advanceDue > 0 ? (
+        {showAdvance ? (
           <div>
             <dt className="text-xs text-t-muted-fg">{toPayNow > 0 ? t(aui.payNowDue, lang) : t(aui.advance, lang)}</dt>
             <dd>
@@ -102,12 +103,14 @@ export function AccountOrderCard({ order, lang, prefix }: { order: AccountOrder;
             </dd>
           </div>
         ) : null}
-        <div>
-          <dt className="text-xs text-t-muted-fg">{t(aui.balance, lang)}</dt>
-          <dd>
-            <Money value={balance} lang={lang} />
-          </dd>
-        </div>
+        {onDelivery !== null ? (
+          <div>
+            <dt className="text-xs text-t-muted-fg">{t(aui.balance, lang)}</dt>
+            <dd>
+              <Money value={onDelivery} lang={lang} />
+            </dd>
+          </div>
+        ) : null}
       </dl>
       {open && est ? (
         <p className="mt-2 text-xs text-t-muted-fg">

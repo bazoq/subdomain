@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/server/db";
 import { hmacHex } from "@/server/auth/hmac";
-import { LINK_EXPIRES_AT, RESET_TOKEN_MINUTES, TOKEN_PURPOSE, orderLinkKey, type OrderLinkPurpose } from "./constants";
+import { LINK_EXPIRES_AT, ORDER_LINK_PREFIX, RESET_TOKEN_MINUTES, TOKEN_PURPOSE, orderLinkKey, type OrderLinkPurpose } from "./constants";
 import { RESET_TOKEN_RE, resetTokenUsable } from "./rules";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -59,6 +59,25 @@ export async function consumeResetToken(token: string | null | undefined, tenant
 /** Drop every unused reset token of a customer (after a reset or a store-set temporary password). */
 export async function dropResetTokens(customerId: string, tx: Prisma.TransactionClient | typeof db = db): Promise<void> {
   await tx.customerToken.deleteMany({ where: { customerId, purpose: TOKEN_PURPOSE.passwordReset } });
+}
+
+/**
+ * Filter of the reset-token purge. Only purpose "password_reset" rows that expired or were used can match; a row whose
+ * tokenHash carries the order-link prefix is excluded explicitly as well, so the account ↔ order link rows (purpose
+ * "order_*", tokenHash "order:<id>", expiresAt 2999-12-31) survive every purge, whatever their dates.
+ */
+export function resetPurgeWhere(now: Date) {
+  return {
+    purpose: TOKEN_PURPOSE.passwordReset,
+    NOT: { tokenHash: { startsWith: ORDER_LINK_PREFIX } },
+    OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }],
+  } satisfies Prisma.CustomerTokenWhereInput;
+}
+
+/** Cron clean-up (GET /api/cron/maintenance): deletes expired or used password-reset tokens. Returns the count. */
+export async function purgeExpiredResetTokens(now: Date = new Date()): Promise<number> {
+  const res = await db.customerToken.deleteMany({ where: resetPurgeWhere(now) });
+  return res.count;
 }
 
 /** Link an order to an account (inside the caller's transaction). The unique tokenHash keeps one account per order. */

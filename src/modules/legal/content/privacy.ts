@@ -29,7 +29,10 @@ export const privacy: PolicyDef = {
           "ادائیگی کی معلومات، مثلاً طریقۂ ادائیگی، ٹرانزیکشن ریفرنس اور رسید یا اسکرین شاٹ (ہم مکمل کارڈ نمبر نہ وصول کرتے ہیں نہ محفوظ کرتے ہیں)؛",
         ],
         ["messages you send us through contact forms, WhatsApp, email or phone;", "رابطہ فارم، واٹس ایپ، ای میل یا فون کے ذریعے بھیجے گئے آپ کے پیغامات؛"],
-        ["account details if you create an account (your password is stored only in encrypted, hashed form).", "اکاؤنٹ بنانے کی صورت میں اکاؤنٹ کی تفصیلات (آپ کا پاس ورڈ صرف خفیہ کردہ، ہیش شدہ صورت میں محفوظ کیا جاتا ہے)۔"],
+        [
+          "account details if you create an account: your name, mobile number, optional email address, saved delivery address and city, and the orders linked to your account. Your password is stored only in hashed form (it cannot be read back), and each sign-in records the IP address and browser used, to keep your account secure.",
+          "اکاؤنٹ بنانے کی صورت میں اکاؤنٹ کی تفصیلات: آپ کا نام، موبائل نمبر، اختیاری ای میل ایڈریس، محفوظ کردہ ڈیلیوری کا پتہ اور شہر، اور آپ کے اکاؤنٹ سے منسلک آرڈرز۔ آپ کا پاس ورڈ صرف ہیش شدہ صورت میں محفوظ کیا جاتا ہے (اسے دوبارہ پڑھا نہیں جا سکتا)، اور آپ کے اکاؤنٹ کی حفاظت کے لیے ہر سائن اِن پر استعمال ہونے والا آئی پی ایڈریس اور براؤزر ریکارڈ کیا جاتا ہے۔",
+        ],
       ]),
       h3("Information collected automatically", "خودکار طور پر جمع ہونے والی معلومات"),
       ul([
@@ -97,8 +100,8 @@ export const privacy: PolicyDef = {
     ]),
     sec("retention", ["How long we keep it", "ہم معلومات کتنی مدت تک رکھتے ہیں"], [
       p(
-        "We keep order, payment and delivery records for as long as needed to fulfil the order, handle returns and disputes, and meet our legal, tax and accounting obligations. Messages and enquiries are kept for as long as needed to answer and follow them up. Analytics data is kept according to the settings of the analytics platform. When information is no longer needed, we delete it or make it anonymous.",
-        "ہم آرڈر، ادائیگی اور ڈیلیوری کا ریکارڈ اس وقت تک رکھتے ہیں جب تک آرڈر کی تکمیل، واپسی اور تنازعات کے حل، اور اپنی قانونی، ٹیکس اور حساب کتاب کی ذمہ داریوں کے لیے ضروری ہو۔ پیغامات اور استفسارات اس وقت تک رکھے جاتے ہیں جب تک ان کے جواب اور پیروی کے لیے ضروری ہوں۔ اینالیٹکس ڈیٹا متعلقہ پلیٹ فارم کی ترتیبات کے مطابق رکھا جاتا ہے۔ جب معلومات کی ضرورت نہ رہے تو ہم انہیں حذف یا گمنام کر دیتے ہیں۔",
+        "We keep order, payment and delivery records for as long as needed to fulfil the order, handle returns and disputes, and meet our legal, tax and accounting obligations. Messages and enquiries are kept for as long as needed to answer and follow them up. Analytics data is kept according to the settings of the analytics platform. If you have a customer account, its details are kept until you ask us to delete the account; sign-in records are deleted when you sign out, or once the session expires (at most 30 days after you last used your account). When information is no longer needed, we delete it or make it anonymous.",
+        "ہم آرڈر، ادائیگی اور ڈیلیوری کا ریکارڈ اس وقت تک رکھتے ہیں جب تک آرڈر کی تکمیل، واپسی اور تنازعات کے حل، اور اپنی قانونی، ٹیکس اور حساب کتاب کی ذمہ داریوں کے لیے ضروری ہو۔ پیغامات اور استفسارات اس وقت تک رکھے جاتے ہیں جب تک ان کے جواب اور پیروی کے لیے ضروری ہوں۔ اینالیٹکس ڈیٹا متعلقہ پلیٹ فارم کی ترتیبات کے مطابق رکھا جاتا ہے۔ اگر آپ کا کسٹمر اکاؤنٹ ہے تو اس کی تفصیلات اس وقت تک رکھی جاتی ہیں جب تک آپ اکاؤنٹ حذف کرنے کی درخواست نہ کریں؛ سائن اِن کا ریکارڈ سائن آؤٹ کرنے پر، یا سیشن کی مدت ختم ہونے پر (اکاؤنٹ کے آخری استعمال کے زیادہ سے زیادہ 30 دن بعد) حذف کر دیا جاتا ہے۔ جب معلومات کی ضرورت نہ رہے تو ہم انہیں حذف یا گمنام کر دیتے ہیں۔",
       ),
     ]),
     sec("security", ["Security", "حفاظت"], [
