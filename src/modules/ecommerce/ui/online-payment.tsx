@@ -91,7 +91,8 @@ export function OnlinePaymentBox({ order, token, lang }: { order: OrderDTO; toke
   const raw = sp?.get("pay") ?? "";
   const result = (RESULTS as readonly string[]).includes(raw) ? (raw as PayResult) : null;
   if (!isOnlineMethod(order.paymentMethod)) return null;
-  const done = order.paymentStatus === "PAID";
+  // nothing more is asked once the order is paid or closed (cancelled / returned; the server refuses a new attempt too)
+  const done = order.paymentStatus === "PAID" || order.status === "CANCELLED" || order.status === "RETURNED";
   const due = Math.max(0, order.advanceDue - order.amountPaid);
   const attempts = order.payments.filter((p) => p.method === order.paymentMethod && p.kind !== "REFUND" && p.kind !== "BALANCE");
   const last = attempts[attempts.length - 1];

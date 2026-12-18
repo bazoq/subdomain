@@ -30,6 +30,8 @@ export const pui = {
   paymentStatus: ls("Payment status", "ادائیگی کی صورتحال"),
   method: ls("Method", "طریقہ"),
   paid: ls("Paid", "ادا شدہ"),
+  paidAfterRefund: ls("Paid (after refund)", "ادا شدہ (واپسی کے بعد)"),
+  refunded: ls("Refunded to you", "آپ کو واپس کی گئی رقم"),
   advanceDue: ls("To pay now", "ابھی ادا کرنا ہے"),
   balanceDue: ls("On delivery", "ڈیلیوری پر"),
   status_UNPAID: ls("Not paid yet", "ابھی ادا نہیں ہوا"),
@@ -37,6 +39,8 @@ export const pui = {
   status_PARTIALLY_PAID: ls("Advance received", "ایڈوانس موصول"),
   status_PAID: ls("Paid", "ادا شدہ"),
   status_REFUNDED: ls("Refunded", "رقم واپس"),
+  /** REFUNDED with money still kept (closed order, partly refunded); not a stored status value */
+  status_PARTLY_REFUNDED: ls("Partly refunded", "جزوی رقم واپس"),
   status_FAILED: ls("Payment failed", "ادائیگی ناکام"),
   sendAmount: ls("Send {amount} to one of these accounts:", "یہ رقم {amount} ان میں سے کسی ایک اکاؤنٹ میں بھیجیں:"),
   sendAmountOne: ls("Send {amount} to this account:", "یہ رقم {amount} اس اکاؤنٹ میں بھیجیں:"),

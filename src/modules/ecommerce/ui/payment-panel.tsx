@@ -29,15 +29,20 @@ const STATUS_TONE: Record<string, string> = {
   FAILED: "bg-[color-mix(in_srgb,#ef4444_12%,var(--t-bg))] text-[color-mix(in_srgb,#dc2626_55%,var(--t-fg))]",
 };
 
-export function paymentStatusLabel(status: string, lang: Lang): string {
+/**
+ * Customer-facing payment status. Pass the order's amountPaid where known: REFUNDED with money still kept by the store
+ * (a closed order that was partly refunded, see server/payments/ledger.ts) reads "Partly refunded".
+ */
+export function paymentStatusLabel(status: string, lang: Lang, amountPaid?: number): string {
+  if (status === "REFUNDED" && (amountPaid ?? 0) > 0) return t(pui.status_PARTLY_REFUNDED, lang);
   const key = `status_${status}` as keyof typeof pui;
   return key in pui ? t(pui[key], lang) : status.replace(/_/g, " ").toLowerCase();
 }
 
-export function PaymentStatusChip({ status, lang, className }: { status: string; lang: Lang; className?: string }) {
+export function PaymentStatusChip({ status, lang, amountPaid, className }: { status: string; lang: Lang; amountPaid?: number; className?: string }) {
   return (
     <span className={cn("inline-flex items-center rounded-[calc(var(--t-radius,9999px)*1000)] bg-t-muted px-2.5 py-0.5 text-xs font-semibold", STATUS_TONE[status], className)}>
-      {paymentStatusLabel(status, lang)}
+      {paymentStatusLabel(status, lang, amountPaid)}
     </span>
   );
 }
@@ -97,7 +102,11 @@ export function PaymentPanel({
   const open = [...order.payments].reverse().find((p) => p.method !== "COD" && p.kind !== "REFUND" && (p.status === "PENDING" || p.status === "PENDING_VERIFICATION" || p.status === "FAILED"));
   const manualOpen = open && isManualMethod(open.method) && open.status !== "FAILED" ? open : null;
   const stillToPayNow = Math.max(0, order.advanceDue - order.amountPaid);
-  const done = order.paymentStatus === "PAID";
+  // a cancelled / returned order asks for nothing more: no amounts due, no pay prompts (the store settles what it holds)
+  const closed = order.status === "CANCELLED" || order.status === "RETURNED";
+  const done = order.paymentStatus === "PAID" && !closed;
+  const settled = done || closed;
+  const refunded = order.payments.filter((p) => p.kind === "REFUND").reduce((n, p) => n + p.amount, 0);
 
   const [reference, setReference] = React.useState("");
   const [proof, setProof] = React.useState<{ id: string; fileName: string }>({ id: "", fileName: "" });
@@ -133,7 +142,7 @@ export function PaymentPanel({
     if (res && !res.ok && res.fieldErrors?.reference) refInput.current?.focus();
   }
 
-  const showForm = !!token && !!manualOpen && !!instructions && (manualOpen.status === "PENDING" || editing);
+  const showForm = !closed && !!token && !!manualOpen && !!instructions && (manualOpen.status === "PENDING" || editing);
   const label = "mb-1 block text-sm font-medium";
 
   return (
@@ -142,7 +151,7 @@ export function PaymentPanel({
         <h3 id="pay-h" className="font-heading inline-flex items-center gap-2 text-base font-semibold">
           <Landmark className="size-4" aria-hidden="true" /> {t(pui.payment, lang)}
         </h3>
-        <PaymentStatusChip status={order.paymentStatus} lang={lang} />
+        <PaymentStatusChip status={order.paymentStatus} amountPaid={order.amountPaid} lang={lang} />
       </div>
 
       <dl className="mt-3 space-y-1.5 text-sm rtl:leading-loose">
@@ -152,13 +161,21 @@ export function PaymentPanel({
         </div>
         {order.amountPaid > 0 ? (
           <div className={cn("flex justify-between gap-3", OK_TEXT)}>
-            <dt>{t(pui.paid, lang)}</dt>
+            <dt>{t(refunded > 0 ? pui.paidAfterRefund : pui.paid, lang)}</dt>
             <dd>
               <Money value={order.amountPaid} lang={lang} />
             </dd>
           </div>
         ) : null}
-        {stillToPayNow > 0 && !done ? (
+        {refunded > 0 ? (
+          <div className="flex justify-between gap-3">
+            <dt className="text-t-muted-fg">{t(pui.refunded, lang)}</dt>
+            <dd>
+              <Money value={refunded} lang={lang} />
+            </dd>
+          </div>
+        ) : null}
+        {stillToPayNow > 0 && !settled ? (
           <div className="flex justify-between gap-3 font-semibold">
             <dt>{t(pui.advanceDue, lang)}</dt>
             <dd>
@@ -166,7 +183,7 @@ export function PaymentPanel({
             </dd>
           </div>
         ) : null}
-        {order.balanceDue > 0 && !done ? (
+        {order.balanceDue > 0 && !settled ? (
           <div className="flex justify-between gap-3">
             <dt className="text-t-muted-fg">{t(pui.balanceDue, lang)}</dt>
             <dd>
@@ -179,18 +196,18 @@ export function PaymentPanel({
       <div className="mt-4 space-y-3 text-sm">
         {done ? <p className={OK_TEXT}>{t(pui.nextPaid, lang)}</p> : null}
 
-        {!done && order.advanceDue === 0 && order.balanceDue > 0 ? <p>{fill(t(pui.nextCod, lang), { amount: formatPKR(order.balanceDue, { lang }) })}</p> : null}
+        {!settled && order.advanceDue === 0 && order.balanceDue > 0 ? <p>{fill(t(pui.nextCod, lang), { amount: formatPKR(order.balanceDue, { lang }) })}</p> : null}
 
         {/* C2: online gateway result banner + "Pay now" / "Try again" */}
         {isOnlineMethod(order.paymentMethod) ? (
-          <React.Suspense fallback={!done && open ? <p className="text-t-muted-fg">{t(pui.nextOnlinePending, lang)}</p> : null}>
+          <React.Suspense fallback={!settled && open ? <p className="text-t-muted-fg">{t(pui.nextOnlinePending, lang)}</p> : null}>
             <OnlinePaymentBox order={order} token={token} lang={lang} />
           </React.Suspense>
         ) : null}
 
-        {!done && token && manualOpen && !instructions ? <p className={ERR_TEXT}>{t(pui.methodUnavailable, lang)}</p> : null}
+        {!settled && token && manualOpen && !instructions ? <p className={ERR_TEXT}>{t(pui.methodUnavailable, lang)}</p> : null}
 
-        {!done && manualOpen && manualOpen.status === "PENDING_VERIFICATION" && !(editing && showForm) ? (
+        {!settled && manualOpen && manualOpen.status === "PENDING_VERIFICATION" && !(editing && showForm) ? (
           <div className="rounded-[var(--t-radius)] border border-amber-500/40 bg-amber-500/10 px-3 py-2">
             <p>{fill(t(pui.referenceReceived, lang), { ref: manualOpen.reference ?? "" })}</p>
             {token && instructions ? (
@@ -298,7 +315,7 @@ export function PaymentPanel({
           </>
         ) : null}
 
-        {!done && order.advanceDue > 0 && order.balanceDue > 0 ? <p className="text-t-muted-fg">{fill(t(pui.nextBalance, lang), { amount: formatPKR(order.balanceDue, { lang }) })}</p> : null}
+        {!settled && order.advanceDue > 0 && order.balanceDue > 0 ? <p className="text-t-muted-fg">{fill(t(pui.nextBalance, lang), { amount: formatPKR(order.balanceDue, { lang }) })}</p> : null}
 
         {message ? (
           <p role={message.ok ? "status" : "alert"} className={cn("rounded-[var(--t-radius)] px-3 py-2 font-medium", message.ok ? cn("bg-emerald-500/10", OK_TEXT) : cn("bg-red-500/10", ERR_TEXT))}>
