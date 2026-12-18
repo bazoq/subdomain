@@ -89,6 +89,8 @@ export interface OrderMoneyInput {
   total: number;
   amountPaid: number;
   advanceDue: number;
+  /** order status: a cancelled / returned order owes nothing (C2 ledger: amountPaid = what the store kept) */
+  status?: string;
 }
 
 export interface OrderMoney {
@@ -98,15 +100,49 @@ export interface OrderMoney {
   advanceDue: number;
   /** part of the advance not received yet */
   advanceOutstanding: number;
-  /** everything still to be received (total − paid) */
+  /** everything still to be received (total − paid); 0 on a closed order */
   balance: number;
+  /** cancelled / returned: nothing is due any more */
+  closed: boolean;
 }
 
 export function orderMoney(o: OrderMoneyInput): OrderMoney {
   const total = Math.max(0, Math.floor(o.total));
   const paid = Math.max(0, Math.floor(o.amountPaid));
   const advanceDue = Math.max(0, Math.floor(o.advanceDue));
-  return { total, paid, advanceDue, advanceOutstanding: Math.max(0, advanceDue - paid), balance: Math.max(0, total - paid) };
+  const closed = isClosedStatus(o.status);
+  return { total, paid, advanceDue, advanceOutstanding: closed ? 0 : Math.max(0, advanceDue - paid), balance: closed ? 0 : Math.max(0, total - paid), closed };
+}
+
+/** Cancelled / returned (stock released, nothing more is due). */
+export function isClosedStatus(status: string | null | undefined): boolean {
+  return !!status && (STOCK_RELEASING_STATUSES as readonly string[]).includes(status);
+}
+
+/* ───────────────────────── payment status labels ───────────────────────── */
+
+const PAYMENT_STATUS_TEXT: Record<string, Record<Lang, string>> = {
+  UNPAID: { en: "Unpaid", ur: "ادائیگی نہیں ہوئی" },
+  PENDING_VERIFICATION: { en: "To verify", ur: "تصدیق باقی" },
+  PARTIALLY_PAID: { en: "Part paid", ur: "جزوی ادائیگی" },
+  PAID: { en: "Paid", ur: "ادا شدہ" },
+  REFUNDED: { en: "Refunded", ur: "رقم واپس" },
+  PART_REFUNDED: { en: "Part refunded", ur: "جزوی رقم واپس" },
+  FAILED: { en: "Failed", ur: "ناکام" },
+};
+
+/**
+ * Admin label of Order.paymentStatus. The ledger has no PARTIALLY_REFUNDED value: a closed order with a refund is
+ * REFUNDED and amountPaid is what the store kept, so REFUNDED with amountPaid > 0 reads "Part refunded".
+ */
+export function paymentStatusText(status: string, amountPaid = 0, lang: Lang = "en"): string {
+  const key = status === "REFUNDED" && amountPaid > 0 ? "PART_REFUNDED" : status;
+  return PAYMENT_STATUS_TEXT[key]?.[lang] ?? prettyStatus(status);
+}
+
+/** Money sent back to the customer: REFUND rows that went out (REFUNDED, or PAID from older rows). */
+export function refundedTotal(rows: readonly { kind: string; status: string; amount: number }[]): number {
+  return rows.filter((r) => r.kind === "REFUND" && (r.status === "REFUNDED" || r.status === "PAID")).reduce((n, r) => n + Math.max(0, Math.floor(r.amount)), 0);
 }
 
 /** Payment.kind for money recorded by staff: the first payment covering everything is FULL, a first partial one ADVANCE. */
@@ -127,8 +163,29 @@ export interface StatusCheckInput extends OrderMoneyInput {
   madeToOrder?: boolean;
 }
 
+/**
+ * Statuses that need the up-front payment first: production starts (PROCESSING) or the parcel leaves (SHIPPED). The
+ * up-front payment is Order.advanceDue: the made-to-order / product advance, or the whole order when it is prepaid.
+ */
+export const ADVANCE_GATED_STATUSES: readonly OrderStatusValue[] = ["PROCESSING", "SHIPPED"];
+
+/** Advance still missing when moving the order to `next` (0 = nothing blocks the move). Server guard and UI share it. */
+export function advanceBlocks(o: OrderMoneyInput & { status: OrderStatusValue }, next: OrderStatusValue): number {
+  if (o.status === next || !ADVANCE_GATED_STATUSES.includes(next)) return 0;
+  return orderMoney(o).advanceOutstanding;
+}
+
+/** The server refusal when the advance is missing and the admin did not confirm "continue anyway" (EN + UR). */
+export function advanceGuardMessage(outstanding: number): string {
+  const en = `The advance of ${formatPKR(outstanding)} has not been received yet. Verify or record the payment first, or confirm that you want to continue anyway.`;
+  const ur = `ایڈوانس ${formatPKR(outstanding, { lang: "ur" })} ابھی موصول نہیں ہوا۔ پہلے ادائیگی کی تصدیق یا اندراج کریں، یا تصدیق کریں کہ آپ پھر بھی آگے بڑھنا چاہتے ہیں۔`;
+  return `${en}\n${ur}`;
+}
+
 export interface StatusCheck {
   allowed: boolean;
+  /** the move needs the advance and the admin confirmed anyway: send `allowWithoutAdvance` with it */
+  advanceOverride: boolean;
   /** confirmation to show before applying (null = apply directly) */
   confirm: { title: string; message: string; confirmLabel: string; danger: boolean } | null;
   /** cash still to collect when marking DELIVERED (offer "record cash received") */
@@ -139,7 +196,7 @@ export interface StatusCheck {
 export function statusChangeCheck(o: StatusCheckInput, next: OrderStatusValue): StatusCheck {
   const allowed = o.status === next || ORDER_TRANSITIONS[o.status].includes(next);
   const money = orderMoney(o);
-  const none: StatusCheck = { allowed, confirm: null, collectOnDelivery: 0 };
+  const none: StatusCheck = { allowed, advanceOverride: false, confirm: null, collectOnDelivery: 0 };
   if (!allowed || next === o.status) return none;
   if (STOCK_RELEASING_STATUSES.includes(next)) {
     const verb = next === "CANCELLED" ? "Cancel" : "Mark as returned";
@@ -154,9 +211,10 @@ export function statusChangeCheck(o: StatusCheckInput, next: OrderStatusValue): 
       },
     };
   }
-  if ((next === "PROCESSING" || next === "SHIPPED") && money.advanceOutstanding > 0) {
+  if (advanceBlocks(o, next) > 0) {
     return {
       ...none,
+      advanceOverride: true,
       confirm: {
         title: "Advance not received yet",
         message: `This order needs ${formatPKR(money.advanceDue)} before ${next === "PROCESSING" ? (o.madeToOrder ? "production starts" : "processing") : "dispatch"}; ${formatPKR(money.paid)} is recorded as received. Verify or record the payment first, or continue only if you are sure the money has arrived.`,
@@ -234,4 +292,37 @@ export function statusEmail(m: CustomerMessageInput): { subject: string; text: s
   const subject = m.lang === "ur" ? `${m.storeName}: آرڈر ${m.label} — ${status}` : `${m.storeName}: order ${m.label} is ${status.toLowerCase()}`;
   const sign = m.lang === "ur" ? `\n\nشکریہ،\n${m.storeName}` : `\n\nThank you,\n${m.storeName}`;
   return { subject, text: customerOrderMessage(m) + sign };
+}
+
+/* ───────────────────────── categories ───────────────────────── */
+
+/**
+ * Confirmation before pausing a category (owner rule 12-18: a paused category hides its products everywhere: shop,
+ * search, product pages, sitemap, feeds and checkout). `products` counts the products of the category and of all its
+ * sub-categories. EN + UR.
+ */
+export function pauseCategoryConfirm(name: string, products: number, subCategories: number, lang: Lang = "en"): { title: string; message: string; confirmLabel: string; cancelLabel: string } {
+  if (lang === "ur") {
+    const subs = subCategories ? `، اس کی ${subCategories} ${subCategories === 1 ? "ذیلی کیٹیگری" : "ذیلی کیٹیگریز"}` : "";
+    const what = products > 0 ? `یہ کیٹیگری${subs} اور اس کی ${products} ${products === 1 ? "پروڈکٹ" : "پروڈکٹس"} (ذیلی کیٹیگریز سمیت) اسٹور سے چھپ جائیں گی` : `یہ کیٹیگری${subs.replace("،", " اور")} اسٹور سے ${subs ? "چھپ جائیں گی" : "چھپ جائے گی"}`;
+    const empty = products > 0 ? "" : " اس میں ابھی کوئی پروڈکٹ نہیں۔";
+    return {
+      title: `"${name}" کو روکیں؟`,
+      message: `روکے جانے کے دوران ${what}: شاپ، سرچ، پروڈکٹ صفحات، سائٹ میپ، فیڈز اور چیک آؤٹ۔${empty} بغیر کیٹیگری والی پروڈکٹس نظر آتی رہیں گی۔ آپ کسی بھی وقت دوبارہ چالو کر سکتے ہیں۔`,
+      confirmLabel: "کیٹیگری روکیں",
+      cancelLabel: "منسوخ",
+    };
+  }
+  const subs = subCategories ? `, its ${subCategories} sub-categor${subCategories === 1 ? "y" : "ies"}` : "";
+  const what =
+    products > 0
+      ? `this category${subs} and its ${products} product${products === 1 ? "" : "s"} (including those in sub-categories) are hidden from the store`
+      : `this category${subs ? subs.replace(", ", " and ") + " are" : " is"} hidden from the store`;
+  const empty = products > 0 ? "" : " It has no products yet.";
+  return {
+    title: `Pause "${name}"?`,
+    message: `While paused, ${what}: shop, search, product pages, sitemap, feeds and checkout.${empty} Uncategorised products stay visible. You can resume at any time.`,
+    confirmLabel: "Pause category",
+    cancelLabel: "Cancel",
+  };
 }

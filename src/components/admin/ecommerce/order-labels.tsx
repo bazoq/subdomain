@@ -3,6 +3,7 @@
  */
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { paymentMethodLabel } from "@/server/payments/types";
+import { paymentStatusText } from "@/modules/ecommerce/admin-helpers";
 
 export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   UNPAID: "Unpaid",
@@ -43,8 +44,9 @@ const PAYMENT_STATE_TONE: Record<string, BadgeTone> = {
 
 export const PAYMENT_KIND_LABEL: Record<string, string> = { ADVANCE: "Advance", FULL: "Full payment", BALANCE: "Balance", REFUND: "Refund" };
 
-export function PaymentStatusBadge({ status }: { status: string }) {
-  return <Badge tone={PAYMENT_STATUS_TONE[status] ?? "default"}>{PAYMENT_STATUS_LABEL[status] ?? status}</Badge>;
+/** Order.paymentStatus badge; pass amountPaid so a closed order with a partial refund reads "Part refunded". */
+export function PaymentStatusBadge({ status, amountPaid = 0 }: { status: string; amountPaid?: number }) {
+  return <Badge tone={PAYMENT_STATUS_TONE[status] ?? "default"}>{paymentStatusText(status, amountPaid)}</Badge>;
 }
 
 export function PaymentStateBadge({ status }: { status: string }) {

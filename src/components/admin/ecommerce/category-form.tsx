@@ -197,7 +197,7 @@ export function CategoryFormButton({
               <Input type="number" min={0} max={9999} inputMode="numeric" value={value.sortOrder} onChange={(e) => setValue({ ...value, sortOrder: Math.max(0, Math.floor(Number(e.target.value)) || 0) })} />
             </Field>
             <div className="sm:pt-7">
-              <Switch checked={value.isActive} onChange={(v) => setValue({ ...value, isActive: v })} label="Visible in shop" description="Off = paused: hidden with its sub-categories from the menu, filters, sitemap and feeds." />
+              <Switch checked={value.isActive} onChange={(v) => setValue({ ...value, isActive: v })} label="Visible in shop" description="Off = paused: this category, its sub-categories and all their products are hidden from the store (shop, search, product pages, sitemap, feeds, checkout). Uncategorised products stay visible." />
             </div>
           </div>
           <div>

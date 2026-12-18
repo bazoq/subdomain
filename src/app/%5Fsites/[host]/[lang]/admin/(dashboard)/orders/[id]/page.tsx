@@ -11,7 +11,7 @@ import { PaymentStatusBadge, methodName } from "@/components/admin/ecommerce/ord
 import { asLocalized, asTimeline, toShippingZoneDTO } from "@/modules/ecommerce/mappers";
 import { orderToken } from "@/modules/ecommerce/order-token";
 import { computeShipping, normalizeCity, orderLabel } from "@/modules/ecommerce/pricing";
-import { customerOrderMessage, expectedReadyDate, orderMoney } from "@/modules/ecommerce/admin-helpers";
+import { customerOrderMessage, expectedReadyDate, orderMoney, refundedTotal } from "@/modules/ecommerce/admin-helpers";
 import type { OrderStatusValue } from "@/modules/ecommerce/types";
 import { gatewayEntry } from "@/server/payments/providers/catalog";
 import { isLang } from "@/lib/i18n";
@@ -60,6 +60,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const proto = ctx.host.includes("localhost") ? "http" : "https";
   const trackingUrl = `${proto}://${ctx.host}/order/${order.number}?t=${orderToken("shop", tid, order.number)}`;
   const money = orderMoney(order);
+  const refunded = refundedTotal(order.payments);
   const status = order.status as OrderStatusValue;
   const lang = isLang(order.lang) ? order.lang : "en";
   const waMsg = customerOrderMessage({ lang, storeName: ctx.tenant.name, customerName: order.customerName, label, status, trackUrl: trackingUrl, total: order.total, amountPaid: order.amountPaid, advanceDue: order.advanceDue });
@@ -92,7 +93,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         actions={
           <>
             <StatusBadge status={order.status} />
-            <PaymentStatusBadge status={order.paymentStatus} />
+            <PaymentStatusBadge status={order.paymentStatus} amountPaid={order.amountPaid} />
             <Link href={`/admin/orders/${order.id}/print`} target="_blank" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
               <Printer className="size-4" aria-hidden="true" /> Invoice<span className="sr-only"> (opens in a new tab)</span>
             </Link>
@@ -180,11 +181,23 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 ) : null}
                 <div className="flex justify-between gap-4 text-emerald-800">
                   <dt>Received</dt>
-                  <dd className="tabular-nums">{formatPKR(money.paid)}</dd>
+                  <dd className="tabular-nums">{formatPKR(money.paid + refunded)}</dd>
                 </div>
+                {refunded ? (
+                  <>
+                    <div className="flex justify-between gap-4 text-violet-900">
+                      <dt>Refunded</dt>
+                      <dd className="tabular-nums">−{formatPKR(refunded)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-600">Kept</dt>
+                      <dd className="tabular-nums">{formatPKR(money.paid)}</dd>
+                    </div>
+                  </>
+                ) : null}
                 <div className="flex justify-between gap-4 font-semibold">
                   <dt>Balance due</dt>
-                  <dd className="tabular-nums">{formatPKR(money.balance)}</dd>
+                  <dd className="tabular-nums">{money.closed ? <span title={`Order ${order.status.toLowerCase()}: nothing is due`}>—</span> : formatPKR(money.balance)}</dd>
                 </div>
               </dl>
             </CardContent>

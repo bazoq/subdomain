@@ -31,7 +31,7 @@ import { orderLabel } from "./pricing";
 import { orderToken } from "./order-token";
 import { orderStatusSchema } from "./schemas";
 import { bulkProductsSchema, categoryFormSchema, categorySeoJson, recordPaymentSchema, refundPaymentSchema, rejectPaymentSchema, type RecordableMethod } from "./admin-schemas";
-import { copySlug, customerOrderMessage, orderMoney, recordedKind, statusEmail } from "./admin-helpers";
+import { ADVANCE_GATED_STATUSES, advanceBlocks, advanceGuardMessage, copySlug, customerOrderMessage, orderMoney, recordedKind, statusEmail } from "./admin-helpers";
 import { descendantIds, parentProblem, reorderSiblings } from "./category-tree";
 import { STOCK_RELEASING_STATUSES, type OrderStatusValue } from "./types";
 
@@ -102,11 +102,18 @@ export async function setCategoryActive(id: string, active: boolean): Promise<Ac
     const rows = await db.productCategory.findMany({ where: { tenantId: tid }, select: { id: true, parentId: true, sortOrder: true } });
     if (!rows.some((r) => r.id === id)) return fail("Category not found.");
     await db.productCategory.updateMany({ where: { id, tenantId: tid }, data: { isActive: !!active } });
-    const below = descendantIds(rows, id).size;
-    await adminAudit(ctx, active ? "product_category.resume" : "product_category.pause", "ProductCategory", id, { subCategories: below });
+    const branch = descendantIds(rows, id);
+    const below = branch.size;
+    const products = await db.product.count({ where: { tenantId: tid, categoryId: { in: [id, ...branch] } } });
+    await adminAudit(ctx, active ? "product_category.resume" : "product_category.pause", "ProductCategory", id, { subCategories: below, products });
     revalidateTenant(tid);
-    const sub = below ? ` and its ${below} sub-categor${below === 1 ? "y" : "ies"}` : "";
-    return success(active ? `Category is visible in the shop again${below ? " (sub-categories that are themselves paused stay hidden)" : ""}.` : `Category paused: it${sub} are hidden from the shop menu, filters, sitemap and feeds.`, { hiddenBelow: active ? 0 : below });
+    const sub = below ? ` and its ${below} sub-categor${below === 1 ? "y" : "ies"} are` : " is";
+    // pause: say how many products leave the store (owner rule 12-18: paused category = its products hidden everywhere)
+    const items = !active && products ? ` Its ${products} product${products === 1 ? "" : "s"}${below ? " (including sub-categories)" : ""} ${products === 1 ? "is" : "are"} hidden too (shop, search, product pages, sitemap, feeds, checkout).` : "";
+    return success(
+      active ? `Category is visible in the shop again${below ? " (sub-categories that are themselves paused stay hidden)" : ""}.` : `Category paused: it${sub} hidden from the store.${items}`,
+      { hiddenBelow: active ? 0 : below },
+    );
   } catch (e) {
     return failFrom(e, "category_pause");
   }
@@ -346,18 +353,29 @@ export interface StatusChangeData {
  *    is refunded with refundPayment;
  *  - DELIVERED with `collectCash`: the remaining balance is recorded as cash received (COD row PAID);
  *  - `notify` (default on): the customer gets an e-mail when they gave one and e-mail sending is configured.
+ * Advance guard: PROCESSING / SHIPPED are refused while the up-front payment (Order.advanceDue) is not fully received,
+ * unless `allowWithoutAdvance` is sent (the admin confirmed "continue anyway" in the UI; the override is audited).
  * The result carries a WhatsApp link with the same message, which the admin can always send.
  */
-export async function changeOrderStatus(id: string, status: string, note?: string, opts: { collectCash?: boolean; notify?: boolean } = {}): Promise<ActionResult<StatusChangeData>> {
+export async function changeOrderStatus(id: string, status: string, note?: string, opts: { collectCash?: boolean; notify?: boolean; allowWithoutAdvance?: boolean } = {}): Promise<ActionResult<StatusChangeData>> {
   try {
     const ctx = await requireTenantAdminAction();
     const s = orderStatusSchema.safeParse(status);
     if (!s.success) return fail("Invalid status.");
+    let advanceOverridden = 0;
+    if (ADVANCE_GATED_STATUSES.includes(s.data)) {
+      const cur = await db.order.findFirst({ where: { id, tenantId: ctx.tenant.id }, select: { status: true, total: true, amountPaid: true, advanceDue: true } });
+      if (!cur) return fail("Order not found.");
+      const missing = advanceBlocks({ ...cur, status: cur.status as OrderStatusValue }, s.data);
+      if (missing > 0 && opts.allowWithoutAdvance !== true) return fail(advanceGuardMessage(missing));
+      advanceOverridden = missing;
+    }
     const res = await updateOrderStatus(id, s.data, note);
     if (!res.ok) return res;
     const next = res.data?.status ?? s.data;
     const tid = ctx.tenant.id;
     const extra: string[] = [];
+    if (advanceOverridden > 0) await adminAudit(ctx, "order.advance_override", "Order", id, { status: next, advanceOutstanding: advanceOverridden });
 
     const followUp = await db.$transaction(async (tx) => {
       const order = await tx.order.findFirst({ where: { id, tenantId: tid }, select: { id: true, total: true, amountPaid: true, advanceDue: true, timeline: true, status: true } });

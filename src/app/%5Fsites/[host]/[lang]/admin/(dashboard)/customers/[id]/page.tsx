@@ -7,10 +7,13 @@ import { PageHeader, Card, CardHeader, CardTitle, CardContent, StatCard } from "
 import { StatusBadge } from "@/components/ui/badge";
 import { orderLabel } from "@/modules/ecommerce/pricing";
 import { PaymentStatusBadge } from "@/components/admin/ecommerce/order-labels";
+import { CustomerAccount, type CustomerAccountView } from "@/components/admin/ecommerce/customer-account";
+import { isLang } from "@/lib/i18n";
 import { formatDate, formatPKR, formatPkPhone, whatsappLink } from "@/lib/utils";
 
-export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const [ctx, { id }] = await Promise.all([requireTenantAdmin(), params]);
+export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string; lang: string }> }) {
+  const [ctx, { id, lang: langParam }] = await Promise.all([requireTenantAdmin(), params]);
+  const lang = isLang(langParam) ? langParam : "en";
   const customer = await db.customer.findFirst({
     where: { id, tenantId: ctx.tenant.id },
     include: {
@@ -35,6 +38,17 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
     ...customer.orders.map((o) => ({ id: o.id, kind: "shop" as const, label: orderLabel(prefix, o.number), items: o._count.items, total: o.total, paid: o.amountPaid as number | null, paymentStatus: o.paymentStatus as string | null, status: o.status, createdAt: o.createdAt, href: `/admin/orders/${o.id}` })),
     ...customer.foodOrders.map((o) => ({ id: o.id, kind: "food" as const, label: `#${o.number} · ${o.type.replace("_", " ")}`, items: o._count.items, total: o.total, paid: null, paymentStatus: null, status: o.status, createdAt: o.createdAt, href: `/admin/food-orders/${o.id}` })),
   ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  // website account (C3 customer accounts): booleans and dates only, the password hash never leaves the server
+  const now = new Date();
+  const account: CustomerAccountView = {
+    hasAccount: Boolean(customer.passwordHash),
+    isActive: customer.isActive,
+    lastLogin: customer.lastLoginAt ? formatDate(customer.lastLoginAt, true, lang) : null,
+    lockedUntil: customer.lockedUntil && customer.lockedUntil > now ? formatDate(customer.lockedUntil, true, lang) : null,
+    emailVerified: Boolean(customer.emailVerifiedAt),
+    failedLogins: customer.failedLogins,
+  };
+  const showAccount = ctx.category.modules.includes("ecommerce");
 
   return (
     <>
@@ -46,33 +60,36 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         <StatCard label="Average order" value={liveOrders ? formatPKR(Math.round((shopSpent + foodSpent) / liveOrders)) : "—"} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>Contact</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p dir="ltr" className="text-start font-medium">
-              {formatPkPhone(customer.phone)}
-            </p>
-            {customer.email ? <p className="break-all">{customer.email}</p> : null}
-            {customer.address || customer.city ? (
-              <p className="whitespace-pre-line text-slate-600">
-                {customer.address}
-                {customer.address && customer.city ? "\n" : ""}
-                {customer.city}
+        <div className="min-w-0 space-y-6">
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>Contact</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p dir="ltr" className="text-start font-medium">
+                {formatPkPhone(customer.phone)}
               </p>
-            ) : null}
-            {customer.notes ? <p className="rounded-md bg-slate-50 p-2 text-xs">{customer.notes}</p> : null}
-            <div className="flex gap-2 pt-2">
-              <a href={`tel:${customer.phone}`} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50">
-                <Phone className="size-3.5" aria-hidden="true" /> Call
-              </a>
-              <a href={whatsappLink(customer.phone)} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-green-700 px-3 text-xs font-medium text-white hover:bg-green-800">
-                <MessageCircle className="size-3.5" aria-hidden="true" /> WhatsApp<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </div>
-          </CardContent>
-        </Card>
+              {customer.email ? <p className="break-all">{customer.email}</p> : null}
+              {customer.address || customer.city ? (
+                <p className="whitespace-pre-line text-slate-600">
+                  {customer.address}
+                  {customer.address && customer.city ? "\n" : ""}
+                  {customer.city}
+                </p>
+              ) : null}
+              {customer.notes ? <p className="rounded-md bg-slate-50 p-2 text-xs">{customer.notes}</p> : null}
+              <div className="flex gap-2 pt-2">
+                <a href={`tel:${customer.phone}`} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50">
+                  <Phone className="size-3.5" aria-hidden="true" /> Call
+                </a>
+                <a href={whatsappLink(customer.phone)} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-green-700 px-3 text-xs font-medium text-white hover:bg-green-800">
+                  <MessageCircle className="size-3.5" aria-hidden="true" /> WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </div>
+            </CardContent>
+          </Card>
+          {showAccount ? <CustomerAccount customerId={customer.id} customerName={customer.name} lang={lang} account={account} canSet={ctx.user.role === "OWNER" || ctx.user.role === "ADMIN"} /> : null}
+        </div>
         <Card className="min-w-0 lg:col-span-2">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>Order history</CardTitle>
@@ -98,7 +115,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
                     {o.paid != null && o.paid > 0 && o.paid < o.total ? <span className="block text-xs font-normal text-slate-600">paid {formatPKR(o.paid)}</span> : null}
                   </span>
                   <span className="flex gap-1">
-                    {o.paymentStatus ? <PaymentStatusBadge status={o.paymentStatus} /> : null}
+                    {o.paymentStatus ? <PaymentStatusBadge status={o.paymentStatus} amountPaid={o.paid ?? 0} /> : null}
                     <StatusBadge status={o.status} />
                   </span>
                 </div>

@@ -116,7 +116,7 @@ export default async function TenantDashboard() {
                   {o.amountPaid > 0 && o.amountPaid < o.total ? <span className="block text-xs font-normal text-slate-600">paid {formatPKR(o.amountPaid)}</span> : null}
                 </span>
                 <span className="flex flex-col items-end gap-1 sm:flex-row">
-                  <PaymentStatusBadge status={o.paymentStatus} />
+                  <PaymentStatusBadge status={o.paymentStatus} amountPaid={o.amountPaid} />
                   <StatusBadge status={o.status} />
                 </span>
               </div>

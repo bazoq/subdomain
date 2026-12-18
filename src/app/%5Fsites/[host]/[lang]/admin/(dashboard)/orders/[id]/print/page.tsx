@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { requireTenantAdmin } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { PrintButton } from "@/components/admin/ecommerce/print-button";
-import { PAYMENT_STATUS_LABEL, methodName } from "@/components/admin/ecommerce/order-labels";
+import { methodName } from "@/components/admin/ecommerce/order-labels";
 import { orderLabel } from "@/modules/ecommerce/pricing";
-import { orderMoney, prettyStatus } from "@/modules/ecommerce/admin-helpers";
+import { orderMoney, paymentStatusText, prettyStatus, refundedTotal } from "@/modules/ecommerce/admin-helpers";
 import { enabledPolicies, legalOf } from "@/modules/legal/server";
 import { policyPath, policyShortTitle } from "@/modules/legal/meta";
 import { formatDate, formatPKR, formatPkPhone } from "@/lib/utils";
@@ -16,13 +16,14 @@ import { formatDate, formatPKR, formatPkPhone } from "@/lib/utils";
  */
 export default async function OrderPrintPage({ params }: { params: Promise<{ id: string }> }) {
   const [ctx, { id }] = await Promise.all([requireTenantAdmin(), params]);
-  const order = await db.order.findFirst({ where: { id, tenantId: ctx.tenant.id }, include: { items: { orderBy: { id: "asc" } } } });
+  const order = await db.order.findFirst({ where: { id, tenantId: ctx.tenant.id }, include: { items: { orderBy: { id: "asc" } }, payments: { select: { kind: true, status: true, amount: true } } } });
   if (!order) notFound();
   const label = orderLabel(ctx.settings.commerce.orderPrefix, order.number);
   const contact = ctx.settings.contact;
   const legal = legalOf(ctx);
   const legalName = legal.legalName?.trim() || "";
   const money = orderMoney(order);
+  const refunded = refundedTotal(order.payments);
   const proto = ctx.host.includes("localhost") ? "http" : "https";
   const policies = enabledPolicies(ctx);
   const cod = order.paymentMethod === "COD";
@@ -83,12 +84,16 @@ export default async function OrderPrintPage({ params }: { params: Promise<{ id:
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Payment</p>
             <p className="mt-1 font-semibold">{methodName(order.paymentMethod)}</p>
-            <p>Status: {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? prettyStatus(order.paymentStatus)}</p>
+            <p>Status: {paymentStatusText(order.paymentStatus, order.amountPaid)}</p>
             {money.advanceOutstanding > 0 ? (
               <p className="mt-1 font-semibold text-amber-800">Advance still due before dispatch: {formatPKR(money.advanceOutstanding)}</p>
             ) : null}
             <p className="mt-1">
-              {money.balance > 0 ? (
+              {money.closed ? (
+                <strong>
+                  Order {prettyStatus(order.status).toLowerCase()} — nothing to collect{refunded ? `; ${formatPKR(refunded)} refunded` : ""}
+                </strong>
+              ) : money.balance > 0 ? (
                 <>
                   {cod ? "Amount to collect on delivery" : "Balance due"}: <strong>{formatPKR(money.balance)}</strong>
                 </>
@@ -148,8 +153,10 @@ export default async function OrderPrintPage({ params }: { params: Promise<{ id:
             {row("Shipping", order.shipping ? formatPKR(order.shipping) : "Free")}
             {row("Total", formatPKR(money.total), true)}
             {money.advanceDue ? row(money.advanceDue >= money.total ? "Payment required before dispatch" : "Advance required", formatPKR(money.advanceDue)) : null}
-            {row("Paid", formatPKR(money.paid))}
-            {row(cod ? "Balance (collect on delivery)" : "Balance due", formatPKR(money.balance), true)}
+            {row(refunded ? "Received" : "Paid", formatPKR(money.paid + refunded))}
+            {refunded ? row("Refunded", `-${formatPKR(refunded)}`) : null}
+            {refunded ? row("Kept", formatPKR(money.paid)) : null}
+            {row(cod ? "Balance (collect on delivery)" : "Balance due", money.closed ? "—" : formatPKR(money.balance), true)}
           </tfoot>
         </table>
 

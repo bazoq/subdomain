@@ -9,11 +9,12 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, CornerDownRight, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, useConfirm } from "@/components/ui/dialog";
 import { Field, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { deleteCategoryMoveProducts, moveCategory, setCategoryActive } from "@/modules/ecommerce/admin-actions";
-import { MAX_CATEGORY_DEPTH } from "@/modules/ecommerce/category-tree";
+import { MAX_CATEGORY_DEPTH, descendantIds } from "@/modules/ecommerce/category-tree";
+import { pauseCategoryConfirm } from "@/modules/ecommerce/admin-helpers";
 import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 import { CategoryFormButton, type CategoryFormValue, type CategoryPick } from "./category-form";
@@ -40,8 +41,18 @@ export interface CategoryTreeRow {
   initial: CategoryFormValue;
 }
 
-export function CategoryTree({ rows, tree, urduEnabled }: { rows: CategoryTreeRow[]; tree: CategoryPick[]; urduEnabled: boolean }) {
+export function CategoryTree({ rows, tree, urduEnabled, lang = "en" }: { rows: CategoryTreeRow[]; tree: CategoryPick[]; urduEnabled: boolean; lang?: "en" | "ur" }) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
+
+  /** pausing hides the category, its sub-categories and all their products from the store: ask first */
+  async function togglePause(c: CategoryTreeRow) {
+    if (c.isActive) {
+      const name = lang === "ur" && c.nameUr ? c.nameUr : c.nameEn;
+      if (!(await confirm({ ...pauseCategoryConfirm(name, c.productsTotal, descendantIds(rows.map((r) => ({ id: r.id, parentId: r.parentId, sortOrder: 0 })), c.id).size, lang), danger: false }))) return;
+    }
+    await act(`act:${c.id}`, () => setCategoryActive(c.id, !c.isActive));
+  }
   const toast = useToast();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [deleting, setDeleting] = React.useState<CategoryTreeRow | null>(null);
@@ -122,7 +133,7 @@ export function CategoryTree({ rows, tree, urduEnabled }: { rows: CategoryTreeRo
                 >
                   <ArrowDown className="size-4" aria-hidden="true" />
                 </button>
-                <Button type="button" size="sm" variant="outline" loading={busy === `act:${c.id}`} onClick={() => void act(`act:${c.id}`, () => setCategoryActive(c.id, !c.isActive))} aria-label={`${c.isActive ? "Pause" : "Resume"} ${c.nameEn}`}>
+                <Button type="button" size="sm" variant="outline" loading={busy === `act:${c.id}`} onClick={() => void togglePause(c)} aria-label={`${c.isActive ? "Pause" : "Resume"} ${c.nameEn}`}>
                   {c.isActive ? "Pause" : "Resume"}
                 </Button>
                 <CategoryFormButton id={c.id} initial={c.initial} tree={tree} urduEnabled={urduEnabled} variant="outline" icon="edit" ariaLabel={`Edit ${c.nameEn}`} />
@@ -194,6 +205,7 @@ export function CategoryTree({ rows, tree, urduEnabled }: { rows: CategoryTreeRo
           </div>
         ) : null}
       </Dialog>
+      {confirmDialog}
     </>
   );
 }

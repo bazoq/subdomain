@@ -5,6 +5,7 @@ import { PageHeader, EmptyState } from "@/components/ui/card";
 import { CategoryFormButton, type CategoryPick } from "@/components/admin/ecommerce/category-form";
 import { CategoryTree, type CategoryTreeRow } from "@/components/admin/ecommerce/category-tree";
 import { asLocalized } from "@/modules/ecommerce/mappers";
+import { isLang } from "@/lib/i18n";
 import { categoryPath, descendantIds, flattenCategoryTree, MAX_CATEGORY_DEPTH, visibleCategoryIds } from "@/modules/ecommerce/category-tree";
 
 const loc = (raw: unknown): { en: string; ur?: string } => {
@@ -19,8 +20,9 @@ function seoField(seo: unknown, key: "title" | "description"): { en: string; ur?
   return v && typeof v === "object" ? loc(v) : { en: "" };
 }
 
-export default async function ProductCategoriesPage() {
-  const ctx = await requireTenantAdmin();
+export default async function ProductCategoriesPage({ params }: { params: Promise<{ lang: string }> }) {
+  const [ctx, { lang: langParam }] = await Promise.all([requireTenantAdmin(), params]);
+  const lang = isLang(langParam) ? langParam : "en";
   const tid = ctx.tenant.id;
   const rows = await db.productCategory.findMany({
     where: { tenantId: tid },
@@ -85,7 +87,7 @@ export default async function ProductCategoriesPage() {
       ) : (
         <>
           <p className="mb-3 text-sm text-slate-600">Use the arrows to change the order in the shop menu. Pausing a category hides it and all its sub-categories from the shop; its products stay on sale under All products.</p>
-          <CategoryTree rows={list} tree={tree} urduEnabled={urdu} />
+          <CategoryTree rows={list} tree={tree} urduEnabled={urdu} lang={lang} />
         </>
       )}
     </>

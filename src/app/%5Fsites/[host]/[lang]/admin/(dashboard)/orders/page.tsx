@@ -222,7 +222,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     {m.paid ? <span className="text-emerald-700">{formatPKR(m.paid)}</span> : <span className="text-slate-500">—</span>}
                   </TD>
                   <TD label="Advance due" className="whitespace-nowrap sm:text-end">
-                    {m.advanceDue ? (
+                    {m.advanceDue && !m.closed ? (
                       m.advanceOutstanding ? (
                         <span className="font-medium text-amber-800">{formatPKR(m.advanceOutstanding)}</span>
                       ) : (
@@ -233,10 +233,18 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     )}
                   </TD>
                   <TD label="Balance" className="whitespace-nowrap sm:text-end">
-                    {m.balance ? <span className="font-medium">{formatPKR(m.balance)}</span> : <span className="text-emerald-700">Nil</span>}
+                    {m.closed ? (
+                      <span className="text-slate-600" title="Cancelled or returned: nothing is due">
+                        —
+                      </span>
+                    ) : m.balance ? (
+                      <span className="font-medium">{formatPKR(m.balance)}</span>
+                    ) : (
+                      <span className="text-emerald-700">Nil</span>
+                    )}
                   </TD>
                   <TD label="Payment">
-                    <PaymentStatusBadge status={o.paymentStatus} />
+                    <PaymentStatusBadge status={o.paymentStatus} amountPaid={o.amountPaid} />
                     <p className="mt-0.5 text-xs text-slate-500">{methodName(o.paymentMethod)}</p>
                   </TD>
                   <TD label="Status">

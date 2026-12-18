@@ -15,8 +15,9 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/input"
 import { useToast } from "@/components/ui/toast";
 import { recordPayment, refundPayment, rejectPayment, verifyPayment } from "@/modules/ecommerce/admin-actions";
 import { RECORDABLE_METHODS } from "@/modules/ecommerce/admin-schemas";
+import { orderMoney, refundedTotal } from "@/modules/ecommerce/admin-helpers";
 import { PAYMENT_KIND_LABEL, PaymentStateBadge, methodName } from "./order-labels";
-import { formatDate, formatPKR } from "@/lib/utils";
+import { cn, formatDate, formatPKR } from "@/lib/utils";
 
 export interface PaymentRowView {
   id: string;
@@ -76,9 +77,11 @@ export function OrderPayments({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [form, setForm] = React.useState({ method: "COD", amount: "", reference: "", note: "", reason: "" });
   const [confirmOrder, setConfirmOrder] = React.useState(true);
-  const balance = Math.max(0, total - amountPaid);
-  const advanceOutstanding = Math.max(0, advanceDue - amountPaid);
-  const closed = orderStatus === "CANCELLED" || orderStatus === "RETURNED";
+  // closed (cancelled / returned) orders owe nothing; amountPaid is already net of refunds (C2 ledger)
+  const money = orderMoney({ total, amountPaid, advanceDue, status: orderStatus });
+  const { balance, advanceOutstanding } = money;
+  const refunded = refundedTotal(payments);
+  const closed = money.closed;
 
   // gateways that took money for this order: a refund made in their portal is recorded against them
   const onlinePaid = [...new Set(payments.filter((p) => p.method.startsWith("ONLINE:") && p.status === "PAID" && p.kind !== "REFUND").map((p) => p.method))];
@@ -127,26 +130,36 @@ export function OrderPayments({
 
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+      <dl className={cn("grid grid-cols-2 gap-2 text-sm", refunded ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
         <div className="rounded-lg bg-slate-50 p-2.5">
           <dt className="text-xs text-slate-600">Total</dt>
           <dd className="font-semibold tabular-nums">{formatPKR(total)}</dd>
         </div>
         <div className="rounded-lg bg-emerald-50 p-2.5">
-          <dt className="text-xs text-emerald-800">Received</dt>
+          <dt className="text-xs text-emerald-800">{refunded ? "Kept (after refunds)" : "Received"}</dt>
           <dd className="font-semibold tabular-nums text-emerald-800">{formatPKR(amountPaid)}</dd>
         </div>
+        {refunded ? (
+          <div className="rounded-lg bg-violet-50 p-2.5">
+            <dt className="text-xs text-violet-900">Refunded</dt>
+            <dd className="font-semibold tabular-nums text-violet-900">{formatPKR(refunded)}</dd>
+          </div>
+        ) : null}
         <div className="rounded-lg bg-amber-50 p-2.5">
           <dt className="text-xs text-amber-900">Advance outstanding</dt>
-          <dd className="font-semibold tabular-nums text-amber-900">{advanceDue ? formatPKR(advanceOutstanding) : "No advance"}</dd>
+          <dd className="font-semibold tabular-nums text-amber-900">{closed ? "—" : advanceDue ? formatPKR(advanceOutstanding) : "No advance"}</dd>
         </div>
         <div className="rounded-lg bg-slate-50 p-2.5">
           <dt className="text-xs text-slate-600">Balance due</dt>
-          <dd className="font-semibold tabular-nums">{formatPKR(balance)}</dd>
+          <dd className="font-semibold tabular-nums">{closed ? "—" : formatPKR(balance)}</dd>
         </div>
       </dl>
 
-      {closed && amountPaid > 0 ? (
+      {closed && refunded > 0 ? (
+        <p className="rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-900">
+          {formatPKR(refunded)} refunded · {formatPKR(amountPaid)} kept.{amountPaid > 0 ? " Refund the rest too if nothing should be kept." : ""}
+        </p>
+      ) : closed && amountPaid > 0 ? (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           This order is {orderStatus.toLowerCase()} but {formatPKR(amountPaid)} was received. Send the money back, then record the refund.
         </p>

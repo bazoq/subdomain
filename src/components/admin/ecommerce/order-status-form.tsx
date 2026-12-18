@@ -56,7 +56,8 @@ export function OrderStatusForm({
   async function submit() {
     if (check.confirm && !(await confirm(check.confirm))) return;
     setBusy(true);
-    const res = await changeOrderStatus(orderId, status, note, { collectCash: check.collectOnDelivery > 0 && collect, notify: !!customerEmail && notify });
+    // the advance confirmation above is the override: the server refuses PROCESSING / SHIPPED without it
+    const res = await changeOrderStatus(orderId, status, note, { collectCash: check.collectOnDelivery > 0 && collect, notify: !!customerEmail && notify, allowWithoutAdvance: check.advanceOverride });
     setBusy(false);
     if (res.ok) {
       toast.push("success", res.message ?? "Updated");

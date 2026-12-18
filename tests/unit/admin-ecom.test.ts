@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { advancePreview, customerOrderMessage, expectedReadyDate, orderMoney, recordedKind, statusChangeCheck, statusEmail, copySlug } from "@/modules/ecommerce/admin-helpers";
+import { advanceBlocks, advancePreview, customerOrderMessage, expectedReadyDate, orderMoney, paymentStatusText, pauseCategoryConfirm, recordedKind, refundedTotal, statusChangeCheck, statusEmail, copySlug } from "@/modules/ecommerce/admin-helpers";
 import { categoryPath, descendantIds, flattenCategoryTree, parentProblem, reorderSiblings, visibleCategoryIds } from "@/modules/ecommerce/category-tree";
 import { bulkProductsSchema, categoryFormSchema, recordPaymentSchema, refundPaymentSchema } from "@/modules/ecommerce/admin-schemas";
 import { ORDER_TRANSITIONS, type OrderStatusValue } from "@/modules/ecommerce/types";
@@ -253,9 +253,33 @@ describe("deleteCategoryMoveProducts", () => {
 
 describe("order money + status rules", () => {
   it("orderMoney: advance outstanding and balance", () => {
-    expect(orderMoney({ total: 9000, amountPaid: 0, advanceDue: 2700 })).toEqual({ total: 9000, paid: 0, advanceDue: 2700, advanceOutstanding: 2700, balance: 9000 });
+    expect(orderMoney({ total: 9000, amountPaid: 0, advanceDue: 2700 })).toEqual({ total: 9000, paid: 0, advanceDue: 2700, advanceOutstanding: 2700, balance: 9000, closed: false });
     expect(orderMoney({ total: 9000, amountPaid: 2700, advanceDue: 2700 })).toMatchObject({ advanceOutstanding: 0, balance: 6300 });
     expect(orderMoney({ total: 9000, amountPaid: 9500, advanceDue: 2700 })).toMatchObject({ advanceOutstanding: 0, balance: 0 });
+  });
+  it("orderMoney: a cancelled / returned order owes nothing (amountPaid = what the store kept)", () => {
+    expect(orderMoney({ total: 9000, amountPaid: 2000, advanceDue: 2700, status: "CANCELLED" })).toEqual({ total: 9000, paid: 2000, advanceDue: 2700, advanceOutstanding: 0, balance: 0, closed: true });
+    expect(orderMoney({ total: 9000, amountPaid: 0, advanceDue: 2700, status: "RETURNED" })).toMatchObject({ advanceOutstanding: 0, balance: 0, closed: true });
+    expect(orderMoney({ total: 9000, amountPaid: 2700, advanceDue: 2700, status: "DELIVERED" })).toMatchObject({ balance: 6300, closed: false });
+  });
+  it("payment status label: REFUNDED with money kept reads 'Part refunded' (EN + UR)", () => {
+    expect(paymentStatusText("REFUNDED", 0)).toBe("Refunded");
+    expect(paymentStatusText("REFUNDED", 2000)).toBe("Part refunded");
+    expect(paymentStatusText("REFUNDED", 2000, "ur")).toBe("جزوی رقم واپس");
+    expect(paymentStatusText("REFUNDED", 0, "ur")).toBe("رقم واپس");
+    expect(paymentStatusText("PARTIALLY_PAID", 2000)).toBe("Part paid");
+    expect(paymentStatusText("PAID")).toBe("Paid");
+    expect(paymentStatusText("SOMETHING_NEW")).toBe("Something new");
+  });
+  it("refundedTotal counts refunds that went out only", () => {
+    const rows = [
+      { kind: "ADVANCE", status: "PAID", amount: 2700 },
+      { kind: "REFUND", status: "REFUNDED", amount: 700 },
+      { kind: "REFUND", status: "PAID", amount: 300 },
+      { kind: "REFUND", status: "CANCELLED", amount: 999 },
+    ];
+    expect(refundedTotal(rows)).toBe(1000);
+    expect(refundedTotal([])).toBe(0);
   });
   it("recordedKind: first full payment is FULL, first partial ADVANCE, later BALANCE", () => {
     expect(recordedKind(9000, 0, 9000)).toBe("FULL");
@@ -279,8 +303,13 @@ describe("order money + status rules", () => {
   });
   it("production / dispatch with the advance outstanding asks first; delivered offers the cash balance", () => {
     const o = { label: "BH-7", total: 9000, amountPaid: 0, advanceDue: 2700, madeToOrder: true };
-    expect(statusChangeCheck({ ...o, status: "CONFIRMED" }, "PROCESSING").confirm).toMatchObject({ danger: false });
-    expect(statusChangeCheck({ ...o, status: "CONFIRMED", amountPaid: 2700 }, "PROCESSING").confirm).toBeNull();
+    expect(statusChangeCheck({ ...o, status: "CONFIRMED" }, "PROCESSING")).toMatchObject({ advanceOverride: true, confirm: { danger: false } });
+    expect(statusChangeCheck({ ...o, status: "CONFIRMED", amountPaid: 2700 }, "PROCESSING")).toMatchObject({ advanceOverride: false, confirm: null });
+    expect(statusChangeCheck({ ...o, status: "CONFIRMED" }, "CANCELLED").advanceOverride).toBe(false);
+    expect(advanceBlocks({ ...o, status: "PENDING" }, "PROCESSING")).toBe(2700);
+    expect(advanceBlocks({ ...o, status: "PROCESSING" }, "PROCESSING")).toBe(0);
+    expect(advanceBlocks({ ...o, status: "PENDING" }, "CONFIRMED")).toBe(0);
+    expect(advanceBlocks({ ...o, status: "CONFIRMED", advanceDue: 9000, amountPaid: 9000 }, "SHIPPED")).toBe(0);
     expect(statusChangeCheck({ ...o, status: "SHIPPED", amountPaid: 2700 }, "DELIVERED").collectOnDelivery).toBe(6300);
   });
   it("expected ready date counts the lead time from the first confirmation", () => {
@@ -441,9 +470,106 @@ describe("changeOrderStatus follow-ups", () => {
     expect(order()).toMatchObject({ status: "CANCELLED", amountPaid: 2700 });
   });
 
+  it("advance guard: PROCESSING / SHIPPED refused while the advance is missing (EN + UR message)", async () => {
+    seedAdvanceOrder({ status: "CONFIRMED" });
+    const r = await actions.changeOrderStatus("o1", "PROCESSING");
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.message).toContain("Rs 2,700");
+    expect(!r.ok && r.message).toContain("2,700 روپے");
+    expect((await actions.changeOrderStatus("o1", "SHIPPED", "", { allowWithoutAdvance: false })).ok).toBe(false);
+    expect(mem.statusCalls).toHaveLength(0);
+    expect(order().status).toBe("CONFIRMED");
+  });
+
+  it("advance guard: the confirmed override moves the order and is audited", async () => {
+    const { audit } = await import("@/server/audit");
+    vi.mocked(audit).mockClear();
+    seedAdvanceOrder({ status: "CONFIRMED" });
+    const r = await actions.changeOrderStatus("o1", "PROCESSING", "", { allowWithoutAdvance: true, notify: false });
+    expect(r.ok).toBe(true);
+    expect(order().status).toBe("PROCESSING");
+    expect(vi.mocked(audit).mock.calls.map((c) => c[0])).toContainEqual(expect.objectContaining({ action: "order.advance_override", meta: { status: "PROCESSING", advanceOutstanding: 2700 } }));
+  });
+
+  it("advance guard: nothing blocks when the advance is received or none is due", async () => {
+    seedAdvanceOrder({ status: "CONFIRMED" });
+    await actions.verifyPayment("p_adv");
+    expect((await actions.changeOrderStatus("o1", "PROCESSING", "", { notify: false })).ok).toBe(true);
+    mem.orders.push({ id: "o3", tenantId: "t1", number: 9, total: 2250, advanceDue: 0, amountPaid: 0, paymentStatus: "UNPAID", status: "CONFIRMED", timeline: [], customerName: "Bilal", customerPhone: "923001112223", customerEmail: null, lang: "en" });
+    expect((await actions.changeOrderStatus("o3", "SHIPPED")).ok).toBe(true);
+    expect(order("o3").status).toBe("SHIPPED");
+  });
+
+  it("partial refund then cancel → REFUNDED with the kept amount (C2 ledger) → 'Part refunded', nothing due", async () => {
+    seedAdvanceOrder({ status: "CONFIRMED" });
+    await actions.verifyPayment("p_adv");
+    await actions.refundPayment("o1", { method: "BANK_TRANSFER", amount: 700 });
+    expect(order()).toMatchObject({ amountPaid: 2000, paymentStatus: "PARTIALLY_PAID" });
+    await actions.changeOrderStatus("o1", "CANCELLED", "", { notify: false });
+    const o = order() as unknown as { status: string; total: number; amountPaid: number; advanceDue: number; paymentStatus: string };
+    expect(o).toMatchObject({ status: "CANCELLED", amountPaid: 2000, paymentStatus: "REFUNDED" });
+    expect(paymentStatusText(o.paymentStatus, o.amountPaid)).toBe("Part refunded");
+    expect(orderMoney(o)).toMatchObject({ balance: 0, advanceOutstanding: 0, closed: true });
+    expect(refundedTotal(mem.payments as unknown as { kind: string; status: string; amount: number }[])).toBe(700);
+  });
+
   it("an invalid status never reaches the state machine", async () => {
     seedAdvanceOrder();
     expect((await actions.changeOrderStatus("o1", "LOST")).ok).toBe(false);
     expect(mem.statusCalls).toHaveLength(0);
+  });
+});
+
+describe("pauseCategoryConfirm (owner rule 12-18: paused category hides its products)", () => {
+  it("EN: names the category, product count and sub-categories before the admin confirms", () => {
+    const c = pauseCategoryConfirm("Swords", 5, 2);
+    expect(c.title).toBe('Pause "Swords"?');
+    expect(c.message).toContain("this category, its 2 sub-categories and its 5 products (including those in sub-categories) are hidden from the store");
+    expect(c.message).toContain("checkout");
+    expect(c.message).toContain("Uncategorised products stay visible.");
+    expect(c.confirmLabel).toBe("Pause category");
+  });
+  it("EN: singular forms and the no-products case", () => {
+    expect(pauseCategoryConfirm("Katana", 1, 0).message).toContain("this category and its 1 product (including those in sub-categories) are hidden");
+    const empty = pauseCategoryConfirm("Empty", 0, 1).message;
+    expect(empty).toContain("this category and its 1 sub-category are hidden from the store");
+    expect(empty).toContain("It has no products yet.");
+    expect(pauseCategoryConfirm("Solo", 0, 0).message).toContain("this category is hidden from the store");
+  });
+  it("UR: same facts in Urdu", () => {
+    const c = pauseCategoryConfirm("تلواریں", 5, 2, "ur");
+    expect(c.title).toBe('"تلواریں" کو روکیں؟');
+    expect(c.message).toContain("2 ذیلی کیٹیگریز");
+    expect(c.message).toContain("5 پروڈکٹس");
+    expect(c.message).toContain("بغیر کیٹیگری والی پروڈکٹس نظر آتی رہیں گی");
+    expect(c.confirmLabel).toBe("کیٹیگری روکیں");
+    expect(pauseCategoryConfirm("خالی", 0, 0, "ur").message).toContain("اس میں ابھی کوئی پروڈکٹ نہیں");
+    const one = pauseCategoryConfirm("ایک", 1, 1, "ur").message;
+    expect(one).toContain("1 ذیلی کیٹیگری اور اس کی 1 پروڈکٹ (");
+    expect(one).not.toContain("1 پروڈکٹس");
+  });
+});
+
+describe("setCategoryActive (pause says how many products leave the store)", () => {
+  beforeEach(() => {
+    mem.categories.push(
+      { id: "swords", tenantId: "t1", parentId: null, name: { en: "Swords" }, sortOrder: 0, isActive: true },
+      { id: "talwar", tenantId: "t1", parentId: "swords", name: { en: "Talwar" }, sortOrder: 0, isActive: true },
+      { id: "mughal", tenantId: "t1", parentId: "talwar", name: { en: "Mughal" }, sortOrder: 0, isActive: true },
+    );
+    mem.products.push({ id: "p1", tenantId: "t1", categoryId: "talwar" }, { id: "p2", tenantId: "t1", categoryId: "mughal" }, { id: "p3", tenantId: "t1", categoryId: null });
+  });
+  it("pausing counts the branch's products (uncategorised ones are not counted)", async () => {
+    const r = await actions.setCategoryActive("talwar", false);
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.message).toBe("Category paused: it and its 1 sub-category are hidden from the store. Its 2 products (including sub-categories) are hidden too (shop, search, product pages, sitemap, feeds, checkout).");
+    expect(r.ok && r.data).toEqual({ hiddenBelow: 1 });
+    expect(mem.categories.find((c) => c.id === "talwar")?.isActive).toBe(false);
+  });
+  it("resuming does not repeat the product count", async () => {
+    await actions.setCategoryActive("talwar", false);
+    const r = await actions.setCategoryActive("talwar", true);
+    expect(r.ok && r.message).toBe("Category is visible in the shop again (sub-categories that are themselves paused stay hidden).");
+    expect(mem.categories.find((c) => c.id === "talwar")?.isActive).toBe(true);
   });
 });
