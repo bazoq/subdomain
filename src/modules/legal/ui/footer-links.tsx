@@ -3,6 +3,7 @@ import { Container } from "@/templates/ui";
 import { cn } from "@/lib/utils";
 import { enabledPoliciesForHost, policiesAvailable } from "../server";
 import { PolicyLinks } from "./consent-note";
+import { CookieSettingsLink } from "@/modules/marketing/ui/cookie-settings-link";
 
 const LABEL = { en: "Policies", ur: "پالیسیاں" } as const;
 
@@ -18,13 +19,10 @@ export async function FooterPolicyLinks({ ctx, light, linkClassName }: { ctx: Si
   return (
     <div className={cn("border-t", light ? "border-white/10" : "border-t-border")}>
       <Container>
-        <nav aria-label={LABEL[ctx.lang]} className="py-3">
-          <PolicyLinks
-            lang={ctx.lang}
-            policies={policies}
-            className={cn("justify-center text-xs sm:justify-start", ctx.lang === "ur" && "text-sm")}
-            linkClassName={cn("min-h-8 sm:min-h-6", linkClassName)}
-          />
+        <nav aria-label={LABEL[ctx.lang]} className={cn("flex flex-wrap items-center justify-center gap-x-5 gap-y-1 py-3 text-xs sm:justify-start", ctx.lang === "ur" && "text-sm")}>
+          <PolicyLinks lang={ctx.lang} policies={policies} className="justify-center sm:justify-start" linkClassName={cn("min-h-8 sm:min-h-6", linkClassName)} />
+          {/* reopens the consent preferences; renders only when tracking tags run in "ask" mode (marketing/E) */}
+          <CookieSettingsLink lang={ctx.lang} className={cn("min-h-8 py-1 sm:min-h-6", linkClassName)} />
         </nav>
       </Container>
     </div>

@@ -46,8 +46,8 @@ export const privacy: PolicyDef = {
       ),
       ul([
         [
-          "**Google** (Google Analytics, Google Ads and Google Tag Manager), to measure visits and the performance of our advertising;",
-          "**گوگل** (گوگل اینالیٹکس، گوگل ایڈز اور گوگل ٹیگ مینیجر)، ویب سائٹ پر آمد اور ہمارے اشتہارات کی کارکردگی جانچنے کے لیے؛",
+          "**Google** (Google Analytics 4, Google Ads and Google Tag Manager), to measure visits and the performance of our advertising;",
+          "**گوگل** (گوگل اینالیٹکس 4، گوگل ایڈز اور گوگل ٹیگ مینیجر)، ویب سائٹ پر آمد اور ہمارے اشتہارات کی کارکردگی جانچنے کے لیے؛",
         ],
         ["**Meta** (Facebook and Instagram) Pixel and Conversions API;", "**میٹا** (فیس بک اور انسٹاگرام) پکسل اور کنورژنز اے پی آئی؛"],
         ["**TikTok** Pixel and Events API.", "**ٹک ٹاک** پکسل اور ایونٹس اے پی آئی۔"],
@@ -55,6 +55,10 @@ export const privacy: PolicyDef = {
       p(
         "These tools may collect information such as the pages you view, products you add to your cart, purchases and device identifiers, and the platforms may combine it with information they already hold about you under their own privacy policies. When we send order events to these platforms from our server, we share only what is needed to measure the purchase, and contact details are sent in hashed (encoded) form wherever the platform supports it.",
         "یہ ٹولز آپ کے دیکھے گئے صفحات، کارٹ میں ڈالی گئی مصنوعات، خریداری اور ڈیوائس شناخت جیسی معلومات جمع کر سکتے ہیں، اور یہ پلیٹ فارم اپنی پرائیویسی پالیسیوں کے تحت انہیں آپ کے بارے میں اپنے پاس موجود معلومات کے ساتھ ملا سکتے ہیں۔ جب ہم اپنے سرور سے آرڈر کی معلومات ان پلیٹ فارمز کو بھیجتے ہیں تو صرف خریداری کی پیمائش کے لیے ضروری معلومات شیئر کی جاتی ہیں، اور جہاں پلیٹ فارم سہولت دے وہاں رابطے کی تفصیلات ہیش شدہ (رمز شدہ) صورت میں بھیجی جاتی ہیں۔",
+      ),
+      p(
+        "Where this Website asks for your consent, your choice is saved for 6 months in a cookie named sf_consent, so that you are not asked again on every visit; you can change it at any time under “Cookie settings”. If you sign in to a customer account, a session cookie keeps you signed in for up to 30 days and is deleted when you sign out.",
+        "جہاں یہ ویب سائٹ آپ کی رضامندی طلب کرتی ہے، وہاں آپ کا انتخاب sf_consent نامی کوکی میں 6 ماہ کے لیے محفوظ کیا جاتا ہے تاکہ ہر بار آپ سے دوبارہ نہ پوچھا جائے؛ آپ اسے کسی بھی وقت ”کوکی سیٹنگز“ میں بدل سکتے ہیں۔ اگر آپ کسٹمر اکاؤنٹ میں سائن ان کرتے ہیں تو ایک سیشن کوکی آپ کو زیادہ سے زیادہ 30 دن تک سائن ان رکھتی ہے اور سائن آؤٹ کرنے پر حذف ہو جاتی ہے۔",
       ),
     ]),
     sec("how-we-use", ["How we use your information", "ہم آپ کی معلومات کیسے استعمال کرتے ہیں"], [

@@ -180,7 +180,12 @@ export interface TimelineEntry {
 
 export interface OrderItemDTO {
   id: string;
+  /** catalogue ids (null when the product was deleted): purchase events use variantId ?? productId = the feed ids */
+  productId: string | null;
+  variantId: string | null;
   name: string;
+  /** current English product name when the row was loaded with it (analytics item names); else undefined */
+  nameEn?: string;
   variantName: string | null;
   imageUrl: string | null;
   unitPrice: number;

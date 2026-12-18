@@ -120,7 +120,7 @@ export function AdminShell({
         {groups.map((g, gi) => (
           <div key={g.title ?? gi}>
             {g.title ? (
-              <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400" id={`${drawerId}-g${gi}`}>
+              <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500" id={`${drawerId}-g${gi}`}>
                 {g.title}
               </p>
             ) : null}
@@ -168,7 +168,8 @@ export function AdminShell({
       >
         Skip to main content
       </a>
-      <div className="min-h-screen bg-slate-50">
+      {/* text colour set here: the tenant theme sets body colour (light text on dark storefront themes) */}
+      <div className="min-h-screen bg-slate-50 text-slate-900">
         {/* mobile top bar */}
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white px-2 py-2 lg:hidden">
           <button

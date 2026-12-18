@@ -8,7 +8,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatDate, formatPKR, normalizePkPhone } from "@/lib/utils";
+import { formatDate, formatPKR, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 
 type Search = { q?: string; page?: string };
 const TAKE = 25;
@@ -38,11 +38,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const ids = rows.map((r) => r.id);
   const [shopTotals, foodTotals] = ids.length
     ? await Promise.all([
-        db.order.groupBy({ by: ["customerId"], where: { tenantId: tid, customerId: { in: ids }, status: { notIn: ["CANCELLED", "RETURNED"] } }, _sum: { total: true }, _max: { createdAt: true } }),
+        db.order.groupBy({ by: ["customerId"], where: { tenantId: tid, customerId: { in: ids }, status: { notIn: ["CANCELLED", "RETURNED"] } }, _sum: { total: true, amountPaid: true }, _max: { createdAt: true } }),
         db.foodOrder.groupBy({ by: ["customerId"], where: { tenantId: tid, customerId: { in: ids }, status: { not: "CANCELLED" } }, _sum: { total: true }, _max: { createdAt: true } }),
       ])
     : [[], []];
   const spent = new Map<string, number>();
+  // shop orders only: money still owed on open orders (food orders are settled at the counter)
+  const due = new Map<string, number>();
+  for (const g of shopTotals) if (g.customerId) due.set(g.customerId, Math.max(0, (g._sum.total ?? 0) - (g._sum.amountPaid ?? 0)));
   const last = new Map<string, Date>();
   for (const g of [...shopTotals, ...foodTotals]) {
     if (!g.customerId) continue;
@@ -56,10 +59,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Customers" description={`${total} customer${total === 1 ? "" : "s"} who have ordered from your website.`} />
-      <form method="get" className="mb-4 flex gap-2">
+      <form method="get" role="search" className="mb-4 flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <Input name="q" defaultValue={q} placeholder="Search by name, phone, email or city" className="pl-9" aria-label="Search customers" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Input name="q" defaultValue={q} placeholder="Search by name, phone, email or city" className="ps-9" aria-label="Search customers" />
         </div>
         <Button type="submit" variant="secondary">
           Search
@@ -68,13 +71,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {rows.length === 0 ? (
         <EmptyState icon={<Users />} title={q ? "No customers match" : "No customers yet"} description="Customers are created automatically when an order is placed." />
       ) : (
-        <Table>
+        <Table responsive>
           <THead>
             <tr>
               <TH>Customer</TH>
               <TH>City</TH>
               <TH>Orders</TH>
               <TH>Total spent</TH>
+              <TH>Balance due</TH>
               <TH>Last order</TH>
               <TH>Since</TH>
             </tr>
@@ -82,20 +86,29 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           <TBody>
             {rows.map((c) => (
               <TR key={c.id}>
-                <TD>
+                <TD label="Customer">
                   <Link href={`/admin/customers/${c.id}`} className="font-medium text-slate-900 hover:underline">
                     {c.name}
                   </Link>
-                  <p className="text-xs text-slate-500">
-                    {c.phone}
+                  <p className="break-all text-xs text-slate-600">
+                    {formatPkPhone(c.phone)}
                     {c.email ? ` · ${c.email}` : ""}
                   </p>
                 </TD>
-                <TD>{c.city ?? <span className="text-slate-400">—</span>}</TD>
-                <TD>{c._count.orders + c._count.foodOrders}</TD>
-                <TD className="font-semibold">{formatPKR(spent.get(c.id) ?? 0)}</TD>
-                <TD className="text-slate-500">{last.has(c.id) ? formatDate(last.get(c.id) as Date) : "—"}</TD>
-                <TD className="text-slate-500">{formatDate(c.createdAt)}</TD>
+                <TD label="City">{c.city ?? <span className="text-slate-600">—</span>}</TD>
+                <TD label="Orders">
+                  {c._count.orders ? (
+                    <Link href={`/admin/orders?q=${encodeURIComponent(c.phone)}`} className="font-medium text-brand-700 underline-offset-2 hover:underline" aria-label={`${c._count.orders + c._count.foodOrders} orders by ${c.name}`}>
+                      {c._count.orders + c._count.foodOrders}
+                    </Link>
+                  ) : (
+                    c._count.foodOrders
+                  )}
+                </TD>
+                <TD label="Total spent" className="font-semibold tabular-nums">{formatPKR(spent.get(c.id) ?? 0)}</TD>
+                <TD label="Balance due" className="tabular-nums">{due.get(c.id) ? <span className="font-semibold text-amber-800">{formatPKR(due.get(c.id) as number)}</span> : <span className="text-slate-600">—</span>}</TD>
+                <TD label="Last order" className="text-slate-600">{last.has(c.id) ? formatDate(last.get(c.id) as Date) : "—"}</TD>
+                <TD label="Since" className="text-slate-600">{formatDate(c.createdAt)}</TD>
               </TR>
             ))}
           </TBody>

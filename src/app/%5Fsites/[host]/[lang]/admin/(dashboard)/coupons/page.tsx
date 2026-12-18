@@ -23,7 +23,7 @@ export default async function CouponsPage() {
       {rows.length === 0 ? (
         <EmptyState icon={<TicketPercent />} title="No coupons yet" description="Create codes like EID10 (10% off) or FREESHIP500 to run promotions." action={<CouponFormButton />} />
       ) : (
-        <Table>
+        <Table responsive>
           <THead>
             <tr>
               <TH>Code</TH>
@@ -32,7 +32,7 @@ export default async function CouponsPage() {
               <TH>Used</TH>
               <TH>Expires</TH>
               <TH>Status</TH>
-              <TH className="text-right">Actions</TH>
+              <TH className="text-end">Actions</TH>
             </tr>
           </THead>
           <TBody>
@@ -43,20 +43,20 @@ export default async function CouponsPage() {
               const label = !c.isActive ? "Inactive" : expired ? "Expired" : exhausted ? "Used up" : "Active";
               return (
                 <TR key={c.id}>
-                  <TD>
+                  <TD label="Code">
                     <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-sm font-semibold">{c.code}</span>
                   </TD>
-                  <TD className="font-medium">{c.type === "PERCENT" ? `${c.value}% off` : `${formatPKR(c.value)} off`}</TD>
-                  <TD>{c.minOrder ? formatPKR(c.minOrder) : <span className="text-slate-400">—</span>}</TD>
-                  <TD>
+                  <TD label="Discount" className="font-medium">{c.type === "PERCENT" ? `${c.value}% off` : `${formatPKR(c.value)} off`}</TD>
+                  <TD label="Min. order">{c.minOrder ? formatPKR(c.minOrder) : <span className="text-slate-600">—</span>}</TD>
+                  <TD label="Used">
                     {c.usedCount}
-                    {c.maxUses != null ? <span className="text-slate-400"> / {c.maxUses}</span> : null}
+                    {c.maxUses != null ? <span className="text-slate-600"> / {c.maxUses}</span> : null}
                   </TD>
-                  <TD className="text-slate-500">{c.expiresAt ? formatDate(c.expiresAt) : "Never"}</TD>
-                  <TD>
+                  <TD label="Expires" className="text-slate-600">{c.expiresAt ? formatDate(c.expiresAt) : "Never"}</TD>
+                  <TD label="Status">
                     <Badge tone={tone}>{label}</Badge>
                   </TD>
-                  <TD>
+                  <TD label="Actions">
                     <div className="flex justify-end gap-2">
                       <CouponFormButton
                         id={c.id}
@@ -71,8 +71,8 @@ export default async function CouponsPage() {
                           isActive: c.isActive,
                         }}
                       />
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Delete coupon ${c.code}?`} action={deleteCoupon.bind(null, c.id)}>
-                        <Trash2 />
+                      <ActionButton size="sm" variant="ghost" className="text-red-700" aria-label={`Delete coupon ${c.code}`} confirm={`Delete coupon ${c.code}?`} action={deleteCoupon.bind(null, c.id)}>
+                        <Trash2 aria-hidden="true" />
                       </ActionButton>
                     </div>
                   </TD>

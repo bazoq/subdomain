@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { ls, t, dirFor, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ConsentChoice } from "../consent";
@@ -22,11 +23,23 @@ const s = {
 };
 
 /**
+ * Form pages where a fixed bottom bar would sit over the fields and the submit button (checkout, restaurant checkout,
+ * customer account forms): there the banner is rendered in the page flow at the end instead (C3; C1 saw the fixed bar
+ * cover #co-city at 390px). The visitor has met the banner on the earlier pages; until they choose, tags stay denied.
+ */
+const INLINE_PATH_RE = /(?:^|\/)checkout(?:\/|$)|^\/account(?:\/|$)/;
+export function bannerInline(pathname: string | null | undefined): boolean {
+  return INLINE_PATH_RE.test(pathname ?? "");
+}
+
+/**
  * Non-modal consent banner at the bottom of the viewport: a labelled region (no focus trap, page stays usable),
  * buttons ≥ 44px. It sits below dialogs / drawers (z-40 < the cart drawer's z-50), lifts itself above fixed bottom
  * bars marked `data-fab-lift` (restaurant order bar) and pads the page by its own height so in-flow buttons
  * (checkout, place order) can always be scrolled above it — it never hides a cart / checkout control on 320px.
- * Marked `data-fab-lift` itself, so the WhatsApp float moves above it.
+ * The root `scroll-padding-bottom` gets the same height, so a field reached with Tab / focus() is scrolled above the
+ * bar rather than under it (WCAG 2.4.11). Marked `data-fab-lift` itself, so the WhatsApp float moves above it.
+ * On checkout / account pages it is an in-flow block at the end of the page instead (`bannerInline`).
  */
 export function ConsentBanner({
   lang,
@@ -55,13 +68,16 @@ export function ConsentBanner({
   const [analytics, setAnalytics] = React.useState(current?.analytics ?? false);
   const [ads, setAds] = React.useState(current?.ads ?? false);
   const [bottom, setBottom] = React.useState(0);
+  const inline = bannerInline(usePathname());
 
   // keep in-flow content reachable: pad the page by the banner height; sit above fixed bottom bars
   React.useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || inline) return;
     const body = document.body;
+    const root = document.documentElement;
     const before = body.style.paddingBottom;
+    const beforeScroll = root.style.scrollPaddingBottom;
     const measure = () => {
       let lift = 0;
       for (const bar of document.querySelectorAll<HTMLElement>("[data-fab-lift]")) {
@@ -70,7 +86,9 @@ export function ConsentBanner({
         if (r.height && r.top < window.innerHeight && getComputedStyle(bar).position === "fixed") lift = Math.max(lift, window.innerHeight - r.top);
       }
       setBottom(lift);
-      body.style.paddingBottom = `${Math.ceil(el.offsetHeight + lift)}px`;
+      const h = `${Math.ceil(el.offsetHeight + lift)}px`;
+      body.style.paddingBottom = h;
+      root.style.scrollPaddingBottom = h;
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -80,8 +98,9 @@ export function ConsentBanner({
       ro.disconnect();
       window.removeEventListener("resize", measure);
       body.style.paddingBottom = before;
+      root.style.scrollPaddingBottom = beforeScroll;
     };
-  }, []);
+  }, [inline]);
 
   React.useEffect(() => {
     if (!onClose) return;
@@ -98,13 +117,16 @@ export function ConsentBanner({
       ref={ref}
       role="region"
       aria-labelledby={titleId}
-      data-fab-lift=""
+      data-fab-lift={inline ? undefined : ""}
       lang={lang === "ur" ? "ur" : "en"}
       dir={dirFor(lang)}
-      style={{ bottom }}
-      className="fixed inset-x-0 z-40 border-t border-t-border bg-t-card text-t-fg shadow-[0_-8px_30px_rgba(0,0,0,0.12)] print:hidden"
+      style={inline ? undefined : { bottom }}
+      className={cn(
+        "border-t border-t-border bg-t-card text-t-fg print:hidden",
+        inline ? "relative" : "fixed inset-x-0 z-40 shadow-[0_-8px_30px_rgba(0,0,0,0.12)]",
+      )}
     >
-      <div className="mx-auto max-h-[60vh] max-w-5xl overflow-y-auto px-4 py-3 sm:py-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <div className={cn("mx-auto max-w-5xl px-4 py-3 sm:py-4", !inline && "max-h-[60vh] overflow-y-auto")} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
           <div className="min-w-0 flex-1">
             <p id={titleId} className={cn("font-heading text-sm font-semibold", lang === "ur" && "font-urdu leading-loose")}>

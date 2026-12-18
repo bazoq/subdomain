@@ -98,6 +98,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             "max-[359px]:ltr:[&>div>a>span]:text-[13px]! max-[359px]:ltr:[&>div>a>span]:tracking-[0.02em]!",
           )}
           rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-dark-fg/10" />}
+          // customer-account icon (C3) in the cart icon's amber
+          accountClassName="text-t-primary hover:bg-t-dark-fg/10"
         />
         <main id="main" className="flex-1">{children}</main>
         {/* footer brand engraved like the header brand (amber, uppercase, wide tracking) instead of plain white small caps */}

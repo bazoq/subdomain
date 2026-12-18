@@ -29,6 +29,10 @@ import { buildOrderEmail } from "./order-email";
 import { CHECKOUT_CONSENT_VERSION } from "./consent";
 import { orderToken } from "./order-token";
 import { findOrderByIdempotencyKey } from "./idempotency";
+import { getCustomerSession } from "@/server/customer-auth/session";
+import { TOKEN_PURPOSE } from "@/server/customer-auth/constants";
+import { linkOrderData } from "@/server/customer-auth/tokens";
+import { queueServerPurchase } from "@/modules/marketing/server-events";
 import { hasModule } from "@/modules/shared/module-gate";
 import { checkoutFieldMessages, checkoutZodErrors, m, ORDER_PLACED_NOTE } from "./messages";
 import {
@@ -72,6 +76,8 @@ type PricedLine = {
   productId: string;
   variantId: string | null;
   name: string;
+  /** English product name (analytics item names match the feeds) */
+  nameEn: string;
   variantName: string | null;
   imageUrl: string | null;
   unitPrice: number;
@@ -126,6 +132,7 @@ async function priceLines(tc: TenantContext, lines: { productId: string; variant
       productId: p.id,
       variantId: variant?.id ?? null,
       name,
+      nameEn: (p.name as { en?: string }).en || name,
       variantName: variant?.name ?? null,
       imageUrl: variant?.imageUrl || p.images[0] || null,
       unitPrice: effectivePrice(p, variant),
@@ -255,20 +262,29 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlaceOrde
     if (split.onDelivery > 0) paymentRows.push({ method: "COD", provider: null, kind: split.payNow > 0 ? "BALANCE" : "FULL", amount: split.onDelivery, status: "PENDING" });
     const payState = derivePaymentState(total, paymentRows);
 
+    // C3: a signed-in storefront customer of THIS tenant (session re-checked against the host's tenant). Any failure
+    // to read the session falls back to a guest order — checkout must never break on the account side.
+    const account = await getCustomerSession(tid).catch((e: unknown) => {
+      log.warn("checkout.session_lookup_failed", { tenantId: tid, ...errorFields(e) });
+      return null;
+    });
+
     let number = 0;
     let orderId = "";
     let nowPaymentId: string | null = null;
+    let accountId: string | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const created = await db.$transaction(async (tx) => {
           const agg = await tx.order.aggregate({ where: { tenantId: tid }, _max: { number: true } });
           const nextNumber = (agg._max.number ?? 0) + 1;
 
-          // C3: link customer session — when a storefront customer is signed in (getCustomerSession() in
-          // src/server/customer-auth/session.ts), use that customer's id here (and let them update their own profile).
+          // Signed in (C3): the order belongs to the account (also when another phone is used for this delivery) and is
+          // linked to it below; the account's own empty profile fields are filled from the order (never overwritten).
           // Guest checkout: the CRM row is keyed by phone. It is created on the first order; later orders only fill in
           // fields that are still empty, so whoever knows a customer's phone cannot rewrite their record (1-G).
-          const existing = await tx.customer.findUnique({ where: { tenantId_phone: { tenantId: tid, phone } }, select: { id: true, email: true, address: true, city: true } });
+          const accountRow = account ? await tx.customer.findFirst({ where: { id: account.customer.id, tenantId: tid, isActive: true }, select: { id: true, email: true, address: true, city: true } }) : null;
+          const existing = accountRow ?? (await tx.customer.findUnique({ where: { tenantId_phone: { tenantId: tid, phone } }, select: { id: true, email: true, address: true, city: true } }));
           const customer = existing
             ? existing
             : await tx.customer.create({ data: { tenantId: tid, phone, name: d.name, email: d.email || null, address: d.address, city: d.city }, select: { id: true, email: true, address: true, city: true } });
@@ -355,11 +371,14 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlaceOrde
             const row = await tx.payment.create({ data: { tenantId: tid, orderId: order.id, method: p.method, provider: p.provider, kind: p.kind, amount: p.amount, status: p.status }, select: { id: true } });
             if (p.method !== "COD" && !firstId) firstId = row.id;
           }
-          return { order, firstId };
+          // C3: the order appears under My account › My orders (account ↔ order link, see customer-auth/constants.ts)
+          if (accountRow) await tx.customerToken.create({ data: linkOrderData({ tenantId: tid, customerId: accountRow.id, orderId: order.id, purpose: TOKEN_PURPOSE.orderPlaced, at: now }) });
+          return { order, firstId, accountId: accountRow?.id ?? null };
         });
         number = created.order.number;
         orderId = created.order.id;
         nowPaymentId = created.firstId;
+        accountId = created.accountId;
         break;
       } catch (e) {
         if (!isUniqueViolation(e)) throw e;
@@ -449,6 +468,21 @@ export async function placeOrder(input: unknown): Promise<ActionResult<PlaceOrde
       });
       sendEmail(d.email, mail.subject, mail.text, undefined, { trustedHosts: [tc.host] }).catch(() => undefined);
     }
+
+    // ads (marketing/E): server-side Purchase for Meta CAPI / TikTok Events API, sent after the response; a no-op without
+    // pixel IDs + tokens or without the visitor's ads consent. Content ids = variant id ?? product id (= feed ids).
+    await queueServerPurchase(tc, {
+      number,
+      total,
+      shipping: quote.shipping,
+      couponCode: coupon?.code ?? null,
+      customerEmail: d.email || null,
+      customerPhone: phone,
+      city: d.city,
+      customerId: accountId,
+      createdAt: now,
+      items: lines.map((l) => ({ productId: l.productId, variantId: l.variantId, name: l.nameEn, unitPrice: l.unitPrice, quantity: l.qty })),
+    });
 
     // stock changed → storefront availability badges and admin lists must not show stale data
     revalidateTenantSoon(tc.tenant.id); // stock badges on public product pages

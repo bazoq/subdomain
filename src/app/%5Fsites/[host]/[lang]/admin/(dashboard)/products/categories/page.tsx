@@ -1,96 +1,92 @@
-import { FolderTree, Trash2 } from "lucide-react";
+import { FolderTree } from "lucide-react";
 import { requireTenantAdmin } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { PageHeader, EmptyState } from "@/components/ui/card";
-import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { ActionButton } from "@/components/admin/action-button";
-import { CategoryFormButton } from "@/components/admin/ecommerce/category-form";
-import { deleteCategory } from "@/modules/ecommerce/actions";
+import { CategoryFormButton, type CategoryPick } from "@/components/admin/ecommerce/category-form";
+import { CategoryTree, type CategoryTreeRow } from "@/components/admin/ecommerce/category-tree";
 import { asLocalized } from "@/modules/ecommerce/mappers";
+import { categoryPath, descendantIds, flattenCategoryTree, MAX_CATEGORY_DEPTH, visibleCategoryIds } from "@/modules/ecommerce/category-tree";
+
+const loc = (raw: unknown): { en: string; ur?: string } => {
+  const v = asLocalized(raw);
+  return v.ur ? { en: v.en, ur: v.ur } : { en: v.en };
+};
+
+/** `{ title?, description? }` (string or `{ en, ur }` per field) → the form's localized values. */
+function seoField(seo: unknown, key: "title" | "description"): { en: string; ur?: string } {
+  const v = seo && typeof seo === "object" && !Array.isArray(seo) ? (seo as Record<string, unknown>)[key] : undefined;
+  if (typeof v === "string") return { en: v };
+  return v && typeof v === "object" ? loc(v) : { en: "" };
+}
 
 export default async function ProductCategoriesPage() {
   const ctx = await requireTenantAdmin();
+  const tid = ctx.tenant.id;
   const rows = await db.productCategory.findMany({
-    where: { tenantId: ctx.tenant.id },
-    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-    include: { _count: { select: { products: true, children: true } } },
+    where: { tenantId: tid },
+    include: { _count: { select: { products: true } } },
   });
   const urdu = ctx.settings.languages.urduEnabled;
-  const parents = rows.filter((r) => !r.parentId).map((r) => ({ id: r.id, label: asLocalized(r.name).en }));
-  // order: each top-level category followed by its children
-  const ordered = rows.filter((r) => !r.parentId).flatMap((p) => [p, ...rows.filter((c) => c.parentId === p.id)]);
-  const orphans = rows.filter((r) => r.parentId && !rows.some((p) => p.id === r.parentId));
-  const list = [...ordered, ...orphans];
+  const name = (r: (typeof rows)[number]) => asLocalized(r.name).en || "(untitled)";
+  const visible = visibleCategoryIds(rows);
+  const flat = flattenCategoryTree(rows);
+  const tree: CategoryPick[] = flat.map((r) => ({ id: r.id, parentId: r.parentId, sortOrder: r.sortOrder, label: categoryPath(rows, r.id, name) }));
+  const own = new Map(rows.map((r) => [r.id, r._count.products]));
+
+  const list: CategoryTreeRow[] = flat.map((r) => {
+    const n = asLocalized(r.name);
+    const below = Array.from(descendantIds(rows, r.id));
+    return {
+      id: r.id,
+      parentId: r.parentId,
+      depth: r.depth,
+      index: r.index,
+      siblings: r.siblings,
+      childCount: r.childCount,
+      slug: r.slug,
+      nameEn: n.en || "(untitled)",
+      nameUr: n.ur ?? null,
+      imageUrl: r.imageUrl,
+      isActive: r.isActive,
+      hiddenByParent: r.isActive && !visible.has(r.id),
+      products: r._count.products,
+      productsTotal: r._count.products + below.reduce((s, id) => s + (own.get(id) ?? 0), 0),
+      path: categoryPath(rows, r.id, name),
+      initial: {
+        name: loc(r.name),
+        slug: r.slug,
+        parentId: r.parentId ?? "",
+        imageUrl: r.imageUrl ?? "",
+        sortOrder: r.sortOrder,
+        isActive: r.isActive,
+        description: loc(r.description),
+        seoTitle: seoField(r.seo, "title"),
+        seoDescription: seoField(r.seo, "description"),
+      },
+    };
+  });
+  const paused = rows.filter((r) => !visible.has(r.id)).length;
 
   return (
     <>
-      <PageHeader title="Product categories" description="Group products for browsing. One level of sub-categories is supported." backHref="/admin/products" actions={<CategoryFormButton parents={parents} urduEnabled={urdu} />} />
+      <PageHeader
+        title="Product categories"
+        description={`${rows.length} categor${rows.length === 1 ? "y" : "ies"}${paused ? ` · ${paused} hidden from the shop` : ""} · nest up to ${MAX_CATEGORY_DEPTH} levels (e.g. Swords › Japanese › Katana)`}
+        backHref="/admin/products"
+        actions={<CategoryFormButton tree={tree} urduEnabled={urdu} />}
+      />
       {list.length === 0 ? (
-        <EmptyState icon={<FolderTree />} title="No categories yet" description="Create categories like Cookware, Men, Women or Medicines to organise your shop." action={<CategoryFormButton parents={parents} urduEnabled={urdu} />} />
+        <EmptyState
+          icon={<FolderTree />}
+          title="No categories yet"
+          description="Create a category for every product family (Swords, Knives, Axes, Accessories …) and sub-categories for each type (Katana, Talwar …)."
+          action={<CategoryFormButton tree={tree} urduEnabled={urdu} />}
+        />
       ) : (
-        <Table>
-          <THead>
-            <tr>
-              <TH>Category</TH>
-              <TH>Slug</TH>
-              <TH>Products</TH>
-              <TH>Order</TH>
-              <TH>Status</TH>
-              <TH className="text-right">Actions</TH>
-            </tr>
-          </THead>
-          <TBody>
-            {list.map((c) => {
-              const name = asLocalized(c.name);
-              return (
-                <TR key={c.id}>
-                  <TD>
-                    <div className={c.parentId ? "flex items-center gap-2 pl-5" : "flex items-center gap-2"}>
-                      {c.parentId ? <span className="text-slate-300">└</span> : null}
-                      <div className="size-9 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50">
-                        {c.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={c.imageUrl} alt="" className="h-full w-full object-cover" />
-                        ) : null}
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-900">{name.en}</p>
-                        {name.ur ? <p className="font-urdu text-xs text-slate-500">{name.ur}</p> : null}
-                      </div>
-                    </div>
-                  </TD>
-                  <TD className="text-slate-500">/shop/c/{c.slug}</TD>
-                  <TD>{c._count.products}</TD>
-                  <TD>{c.sortOrder}</TD>
-                  <TD>
-                    <Badge tone={c.isActive ? "success" : "default"}>{c.isActive ? "Visible" : "Hidden"}</Badge>
-                  </TD>
-                  <TD>
-                    <div className="flex justify-end gap-2">
-                      <CategoryFormButton
-                        id={c.id}
-                        parents={parents}
-                        urduEnabled={urdu}
-                        variant="outline"
-                        initial={{ name, slug: c.slug, parentId: c.parentId ?? "", imageUrl: c.imageUrl ?? "", sortOrder: c.sortOrder, isActive: c.isActive }}
-                      />
-                      <ActionButton
-                        size="sm"
-                        variant="ghost"
-                        className="text-red-600"
-                        confirm={`Delete "${name.en}"? ${c._count.products} product(s) will become uncategorised${c._count.children ? ` and ${c._count.children} sub-categor${c._count.children === 1 ? "y" : "ies"} will move to top level` : ""}.`}
-                        action={deleteCategory.bind(null, c.id)}
-                      >
-                        <Trash2 />
-                      </ActionButton>
-                    </div>
-                  </TD>
-                </TR>
-              );
-            })}
-          </TBody>
-        </Table>
+        <>
+          <p className="mb-3 text-sm text-slate-600">Use the arrows to change the order in the shop menu. Pausing a category hides it and all its sub-categories from the shop; its products stay on sale under All products.</p>
+          <CategoryTree rows={list} tree={tree} urduEnabled={urdu} />
+        </>
       )}
     </>
   );

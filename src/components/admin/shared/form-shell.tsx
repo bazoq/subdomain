@@ -34,7 +34,7 @@ export function FormShell({
         <div className={cn("space-y-6", side && "lg:col-span-2")}>{main}</div>
         {side ? <div className="space-y-6">{side}</div> : null}
       </div>
-      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+      <div data-savebar className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
         <div className="flex items-center gap-2">{extraActions}</div>
         <div className="flex items-center gap-3">
           {dirty ? <span className="text-xs text-amber-600">Unsaved changes</span> : null}

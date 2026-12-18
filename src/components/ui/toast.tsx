@@ -62,6 +62,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     return () => map.forEach((t) => clearTimeout(t));
   }, []);
 
+  // Keep the stack above sticky save bars: while toasts are shown, lift it over any bottom bar that reaches into the
+  // toast zone, so a toast never covers (and swallows clicks on) "Save".
+  const [lift, setLift] = React.useState(0);
+  const visible = toasts.length > 0;
+  React.useEffect(() => {
+    if (!visible) return;
+    let raf = 0;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setLift(stickyBarLift()));
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [visible]);
+
   const value = React.useMemo(() => ({ push, dismiss }), [push, dismiss]);
 
   return (
@@ -70,8 +91,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="region"
         aria-label="Notifications"
-        className="pointer-events-none fixed inset-x-3 bottom-3 z-[100] flex flex-col gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="pointer-events-none fixed inset-x-3 bottom-3 z-[100] flex flex-col gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80 rtl:sm:left-4 rtl:sm:right-auto"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)", transform: lift ? `translateY(-${lift}px)` : undefined }}
       >
         <div aria-live="assertive" aria-atomic="true" className="sr-only">
           {toasts
@@ -120,6 +141,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       </div>
     </ToastContext.Provider>
   );
+}
+
+/** Sticky save bars: FormShell and the admin forms mark theirs `data-savebar`; older forms are matched by class. */
+const SAVEBAR_SELECTOR = "[data-savebar], .sticky.bottom-0";
+/** height of the bottom area the toast stack occupies (px) */
+const TOAST_ZONE = 160;
+
+/** How far the toast stack must move up to clear the sticky bars that currently overlap its zone (0 = none). */
+function stickyBarLift(): number {
+  if (typeof window === "undefined") return 0;
+  const vh = window.innerHeight;
+  let lift = 0;
+  document.querySelectorAll<HTMLElement>(SAVEBAR_SELECTOR).forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.top < vh && r.bottom > vh - TOAST_ZONE) lift = Math.max(lift, Math.ceil(vh - r.top) + 4);
+  });
+  return Math.min(lift, Math.round(vh / 2));
 }
 
 export function useToast() {

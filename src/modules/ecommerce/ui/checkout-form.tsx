@@ -9,6 +9,10 @@ import { localizedValidityProps } from "@/lib/form-validity";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { LegalConsentNote } from "@/modules/legal/ui/consent-note";
+import { PaymentInfoTracker } from "@/modules/marketing/ui/trackers";
+import { getCheckoutPrefill } from "@/server/customer-auth/actions";
+import { ACCOUNT_HINT_COOKIE, ACCOUNT_PATHS } from "@/server/customer-auth/constants";
+import { aui } from "@/modules/accounts/strings";
 import type { PolicySlug } from "@/modules/legal/meta";
 import type { CheckoutPaymentConfig } from "@/server/payments/settings";
 import { PAYMENT_METHOD_META, isManualMethod, type PaymentIcon } from "@/server/payments/types";
@@ -34,6 +38,12 @@ const WARN_TEXT = "text-[color-mix(in_srgb,#b45309_70%,var(--t-fg))]";
 const ICONS: Record<PaymentIcon, LucideIcon> = { banknote: Banknote, landmark: Landmark, smartphone: Smartphone, zap: Zap, wallet: Wallet, "credit-card": CreditCard };
 
 /** Random per-checkout key so a double tap / retried request never creates a second order. */
+/** The JS-readable "signed in" hint (C3; grants nothing). null while rendering on the server. */
+const noSubscribe = () => () => undefined;
+function hasAccountHint(): boolean {
+  return document.cookie.split(";").some((c) => c.trim() === `${ACCOUNT_HINT_COOKIE}=1`);
+}
+
 function newIdempotencyKey(): string {
   try {
     return crypto.randomUUID().replace(/-/g, "");
@@ -109,6 +119,10 @@ export function CheckoutForm({
   const [notice, setNotice] = React.useState<string | null>(null);
   // one key per mounted checkout; survives re-renders and failed attempts so a retry can never double-order
   const [idempotencyKey] = React.useState(newIdempotencyKey);
+  // signed-in customer (C3): name for the "Signed in as" line; null = guest (or not known yet)
+  const hinted = React.useSyncExternalStore(noSubscribe, hasAccountHint, () => null);
+  const [account, setAccount] = React.useState<{ name: string } | null>(null);
+  const [accountChecked, setAccountChecked] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
   const bannerRef = React.useRef<HTMLDivElement>(null);
   const noticeRef = React.useRef<HTMLDivElement>(null);
@@ -153,6 +167,43 @@ export function CheckoutForm({
     // cart.items is read for the one-off repricing only; a new fetch is needed when the set of products changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart.hydrated, productIds, rulesTick, lang]);
+
+  /* ---- signed-in customer (C3): fill the still-empty fields from the account ----
+   * This page is ISR-cached and reads no cookies on the server. The account is looked up from here, and only when the
+   * hint cookie says this browser signed in, so guests cost no extra request. Typed values are never overwritten. */
+  React.useEffect(() => {
+    if (!hinted) return;
+    let alive = true;
+    getCheckoutPrefill()
+      .then((p) => {
+        if (!alive) return;
+        setAccountChecked(true);
+        if (!p.signedIn) {
+          // the session ended (expired, signed out elsewhere): drop the stale hint
+          document.cookie = `${ACCOUNT_HINT_COOKIE}=; Max-Age=0; path=/; SameSite=Lax`;
+          return;
+        }
+        setAccount({ name: p.name });
+        const city = p.city.trim();
+        const known = cityOptions.find((c) => c.toLowerCase() === city.toLowerCase());
+        setForm((f) => ({
+          ...f,
+          name: f.name || p.name,
+          phone: f.phone || p.phone,
+          email: f.email || p.email,
+          address: f.address || p.address,
+          ...(f.citySel || !city ? {} : known ? { citySel: known } : { citySel: OTHER, cityOther: city }),
+        }));
+      })
+      .catch(() => alive && setAccountChecked(true));
+    return () => {
+      alive = false;
+    };
+    // cityOptions only matters for the one-off prefill
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hinted]);
+  // guests (no hint, or a hint whose session is gone) get the sign-in link
+  const showSignIn = hinted === false || (accountChecked && !account);
   // unknown rules (request failed / rate-limited) fall back to the defaults: the server re-checks everything anyway
   const rulesLoading = !!productIds && rules?.ids !== productIds;
   const ruleOf = (productId: string): ProductPaymentRules => rules?.data?.[productId] ?? DEFAULT_PAYMENT_RULES;
@@ -362,6 +413,17 @@ export function CheckoutForm({
 
         <section className="t-card p-5 sm:p-6">
           <h2 className="font-heading text-lg font-semibold">{t(sui.deliveryDetails, lang)}</h2>
+          {account ? (
+            <p role="status" className="mt-2 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-sm">
+              {fmt(t(aui.signedInAs, lang), { name: account.name })}
+            </p>
+          ) : showSignIn ? (
+            <p className="mt-2 text-sm text-t-muted-fg">
+              <Link href={`${ACCOUNT_PATHS.login}?next=${encodeURIComponent("/checkout")}`} className="inline-flex min-h-6 items-center underline underline-offset-4 hover:text-t-fg">
+                {t(aui.checkoutSignIn, lang)}
+              </Link>
+            </p>
+          ) : null}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
@@ -445,6 +507,8 @@ export function CheckoutForm({
           <section className="t-card p-5 sm:p-6">
             <fieldset aria-describedby={errors.paymentMethod ? `co-pay-help ${errId("paymentMethod")}` : "co-pay-help"} aria-busy={rulesLoading || undefined}>
               <legend className="font-heading text-lg font-semibold">{t(pui.paymentMethod, lang)}</legend>
+              {/* analytics (marketing/E): add_payment_info once the delivery step is done (city chosen), then once per other method picked */}
+              <PaymentInfoTracker method={!rulesLoading && hasCity ? selected || null : null} coupon={coupon?.code ?? null} />
               <p id="co-pay-help" className="mt-1 text-sm text-t-muted-fg">
                 {rulesLoading ? t(pui.loadingMethods, lang) : t(pui.choosePayment, lang)}
               </p>

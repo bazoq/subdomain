@@ -7,6 +7,8 @@ import { orderLabel } from "../pricing";
 import type { OrderDTO, StoreCtx } from "../types";
 import { OrderSummary } from "./order-summary";
 import { sui } from "./strings";
+import { PurchaseTracker } from "@/modules/marketing/ui/trackers";
+import { purchaseOrderFromDto } from "@/modules/marketing/items";
 
 /**
  * "Thank you" banner + full summary shown right after checkout. `payment` is the order page's PaymentPanel (status,
@@ -16,8 +18,15 @@ export function OrderSuccess({ order, ctx, payment, methodLabel, className }: { 
   const lang = ctx.lang;
   const label = orderLabel(ctx.commerce.orderPrefix, order.number);
   const wa = ctx.contact.whatsapp || ctx.contact.phone;
+  // analytics (marketing/E): purchase once per order per browser session, within 2 h of placing it (PurchaseTracker);
+  // content ids = variant id ?? product id (the feed ids), English item names like the feeds
+  const purchase = purchaseOrderFromDto({
+    ...order,
+    items: order.items.map((i) => ({ productId: i.productId, variantId: i.variantId, name: i.nameEn || i.name, variantName: i.variantName, unitPrice: i.unitPrice, quantity: i.quantity })),
+  });
   return (
     <div className={cn("space-y-6", className)}>
+      <PurchaseTracker order={purchase} />
       {/* translucent emerald over the theme card + theme text, so the banner reads on light and dark themes alike */}
       <div className="t-card border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg">
         <CheckCircle2 className="mx-auto size-12 text-emerald-600" />

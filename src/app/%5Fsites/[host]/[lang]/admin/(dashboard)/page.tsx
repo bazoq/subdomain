@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ShoppingBag, Banknote, Inbox, Package, ChefHat, Briefcase, Plane, Building2, Users, AlertTriangle, CheckCircle2, Circle, LayoutTemplate, Newspaper, ImagePlus, Settings, ExternalLink, Plus, CalendarClock } from "lucide-react";
+import { ShoppingBag, Banknote, Inbox, Package, ChefHat, Briefcase, Plane, Building2, Users, AlertTriangle, CheckCircle2, Circle, LayoutTemplate, Newspaper, ImagePlus, Settings, ExternalLink, Plus, CalendarClock, BadgeCheck, Hammer } from "lucide-react";
 import { requireTenantAdmin } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { PageHeader, StatCard, Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
+import { PaymentStatusBadge } from "@/components/admin/ecommerce/order-labels";
+import { orderLabel } from "@/modules/ecommerce/pricing";
 import { formatPKR, formatDate, PK_TIME_ZONE } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
@@ -15,6 +17,13 @@ function startOfTodayPK(now = new Date()): Date {
 
 type ChecklistItem = { key: string; label: string; done: boolean; href: string; hint?: string };
 type QuickAction = { label: string; href: string; icon: React.ReactNode; external?: boolean };
+
+/** A stat card that opens the filtered list it counts. */
+const linkCard = (key: string, href: string, card: React.ReactNode) => (
+  <Link key={key} href={href} className="block rounded-xl transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+    {card}
+  </Link>
+);
 
 export default async function TenantDashboard() {
   const ctx = await requireTenantAdmin();
@@ -38,23 +47,46 @@ export default async function TenantDashboard() {
   let recent: React.ReactNode = null;
 
   if (has("ecommerce")) {
-    const [pending, revenue, products, lowStock, recentOrders, todayAgg] = await Promise.all([
+    const threshold = ctx.settings.commerce.lowStockThreshold;
+    const week = new Date(today.getTime() - 6 * 86_400_000);
+    const month = new Date(today.getTime() - 29 * 86_400_000);
+    const live = { notIn: ["CANCELLED", "RETURNED"] as ("CANCELLED" | "RETURNED")[] };
+    // every query below is a count/aggregate on (tenantId, status|createdAt) indexes
+    const [pending, todayAgg, weekAgg, monthAgg, toVerify, inProduction, products, lowStock, recentOrders] = await Promise.all([
       db.order.count({ where: { tenantId: tid, status: "PENDING" } }),
-      db.order.aggregate({ where: { tenantId: tid, createdAt: { gte: since }, status: { notIn: ["CANCELLED", "RETURNED"] } }, _sum: { total: true }, _count: true }),
+      db.order.aggregate({ where: { tenantId: tid, createdAt: { gte: today }, status: live }, _sum: { total: true }, _count: true }),
+      db.order.aggregate({ where: { tenantId: tid, createdAt: { gte: week }, status: live }, _sum: { total: true }, _count: true }),
+      db.order.aggregate({ where: { tenantId: tid, createdAt: { gte: month }, status: live }, _sum: { total: true }, _count: true }),
+      db.payment.count({ where: { tenantId: tid, status: "PENDING_VERIFICATION" } }),
+      db.order.count({ where: { tenantId: tid, status: { in: ["CONFIRMED", "PROCESSING"] }, items: { some: { madeToOrder: true } } } }),
       db.product.count({ where: { tenantId: tid, isActive: true } }),
-      db.product.count({ where: { tenantId: tid, trackStock: true, stock: { lte: ctx.settings.commerce.lowStockThreshold } } }),
-      db.order.findMany({ where: { tenantId: tid }, orderBy: { createdAt: "desc" }, take: 6 }),
-      db.order.aggregate({ where: { tenantId: tid, createdAt: { gte: today }, status: { notIn: ["CANCELLED", "RETURNED"] } }, _sum: { total: true }, _count: true }),
+      db.product.count({
+        where: {
+          tenantId: tid,
+          isActive: true,
+          trackStock: true,
+          madeToOrder: false,
+          OR: [{ variants: { none: {} }, stock: { lte: threshold } }, { variants: { some: { isActive: true, stock: { lte: threshold } } } }],
+        },
+      }),
+      db.order.findMany({
+        where: { tenantId: tid },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        select: { id: true, number: true, customerName: true, city: true, createdAt: true, total: true, amountPaid: true, status: true, paymentStatus: true },
+      }),
     ]);
     todayCards.push(
       <StatCard key="t-orders" label="Orders today" value={todayAgg._count} icon={<ShoppingBag />} tone={todayAgg._count ? "info" : "default"} />,
       <StatCard key="t-rev" label="Sales today" value={formatPKR(todayAgg._sum.total ?? 0)} icon={<Banknote />} tone={todayAgg._sum.total ? "success" : "default"} />,
     );
     cards.push(
-      <StatCard key="pending" label="Pending orders" value={pending} icon={<ShoppingBag />} tone="warning" hint="Awaiting confirmation" />,
-      <StatCard key="rev" label="Revenue (30 days)" value={formatPKR(revenue._sum.total ?? 0)} icon={<Banknote />} tone="success" hint={`${revenue._count} orders`} />,
-      <StatCard key="prod" label="Active products" value={products} icon={<Package />} tone="info" />,
-      <StatCard key="low" label="Low stock" value={lowStock} icon={<AlertTriangle />} tone={lowStock ? "danger" : "default"} hint={lowStock ? "Restock soon" : undefined} />,
+      linkCard("pending", "/admin/orders?status=PENDING", <StatCard label="Pending orders" value={pending} icon={<ShoppingBag />} tone={pending ? "warning" : "default"} hint="Awaiting confirmation" />),
+      linkCard("verify", "/admin/orders?pay=PENDING_VERIFICATION", <StatCard label="Payments to verify" value={toVerify} icon={<BadgeCheck />} tone={toVerify ? "warning" : "default"} hint={toVerify ? "Customers sent a reference" : "Nothing waiting"} />),
+      linkCard("mto", "/admin/orders?mto=1", <StatCard label="Made to order in production" value={inProduction} icon={<Hammer />} tone={inProduction ? "info" : "default"} hint="Confirmed or processing" />),
+      linkCard("low", "/admin/products?type=low", <StatCard label="Low stock" value={lowStock} icon={<AlertTriangle />} tone={lowStock ? "danger" : "default"} hint={lowStock ? `At or below ${threshold} units` : `${products} active products`} />),
+      <StatCard key="rev7" label="Sales (7 days)" value={formatPKR(weekAgg._sum.total ?? 0)} icon={<Banknote />} tone="success" hint={`${weekAgg._count} order${weekAgg._count === 1 ? "" : "s"}`} />,
+      <StatCard key="rev30" label="Sales (30 days)" value={formatPKR(monthAgg._sum.total ?? 0)} icon={<Banknote />} tone="success" hint={`${monthAgg._count} order${monthAgg._count === 1 ? "" : "s"}`} />,
     );
     checklist.push({ key: "product", label: "Add your first product", done: products > 0, href: "/admin/products/new" });
     quick.push({ label: "Add product", href: "/admin/products/new", icon: <Plus /> }, { label: "Pending orders", href: "/admin/orders?status=PENDING", icon: <ShoppingBag /> });
@@ -62,25 +94,31 @@ export default async function TenantDashboard() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Recent orders</CardTitle>
-          <Link href="/admin/orders" className="text-sm text-brand-600 hover:underline">
+          <Link href="/admin/orders" className="text-sm text-brand-700 hover:underline">
             View all
           </Link>
         </CardHeader>
         <CardContent className="divide-y divide-slate-100 p-0">
-          {recentOrders.length === 0 ? <p className="p-5 text-sm text-slate-500">No orders yet. Share your website link to get the first one.</p> : null}
+          {recentOrders.length === 0 ? <p className="p-5 text-sm text-slate-600">No orders yet. Share your website link to get the first one.</p> : null}
           {recentOrders.map((o) => (
             <Link key={o.id} href={`/admin/orders/${o.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-slate-900">
-                  #{ctx.settings.commerce.orderPrefix}-{o.number} · {o.customerName}
+                  {orderLabel(ctx.settings.commerce.orderPrefix, o.number)} · {o.customerName}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   {o.city} · {formatDate(o.createdAt, true)}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-sm font-semibold">{formatPKR(o.total)}</span>
-                <StatusBadge status={o.status} />
+              <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-sm font-semibold tabular-nums">
+                  {formatPKR(o.total)}
+                  {o.amountPaid > 0 && o.amountPaid < o.total ? <span className="block text-xs font-normal text-slate-600">paid {formatPKR(o.amountPaid)}</span> : null}
+                </span>
+                <span className="flex flex-col items-end gap-1 sm:flex-row">
+                  <PaymentStatusBadge status={o.paymentStatus} />
+                  <StatusBadge status={o.status} />
+                </span>
               </div>
             </Link>
           ))}
@@ -299,7 +337,7 @@ export default async function TenantDashboard() {
                   <StatusBadge status={l.status} />
                 </div>
                 <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{t(l.subject) || l.message || l.formKey}</p>
-                <p className="mt-0.5 text-[11px] text-slate-400">{formatDate(l.createdAt, true)}</p>
+                <p className="mt-0.5 text-[11px] text-slate-600">{formatDate(l.createdAt, true)}</p>
               </Link>
             ))}
           </CardContent>

@@ -3,6 +3,7 @@ import type { SiteContext } from "@/templates/types";
 import { resolveHref } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { HeaderNav, type HeaderNavItem } from "@/modules/shared/ui/header-nav";
+import { hasModule } from "@/modules/shared/module-gate";
 
 /**
  * Generic default header. Server wrapper that flattens SiteContext into serialisable
@@ -11,6 +12,7 @@ import { HeaderNav, type HeaderNavItem } from "@/modules/shared/ui/header-nav";
 export function SiteHeader({
   ctx,
   rightSlot,
+  accountClassName,
   cta,
   variant = "light",
   sticky = true,
@@ -19,6 +21,8 @@ export function SiteHeader({
   ctx: SiteContext;
   /** e.g. cart button */
   rightSlot?: React.ReactNode;
+  /** extra classes for the account icon (shop tenants), e.g. to match a coloured cart icon */
+  accountClassName?: string;
   /** header button; defaults to hero primary CTA when present */
   cta?: { label: LocalizedString | string; href: string } | null;
   variant?: "light" | "dark" | "transparent";
@@ -45,6 +49,8 @@ export function SiteHeader({
       brand={{ name: ctx.tenant.name, logoUrl: ctx.settings.branding.logoUrl || undefined }}
       cta={ctaProp}
       rightSlot={rightSlot}
+      // customer accounts (/account) exist for shop tenants only
+      account={hasModule(ctx, "ecommerce") ? { href: "/account", className: accountClassName } : undefined}
       lang={ctx.lang}
       urduEnabled={ctx.settings.languages.urduEnabled}
       variant={variant}

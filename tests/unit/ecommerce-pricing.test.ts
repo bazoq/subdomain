@@ -26,6 +26,24 @@ const state = vi.hoisted(() => ({
   couponCalls: [] as Record<string, unknown>[],
   /** applied to the parsed settings of the test tenant */
   patch: null as null | ((s: Record<string, unknown>) => void),
+  /** C3: raw customer cookie value of the request, the Session row behind it, links created, account row lookups */
+  cookie: null as string | null,
+  sessionRow: null as Record<string, unknown> | null,
+  sessionLookups: [] as unknown[],
+  links: [] as Record<string, unknown>[],
+  accountRow: null as Record<string, unknown> | null,
+  purchases: [] as Record<string, unknown>[],
+}));
+
+// C3: the real customer-session module runs against these cookies / rows
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => (name === "sf_customer" && state.cookie ? { value: state.cookie } : undefined), set: vi.fn(), delete: vi.fn() }),
+  headers: async () => new Headers(),
+}));
+vi.mock("@/modules/marketing/server-events", () => ({
+  queueServerPurchase: vi.fn(async (_tc: unknown, order: Record<string, unknown>) => {
+    state.purchases.push(order);
+  }),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn(), refresh: vi.fn() }));
@@ -40,7 +58,14 @@ vi.mock("@/server/db", () => {
         return { id: "ord_1", number: data.number };
       }),
     },
+    customerToken: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        state.links.push(data);
+        return { id: "tok_1" };
+      }),
+    },
     customer: {
+      findFirst: vi.fn(async () => state.accountRow),
       findUnique: vi.fn(async () => state.customer),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         state.customerCreate = data;
@@ -75,6 +100,12 @@ vi.mock("@/server/db", () => {
       payment: { updateMany: vi.fn() },
       coupon: { findFirst: vi.fn(async () => state.coupon) },
       media: { findFirst: vi.fn() },
+      session: {
+        findUnique: vi.fn(async (args: unknown) => {
+          state.sessionLookups.push(args);
+          return state.sessionRow;
+        }),
+      },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     },
     isUniqueViolation: () => false,
@@ -268,6 +299,12 @@ describe("placeOrder payments + guards", () => {
     state.zones = [];
     state.patch = enableManual;
     state.products = [ready, mto, full, noCod];
+    state.cookie = null;
+    state.sessionRow = null;
+    state.sessionLookups = [];
+    state.links = [];
+    state.accountRow = null;
+    state.purchases = [];
   });
 
   const order = (items: { productId: string; qty: number }[], extra: Record<string, unknown> = {}) => placeOrder({ ...base, items: items.map((i) => ({ ...i, variantId: null })), ...extra });
@@ -390,6 +427,73 @@ describe("placeOrder payments + guards", () => {
     expect(state.customerCreate).toBeNull();
     expect(state.customerUpdate).toEqual({ email: "new@example.com" });
     expect(state.orderData).toMatchObject({ customerId: "cus_1", customerName: "Someone Else", address: "Elsewhere 5" });
+  });
+
+  /* ───────── C3: customer accounts ───────── */
+  const TOKEN = "A".repeat(43);
+  const future = () => new Date(Date.now() + 86_400_000);
+  const accountSession = (over: Record<string, unknown> = {}, customer: Record<string, unknown> = {}) => ({
+    id: "ses_1",
+    kind: "CUSTOMER",
+    tenantId: "t_1",
+    expiresAt: future(),
+    customer: { id: "cus_acc", tenantId: "t_1", name: "Account Holder", phone: "+923009998888", email: "acc@example.com", address: null, city: null, isActive: true, passwordHash: "$2b$12$x", ...customer },
+    ...over,
+  });
+
+  it("C3: a guest order is not linked to any account and reads no session row", async () => {
+    state.customer = { id: "cus_guest", email: null, address: "A", city: "Lahore" };
+    const res = await order([{ productId: "p_ready", qty: 1 }]);
+    expect(res.ok).toBe(true);
+    expect(state.sessionLookups).toHaveLength(0);
+    expect(state.links).toEqual([]);
+    expect(state.orderData).toMatchObject({ customerId: "cus_guest" });
+    expect(state.purchases[0]).toMatchObject({ customerId: null, items: [{ productId: "p_ready", variantId: null, name: "Ready knife", quantity: 1 }] });
+  });
+
+  it("C3: a valid session of this tenant links the order to the account (even with another delivery phone)", async () => {
+    state.cookie = TOKEN;
+    state.sessionRow = accountSession();
+    state.accountRow = { id: "cus_acc", email: "acc@example.com", address: null, city: null };
+    state.customer = { id: "cus_other_phone", email: null, address: "X", city: "Y" };
+    const res = await order([{ productId: "p_ready", qty: 1 }]);
+    expect(res.ok).toBe(true);
+    // the cookie is looked up by its keyed hash, never in clear
+    const where = (state.sessionLookups[0] as { where: { tokenHash: string } }).where;
+    expect(where.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(where.tokenHash).not.toBe(TOKEN);
+    expect(state.orderData).toMatchObject({ customerId: "cus_acc", customerPhone: "+923001234567" });
+    expect(state.links).toEqual([expect.objectContaining({ tenantId: "t_1", customerId: "cus_acc", purpose: "order_placed", tokenHash: "order:ord_1" })]);
+    // only the account's empty fields are filled from the order
+    expect(state.customerUpdate).toEqual({ address: "House 1, Street 2, Gulberg", city: "Lahore" });
+    expect(state.purchases[0]).toMatchObject({ customerId: "cus_acc" });
+  });
+
+  it.each([
+    ["another tenant", accountSession({ tenantId: "t_2" }, { tenantId: "t_2" })],
+    ["an expired session", accountSession({ expiresAt: new Date(Date.now() - 1000) })],
+    ["an admin (TENANT) session", { ...accountSession({ kind: "TENANT" }) }],
+    ["a deactivated customer", accountSession({}, { isActive: false })],
+    ["a guest row without a password", accountSession({}, { passwordHash: null })],
+  ])("C3: %s never links the order (guest checkout instead)", async (_label, row) => {
+    state.cookie = TOKEN;
+    state.sessionRow = row as Record<string, unknown>;
+    state.accountRow = { id: "cus_acc", email: null, address: null, city: null };
+    state.customer = { id: "cus_guest", email: null, address: "A", city: "Lahore" };
+    const res = await order([{ productId: "p_ready", qty: 1 }]);
+    expect(res.ok).toBe(true);
+    expect(state.sessionLookups).toHaveLength(1);
+    expect(state.links).toEqual([]);
+    expect(state.orderData).toMatchObject({ customerId: "cus_guest" });
+  });
+
+  it("C3: a malformed cookie is ignored without a database lookup", async () => {
+    state.cookie = "short";
+    state.sessionRow = accountSession();
+    const res = await order([{ productId: "p_ready", qty: 1 }]);
+    expect(res.ok).toBe(true);
+    expect(state.sessionLookups).toHaveLength(0);
+    expect(state.links).toEqual([]);
   });
 });
 

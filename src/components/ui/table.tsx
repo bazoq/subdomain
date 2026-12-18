@@ -21,7 +21,7 @@ export function Table({ className, responsive = false, ...props }: React.TableHT
 }
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
   const responsive = React.useContext(ResponsiveCtx);
-  return <thead className={cn("bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500", responsive && "max-sm:sr-only", className)} {...props} />;
+  return <thead className={cn("bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-slate-500", responsive && "max-sm:sr-only", className)} {...props} />;
 }
 export function TBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
   const responsive = React.useContext(ResponsiveCtx);
@@ -52,7 +52,7 @@ export function TD({
     );
   }
   return (
-    <td className={cn("px-4 py-3 align-middle text-slate-700 max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-3 max-sm:px-0 max-sm:py-1.5 max-sm:text-right", className)} {...props}>
+    <td className={cn("px-4 py-3 align-middle text-slate-700 max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-3 max-sm:px-0 max-sm:py-1.5 max-sm:text-end", className)} {...props}>
       {label ? <span className="shrink-0 text-xs font-medium text-slate-500 sm:hidden">{label}</span> : null}
       <div className="min-w-0 max-sm:flex-1">{children}</div>
     </td>

@@ -3,17 +3,28 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Languages, Menu, X } from "lucide-react";
+import { ChevronDown, Languages, Menu, User, X } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { aui } from "@/modules/accounts/strings";
+import { ACCOUNT_HINT_COOKIE } from "@/server/customer-auth/constants";
 
 export type HeaderNavItem = { label: string; href: string; children?: { label: string; href: string }[] };
+
+/**
+ * "Signed in" hint for the account link: a JS-readable, non-sensitive cookie set next to the httpOnly customer session
+ * (C3). The header is part of ISR-cached pages, so it never asks the server; the hint only changes the label / dot.
+ */
+const noSubscribe = () => () => undefined;
+const readAccountHint = () => document.cookie.split(";").some((c) => c.trim() === `${ACCOUNT_HINT_COOKIE}=1`);
+const serverAccountHint = () => false;
 
 export function HeaderNav({
   items,
   brand,
   cta,
   rightSlot,
+  account,
   lang,
   urduEnabled,
   variant = "light",
@@ -24,6 +35,8 @@ export function HeaderNav({
   brand: { name: string; logoUrl?: string; tagline?: string };
   cta?: { label: string; href: string; external?: boolean };
   rightSlot?: React.ReactNode;
+  /** customer-account link (shop tenants): icon in the bar + entry in the drawer */
+  account?: { href: string; className?: string };
   lang: "en" | "ur";
   urduEnabled: boolean;
   variant?: "light" | "dark" | "transparent";
@@ -32,6 +45,8 @@ export function HeaderNav({
 }) {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = React.useState(false);
+  const signedIn = React.useSyncExternalStore(noSubscribe, readAccountHint, serverAccountHint);
+  const accountLabel = t(signedIn ? aui.accountSignedIn : aui.myAccount, lang);
   const [scrolled, setScrolled] = React.useState(false);
   // close the drawer on navigation (state adjustment during render, no effect needed); same-page hash links
   // (/#about) keep the pathname, so the drawer links and CTA also close it on click
@@ -204,6 +219,18 @@ export function HeaderNav({
               <span className="hidden sm:inline">{otherLabel}</span>
             </a>
           ) : null}
+          {account ? (
+            <Link
+              href={account.href}
+              aria-label={accountLabel}
+              title={accountLabel}
+              aria-current={isActive(account.href) ? "page" : undefined}
+              className={cn("relative inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)]", dark ? "hover:bg-white/10" : "hover:bg-t-muted", account.className)}
+            >
+              <User className="size-5" aria-hidden="true" />
+              {signedIn ? <span aria-hidden="true" className="absolute end-1.5 top-1.5 size-2 rounded-full bg-emerald-500" /> : null}
+            </Link>
+          ) : null}
           {rightSlot}
           {cta ? (
             cta.external ? (
@@ -267,6 +294,16 @@ export function HeaderNav({
                 ))}
               </div>
             ))}
+            {account ? (
+              <Link
+                href={account.href}
+                onClick={closeDrawer}
+                aria-current={isActive(account.href) ? "page" : undefined}
+                className={cn("mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted", isActive(account.href) && "text-t-primary")}
+              >
+                <User className="size-5" aria-hidden="true" /> {accountLabel}
+              </Link>
+            ) : null}
             {urduEnabled ? (
               <a href={langHref} onPointerDown={syncLangHref} onClick={syncLangHref} className="mt-2 flex items-center gap-2 rounded-[var(--t-radius)] px-3 py-3 text-base font-medium hover:bg-t-muted" title={t(ui.switchLanguage, lang)} hrefLang={other} lang={other}>
                 <Languages className="size-5" aria-hidden="true" /> {otherLabel}

@@ -153,7 +153,7 @@ export function toOrderPaymentDTO(p: Payment): OrderPaymentDTO {
   };
 }
 
-export function toOrderDTO(o: Order & { items: (OrderItem & { product?: { slug: string } | null })[]; payments?: Payment[] }): OrderDTO {
+export function toOrderDTO(o: Order & { items: (OrderItem & { product?: { slug: string; name?: unknown } | null })[]; payments?: Payment[] }): OrderDTO {
   return {
     id: o.id,
     number: o.number,
@@ -175,7 +175,10 @@ export function toOrderDTO(o: Order & { items: (OrderItem & { product?: { slug: 
     timeline: asTimeline(o.timeline),
     items: o.items.map((i) => ({
       id: i.id,
+      productId: i.productId,
+      variantId: i.variantId,
       name: i.name,
+      nameEn: i.product?.name != null ? asLocalized(i.product.name).en || undefined : undefined,
       variantName: i.variantName,
       imageUrl: i.imageUrl,
       unitPrice: i.unitPrice,

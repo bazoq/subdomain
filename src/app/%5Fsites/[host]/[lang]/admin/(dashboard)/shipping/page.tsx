@@ -38,7 +38,7 @@ export default async function ShippingPage() {
       {rows.length === 0 ? (
         <EmptyState icon={<Truck />} title="No shipping zones" description="Add zones such as “Lahore — Rs 150, free above Rs 3,000” and “Rest of Pakistan — Rs 250”." action={<ShippingZoneFormButton />} />
       ) : (
-        <Table>
+        <Table responsive>
           <THead>
             <tr>
               <TH>Zone</TH>
@@ -47,34 +47,34 @@ export default async function ShippingPage() {
               <TH>Free above</TH>
               <TH>ETA</TH>
               <TH>Status</TH>
-              <TH className="text-right">Actions</TH>
+              <TH className="text-end">Actions</TH>
             </tr>
           </THead>
           <TBody>
             {rows.map((z) => (
               <TR key={z.id}>
-                <TD className="font-medium text-slate-900">
+                <TD label="Zone" className="font-medium text-slate-900">
                   {z.name}
-                  <span className="ml-2 text-xs text-slate-400">#{z.sortOrder}</span>
+                  <span className="ms-2 text-xs text-slate-600">#{z.sortOrder}</span>
                 </TD>
-                <TD className="max-w-md">
-                  {z.cities.length ? <p className="line-clamp-2 text-slate-600">{z.cities.join(", ")}</p> : <span className="text-slate-400">Matched by name only</span>}
+                <TD label="Cities" className="max-w-md">
+                  {z.cities.length ? <p className="line-clamp-2 text-slate-600">{z.cities.join(", ")}</p> : <span className="text-slate-600">City named like the zone, otherwise every city no other zone lists</span>}
                 </TD>
-                <TD className="font-semibold">{formatPKR(z.fee)}</TD>
-                <TD>{z.freeAbove != null ? formatPKR(z.freeAbove) : <span className="text-slate-400">—</span>}</TD>
-                <TD>{z.etaDays ? etaDaysLabel(z.etaDays, "en") : <span className="text-slate-400">—</span>}</TD>
-                <TD>
+                <TD label="Fee" className="font-semibold">{formatPKR(z.fee)}</TD>
+                <TD label="Free above">{z.freeAbove != null ? formatPKR(z.freeAbove) : <span className="text-slate-600">—</span>}</TD>
+                <TD label="ETA">{z.etaDays ? etaDaysLabel(z.etaDays, "en") : <span className="text-slate-600">—</span>}</TD>
+                <TD label="Status">
                   <Badge tone={z.isActive ? "success" : "default"}>{z.isActive ? "Active" : "Inactive"}</Badge>
                 </TD>
-                <TD>
+                <TD label="Actions">
                   <div className="flex justify-end gap-2">
                     <ShippingZoneFormButton
                       id={z.id}
                       variant="outline"
                       initial={{ name: z.name, cities: z.cities.join(", "), fee: z.fee, freeAbove: z.freeAbove, etaDays: z.etaDays ?? "", sortOrder: z.sortOrder, isActive: z.isActive }}
                     />
-                    <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Delete zone "${z.name}"?`} action={deleteShippingZone.bind(null, z.id)}>
-                      <Trash2 />
+                    <ActionButton size="sm" variant="ghost" className="text-red-700" aria-label={`Delete zone ${z.name}`} confirm={`Delete zone "${z.name}"?`} action={deleteShippingZone.bind(null, z.id)}>
+                      <Trash2 aria-hidden="true" />
                     </ActionButton>
                   </div>
                 </TD>
