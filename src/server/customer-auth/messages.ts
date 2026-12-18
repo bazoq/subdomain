@@ -62,7 +62,14 @@ export const accountMessages = {
   claimAdded: ls("Order {label} has been added to your account.", "آرڈر {label} آپ کے اکاؤنٹ میں شامل ہو گیا۔"),
   claimAlready: ls("Order {label} is already in your account.", "آرڈر {label} پہلے سے آپ کے اکاؤنٹ میں ہے۔"),
   reorderNone: ls("None of these items can be ordered right now.", "ان میں سے کوئی چیز اس وقت آرڈر نہیں ہو سکتی۔"),
-  reorderPartial: ls("Some items are no longer available and were skipped.", "کچھ اشیاء اب دستیاب نہیں تھیں، انہیں چھوڑ دیا گیا۔"),
+  reorderPartialOne: ls(
+    "1 item is no longer available and was skipped; the other items have been added to your cart.",
+    "1 چیز اب دستیاب نہیں تھی، اسے چھوڑ دیا گیا؛ باقی اشیاء آپ کے کارٹ میں شامل ہو گئیں۔",
+  ),
+  reorderPartial: ls(
+    "{n} items are no longer available and were skipped; the other items have been added to your cart.",
+    "{n} اشیاء اب دستیاب نہیں تھیں، انہیں چھوڑ دیا گیا؛ باقی اشیاء آپ کے کارٹ میں شامل ہو گئیں۔",
+  ),
   reorderDone: ls("The items have been added to your cart.", "اشیاء آپ کے کارٹ میں شامل ہو گئیں۔"),
 };
 

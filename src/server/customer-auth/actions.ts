@@ -21,6 +21,8 @@ import { formatPkPhone } from "@/lib/utils";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { errorFields, log } from "@/lib/log";
 import { orderLabel, effectivePrice, maxQtyFor } from "@/modules/ecommerce/pricing";
+import { getHiddenCategoryIds } from "@/modules/ecommerce/queries";
+import { productCategoryVisible } from "@/modules/ecommerce/product-visibility";
 import { toProductDTO } from "@/modules/ecommerce/mappers";
 import { CHECKOUT_CONSENT_VERSION } from "@/modules/ecommerce/consent";
 import type { CartItem } from "@/modules/ecommerce/types";
@@ -419,8 +421,12 @@ export async function reorderItems(number: unknown): Promise<ActionResult<{ line
   const order = await getAccountOrder(tc.tenant.id, session.customer.id, n, lang);
   if (!order) return fail(cm("reorderNone", lang));
   const ids = Array.from(new Set(order.items.map((i) => i.productId).filter((x): x is string => !!x)));
-  const products = ids.length ? await db.product.findMany({ where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true }, include: { variants: true } }) : [];
-  const byId = new Map(products.map((p) => [p.id, toProductDTO(p)]));
+  const [products, hiddenIds] = ids.length
+    ? await Promise.all([db.product.findMany({ where: { tenantId: tc.tenant.id, id: { in: ids }, isActive: true }, include: { variants: true } }), getHiddenCategoryIds(tc.tenant.id)])
+    : [[], []];
+  // a product of a paused category is not sold (product-visibility.ts): skipped like a paused product, as checkout would refuse it
+  const hidden = new Set(hiddenIds);
+  const byId = new Map(products.filter((p) => productCategoryVisible(p.categoryId, hidden)).map((p) => [p.id, toProductDTO(p)]));
   const lines: CartItem[] = [];
   let skipped = 0;
   for (const item of order.items) {
@@ -449,7 +455,8 @@ export async function reorderItems(number: unknown): Promise<ActionResult<{ line
     });
   }
   if (!lines.length) return fail(cm("reorderNone", lang));
-  return success(cm(skipped ? "reorderPartial" : "reorderDone", lang), { lines, skipped });
+  const message = skipped === 0 ? cm("reorderDone", lang) : skipped === 1 ? cm("reorderPartialOne", lang) : cm("reorderPartial", lang, { n: skipped });
+  return success(message, { lines, skipped });
 }
 
 /* ═══════════════════════════════ checkout prefill ═══════════════════════════════ */

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, RotateCcw } from "lucide-react";
 import { localizedValidityProps } from "@/lib/form-validity";
@@ -86,7 +87,7 @@ export function ReorderButton({ number, lang, className }: { number: number; lan
   const cart = useCart();
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
-  const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = React.useState<{ ok: boolean; text: string; partial?: boolean } | null>(null);
   async function onClick() {
     if (busy) return;
     setBusy(true);
@@ -95,8 +96,9 @@ export function ReorderButton({ number, lang, className }: { number: number; lan
     setBusy(false);
     if (res?.ok && res.data) {
       for (const { qty, ...line } of res.data.lines) cart.add(line, qty);
-      setMsg({ ok: true, text: res.message ?? "" });
-      router.push("/cart");
+      setMsg({ ok: true, text: res.message ?? "", partial: res.data.skipped > 0 });
+      // items were skipped (paused, out of stock, removed): stay so the message is read, with a link to the cart
+      if (!res.data.skipped) router.push("/cart");
       return;
     }
     setMsg({ ok: false, text: res && !res.ok ? res.message : t(ui.somethingWrong, lang) });
@@ -110,6 +112,11 @@ export function ReorderButton({ number, lang, className }: { number: number; lan
       <p role="status" className={cn("mt-2 text-sm empty:hidden", msg?.ok ? OK_TEXT : ERR_TEXT)}>
         {msg?.text ?? ""}
       </p>
+      {msg?.partial ? (
+        <Link href="/cart" className="t-btn t-btn-primary mt-2 min-h-11 w-full px-4 text-sm sm:w-auto">
+          {t(aui.goToCart, lang)}
+        </Link>
+      ) : null}
     </div>
   );
 }

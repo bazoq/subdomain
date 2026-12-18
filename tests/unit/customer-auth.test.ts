@@ -15,6 +15,9 @@ const st = vi.hoisted(() => ({
   sessions: [] as Row[],
   tokens: [] as Row[],
   orders: [] as Row[],
+  products: [] as Row[],
+  categories: [] as Row[],
+  accountOrder: null as unknown,
   after: [] as (() => unknown)[],
   mails: [] as { to: string; subject: string; text: string }[],
   audits: [] as Row[],
@@ -58,6 +61,8 @@ vi.mock("@/server/site", () => ({ requireRequestTenant: vi.fn(async () => ctx())
 vi.mock("@/server/tenant", () => ({ getCurrentTenant: vi.fn(async () => ctx()) }));
 vi.mock("@/server/rate-limit", () => ({ clientIp: vi.fn(async () => "1.2.3.4"), rateLimit: vi.fn(async () => ({ ok: st.rateOk, remaining: 1 })) }));
 vi.mock("@/server/audit", () => ({ audit: vi.fn(async (a: Row) => void st.audits.push(a)) }));
+// reorder reads the account's order through getAccountOrder (tested with the pages); here it returns a fixture
+vi.mock("@/server/customer-auth/orders", () => ({ getAccountOrder: vi.fn(async () => st.accountOrder) }));
 vi.mock("@/server/notify", () => ({ sendEmail: vi.fn(async (to: string, subject: string, text: string) => (st.mails.push({ to, subject, text }), true)) }));
 
 /* ---- tiny Prisma stand-in: equality + a few operators, enough for the queries under test ---- */
@@ -129,6 +134,8 @@ vi.mock("@/server/db", () => {
     session: table(() => st.sessions, "ses", ["tokenHash"]),
     customerToken: table(() => st.tokens, "tok", ["tokenHash"]),
     order: table(() => st.orders, "ord"),
+    product: table(() => st.products, "prd"),
+    productCategory: table(() => st.categories, "cat"),
   };
   // findUnique on session / token include the related customer (select shape is ignored by the stand-in)
   const withCustomer = (t: ReturnType<typeof table>, rows: () => Row[]) => {
@@ -164,6 +171,9 @@ beforeEach(() => {
   st.sessions.length = 0;
   st.tokens.length = 0;
   st.orders.length = 0;
+  st.products.length = 0;
+  st.categories.length = 0;
+  st.accountOrder = null;
   st.after.length = 0;
   st.mails.length = 0;
   st.audits.length = 0;
@@ -532,5 +542,94 @@ describe("reset-token purge", () => {
     st.tokens.find((t) => t.purpose === "password_reset")!.expiresAt = new Date(Date.now() - 1);
     expect(await tokens.purgeExpiredResetTokens()).toBe(1);
     expect(st.tokens).toEqual([expect.objectContaining({ purpose: "order_claimed", tokenHash: "order:ord_7", customerId: me.id })]);
+  });
+});
+
+/* ═══════════════════════════════ reorder (paused categories) ═══════════════════════════════ */
+
+describe("reorderItems", () => {
+  const cat = (id: string, over: Row = {}) => ({ id, tenantId: "t_1", slug: id, parentId: null, sortOrder: 0, isActive: true, ...over });
+  const prod = (id: string, categoryId: string | null, over: Row = {}): Row => ({
+    id,
+    tenantId: "t_1",
+    slug: id,
+    categoryId,
+    isActive: true,
+    isFeatured: false,
+    name: { en: `Blade ${id}`, ur: `بلیڈ ${id}` },
+    shortDesc: null,
+    description: null,
+    price: 1800,
+    comparePrice: null,
+    sku: null,
+    stock: 5,
+    trackStock: true,
+    images: [],
+    attributes: {},
+    tags: [],
+    requiresPrescription: false,
+    genericName: null,
+    manufacturer: null,
+    dosageForm: null,
+    strength: null,
+    seo: null,
+    codAllowed: true,
+    madeToOrder: false,
+    leadTimeDays: null,
+    advanceType: "NONE",
+    advanceValue: 0,
+    category: null,
+    variants: [],
+    createdAt: new Date("2026-12-01T00:00:00Z"),
+    ...over,
+  });
+  const orderWith = (items: [productId: string, quantity: number][]) => ({
+    number: 1040,
+    items: items.map(([productId, quantity]) => ({ productId, variantId: null, quantity, name: productId })),
+  });
+  async function signIn() {
+    const me = account();
+    await session.createCustomerSession(me.id as string, "t_1");
+  }
+  beforeEach(() => {
+    // knives active; swords PAUSED › katana active (hidden through its parent)
+    st.categories.push(cat("knives"), cat("swords", { isActive: false }), cat("katana", { parentId: "swords" }));
+    st.products.push(prod("p_chef", "knives"), prod("p_scimitar", "swords"), prod("p_tanto", "katana"), prod("p_plain", null));
+  });
+
+  it("skips products of a paused category (and under a paused parent) and reports how many", async () => {
+    await signIn();
+    st.accountOrder = orderWith([["p_chef", 2], ["p_scimitar", 1], ["p_tanto", 1], ["p_plain", 1]]);
+    const res = await actions.reorderItems(1040);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data!.lines.map((l) => [l.productId, l.qty])).toEqual([["p_chef", 2], ["p_plain", 1]]);
+    expect(res.data!.skipped).toBe(2);
+    expect(res.message).toBe(cm("reorderPartial", "en", { n: 2 }));
+    expect(res.message).toMatch(/^2 items are no longer available/);
+  });
+
+  it("one skipped item: singular message; Urdu answer in Urdu", async () => {
+    await signIn();
+    st.accountOrder = orderWith([["p_chef", 1], ["p_scimitar", 1]]);
+    expect((await actions.reorderItems(1040)).message).toBe(cm("reorderPartialOne", "en"));
+    const site = await import("@/server/site");
+    vi.mocked(site.currentLang).mockResolvedValueOnce("ur");
+    const ur = await actions.reorderItems(1040);
+    expect(ur.message).toBe(cm("reorderPartialOne", "ur"));
+    expect(ur.message).toContain("دستیاب نہیں");
+  });
+
+  it("only paused-category items: nothing to add; all visible: no skip", async () => {
+    await signIn();
+    st.accountOrder = orderWith([["p_scimitar", 1], ["p_tanto", 2]]);
+    expect(await actions.reorderItems(1040)).toEqual({ ok: false, message: cm("reorderNone", "en"), fieldErrors: undefined });
+    st.accountOrder = orderWith([["p_chef", 1], ["p_plain", 3]]);
+    const all = await actions.reorderItems(1040);
+    expect(all).toMatchObject({ ok: true, message: cm("reorderDone", "en"), data: { skipped: 0 } });
+    // un-pausing the category brings its products back
+    st.categories.find((c) => c.id === "swords")!.isActive = true;
+    st.accountOrder = orderWith([["p_scimitar", 1], ["p_tanto", 1]]);
+    expect(await actions.reorderItems(1040)).toMatchObject({ ok: true, data: { skipped: 0 } });
   });
 });
