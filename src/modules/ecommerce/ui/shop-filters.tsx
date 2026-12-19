@@ -37,7 +37,15 @@ export function ShopFilters({
 }) {
   const router = useRouter();
   const lang = ctx.lang;
-  const [q, setQ] = React.useState(current.q ?? "");
+  const urlQ = current.q ?? "";
+  const [q, setQ] = React.useState(urlQ);
+  // the page keeps this component mounted across ?q= changes ("Clear filters", back/forward, a header search): the box
+  // follows the URL's query (adjusted while rendering, not in an effect)
+  const [shownQ, setShownQ] = React.useState(urlQ);
+  if (shownQ !== urlQ) {
+    setShownQ(urlQ);
+    setQ(urlQ);
+  }
   const sort = (current.sort as ShopSort) || "featured";
 
   function navigate(next: { q?: string; sort?: string; category?: string | null }) {
@@ -109,12 +117,12 @@ export function ShopFilters({
         </select>
         {hasFilters ? (
           <button type="button" onClick={() => router.push(basePath)} className="col-span-2 inline-flex items-center gap-1 justify-self-start whitespace-nowrap text-sm text-t-muted-fg hover:text-t-fg">
-            <X className="size-4" /> {t(sui.clearFilters, lang)}
+            <X className="size-4" aria-hidden="true" /> {t(sui.clearFilters, lang)}
           </button>
         ) : null}
       </div>
       {typeof total === "number" ? (
-        <p className="text-sm text-t-muted-fg sm:ml-auto">
+        <p role="status" className="text-sm text-t-muted-fg sm:ms-auto">
           {total} {t(total === 1 ? oneResult : sui.results, lang)}
         </p>
       ) : null}

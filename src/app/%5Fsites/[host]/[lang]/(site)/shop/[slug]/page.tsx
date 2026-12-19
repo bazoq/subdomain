@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, ShieldAlert, Sparkles } from "lucide-react";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { breadcrumbJsonLd, customSeoText, tenantPageMetadata, type BreadcrumbItem } from "@/server/site-seo";
+import { breadcrumbJsonLd, canonicalHost, customSeoText, tenantLangUrl, tenantPageMetadata, type BreadcrumbItem } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { hasModule, requireModulePage } from "@/modules/shared/module-gate";
 import { RichText } from "@/templates/ui";
@@ -21,6 +21,7 @@ import { previewConfig } from "@/modules/ecommerce/ui/payment-preview";
 import { productTrackItem } from "@/modules/marketing/items";
 import { ViewItemTracker } from "@/modules/marketing/ui/trackers";
 import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, attributeValue, sui, toStoreCtx } from "@/modules/ecommerce/ui";
+import { ProductShare } from "@/modules/ecommerce/ui/product-share";
 import { getApprovedReviews, getReviewSummary } from "@/modules/reviews/queries";
 import { EMPTY_SUMMARY, reviewsEnabled } from "@/modules/reviews/rules";
 import { RatingLink, ReviewsSection } from "@/modules/reviews/ui/reviews-section";
@@ -66,13 +67,14 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   // related: the same category first, topped up with featured products; payment preview: the checkout's own rules;
   // reviews: approved ones only (not for pharmacies; Settings › Store can turn the block off)
   const reviewsOn = reviewsEnabled(ctx.category.modules, ctx.settings.commerce);
-  const [related, categories, payConfig, zones, summary, firstReviews] = await Promise.all([
+  const [related, categories, payConfig, zones, summary, firstReviews, host] = await Promise.all([
     getRelatedProducts(ctx.tenant.id, product, 4),
     getCategories(ctx.tenant.id),
     getCheckoutPaymentConfig(tc),
     getShippingZones(ctx.tenant.id),
     reviewsOn ? getReviewSummary(ctx.tenant.id, product.id) : EMPTY_SUMMARY,
     reviewsOn ? getApprovedReviews(ctx.tenant.id, product.id) : { reviews: [], total: 0 },
+    canonicalHost(tc),
   ]);
   const lang = ctx.lang;
   // breadcrumbs follow the category tree (Shop › Swords › Katana); the category alone if it is not in the tree
@@ -82,6 +84,8 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const adults = ctx.settings.commerce.ageConfirmation;
   const disclaimer = enabledPolicies(tc).includes("disclaimer");
   const name = t(product.name, lang);
+  // shared links point at the canonical address (primary domain) in the page language
+  const shareUrl = tenantLangUrl(tc, `/shop/${product.slug}`, lang, host);
   const isMedical = hasModule(ctx, "medical");
   const images = [...product.images, ...product.variants.map((v) => v.imageUrl).filter((x): x is string => !!x)];
   const medical = [
@@ -178,6 +182,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                 ))}
               </div>
             ) : null}
+            <ProductShare url={shareUrl} title={name} lang={lang} className="mt-5" />
           </div>
         </div>
 
