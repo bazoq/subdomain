@@ -134,6 +134,9 @@ export async function withDbRetry<T>(fn: (attempt: number) => Promise<T>, opts: 
  * Use in server actions: `return fail(dbErrorMessage(e))`.
  */
 export function dbErrorMessage(e: unknown, fallback = "Something went wrong while saving. Please try again."): string {
+  // Guards throw AuthError ("session ended", "no permission", "website suspended"), whose text is user-safe by contract
+  // (src/server/auth/guards.ts). Matched by name: importing the class here would create an import cycle.
+  if (e instanceof Error && e.name === "AuthError" && e.message) return e.message;
   if (isUniqueViolation(e)) {
     const f = uniqueViolationFields(e).filter((x) => x !== "tenantId");
     return f.length ? `A record with the same ${f.join(" / ")} already exists.` : "A record with the same details already exists.";

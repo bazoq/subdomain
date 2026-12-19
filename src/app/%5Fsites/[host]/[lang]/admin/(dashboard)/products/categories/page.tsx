@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/ui/card";
 import { CategoryFormButton, type CategoryPick } from "@/components/admin/ecommerce/category-form";
 import { CategoryTree, type CategoryTreeRow } from "@/components/admin/ecommerce/category-tree";
 import { asLocalized } from "@/modules/ecommerce/mappers";
-import { isLang } from "@/lib/i18n";
+import { ADMIN_LANG } from "@/components/admin/admin-lang";
 import { categoryPath, descendantIds, flattenCategoryTree, MAX_CATEGORY_DEPTH, visibleCategoryIds } from "@/modules/ecommerce/category-tree";
 
 const loc = (raw: unknown): { en: string; ur?: string } => {
@@ -20,9 +20,10 @@ function seoField(seo: unknown, key: "title" | "description"): { en: string; ur?
   return v && typeof v === "object" ? loc(v) : { en: "" };
 }
 
-export default async function ProductCategoriesPage({ params }: { params: Promise<{ lang: string }> }) {
-  const [ctx, { lang: langParam }] = await Promise.all([requireTenantAdmin(), params]);
-  const lang = isLang(langParam) ? langParam : "en";
+export default async function ProductCategoriesPage() {
+  const ctx = await requireTenantAdmin();
+  // the admin is English whatever the storefront language cookie says (components/admin/admin-lang.ts)
+  const lang = ADMIN_LANG;
   const tid = ctx.tenant.id;
   const rows = await db.productCategory.findMany({
     where: { tenantId: tid },

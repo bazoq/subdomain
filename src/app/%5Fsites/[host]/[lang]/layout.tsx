@@ -6,7 +6,7 @@ import { siteShareImage, tenantMetadata, tenantViewport } from "@/server/site-se
 import { getTemplateMeta } from "@/templates/registry";
 import { DEFAULT_THEME, DEFAULT_URDU_FONT, googleFontsHref, safeFontName, themeVars } from "@/templates/theme";
 import { dirFor, htmlLang } from "@/lib/i18n";
-import { UnknownHostDocument } from "@/components/site/unknown-host";
+import { UNKNOWN_HOST_BODY_CLASS, UNKNOWN_HOST_TITLE } from "@/components/site/unknown-host";
 
 /**
  * Tenant pages are ISR-cached per host + language (`host` and `lang` are this tree's root params, set by proxy.ts).
@@ -34,7 +34,7 @@ const URDU_FONT_VAR = "--font-nastaliq";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tc = await getSiteTenant();
-  if (!tc) return { title: "Site not found", robots: { index: false, follow: false } };
+  if (!tc) return { title: UNKNOWN_HOST_TITLE, robots: { index: false, follow: false } };
   // default share image for pages that set none: Settings › SEO, else the hero photo, else the logo
   const [lang, siteImage] = await Promise.all([siteLang(), siteShareImage(tc)]);
   return tenantMetadata(tc, lang, undefined, siteImage);
@@ -47,12 +47,20 @@ export async function generateViewport(): Promise<Viewport> {
 
 /**
  * Root layout for every tenant host (public site + tenant admin). Sets language/direction, validated
- * theme variables and fonts. Unknown hosts get a self-contained "not set up" document (never `notFound()`
- * from a root layout: the not-found file would render inside a half-built document).
+ * theme variables and fonts. Unknown hosts get a plain document whose children call `notFound()` (the (site)
+ * layout, the admin guards and the login page all require a tenant), so `[lang]/not-found.tsx` renders the
+ * "not set up yet" page with an HTTP 404 before anything streams. Never `notFound()` from this root layout
+ * itself: Next would answer with an empty error shell.
  */
 export default async function TenantRootLayout({ children }: { children: React.ReactNode }) {
   const tc = await getSiteTenant();
-  if (!tc) return <UnknownHostDocument />;
+  if (!tc) {
+    return (
+      <html lang="en" dir="ltr">
+        <body className={UNKNOWN_HOST_BODY_CLASS}>{children}</body>
+      </html>
+    );
+  }
 
   const lang = await siteLang();
   const theme = getTemplateMeta(tc.tenant.templateId)?.theme ?? DEFAULT_THEME;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { tenantNotFoundMetadata } from "@/server/site-seo";
+import { statusPageMetadata } from "@/server/site-status";
 
 /**
  * Unknown URLs are rendered per request, never ISR-cached: every distinct path would otherwise become a cache
@@ -11,10 +12,11 @@ export const dynamic = "force-dynamic";
 /**
  * Head for an unknown URL: a localized "Page not found" title instead of the inherited home title, never indexed.
  * Next uses the not-found file's metadata once `notFound()` throws (see `(site)/not-found.tsx`); this copy only
- * keeps the head right if the catch-all ever renders without throwing.
+ * keeps the head right if the catch-all ever renders without throwing. A suspended / unpublished store or an
+ * unknown host keeps its status title (statusPageMetadata): the (site) layout shows that status page instead.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  return tenantNotFoundMetadata();
+  return (await statusPageMetadata()) ?? tenantNotFoundMetadata();
 }
 
 /**

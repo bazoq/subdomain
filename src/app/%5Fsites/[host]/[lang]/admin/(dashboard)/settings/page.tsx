@@ -11,7 +11,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Settings" description="Branding, contact details, languages, marketing, opening hours and more. Each section saves separately." />
-      <SettingsForm initial={ctx.settings} modules={ctx.category.modules} initialTab={tab} marketing={marketing} />
+      <SettingsForm initial={ctx.settings} businessName={ctx.tenant.name} modules={ctx.category.modules} initialTab={tab} marketing={marketing} />
     </>
   );
 }

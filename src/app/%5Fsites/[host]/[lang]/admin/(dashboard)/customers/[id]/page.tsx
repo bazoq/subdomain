@@ -8,12 +8,13 @@ import { StatusBadge } from "@/components/ui/badge";
 import { orderLabel } from "@/modules/ecommerce/pricing";
 import { PaymentStatusBadge } from "@/components/admin/ecommerce/order-labels";
 import { CustomerAccount, type CustomerAccountView } from "@/components/admin/ecommerce/customer-account";
-import { isLang } from "@/lib/i18n";
+import { ADMIN_LANG } from "@/components/admin/admin-lang";
 import { formatDate, formatPKR, formatPkPhone, whatsappLink } from "@/lib/utils";
 
-export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string; lang: string }> }) {
-  const [ctx, { id, lang: langParam }] = await Promise.all([requireTenantAdmin(), params]);
-  const lang = isLang(langParam) ? langParam : "en";
+export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const [ctx, { id }] = await Promise.all([requireTenantAdmin(), params]);
+  // the admin is English whatever the storefront language cookie says (components/admin/admin-lang.ts)
+  const lang = ADMIN_LANG;
   const customer = await db.customer.findFirst({
     where: { id, tenantId: ctx.tenant.id },
     include: {

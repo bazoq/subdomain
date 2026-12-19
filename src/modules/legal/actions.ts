@@ -1,6 +1,6 @@
 "use server";
 
-import { AuthError, requireTenantAdminAction } from "@/server/auth/guards";
+import { AuthError, requireRole, requireTenantAdminAction } from "@/server/auth/guards";
 import { audit } from "@/server/audit";
 import { dbErrorMessage } from "@/server/db";
 import { revalidateTenant } from "@/server/revalidate";
@@ -33,6 +33,8 @@ function summary(legal: LegalSettings) {
 export async function saveLegalSettings(input: unknown): Promise<ActionResult<{ legal: LegalSettings }>> {
   try {
     const ctx = await requireTenantAdminAction();
+    // the store's legal terms (liability, returns) are the owner's: staff accounts cannot change them
+    requireRole(ctx.user, ["OWNER", "ADMIN"]);
     if (!policiesAvailable(ctx)) return fail(MODULE_UNAVAILABLE);
     const parsed = legalSettingsWriteSchema.safeParse(input);
     if (!parsed.success) return fail(LEGAL_MESSAGES.fixFields, legalFieldErrors(parsed.error));
@@ -49,6 +51,8 @@ export async function saveLegalSettings(input: unknown): Promise<ActionResult<{ 
 export async function resetPolicyText(slug: string): Promise<ActionResult<{ legal: LegalSettings }>> {
   try {
     const ctx = await requireTenantAdminAction();
+    // the store's legal terms (liability, returns) are the owner's: staff accounts cannot change them
+    requireRole(ctx.user, ["OWNER", "ADMIN"]);
     if (!policiesAvailable(ctx)) return fail(MODULE_UNAVAILABLE);
     if (!isPolicySlug(slug)) return fail("Unknown policy.");
     const legal = await writeLegalSettings(ctx.tenant.id, (current) => ({

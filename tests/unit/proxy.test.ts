@@ -349,6 +349,15 @@ describe("proxy(req): tenant hosts", () => {
     expect(new URL(proxy(req("pizza.example.pk", "/admin/login")).headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/pizza.example.pk/en/admin/login");
   });
 
+  it("the admin document script sets the same <html lang> the en segment renders (no hydration mismatch)", async () => {
+    const { ADMIN_DOCUMENT_SCRIPT, ADMIN_HTML_LANG } = await import("@/components/admin/admin-lang");
+    const { htmlLang } = await import("@/lib/i18n");
+    expect(ADMIN_HTML_LANG).toBe(htmlLang("en"));
+    const el = { lang: "ur-PK", dir: "rtl" };
+    new Function("document", ADMIN_DOCUMENT_SCRIPT)({ documentElement: el });
+    expect(el).toEqual({ lang: "en-PK", dir: "ltr" });
+  });
+
   it("langSegment accepts exactly en, ur or nothing", () => {
     expect(langSegment("en")).toBe("en");
     expect(langSegment("ur")).toBe("ur");

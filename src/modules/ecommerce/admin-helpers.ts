@@ -175,11 +175,12 @@ export function advanceBlocks(o: OrderMoneyInput & { status: OrderStatusValue },
   return orderMoney(o).advanceOutstanding;
 }
 
-/** The server refusal when the advance is missing and the admin did not confirm "continue anyway" (EN + UR). */
+/**
+ * The server refusal when the advance is missing and the admin did not confirm "continue anyway". English only: the
+ * admin UI is English (decision in src/components/admin/admin-lang.ts; a bilingual toast was a mixed-language screen).
+ */
 export function advanceGuardMessage(outstanding: number): string {
-  const en = `The advance of ${formatPKR(outstanding)} has not been received yet. Verify or record the payment first, or confirm that you want to continue anyway.`;
-  const ur = `ایڈوانس ${formatPKR(outstanding, { lang: "ur" })} ابھی موصول نہیں ہوا۔ پہلے ادائیگی کی تصدیق یا اندراج کریں، یا تصدیق کریں کہ آپ پھر بھی آگے بڑھنا چاہتے ہیں۔`;
-  return `${en}\n${ur}`;
+  return `The advance of ${formatPKR(outstanding)} has not been received yet. Verify or record the payment first, or confirm that you want to continue anyway.`;
 }
 
 export interface StatusCheck {

@@ -2,6 +2,7 @@ import { requireTenantAdmin } from "@/server/auth/guards";
 import { tenantLogout } from "@/server/auth/actions";
 import { tenantNav } from "@/server/admin-nav";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { AdminDocumentLang } from "@/components/admin/admin-document-lang";
 import { db } from "@/server/db";
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -27,6 +28,9 @@ export default async function TenantAdminLayout({ children }: { children: React.
   const groups = tenantNav(ctx.category, { orders, foodOrders, applications, bookings, leads, reservations, prescriptions });
 
   return (
+    <>
+    {/* the admin is English / LTR whatever the storefront language cookie says (admin-lang.ts) */}
+    <AdminDocumentLang />
     <AdminShell
       groups={groups}
       brandLabel={ctx.tenant.name}
@@ -40,5 +44,6 @@ export default async function TenantAdminLayout({ children }: { children: React.
     >
       {children}
     </AdminShell>
+    </>
   );
 }

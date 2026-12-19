@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidateTenant } from "@/server/revalidate";
-import { dbErrorMessage } from "@/server/db";
+import { db, dbErrorMessage } from "@/server/db";
+import { cleanText } from "@/lib/clean-text";
 import { readTenantSettings, updateTenantSettings } from "@/server/settings/store";
-import { requireTenantAdminAction } from "@/server/auth/guards";
+import { requireRole, requireTenantAdminAction } from "@/server/auth/guards";
 import { audit } from "@/server/audit";
 import { SETTINGS_MESSAGES, settingsFieldErrors, tenantSettingsWriteSchema, type SettingsSection, type TenantSettings } from "@/lib/tenant-settings";
 import { fail, success, type ActionResult } from "@/lib/action-result";
@@ -26,9 +27,20 @@ const isGenericSection = (s: SettingsSection): s is GenericSection => (SECTIONS 
 export async function saveSettings(section: SettingsSection, partial: unknown): Promise<ActionResult<{ settings: TenantSettings }>> {
   try {
     const ctx = await requireTenantAdminAction();
+    // store identity, contacts, languages and checkout rules belong to the owner: staff accounts cannot change them
+    requireRole(ctx.user, ["OWNER", "ADMIN"]);
     if (!isGenericSection(section)) return fail("Unknown settings section.");
     if (section === "commerce" && !ctx.category.modules.includes("ecommerce")) return fail("Not available for this business type.");
     if (section === "restaurant" && !ctx.category.modules.includes("restaurant")) return fail("Not available for this business type.");
+
+    // The English business name is Tenant.name (header, footer, policies, invoices, e-mails, JSON-LD all read it):
+    // the Business tab sends it next to the settings section. Validated here, written only when it changed.
+    let newName: string | null = null;
+    if (section === "business" && partial && typeof partial === "object" && "name" in partial) {
+      const name = cleanBusinessName((partial as { name?: unknown }).name);
+      if (name.length < 2 || name.length > 80) return fail(SETTINGS_MESSAGES.fixFields, { name: "Enter the business name (2–80 characters)." });
+      if (name !== ctx.tenant.name) newName = name;
+    }
 
     const current = await readTenantSettings(ctx.tenant.id);
     const incoming = normaliseIncoming(section, partial);
@@ -39,12 +51,21 @@ export async function saveSettings(section: SettingsSection, partial: unknown): 
     // Re-read inside the transaction and replace only this section, so a concurrent save of another
     // section (or the restaurant "accepting orders" switch) is never overwritten with our stale copy.
     const saved = await updateTenantSettings(ctx.tenant.id, (latest) => ({ ...latest, [section]: parsed.data }));
-    await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "settings.update", entity: "Tenant", entityId: ctx.tenant.id, meta: { section } });
+    if (newName) await db.tenant.update({ where: { id: ctx.tenant.id }, data: { name: newName } });
+    await audit({ tenantId: ctx.tenant.id, actorKind: "TENANT", actorId: ctx.user.id, actorName: ctx.user.name, action: "settings.update", entity: "Tenant", entityId: ctx.tenant.id, meta: { section, ...(newName ? { name: { from: ctx.tenant.name, to: newName } } : {}) } });
     revalidateTenant(ctx.tenant.id);
     return success("Settings saved.", { settings: saved });
   } catch (e) {
     return fail(dbErrorMessage(e));
   }
+}
+
+/**
+ * Trimmed, single-spaced, no control, bidi-override or invisible characters (cleanText): a pasted name must not break
+ * titles or e-mail headers, or reorder how the name reads.
+ */
+function cleanBusinessName(raw: unknown): string {
+  return typeof raw === "string" ? cleanText(raw) : "";
 }
 
 function normaliseIncoming(section: SettingsSection, partial: unknown): unknown {

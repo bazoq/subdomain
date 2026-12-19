@@ -40,9 +40,10 @@ export const requireTenantAdmin = cache(async (): Promise<TenantAdminContext> =>
 /** Same as requireTenantAdmin but for server actions (throws instead of redirecting). */
 export const requireTenantAdminAction = cache(async (): Promise<TenantAdminContext> => {
   const tc = await getCurrentTenant();
-  if (!tc) throw new AuthError("Tenant not found", 401);
+  if (!tc) throw new AuthError("Website not found.", 401);
   const user = await getTenantSession(tc.tenant.id);
-  if (!user) throw new AuthError("Not authenticated", 401);
+  // shown in the admin's toast (dbErrorMessage passes AuthError text through): say what to do, not "401"
+  if (!user) throw new AuthError("Your session has ended. Please sign in again.", 401);
   if (tc.tenant.status === "SUSPENDED") throw new AuthError(SUSPENDED_MESSAGE, 403);
   return { ...tc, user };
 });

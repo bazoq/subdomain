@@ -11,6 +11,7 @@ import { getCurrentTenant } from "@/server/tenant";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { audit } from "@/server/audit";
 import { fail, type ActionResult } from "@/lib/action-result";
+import { MAX_FAILS, failedLoginUpdate, isLocked } from "@/server/auth/lockout";
 
 /**
  * Login / logout server actions.
@@ -27,8 +28,6 @@ const loginSchema = z.object({
   next: z.string().max(512).optional(),
 });
 
-const MAX_FAILS = 5;
-const LOCK_MINUTES = 15;
 const GENERIC = "Invalid username or password.";
 const TOO_MANY = "Too many attempts. Please try again in a few minutes.";
 
@@ -39,10 +38,6 @@ async function accountBucket(prefix: string, ident: string) {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
   return `${prefix}:u:${hex}`;
-}
-
-function lockUntil(fails: number) {
-  return fails >= MAX_FAILS ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
 }
 
 /** Tenant admin login (runs on the tenant host). */
@@ -62,15 +57,16 @@ export async function tenantLogin(_prev: ActionResult, formData: FormData): Prom
   if (!byIp.ok || !byAccount.ok) return fail(TOO_MANY);
 
   const user = await db.tenantUser.findUnique({ where: { tenantId_username: { tenantId: tc.tenant.id, username: ident } } });
-  const locked = Boolean(user?.lockedUntil && user.lockedUntil > new Date());
+  const locked = isLocked(user);
   const ok = await verifyPassword(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
 
   if (!user || !user.isActive || locked || !ok) {
     if (user && user.isActive && !locked) {
-      const fails = user.failedLogins + 1;
-      await db.tenantUser.update({ where: { id: user.id }, data: { failedLogins: fails, lockedUntil: lockUntil(fails) } });
-      if (fails >= MAX_FAILS) {
-        await audit({ tenantId: tc.tenant.id, actorKind: "TENANT", actorId: user.id, actorName: user.name, action: "auth.locked", meta: { fails } });
+      // an expired lock starts a fresh count, so it does not re-arm on the first wrong password after it ends
+      const next = failedLoginUpdate(user);
+      await db.tenantUser.update({ where: { id: user.id }, data: next });
+      if (next.failedLogins >= MAX_FAILS) {
+        await audit({ tenantId: tc.tenant.id, actorKind: "TENANT", actorId: user.id, actorName: user.name, action: "auth.locked", meta: { fails: next.failedLogins } });
       }
     }
     return fail(GENERIC);
@@ -107,14 +103,14 @@ export async function superLogin(_prev: ActionResult, formData: FormData): Promi
   if (!byIp.ok || !byAccount.ok) return fail(TOO_MANY);
 
   const user = await db.superUser.findFirst({ where: { OR: [{ username: ident }, { email: ident }] } });
-  const locked = Boolean(user?.lockedUntil && user.lockedUntil > new Date());
+  const locked = isLocked(user);
   const ok = await verifyPassword(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
 
   if (!user || !user.isActive || locked || !ok) {
     if (user && user.isActive && !locked) {
-      const fails = user.failedLogins + 1;
-      await db.superUser.update({ where: { id: user.id }, data: { failedLogins: fails, lockedUntil: lockUntil(fails) } });
-      if (fails >= MAX_FAILS) await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "auth.locked", meta: { fails } });
+      const next = failedLoginUpdate(user);
+      await db.superUser.update({ where: { id: user.id }, data: next });
+      if (next.failedLogins >= MAX_FAILS) await audit({ actorKind: "SUPER", actorId: user.id, actorName: user.name, action: "auth.locked", meta: { fails: next.failedLogins } });
     }
     return fail(GENERIC);
   }

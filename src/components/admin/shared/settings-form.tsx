@@ -66,7 +66,7 @@ function intError(v: unknown, label = "Value"): string | undefined {
   return undefined;
 }
 
-export function validateSection(tab: TabKey, s: TenantSettings): Errors {
+export function validateSection(tab: TabKey, s: TenantSettings, extra?: { businessName?: string }): Errors {
   const e: Errors = {};
   const set = (k: string, msg?: string) => {
     if (msg) e[k] = msg;
@@ -125,6 +125,8 @@ export function validateSection(tab: TabKey, s: TenantSettings): Errors {
       break;
     case "business": {
       const ur = (s.business?.nameUr ?? "").trim();
+      const en = (extra?.businessName ?? "").trim();
+      if (extra && (en.length < 2 || en.length > 80)) set("name", "Enter the business name (2–80 characters).");
       if (ur.length > 120) set("nameUr", "Keep the name under 120 characters");
       else if (ur && !/[؀-ۿ]/.test(ur)) set("nameUr", "Write the name in Urdu script (e.g. شوگر اینڈ فلار), or leave blank");
       break;
@@ -142,10 +144,12 @@ function focusFirstInvalid(root: HTMLElement | null) {
 
 /* ---------- form ---------- */
 
-export function SettingsForm({ initial, modules, initialTab, marketing }: { initial: TenantSettings; modules: string[]; initialTab?: string; marketing?: MarketingAdminState }) {
+export function SettingsForm({ initial, businessName = "", modules, initialTab, marketing }: { initial: TenantSettings; businessName?: string; modules: string[]; initialTab?: string; marketing?: MarketingAdminState }) {
   const tabs = ALL_TABS.filter((t) => (t.key === "commerce" ? modules.includes("ecommerce") : t.key === "restaurant" ? modules.includes("restaurant") : t.key === "marketing" ? Boolean(marketing) : true));
   const [tab, setTabState] = React.useState<TabKey>(tabs.some((t) => t.key === initialTab) ? (initialTab as TabKey) : "branding");
   const [s, setS] = React.useState<TenantSettings>(initial);
+  // English business name = Tenant.name, saved with the Business tab (src/server/settings/actions.ts)
+  const [bizName, setBizName] = React.useState(businessName);
   const [saving, setSaving] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
   const [dirty, setDirty] = React.useState<Set<TabKey>>(new Set());
@@ -204,7 +208,7 @@ export function SettingsForm({ initial, modules, initialTab, marketing }: { init
   }
 
   async function save() {
-    const clientErrors = validateSection(tab, s);
+    const clientErrors = validateSection(tab, s, { businessName: bizName });
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
       const n = Object.keys(clientErrors).length;
@@ -216,7 +220,7 @@ export function SettingsForm({ initial, modules, initialTab, marketing }: { init
     setSaving(true);
     let res: Awaited<ReturnType<typeof saveSettings>>;
     try {
-      res = await saveSettings(tab, s[tab]);
+      res = await saveSettings(tab, tab === "business" ? { ...s.business, name: bizName } : s[tab]);
     } catch (e) {
       res = { ok: false, message: (e as Error).message || "Could not save. Check your connection and try again." };
     }
@@ -499,6 +503,24 @@ export function SettingsForm({ initial, modules, initialTab, marketing }: { init
 
           {tab === "business" ? (
             <div className="space-y-5">
+              <Field
+                label="Business name"
+                error={e("name")}
+                help="Your store's name everywhere: header, footer, page titles, policies, invoices, e-mails and Google results."
+              >
+                <Input
+                  className="max-w-md"
+                  value={bizName}
+                  maxLength={80}
+                  required
+                  autoComplete="organization"
+                  aria-invalid={e("name") ? true : undefined}
+                  onChange={(ev) => {
+                    setBizName(ev.target.value);
+                    clearError("name");
+                  }}
+                />
+              </Field>
               <Field
                 label="Business name in Urdu (اردو)"
                 error={e("nameUr")}

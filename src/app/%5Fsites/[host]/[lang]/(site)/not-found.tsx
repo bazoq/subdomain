@@ -5,13 +5,17 @@ import { getTemplateMeta } from "@/templates/registry";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { safeLinkHref } from "@/lib/utils";
 import { tenantNotFoundMetadata } from "@/server/site-seo";
+import { statusPageMetadata } from "@/server/site-status";
 
 /**
  * 404 head (`<title>Page not found | <name></title>`, noindex). Next takes a 404's metadata from the layouts and
  * this file, not from the page that called `notFound()`, so it must be declared here.
+ * The same metadata is used when the `(site)` layout shows a status page instead of the page (its pages call
+ * `notFound()` through getSiteContext): a suspended store is titled "temporarily unavailable", an unpublished one
+ * "Coming soon", an unknown host "not set up yet" — never "Page not found" (statusPageMetadata).
  */
 export async function generateMetadata(): Promise<Metadata> {
-  return tenantNotFoundMetadata();
+  return (await statusPageMetadata()) ?? tenantNotFoundMetadata();
 }
 
 /**

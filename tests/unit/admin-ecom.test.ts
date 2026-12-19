@@ -470,12 +470,13 @@ describe("changeOrderStatus follow-ups", () => {
     expect(order()).toMatchObject({ status: "CANCELLED", amountPaid: 2700 });
   });
 
-  it("advance guard: PROCESSING / SHIPPED refused while the advance is missing (EN + UR message)", async () => {
+  it("advance guard: PROCESSING / SHIPPED refused while the advance is missing (English admin message)", async () => {
     seedAdvanceOrder({ status: "CONFIRMED" });
     const r = await actions.changeOrderStatus("o1", "PROCESSING");
     expect(r.ok).toBe(false);
     expect(!r.ok && r.message).toContain("Rs 2,700");
-    expect(!r.ok && r.message).toContain("2,700 روپے");
+    // the admin UI is English only (src/components/admin/admin-lang.ts): no Urdu line in admin toasts
+    expect(!r.ok && r.message).not.toMatch(/[؀-ۿ]/);
     expect((await actions.changeOrderStatus("o1", "SHIPPED", "", { allowWithoutAdvance: false })).ok).toBe(false);
     expect(mem.statusCalls).toHaveLength(0);
     expect(order().status).toBe("CONFIRMED");
