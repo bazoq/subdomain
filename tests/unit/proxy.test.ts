@@ -1,6 +1,6 @@
-import { NextRequest } from "next/server";
+import { NextRequest, type NextResponse } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { config, isProbePath, isRootHost, langSegment, normaliseHost, normalisePath, resolveRewrite } from "@/proxy";
+import { config, isProbePath, isRootHost, langSegment, normaliseHost, normalisePath, parseSiteLanguages, prefixNeedingLookup, resolveRewrite } from "@/proxy";
 
 /**
  * Host-based routing in src/proxy.ts.
@@ -10,7 +10,17 @@ import { config, isProbePath, isRootHost, langSegment, normaliseHost, normaliseP
  * imported after the env is stubbed and re-imported (fresh module) for the Vercel-specific behaviour.
  */
 type ProxyModule = typeof import("@/proxy");
-let proxy: ProxyModule["proxy"];
+/** `proxy` for requests that need no language lookup: synchronous for those (see `syncProxy`). */
+let proxy: (r: NextRequest) => NextResponse;
+let proxyAsync: ProxyModule["proxy"];
+
+function syncProxy(fn: ProxyModule["proxy"]): (r: NextRequest) => NextResponse {
+  return (r) => {
+    const res = fn(r);
+    if (res instanceof Promise) throw new Error("proxy unexpectedly waited for a language lookup");
+    return res;
+  };
+}
 
 const ROOT = "example.pk";
 
@@ -22,7 +32,8 @@ beforeAll(async () => {
   vi.stubEnv("ROOT_DOMAIN", "Example.PK");
   vi.stubEnv("VERCEL", "");
   vi.resetModules();
-  ({ proxy } = await import("@/proxy"));
+  ({ proxy: proxyAsync } = await import("@/proxy"));
+  proxy = syncProxy(proxyAsync);
 });
 afterAll(() => vi.unstubAllEnvs());
 
@@ -330,8 +341,12 @@ describe("proxy(req): tenant hosts", () => {
     expect(at("other=1; sf_lang=en")).toBe("/_sites/pizza.example.pk/en/menu");
     // anything else collapses to the default, so clients cannot create extra cache variants
     for (const bad of ["sf_lang=fr", "sf_lang=UR", "sf_lang=", "sf_lang=../x", "sf_lang=en%2Fadmin"]) expect(at(bad), bad).toBe("/_sites/pizza.example.pk/d/menu");
-    // admin pages get the same segment (the shared root layout renders <html lang dir>)
-    expect(new URL(proxy(req("pizza.example.pk", "/admin/orders", { cookie: "sf_lang=ur" })).headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/pizza.example.pk/ur/admin/orders");
+    // the admin is always English + LTR (src/components/admin/admin-lang.ts): `en` segment whatever the cookie or default
+    for (const cookie of ["sf_lang=ur", "sf_lang=en", ""]) {
+      const r = proxy(req("pizza.example.pk", "/admin/orders", cookie ? { cookie } : {}));
+      expect(new URL(r.headers.get("x-middleware-rewrite") as string).pathname, cookie).toBe("/_sites/pizza.example.pk/en/admin/orders");
+    }
+    expect(new URL(proxy(req("pizza.example.pk", "/admin/login")).headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/pizza.example.pk/en/admin/login");
   });
 
   it("langSegment accepts exactly en, ur or nothing", () => {
@@ -360,11 +375,11 @@ describe("proxy(req): tenant hosts", () => {
 });
 
 describe("proxy(req) on Vercel", () => {
-  let vercelProxy: ProxyModule["proxy"];
+  let vercelProxy: (r: NextRequest) => NextResponse;
   beforeAll(async () => {
     vi.stubEnv("VERCEL", "1");
     vi.resetModules();
-    ({ proxy: vercelProxy } = await import("@/proxy"));
+    vercelProxy = syncProxy((await import("@/proxy")).proxy);
   });
 
   it("prefers x-forwarded-host (set by the Vercel edge) over Host", () => {
@@ -375,5 +390,203 @@ describe("proxy(req) on Vercel", () => {
   it("falls back to Host when x-forwarded-host is malformed", () => {
     const rewrite = vercelProxy(req("shop.example.pk", "/", { "x-forwarded-host": "bad host" })).headers.get("x-middleware-rewrite");
     expect(new URL(rewrite as string).pathname).toBe("/_sites/shop.example.pk/d");
+  });
+});
+
+/* ───────────── language URLs (H, 2026-12-18): /ur + /en prefixes, see src/lib/lang-url.ts ───────────── */
+
+const EN_SITE = { urduEnabled: true, defaultLang: "en" as const };
+const UR_SITE = { urduEnabled: true, defaultLang: "ur" as const };
+const EN_ONLY = { urduEnabled: false, defaultLang: "en" as const };
+
+describe("resolveRewrite: language prefixes", () => {
+  const H = "pizza.example.pk";
+
+  it("rewrites the non-default prefix to the explicit language segment and asks to store the choice", () => {
+    expect(resolveRewrite(H, "/ur/menu", ROOT, undefined, EN_SITE)).toEqual({ kind: "tenant", host: H, isApi: false, isAdmin: false, pathname: `/_sites/${H}/ur/menu`, setLang: "ur" });
+    expect(resolveRewrite(H, "/ur", ROOT, undefined, EN_SITE)).toMatchObject({ kind: "tenant", pathname: `/_sites/${H}/ur`, setLang: "ur" });
+    expect(resolveRewrite(H, "/ur/shop/c/men", ROOT, "en", EN_SITE)).toMatchObject({ pathname: `/_sites/${H}/ur/shop/c/men`, setLang: "ur" });
+    // the cookie already says so: no Set-Cookie
+    expect(resolveRewrite(H, "/ur/menu", ROOT, "ur", EN_SITE)).not.toHaveProperty("setLang");
+    // Urdu-default store: English is the prefixed language
+    expect(resolveRewrite(H, "/en/menu", ROOT, undefined, UR_SITE)).toMatchObject({ kind: "tenant", pathname: `/_sites/${H}/en/menu`, setLang: "en" });
+    // percent-encoded slugs stay as sent
+    expect(resolveRewrite(H, "/ur/shop/%D8%AA%D9%84%D9%88%D8%A7%D8%B1", ROOT, undefined, EN_SITE)).toMatchObject({ pathname: `/_sites/${H}/ur/shop/%D8%AA%D9%84%D9%88%D8%A7%D8%B1` });
+  });
+
+  it("308-redirects a prefix equal to the default language to the unprefixed URL", () => {
+    expect(resolveRewrite(H, "/en/menu", ROOT, undefined, EN_SITE)).toEqual({ kind: "redirect", status: 308, host: H, isApi: false, isAdmin: false, location: "/menu", setLang: "en" });
+    expect(resolveRewrite(H, "/en", ROOT, undefined, EN_SITE)).toMatchObject({ kind: "redirect", location: "/" });
+    expect(resolveRewrite(H, "/en/menu", ROOT, "en", EN_SITE)).not.toHaveProperty("setLang");
+    expect(resolveRewrite(H, "/ur/shop/x", ROOT, "en", UR_SITE)).toMatchObject({ kind: "redirect", location: "/shop/x", setLang: "ur" });
+    // a store without Urdu: /ur is not a language of the site → its English page, no cookie
+    const noUrdu = resolveRewrite(H, "/ur/shop", ROOT, undefined, EN_ONLY);
+    expect(noUrdu).toMatchObject({ kind: "redirect", status: 308, location: "/shop" });
+    expect(noUrdu).not.toHaveProperty("setLang");
+    expect(resolveRewrite(H, "/en/shop", ROOT, undefined, EN_ONLY)).toMatchObject({ kind: "redirect", location: "/shop" });
+  });
+
+  it("without the site's settings (lookup failed) a prefix is rewritten, never redirected", () => {
+    expect(resolveRewrite(H, "/en/menu", ROOT, undefined, null)).toMatchObject({ kind: "tenant", pathname: `/_sites/${H}/en/menu`, setLang: "en" });
+    expect(resolveRewrite(H, "/ur/menu", ROOT)).toMatchObject({ kind: "tenant", pathname: `/_sites/${H}/ur/menu`, setLang: "ur" });
+  });
+
+  it("never prefixes admin, API, media, feeds or the SEO files: the prefix is dropped with a 308", () => {
+    for (const rest of ["/admin", "/admin/orders/12", "/api/lang", "/media/t/x/public/a.webp", "/feeds/google.xml", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest"]) {
+      for (const site of [EN_SITE, UR_SITE, null]) {
+        expect(resolveRewrite(H, `/ur${rest}`, ROOT, undefined, site), `/ur${rest}`).toEqual({ kind: "redirect", status: 308, host: H, isApi: false, isAdmin: false, location: rest });
+        expect(resolveRewrite(H, `/en${rest}`, ROOT, undefined, site), `/en${rest}`).toMatchObject({ kind: "redirect", location: rest });
+      }
+    }
+    // the internal tree and the super admin stay blocked behind a prefix too
+    for (const p of ["/ur/_sites/other.example.pk", "/ur/%5Fsites", "/en/super", "/ur/super/login"]) expect(resolveRewrite(H, p, ROOT, undefined, EN_SITE), p).toEqual({ kind: "block", status: 404 });
+    // probes are still answered before anything else
+    expect(resolveRewrite(H, "/ur/wp-login.php", ROOT, undefined, EN_SITE)).toEqual({ kind: "block", status: 404 });
+  });
+
+  it("never builds a scheme-relative Location", () => {
+    expect(resolveRewrite(H, "/en//evil.example", ROOT, undefined, EN_SITE)).toMatchObject({ kind: "redirect", location: "/evil.example" });
+    expect(resolveRewrite(H, "/ur//admin", ROOT, undefined, EN_SITE)).toMatchObject({ kind: "redirect", location: "/admin" });
+    expect(resolveRewrite(H, "/en/\\evil.example", ROOT, undefined, EN_SITE)).toMatchObject({ kind: "redirect", location: "/evil.example" });
+  });
+
+  it("only an exact lowercase /en or /ur segment is a prefix", () => {
+    for (const p of ["/urdu", "/UR/menu", "/english", "/en-gb/menu", "/enx", "/menu/ur"]) {
+      expect(resolveRewrite(H, p, ROOT, undefined, EN_SITE), p).toMatchObject({ kind: "tenant", pathname: `/_sites/${H}/d${p}` });
+    }
+  });
+
+  it("prefixed and cookie requests for the same language share one internal path (one ISR entry); languages never mix", () => {
+    const prefixed = resolveRewrite(H, "/ur/shop/x", ROOT, undefined, EN_SITE);
+    const cookie = resolveRewrite(H, "/shop/x", ROOT, "ur");
+    expect(prefixed).toMatchObject({ kind: "tenant" });
+    expect((prefixed as { pathname: string }).pathname).toBe((cookie as { pathname: string }).pathname);
+    const en = resolveRewrite(H, "/en/shop/x", ROOT, undefined, UR_SITE);
+    expect((en as { pathname: string }).pathname).toBe((resolveRewrite(H, "/shop/x", ROOT, "en") as { pathname: string }).pathname);
+    expect((en as { pathname: string }).pathname).not.toBe((prefixed as { pathname: string }).pathname);
+    // unprefixed requests keep the cookie-or-default behaviour
+    expect(resolveRewrite(H, "/shop/x", ROOT, undefined, EN_SITE)).toMatchObject({ pathname: `/_sites/${H}/d/shop/x` });
+  });
+
+  it("applies to every tenant host (custom domains, case) but never to the platform host", () => {
+    expect(resolveRewrite("WWW.KarachiPizza.com:443", "/ur/shop/x", ROOT, undefined, EN_SITE)).toMatchObject({ pathname: "/_sites/www.karachipizza.com/ur/shop/x" });
+    expect(resolveRewrite(ROOT, "/ur", ROOT, undefined, EN_SITE)).toMatchObject({ kind: "root" });
+    expect(resolveRewrite(`www.${ROOT}`, "/en/pricing", ROOT)).toMatchObject({ kind: "root" });
+  });
+
+  it("prefixNeedingLookup: only prefixed tenant pages need the tenant's language settings", () => {
+    expect(prefixNeedingLookup(H, "/ur/menu", ROOT)).toBe("ur");
+    expect(prefixNeedingLookup(H, "/en", ROOT)).toBe("en");
+    for (const [host, p] of [
+      [H, "/menu"],
+      [H, "/ur/admin"],
+      [H, "/en/sitemap.xml"],
+      [H, "/urdu"],
+      [ROOT, "/ur"],
+      ["bad host", "/ur"],
+      [H, "/ur/%E0%A4%A"],
+    ] as const) {
+      expect(prefixNeedingLookup(host, p, ROOT), `${host} ${p}`).toBeNull();
+    }
+  });
+
+  it("parseSiteLanguages accepts only the lookup's own answer", () => {
+    expect(parseSiteLanguages({ found: true, urduEnabled: true, defaultLang: "ur" })).toEqual(UR_SITE);
+    expect(parseSiteLanguages({ found: true, urduEnabled: false, defaultLang: "xx" })).toEqual(EN_ONLY);
+    for (const bad of [null, "x", {}, { found: false }, { found: true }, { found: "yes", urduEnabled: true }]) expect(parseSiteLanguages(bad), JSON.stringify(bad)).toBeNull();
+  });
+});
+
+describe("proxy(req): language prefixes with the tenant lookup", () => {
+  let proxyFn: ProxyModule["proxy"];
+  const calls: string[] = [];
+  let answer: (host: string) => Response | Promise<Response> = () => Response.json({ found: true, urduEnabled: true, defaultLang: "en" });
+
+  beforeAll(async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubGlobal("fetch", async (url: string | URL) => {
+      calls.push(String(url));
+      return answer(new URL(String(url)).searchParams.get("host") ?? "");
+    });
+    vi.resetModules();
+    ({ proxy: proxyFn } = await import("@/proxy"));
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
+  it("rewrites /ur/... with the query kept, sets sf_lang and forwards the choice to the render", async () => {
+    const res = await proxyFn(req("pizza.example.pk", "/ur/menu?cat=deals"));
+    const url = new URL(res.headers.get("x-middleware-rewrite") as string);
+    expect(url.pathname).toBe("/_sites/pizza.example.pk/ur/menu");
+    expect(url.search).toBe("?cat=deals");
+    expect(res.cookies.get("sf_lang")).toMatchObject({ value: "ur", path: "/", sameSite: "lax", maxAge: 31536000 });
+    expect(res.headers.get("x-middleware-request-cookie")).toContain("sf_lang=ur");
+    expect(res.headers.get("x-middleware-request-x-tenant-host")).toBe("pizza.example.pk");
+    // the lookup goes to the platform origin, never to the request host
+    expect(calls).toEqual(["https://example.pk/api/lang/default?host=pizza.example.pk"]);
+  });
+
+  it("308-redirects /en/... on an English-default store, keeping the query, uncached, with the cookie", async () => {
+    const res = await proxyFn(req("pizza.example.pk", "/en/menu?cat=deals&x=1"));
+    expect(res.status).toBe(308);
+    const loc = new URL(res.headers.get("location") as string);
+    expect(`${loc.pathname}${loc.search}`).toBe("/menu?cat=deals&x=1");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.cookies.get("sf_lang")?.value).toBe("en");
+    expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    // memoised: one lookup per host
+    expect(calls.filter((c) => c.includes("host=pizza.example.pk"))).toHaveLength(1);
+  });
+
+  it("Urdu-default store: /en/... is the prefixed language, /ur/... redirects", async () => {
+    answer = () => Response.json({ found: true, urduEnabled: true, defaultLang: "ur" });
+    const en = await proxyFn(req("urdu-store.example.pk", "/en/shop"));
+    expect(new URL(en.headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/urdu-store.example.pk/en/shop");
+    const ur = await proxyFn(req("urdu-store.example.pk", "/ur/shop", { cookie: "sf_lang=ur" }));
+    expect(ur.status).toBe(308);
+    expect(new URL(ur.headers.get("location") as string).pathname).toBe("/shop");
+    expect(ur.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("a failed lookup only skips the redirect decision", async () => {
+    answer = () => {
+      throw new Error("network down");
+    };
+    const res = await proxyFn(req("down.example.pk", "/en/menu"));
+    expect(res.status).toBe(200);
+    expect(new URL(res.headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/down.example.pk/en/menu");
+    answer = () => new Response("oops", { status: 503 });
+    const res2 = await proxyFn(req("busy.example.pk", "/en/menu"));
+    expect(new URL(res2.headers.get("x-middleware-rewrite") as string).pathname).toBe("/_sites/busy.example.pk/en/menu");
+  });
+
+  it("unprefixed, excluded and platform requests never call the lookup and stay synchronous", () => {
+    const before = calls.length;
+    for (const [host, p] of [
+      ["pizza.example.pk", "/menu"],
+      ["pizza.example.pk", "/ur/admin/orders"],
+      ["pizza.example.pk", "/ur/robots.txt"],
+      ["example.pk", "/ur"],
+    ] as const) {
+      const res = proxyFn(req(host, p));
+      expect(res instanceof Promise, `${host}${p}`).toBe(false);
+    }
+    expect(calls.length).toBe(before);
+    const admin = proxyFn(req("pizza.example.pk", "/ur/admin/orders?x=1")) as NextResponse;
+    expect(admin.status).toBe(308);
+    const loc = new URL(admin.headers.get("location") as string);
+    expect(`${loc.pathname}${loc.search}`).toBe("/admin/orders?x=1");
+  });
+});
+
+describe("config.matcher: language lookup endpoint", () => {
+  function matches(path: string): boolean {
+    const source = config.matcher[0];
+    const inner = source.slice(source.indexOf("("), source.lastIndexOf(")") + 1);
+    return new RegExp(`^/${inner}$`).test(path);
+  }
+
+  it("skips /api/lang/default (it reads its host from the query) but still runs on /api/lang and prefixed pages", () => {
+    expect(matches("/api/lang/default")).toBe(false);
+    for (const p of ["/api/lang", "/ur", "/ur/shop/x", "/en/menu", "/ur/sitemap.xml"]) expect(matches(p), p).toBe(true);
   });
 });

@@ -4,7 +4,8 @@
  *  - ecommerce (when /shop exists): shop → product (variant) → add to cart → badge → second product → cart qty/remove
  *    → checkout validation (errors, focus, aria-invalid/aria-describedby) → valid COD order (+ coupon) → order page.
  *  - contact: empty submit, invalid phone keeps other fields, valid submit shows success.
- *  - language toggle keeps the current path (EN → UR → EN) on 3 pages.
+ *  - language toggle keeps the current page (EN → UR → EN) on 3 pages. The non-default language may carry a /en or /ur
+ *    prefix (src/lib/lang-url.ts): "/shop" and "/ur/shop" are the same page.
  *  - mobile menu at 390: opens, focus stays inside while tabbing, Escape closes and returns focus to the toggle.
  * A failed step is an error finding with the step name and a screenshot; later steps of that flow are skipped.
  */
@@ -456,7 +457,11 @@ async function langToggleFlow(flow, base, disc) {
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
         const u = new URL(page.url());
         if (!lang.startsWith(want)) throw new Error(`after toggling, <html lang="${lang}"> (expected ${want})`);
-        if (u.pathname + u.search !== key) throw new Error(`toggle to ${want} moved from ${key} to ${u.pathname + u.search}`);
+        // the language prefix (/ur/shop on an English-default store) is part of the language, not of the page
+        const m = /^\/(en|ur)(\/.*)?$/.exec(u.pathname);
+        const rest = m ? m[2] || "/" : u.pathname;
+        if (m && m[1] !== want) throw new Error(`toggle to ${want} landed on the ${m[1]} prefix (${u.pathname})`);
+        if (rest + u.search !== key) throw new Error(`toggle to ${want} moved from ${key} to ${u.pathname + u.search}`);
       }
     });
   }

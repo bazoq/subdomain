@@ -1,8 +1,13 @@
 import "server-only";
 import type { Metadata, MetadataRoute, Viewport } from "next";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { db } from "@/server/db";
-import type { TenantContext } from "@/server/tenant";
-import { hostUrl } from "@/config/site";
+import { isValidHostname, type TenantContext } from "@/server/tenant";
+import { tenantTag } from "@/server/revalidate";
+import { CACHE_EPOCH } from "@/server/cache-policy";
+import { ROOT_DOMAIN, hostUrl } from "@/config/site";
+import { languageAlternates, localizePath, siteDefaultLang, siteLangs } from "@/lib/lang-url";
 import { brand } from "@/config/brand";
 import type { CategoryKey } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
@@ -47,6 +52,61 @@ export function tenantOrigin(tc: TenantContext, host: string = tc.host): string 
 /** Absolute URL of a path on a tenant site. */
 export function tenantUrl(tc: TenantContext, path = "/", host: string = tc.host): string {
   return `${tenantOrigin(tc, host)}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/* ───────────────────────── canonical host + language URLs ───────────────────────── */
+
+/**
+ * The hostname search engines should index for a website: its primary domain (super admin › website › Domains ›
+ * "Make primary"; docs/DOMAIN-SETUP.md has the owner make a custom domain primary once its DNS/HTTPS check passes —
+ * the platform stores no separate verification state), else its platform subdomain (`<sub>.<ROOT_DOMAIN>`), else
+ * `fallback` (the request host). The apex → www hop of a custom domain is a Vercel domain redirect, outside the app.
+ */
+export function pickCanonicalHost(domains: ReadonlyArray<{ hostname: string; isPrimary: boolean }>, fallback: string, root: string = ROOT_DOMAIN): string {
+  const primary = domains.find((d) => d.isPrimary && isValidHostname(d.hostname));
+  if (primary) return primary.hostname;
+  const platform = domains.find((d) => d.hostname.endsWith(`.${root}`) && isValidHostname(d.hostname));
+  return platform?.hostname ?? fallback;
+}
+
+/** Domain rows of a tenant from the data cache, tagged `tenant:<id>` (domain add / remove / make primary expire it). */
+function cachedDomains(tenantId: string, ttlSeconds: number): Promise<Array<{ hostname: string; isPrimary: boolean }>> {
+  return unstable_cache(
+    async (id: string) => db.domain.findMany({ where: { tenantId: id }, select: { hostname: true, isPrimary: true }, orderBy: { createdAt: "asc" } }),
+    ["tenant-domains", CACHE_EPOCH],
+    { tags: [tenantTag(tenantId)], revalidate: ttlSeconds },
+  )(tenantId);
+}
+
+/**
+ * Canonical hostname of the tenant being rendered (`pickCanonicalHost`), per request. Every canonical URL, hreflang
+ * alternate, og:url, metadataBase, sitemap URL and the robots Sitemap line use it, so the apex, www and the platform
+ * subdomain never compete as self-canonical duplicates. Falls back to the request host when the lookup fails.
+ */
+export const canonicalHost = cache(async (tc: TenantContext): Promise<string> => {
+  try {
+    return pickCanonicalHost(await cachedDomains(tc.tenant.id, tenantDataTtl(tc.tenant.isDemo)), tc.host);
+  } catch (err) {
+    log.warn("site-seo: canonical host lookup failed, using the request host", { tenantId: tc.tenant.id, ...errorFields(err) });
+    return tc.host;
+  }
+});
+
+/**
+ * Absolute URL of `path` in `lang` on `host`: the default language unprefixed, the other one under `/ur` or `/en`
+ * (src/lib/lang-url.ts, the URLs proxy.ts serves).
+ */
+export function tenantLangUrl(tc: TenantContext, path: string, lang: Lang, host: string = tc.host): string {
+  return tenantUrl(tc, localizePath(path, lang, tc.settings.languages), host);
+}
+
+/**
+ * hreflang alternates of `path` (absolute, on `host`): `en`, `ur` and `x-default` (= the default language). Only for
+ * sites with Urdu enabled — an English-only site has no alternate.
+ */
+export function tenantLanguageAlternates(tc: TenantContext, path: string, host: string = tc.host): Record<string, string> | undefined {
+  if (!tc.settings.languages.urduEnabled) return undefined;
+  return Object.fromEntries(Object.entries(languageAlternates(path, tc.settings.languages)).map(([k, p]) => [k, tenantUrl(tc, p, host)]));
 }
 
 /* ───────────────────────── public paths ───────────────────────── */
@@ -197,11 +257,39 @@ export async function buildTenantSitemap(tc: TenantContext, host: string = tc.ho
   return entries.slice(0, MAX_ENTRIES);
 }
 
+/**
+ * Sitemap entries in every language the site publishes: each entry (built on one host, unprefixed) becomes one entry
+ * per language — the default language unprefixed, the other under `/ur` or `/en` — each carrying the hreflang set
+ * (`en`, `ur`, `x-default`) as `alternates.languages` (written as `xhtml:link` by `sitemapXml`). English-only sites are
+ * returned unchanged. Stays within the entry cap (pairs are never split).
+ */
+export function localizeSitemap(tc: TenantContext, entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+  const site = tc.settings.languages;
+  const langs = siteLangs(site);
+  if (langs.length < 2) return entries;
+  const out: MetadataRoute.Sitemap = [];
+  for (const e of entries.slice(0, Math.floor(MAX_ENTRIES / langs.length))) {
+    let u: URL;
+    try {
+      u = new URL(e.url);
+    } catch {
+      continue;
+    }
+    const path = `${u.pathname}${u.search}`;
+    const languages = Object.fromEntries(Object.entries(languageAlternates(path, site)).map(([k, p]) => [k, `${u.origin}${p}`]));
+    for (const l of langs) out.push({ ...e, url: `${u.origin}${localizePath(path, l, site)}`, alternates: { languages } });
+  }
+  return out;
+}
+
 /** robots.txt rules for a tenant host: everything for live tenants except transactional paths; nothing otherwise. */
 export function buildTenantRobots(tc: TenantContext, host: string = tc.host): MetadataRoute.Robots {
   if (!tenantIsIndexable(tc)) return { rules: { userAgent: "*", disallow: "/" } };
+  // the same transactional paths under the other language's prefix (/ur/cart, /ur/checkout, …)
+  const other = siteLangs(tc.settings.languages).filter((l) => l !== siteDefaultLang(tc.settings.languages));
+  const prefixed = other.flatMap((l) => TENANT_DISALLOW.map((p) => localizePath(p, l, tc.settings.languages)).filter((p) => p.startsWith(`/${l}/`)));
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: TENANT_DISALLOW }],
+    rules: [{ userAgent: "*", allow: "/", disallow: [...TENANT_DISALLOW, ...prefixed] }],
     sitemap: tenantUrl(tc, "/sitemap.xml", host),
   };
 }
@@ -218,8 +306,12 @@ function isoDate(d: Entry["lastModified"]): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-/** `MetadataRoute.Sitemap` → sitemap.xml document (UTF-8). */
+/** hreflang values a sitemap may carry (language alternates are only ever built from these). */
+const HREFLANG_RE = /^(?:[a-z]{2}(?:-[A-Z]{2})?|x-default)$/;
+
+/** `MetadataRoute.Sitemap` → sitemap.xml document (UTF-8); `alternates.languages` → `<xhtml:link rel="alternate">`. */
 export function sitemapXml(entries: MetadataRoute.Sitemap): string {
+  let xhtml = false;
   const body = entries
     .map((e) => {
       const parts = [`<loc>${xmlEscape(e.url)}</loc>`];
@@ -227,10 +319,17 @@ export function sitemapXml(entries: MetadataRoute.Sitemap): string {
       if (lm) parts.push(`<lastmod>${lm}</lastmod>`);
       if (e.changeFrequency) parts.push(`<changefreq>${e.changeFrequency}</changefreq>`);
       if (typeof e.priority === "number") parts.push(`<priority>${Math.min(1, Math.max(0, e.priority)).toFixed(1)}</priority>`);
+      // after the sitemap elements: the 0.9 schema allows other namespaces only at the end of <url>
+      for (const [lang, href] of Object.entries(e.alternates?.languages ?? {})) {
+        if (typeof href !== "string" || !HREFLANG_RE.test(lang)) continue;
+        parts.push(`<xhtml:link rel="alternate" hreflang="${lang}" href="${xmlEscape(href)}"/>`);
+        xhtml = true;
+      }
       return `  <url>${parts.join("")}</url>`;
     })
     .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+  const ns = `xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${xhtml ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset ${ns}>\n${body}\n</urlset>\n`;
 }
 
 /** `MetadataRoute.Robots` → robots.txt text. */
@@ -484,10 +583,15 @@ const GOOGLEBOT = { index: true, follow: true, "max-image-preview": "large", "ma
 
 /**
  * Base metadata for every page on a tenant host (set in the tenant root layout). Pages add `title`,
- * `description`, `alternates.canonical` and OG images; `metadataBase` makes relative values absolute.
- * DRAFT / SUSPENDED / demo tenants are `noindex`.
+ * `description`, `alternates` (canonical + hreflang) and OG images; `metadataBase` makes relative values absolute.
+ * DRAFT / SUSPENDED / demo tenants are `noindex`. `host` defaults to the canonical host (`canonicalHost`).
  */
-export function tenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.host, siteImage: string | null = null): Metadata {
+export async function tenantMetadata(tc: TenantContext, lang: Lang, host?: string, siteImage: string | null = null): Promise<Metadata> {
+  return buildTenantMetadata(tc, lang, host ?? (await canonicalHost(tc)), siteImage);
+}
+
+/** Pure part of `tenantMetadata`: metadataBase and og:url on `host`, og:url = the home page in `lang`. */
+export function buildTenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.host, siteImage: string | null = null): Metadata {
   const origin = tenantOrigin(tc, host);
   const name = displayName(tc, lang);
   const title = defaultTitle(tc, lang);
@@ -512,7 +616,7 @@ export function tenantMetadata(tc: TenantContext, lang: Lang, host: string = tc.
       alternateLocale: urdu ? [ogLocale(otherLang(lang))] : undefined,
       title,
       description,
-      url: "/",
+      url: tenantLangUrl(tc, "/", lang, host),
       images: image ? [ogImageEntry(image, name)] : undefined,
     },
     twitter: {
@@ -568,9 +672,15 @@ export function pageDescription(tc: TenantContext, lang: Lang, own: string | und
 }
 
 /**
- * Per-page metadata on a tenant host (pure; `tenantPageMetadata` adds the site image lookup). Next.js replaces (does
- * not deep-merge) `openGraph`/`twitter` from the layout when a page sets them, so this builds the complete objects.
- * Titles are absolute "<page> | <store>" within 60 characters (store name shortened or dropped, `composeTitle`).
+ * Per-page metadata on a tenant host (pure; `tenantPageMetadata` adds the site image + canonical host lookups). Next.js
+ * replaces (does not deep-merge) `openGraph`/`twitter` from the layout when a page sets them, so this builds the
+ * complete objects. Titles are absolute "<page> | <store>" within 60 characters (store name shortened or dropped,
+ * `composeTitle`).
+ *
+ * Canonical = `host` + the language prefix of `lang` when it is not the site's default + `path` (src/lib/lang-url.ts).
+ * `lang` is the page's language (root param), never a cookie: a visitor with an Urdu cookie on an unprefixed URL gets
+ * the Urdu page, whose canonical is the /ur URL. Pages that are not `noIndex` on a site with Urdu enabled also carry the
+ * hreflang set (`en`, `ur`, `x-default` = default language). og:url = the canonical URL.
  */
 export function buildTenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host: string = tc.host): Metadata {
   const name = displayName(tc, lang);
@@ -581,16 +691,18 @@ export function buildTenantPageMetadata(tc: TenantContext, lang: Lang, input: Te
   const path = input.path.startsWith("/") ? input.path : `/${input.path}`;
   const indexable = tenantIsIndexable(tc) && !input.noIndex;
   const og = image ? ogImageEntry(image, fullTitle) : null;
+  const canonical = tenantLangUrl(tc, path, lang, host);
+  const languages = input.noIndex ? undefined : tenantLanguageAlternates(tc, path, host);
   return {
     ...(rawTitle ? { title: { absolute: fullTitle } } : {}),
     description,
-    alternates: { canonical: path },
+    alternates: languages ? { canonical, languages } : { canonical },
     openGraph: {
       type: input.type ?? "website",
       siteName: name,
       locale: ogLocale(lang),
       alternateLocale: tc.settings.languages.urduEnabled ? [ogLocale(otherLang(lang))] : undefined,
-      url: path,
+      url: canonical,
       title: fullTitle,
       description,
       images: og ? [og] : undefined,
@@ -606,10 +718,13 @@ export function buildTenantPageMetadata(tc: TenantContext, lang: Lang, input: Te
   };
 }
 
-/** `buildTenantPageMetadata` with the site's hero photo as the last-resort share image, so every page has one. */
-export async function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host: string = tc.host): Promise<Metadata> {
-  const siteImage = input.siteImage !== undefined ? input.siteImage : await siteShareImage(tc);
-  return buildTenantPageMetadata(tc, lang, { ...input, siteImage }, host);
+/**
+ * `buildTenantPageMetadata` with the site's hero photo as the last-resort share image, so every page has one, and the
+ * canonical host (`canonicalHost`) unless `host` is given.
+ */
+export async function tenantPageMetadata(tc: TenantContext, lang: Lang, input: TenantPageMetadataInput, host?: string): Promise<Metadata> {
+  const [siteImage, h] = await Promise.all([input.siteImage !== undefined ? input.siteImage : siteShareImage(tc), host ?? canonicalHost(tc)]);
+  return buildTenantPageMetadata(tc, lang, { ...input, siteImage }, h);
 }
 
 /**

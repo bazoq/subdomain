@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { buildCsp, securityHeaders, type HeaderRule } from "../../next.config";
 
-/** Source patterns used by securityHeaders(), as Next's path matcher reads them. */
+/** Next's own matcher for header sources (custom-routes semantics), so regex sources are checked as Next runs them. */
 function sourceMatches(source: string, path: string): boolean {
-  if (source === "/((?!media/).*)") return /^\/(?!media\/).*$/.test(path);
-  if (source.endsWith("/:path*")) {
-    const base = source.slice(0, -"/:path*".length);
-    return path === base || path.startsWith(`${base}/`);
-  }
-  return path === source;
+  return Boolean(getPathMatch(source, { strict: true, removeUnnamedParams: true })(path));
 }
 
 /** Same semantics as Next's matchHas for `type: "host"`: `^value$` on the lower-cased hostname without port. */
@@ -87,6 +83,9 @@ describe("securityHeaders (production)", () => {
   it("/media/* keeps its own headers; /api is no-store", () => {
     expect(at("damascusforge.pk", "/media/t/x/public/a.webp")).toEqual({});
     expect(at("damascusforge.pk", "/api/lang")["cache-control"]).toBe("no-store");
+    expect(at("damascusforge.pk", "/api/pay/safepay/start")["cache-control"]).toBe("no-store");
+    // the proxy's language lookup keeps the short CDN cache it sets itself
+    expect(at("damascusforge.pk", "/api/lang/default")["cache-control"]).toBeUndefined();
   });
 
   it("host patterns are anchored and dots are escaped", () => {

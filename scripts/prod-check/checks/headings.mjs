@@ -12,7 +12,8 @@ const check = {
       return Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]'))
         .filter((el) => !H.hiddenFromAT(el) && getComputedStyle(el).display !== "none" && el.getClientRects().length > 0)
         .map((el) => ({
-          level: el.getAttribute("role") === "heading" ? Number(el.getAttribute("aria-level") ?? 2) : Number(el.localName[1]),
+          // the accessibility tree level: aria-level wins on h1–h6 too (<h3 aria-level="2"> is announced as level 2)
+          level: Number(el.getAttribute("aria-level")) || (el.getAttribute("role") === "heading" ? 2 : Number(el.localName[1])),
           name: H.name(el),
           selector: H.sel(el),
           snippet: H.snip(el),

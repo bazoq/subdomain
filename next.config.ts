@@ -153,7 +153,10 @@ export function securityHeaders(env: SecurityEnv): HeaderRule[] {
     { source: "/admin/:path*", headers: admin },
     { source: "/super", headers: admin },
     { source: "/super/:path*", headers: admin },
-    { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    // Every API answer is no-store, except /api/lang/default: the proxy's language lookup (public data) sets its own
+    // short CDN cache, which this rule would otherwise overwrite (one function call per proxy lookup instead of one
+    // per host every few minutes).
+    { source: "/api/:path((?!lang/default$).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
     // C2 payment gateway pages (src/app/api/pay/**): they post a form to the gateway, and card payments continue through
     // 3-D Secure pages on any bank's host, so `form-action` must allow https targets. The page content is ours (escaped
     // hidden fields); the only script is the auto-submit line, allowed by hash (AUTO_SUBMIT_SCRIPT in

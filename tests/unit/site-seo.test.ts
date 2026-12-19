@@ -21,6 +21,7 @@ const rows = vi.hoisted(() => ({
   property: [] as Array<{ slug: string; updatedAt?: Date | null }>,
   service: [] as Array<{ slug: string }>,
   teamMember: [] as Array<{ slug: string }>,
+  domain: [] as Array<{ hostname: string; isPrimary: boolean }>,
   fail: false,
   calls: [] as string[],
 }));
@@ -44,9 +45,13 @@ vi.mock("@/server/db", () => {
       property: table("property"),
       service: table("service"),
       teamMember: table("teamMember"),
+      domain: table("domain"),
     },
   };
 });
+
+// unstable_cache runs the lookup directly (no Next data cache in unit tests); revalidate.ts needs the rest.
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn(), refresh: vi.fn() }));
 
 const seo = await import("@/server/site-seo");
 
@@ -406,7 +411,7 @@ describe("describeTenant / defaultTitle / tenantMetadata", () => {
   });
 
   it("base metadata: metadataBase on the tenant origin, title template, indexable → index, draft → noindex", () => {
-    const live = seo.tenantMetadata(ctx(), "en");
+    const live = seo.buildTenantMetadata(ctx(), "en");
     expect(String(live.metadataBase)).toBe("https://karachipizza.pk/");
     expect(live.title).toEqual({ default: "Karachi Pizza Co. — Pizza Shop", template: "%s | Karachi Pizza Co." });
     expect(live.manifest).toBe("/manifest.webmanifest");
@@ -415,13 +420,13 @@ describe("describeTenant / defaultTitle / tenantMetadata", () => {
     expect((live.openGraph as { alternateLocale?: unknown }).alternateLocale).toBeUndefined();
     expect(live.twitter).toMatchObject({ card: "summary" });
 
-    const draft = seo.tenantMetadata(ctx({ status: "DRAFT" }), "en");
+    const draft = seo.buildTenantMetadata(ctx({ status: "DRAFT" }), "en");
     expect(draft.robots).toMatchObject({ index: false, follow: false, noarchive: true });
   });
 
   it("advertises the Urdu alternate only when the tenant enabled it and picks up a validated OG image", () => {
     const tc = ctx({ settings: { languages: { urduEnabled: true }, seo: { ogImageUrl: "/og.png" } } });
-    const md = seo.tenantMetadata(tc, "en");
+    const md = seo.buildTenantMetadata(tc, "en");
     expect((md.openGraph as { alternateLocale?: string[] }).alternateLocale).toEqual(["ur_PK"]);
     expect((md.openGraph as { images?: Array<{ url: string }> }).images?.[0].url).toBe("https://karachipizza.pk/og.png");
     expect(md.twitter).toMatchObject({ card: "summary_large_image" });
@@ -443,10 +448,10 @@ describe("buildTenantPageMetadata", () => {
   it("builds complete OG/Twitter objects with a canonical path and an absolute '<page> | <store>' title", () => {
     const md = seo.buildTenantPageMetadata(ctx(), "en", { title: "Lawn 3pc", description: "Nice", path: "shop/lawn-3pc", image: "https://cdn.example/p.jpg" });
     expect(md.title).toEqual({ absolute: "Lawn 3pc | Karachi Pizza Co." });
-    expect(md.alternates).toEqual({ canonical: "/shop/lawn-3pc" });
+    expect(md.alternates).toEqual({ canonical: "https://karachipizza.pk/shop/lawn-3pc" });
     // "Nice" is under 50 characters: the site description follows it
     expect(md.description).toBe("Nice. Karachi Pizza Co. — Pizza Shop in Pakistan. Order online for delivery or pickup.");
-    expect(md.openGraph).toMatchObject({ url: "/shop/lawn-3pc", title: "Lawn 3pc | Karachi Pizza Co.", description: md.description, type: "website" });
+    expect(md.openGraph).toMatchObject({ url: "https://karachipizza.pk/shop/lawn-3pc", title: "Lawn 3pc | Karachi Pizza Co.", description: md.description, type: "website" });
     expect(ogImages(md)?.[0]).toEqual({ url: "https://cdn.example/p.jpg", alt: "Lawn 3pc | Karachi Pizza Co." });
     expect(md.twitter).toMatchObject({ card: "summary_large_image" });
     expect(md.robots).toBeUndefined();
@@ -596,5 +601,160 @@ describe("JSON-LD", () => {
 
   it("BUSINESS_TYPE covers every category", () => {
     for (const key of Object.keys(CATEGORY_MAP) as CategoryKey[]) expect(seo.BUSINESS_TYPE[key], key).toBeTruthy();
+  });
+});
+
+/* ───────────── H (2026-12-18): canonical host, language URLs, hreflang, sitemap alternates ───────────── */
+
+describe("canonical host (primary domain)", () => {
+  it("pickCanonicalHost: the primary domain, else the platform subdomain, else the request host", () => {
+    const root = "baxoq.pk";
+    expect(seo.pickCanonicalHost([{ hostname: "damascus.baxoq.pk", isPrimary: false }, { hostname: "www.damascusforge.pk", isPrimary: true }, { hostname: "damascusforge.pk", isPrimary: false }], "damascusforge.pk", root)).toBe(
+      "www.damascusforge.pk",
+    );
+    expect(seo.pickCanonicalHost([{ hostname: "damascusforge.pk", isPrimary: false }, { hostname: "damascus.baxoq.pk", isPrimary: false }], "damascusforge.pk", root)).toBe("damascus.baxoq.pk");
+    expect(seo.pickCanonicalHost([], "req.example.pk", root)).toBe("req.example.pk");
+    // a malformed stored hostname is never used
+    expect(seo.pickCanonicalHost([{ hostname: "bad host", isPrimary: true }, { hostname: "x.baxoq.pk", isPrimary: false }], "req.example.pk", root)).toBe("x.baxoq.pk");
+    // "baxoq.pk.evil.com" is not a platform subdomain
+    expect(seo.pickCanonicalHost([{ hostname: "baxoq.pk.evil.com", isPrimary: false }], "req.example.pk", root)).toBe("req.example.pk");
+  });
+
+  it("canonicalHost reads the tenant's domains and falls back to the request host when the lookup fails", async () => {
+    rows.domain.push({ hostname: "karachipizza.pk", isPrimary: false }, { hostname: "www.karachipizza.pk", isPrimary: true });
+    expect(await seo.canonicalHost(ctx())).toBe("www.karachipizza.pk");
+    rows.fail = true;
+    expect(await seo.canonicalHost(ctx({ host: "karachipizza.pk" }))).toBe("karachipizza.pk");
+    expect(logged.some((l) => l.includes("canonical host lookup failed"))).toBe(true);
+  });
+
+  it("tenantPageMetadata and tenantMetadata put canonical, og:url and metadataBase on the primary host, whatever host was asked", async () => {
+    rows.domain.push({ hostname: "karachi-pizza.baxoq.pk", isPrimary: false }, { hostname: "www.karachipizza.pk", isPrimary: true });
+    const tc = ctx({ host: "karachi-pizza.baxoq.pk", settings: { languages: { urduEnabled: true } } });
+    const md = await seo.tenantPageMetadata(tc, "ur", { title: "Menu", path: "/menu", siteImage: null });
+    expect(md.alternates).toEqual({
+      canonical: "https://www.karachipizza.pk/ur/menu",
+      languages: { en: "https://www.karachipizza.pk/menu", ur: "https://www.karachipizza.pk/ur/menu", "x-default": "https://www.karachipizza.pk/menu" },
+    });
+    expect(md.openGraph).toMatchObject({ url: "https://www.karachipizza.pk/ur/menu", locale: "ur_PK", alternateLocale: ["en_PK"] });
+    const base = await seo.tenantMetadata(tc, "ur");
+    expect(String(base.metadataBase)).toBe("https://www.karachipizza.pk/");
+    expect(base.openGraph).toMatchObject({ url: "https://www.karachipizza.pk/ur", locale: "ur_PK" });
+    // an explicit host still wins (super-site code paths)
+    expect((await seo.tenantPageMetadata(tc, "en", { path: "/menu", siteImage: null }, "karachipizza.pk")).alternates).toMatchObject({ canonical: "https://karachipizza.pk/menu" });
+  });
+});
+
+describe("canonical + hreflang per page language", () => {
+  const enDefault = () => ctx({ category: "blades", settings: { languages: { urduEnabled: true, defaultLang: "en" } } });
+  const urDefault = () => ctx({ category: "blades", settings: { languages: { urduEnabled: true, defaultLang: "ur" } } });
+  const O = "https://karachipizza.pk";
+
+  it("English-default store: English unprefixed, Urdu under /ur, x-default = English", () => {
+    const en = seo.buildTenantPageMetadata(enDefault(), "en", { title: "Shop", path: "/shop" });
+    const ur = seo.buildTenantPageMetadata(enDefault(), "ur", { title: "دکان", path: "/shop" });
+    const languages = { en: `${O}/shop`, ur: `${O}/ur/shop`, "x-default": `${O}/shop` };
+    expect(en.alternates).toEqual({ canonical: `${O}/shop`, languages });
+    expect(ur.alternates).toEqual({ canonical: `${O}/ur/shop`, languages });
+    expect(ur.openGraph).toMatchObject({ url: `${O}/ur/shop`, locale: "ur_PK", alternateLocale: ["en_PK"] });
+    expect(en.openGraph).toMatchObject({ url: `${O}/shop`, locale: "en_PK", alternateLocale: ["ur_PK"] });
+  });
+
+  it("Urdu-default store: Urdu unprefixed, English under /en, x-default = Urdu", () => {
+    const ur = seo.buildTenantPageMetadata(urDefault(), "ur", { title: "دکان", path: "/shop/c/swords" });
+    const en = seo.buildTenantPageMetadata(urDefault(), "en", { title: "Swords", path: "/shop/c/swords" });
+    const languages = { en: `${O}/en/shop/c/swords`, ur: `${O}/shop/c/swords`, "x-default": `${O}/shop/c/swords` };
+    expect(ur.alternates).toEqual({ canonical: `${O}/shop/c/swords`, languages });
+    expect(en.alternates).toEqual({ canonical: `${O}/en/shop/c/swords`, languages });
+  });
+
+  it("home page, listing query strings and policy pages", () => {
+    expect(seo.buildTenantPageMetadata(enDefault(), "ur", { path: "/" }).alternates).toEqual({
+      canonical: `${O}/ur`,
+      languages: { en: `${O}/`, ur: `${O}/ur`, "x-default": `${O}/` },
+    });
+    expect(seo.buildTenantPageMetadata(enDefault(), "ur", { path: "/shop?page=2" }).alternates).toMatchObject({ canonical: `${O}/ur/shop?page=2` });
+    expect(seo.buildTenantPageMetadata(urDefault(), "en", { path: "/policies/terms" }).alternates).toMatchObject({ canonical: `${O}/en/policies/terms` });
+  });
+
+  it("English-only store: canonical unprefixed, no hreflang, even if asked for Urdu", () => {
+    const tc = ctx({ category: "blades" });
+    expect(seo.buildTenantPageMetadata(tc, "en", { path: "/shop" }).alternates).toEqual({ canonical: `${O}/shop` });
+    expect(seo.buildTenantPageMetadata(tc, "ur", { path: "/shop" }).alternates).toEqual({ canonical: `${O}/shop` });
+  });
+
+  it("noindex pages keep noindex and get no hreflang", () => {
+    const md = seo.buildTenantPageMetadata(enDefault(), "ur", { title: "Cart", path: "/cart", noIndex: true });
+    expect(md.robots).toMatchObject({ index: false });
+    expect(md.alternates).toEqual({ canonical: `${O}/ur/cart` });
+    expect(seo.buildTenantPageMetadata(enDefault(), "en", { path: "/shop?q=x", noIndex: "follow" }).alternates).toEqual({ canonical: `${O}/shop?q=x` });
+  });
+
+  it("tenantLangUrl / tenantLanguageAlternates on a given host", () => {
+    expect(seo.tenantLangUrl(enDefault(), "/contact", "ur", "www.damascusforge.pk")).toBe("https://www.damascusforge.pk/ur/contact");
+    expect(seo.tenantLanguageAlternates(ctx(), "/contact")).toBeUndefined();
+    expect(seo.tenantLanguageAlternates(urDefault(), "/", "demo-blades-01.localhost")).toEqual({
+      en: "http://demo-blades-01.localhost:3000/en",
+      ur: "http://demo-blades-01.localhost:3000/",
+      "x-default": "http://demo-blades-01.localhost:3000/",
+    });
+  });
+});
+
+describe("sitemap + robots in both languages", () => {
+  const O = "https://www.karachipizza.pk";
+
+  it("localizeSitemap: one entry per language with the hreflang set; English-only sites unchanged", () => {
+    const entries = [
+      { url: `${O}/`, priority: 1 },
+      { url: `${O}/shop/damascus-chef?ref=a&b=1`, lastModified: UPDATED },
+    ];
+    expect(seo.localizeSitemap(ctx(), entries)).toEqual(entries);
+    const tc = ctx({ settings: { languages: { urduEnabled: true, defaultLang: "en" } } });
+    const out = seo.localizeSitemap(tc, entries);
+    expect(out.map((e) => e.url)).toEqual([`${O}/`, `${O}/ur`, `${O}/shop/damascus-chef?ref=a&b=1`, `${O}/ur/shop/damascus-chef?ref=a&b=1`]);
+    expect(out[1]).toMatchObject({ priority: 1, alternates: { languages: { en: `${O}/`, ur: `${O}/ur`, "x-default": `${O}/` } } });
+    expect(out[3]).toMatchObject({ lastModified: UPDATED });
+    const urTc = ctx({ settings: { languages: { urduEnabled: true, defaultLang: "ur" } } });
+    expect(seo.localizeSitemap(urTc, [{ url: `${O}/faq` }]).map((e) => e.url)).toEqual([`${O}/faq`, `${O}/en/faq`]);
+  });
+
+  it("live store sitemap end to end: both languages, policies included, on the given (canonical) host", async () => {
+    const tc = ctx({ category: "blades", settings: { languages: { urduEnabled: true, defaultLang: "en" } } });
+    rows.product.push({ slug: "damascus-chef", updatedAt: UPDATED });
+    const out = seo.localizeSitemap(tc, await seo.buildTenantSitemap(tc, "www.karachipizza.pk"));
+    const urls = out.map((e) => e.url);
+    expect(urls).toContain(`${O}/shop/damascus-chef`);
+    expect(urls).toContain(`${O}/ur/shop/damascus-chef`);
+    expect(urls).toContain(`${O}/ur/contact`);
+    expect(urls.every((u) => u.startsWith(`${O}/`))).toBe(true);
+    expect(urls.filter((u) => u.includes("/ur/")).length + urls.filter((u) => u === `${O}/ur`).length).toBe(out.length / 2);
+  });
+
+  it("sitemapXml writes xhtml:link alternates (escaped) after the sitemap elements, with the namespace", () => {
+    const xml = seo.sitemapXml([
+      { url: `${O}/shop?a=1&b=2`, priority: 0.9, alternates: { languages: { en: `${O}/shop?a=1&b=2`, ur: `${O}/ur/shop?a=1&b=2`, "x-default": `${O}/shop?a=1&b=2` } } },
+      { url: `${O}/x`, alternates: { languages: { 'ur" onload="x': `${O}/bad` } as Record<string, string> } },
+    ]);
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
+    expect(xml).toContain(`<priority>0.9</priority><xhtml:link rel="alternate" hreflang="en" href="${O}/shop?a=1&amp;b=2"/>`);
+    expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="ur" href="${O}/ur/shop?a=1&amp;b=2"/>`);
+    expect(xml).toContain('hreflang="x-default"');
+    expect(xml).not.toContain("onload");
+    // no alternates → no xhtml namespace
+    expect(seo.sitemapXml([{ url: `${O}/` }])).not.toContain("xmlns:xhtml");
+  });
+
+  it("robots: transactional paths are disallowed under the other language's prefix too; Sitemap on the canonical host", () => {
+    const txt = seo.robotsTxt(seo.buildTenantRobots(ctx({ settings: { languages: { urduEnabled: true, defaultLang: "en" } } }), "www.karachipizza.pk"));
+    for (const p of ["/cart", "/checkout", "/account", "/order/", "/ur/cart", "/ur/checkout", "/ur/account", "/ur/order/", "/ur/menu/checkout"]) expect(txt).toContain(`Disallow: ${p}\n`);
+    // admin / api / internal paths are never prefixed
+    expect(txt).not.toContain("Disallow: /ur/admin");
+    expect(txt).not.toContain("Disallow: /ur/api");
+    expect(txt).toContain("Sitemap: https://www.karachipizza.pk/sitemap.xml");
+    const urTxt = seo.robotsTxt(seo.buildTenantRobots(ctx({ settings: { languages: { urduEnabled: true, defaultLang: "ur" } } })));
+    expect(urTxt).toContain("Disallow: /en/cart\n");
+    expect(urTxt).not.toContain("Disallow: /ur/");
+    expect(seo.robotsTxt(seo.buildTenantRobots(ctx()))).not.toMatch(/Disallow: \/(?:en|ur)\//);
   });
 });
