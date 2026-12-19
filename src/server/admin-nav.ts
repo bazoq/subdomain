@@ -24,6 +24,7 @@ export function tenantNav(category: BusinessCategory, counts: Partial<Record<str
         ],
       },
       { label: "Customers", href: "/admin/customers", icon: "Users" },
+      { label: "Reviews", href: "/admin/reviews", icon: "MessageSquareQuote", badge: counts.reviews },
       { label: "Coupons", href: "/admin/coupons", icon: "TicketPercent" },
       { label: "Shipping", href: "/admin/shipping", icon: "Truck" },
       { label: "Payments", href: "/admin/payments", icon: "Wallet" },

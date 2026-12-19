@@ -6,6 +6,8 @@ export const sui = {
   shopSubtitle: ls("Browse our full range and order with cash on delivery.", "ہماری مکمل رینج دیکھیں اور کیش آن ڈیلیوری پر آرڈر کریں۔"),
   results: ls("products", "مصنوعات"),
   noProducts: ls("No products found.", "کوئی مصنوعات نہیں ملیں۔"),
+  productOne: ls("product", "پروڈکٹ"),
+  noMatches: ls("Nothing matches these filters. Clear a filter or try a different search.", "ان فلٹرز سے کچھ نہیں ملا۔ کوئی فلٹر ہٹائیں یا کچھ اور تلاش کریں۔"),
   clearFilters: ls("Clear filters", "فلٹرز صاف کریں"),
   searchPlaceholder: ls("Search products…", "مصنوعات تلاش کریں…"),
   sortBy: ls("Sort", "ترتیب"),
@@ -117,6 +119,52 @@ export const sui = {
   orderConfirmation: ls("Order confirmation", "آرڈر کی تصدیق"),
   placedFromWebsite: ls("Order placed from website", "ویب سائٹ سے آرڈر دیا گیا"),
   attachRx: ls("Please attach your prescription.", "براہ کرم اپنا نسخہ منسلک کریں۔"),
+  // stock and made to order (stock-state.ts)
+  inStock: ls("In stock", "دستیاب"),
+  soldOut: ls("Sold out", "فروخت ہو چکا"),
+  madeToOrder: ls("Made to order", "آرڈر پر تیار"),
+  madeToOrderShips: ls("Made to order · ships in ~{n} days", "آرڈر پر تیار · تقریباً {n} دن میں روانگی"),
+  codAvailable: ls("COD available", "کیش آن ڈیلیوری دستیاب"),
+  saveAmount: ls("Save {amount}", "{amount} کی بچت"),
+  soldOutAsk: ls("Ask on WhatsApp", "واٹس ایپ پر پوچھیں"),
+  shopSubtitleMixed: ls("Browse our full range. Cash on delivery on eligible items.", "ہماری مکمل رینج دیکھیں۔ اہل اشیاء پر کیش آن ڈیلیوری۔"),
+  // product page: payment & delivery box (payment-preview.ts)
+  paymentDelivery: ls("Payment & delivery", "ادائیگی اور ڈیلیوری"),
+  payAdvanceSplit: ls("Pay {now} advance now, {later} on delivery", "ابھی {now} ایڈوانس، باقی {later} ڈیلیوری پر"),
+  payFullAdvance: ls("Full payment in advance: {now}", "مکمل ادائیگی پیشگی: {now}"),
+  payOnDeliveryAll: ls("Pay {amount} in cash on delivery, or pay online", "{amount} ڈیلیوری پر نقد، یا آن لائن ادائیگی"),
+  codYes: ls("Cash on delivery available", "کیش آن ڈیلیوری دستیاب"),
+  codNoProduct: ls("Cash on delivery is not available for this item", "اس چیز پر کیش آن ڈیلیوری دستیاب نہیں"),
+  codNoAdvance: ls("An advance is needed, so the order can't be paid fully in cash on delivery", "ایڈوانس درکار ہے، اس لیے پورا آرڈر کیش آن ڈیلیوری پر ادا نہیں ہو سکتا"),
+  codNoMax: ls("Cash on delivery is available for orders up to {amount}", "کیش آن ڈیلیوری {amount} تک کے آرڈرز کے لیے دستیاب ہے"),
+  codNoStore: ls("Pay by bank transfer, wallet or payment link", "بینک ٹرانسفر، والیٹ یا پیمنٹ لنک سے ادائیگی"),
+  prepayMethods: ls("Advance by bank transfer, JazzCash / EasyPaisa or a payment link", "ایڈوانس بینک ٹرانسفر، جاز کیش / ایزی پیسہ یا پیمنٹ لنک سے"),
+  leadTime: ls("Made in about {n} days", "تقریباً {n} دن میں تیار"),
+  dispatchBy: ls("expected dispatch by {date}", "متوقع روانگی {date} تک"),
+  readyDispatch: ls("Ready to ship · dispatched in 1–2 working days", "تیار · 1 سے 2 ورکنگ دن میں روانگی"),
+  deliveryRange: ls("Delivery in {a}–{b} days in most cities", "زیادہ تر شہروں میں {a} سے {b} دن میں ڈیلیوری"),
+  deliveryRangeLead: ls("Delivered in about {a}–{b} days from your order", "آرڈر سے تقریباً {a} سے {b} دن میں ڈیلیوری"),
+  careTitle: ls("Care", "دیکھ بھال"),
+  careBlade: ls(
+    "Wipe the blade dry after use and oil it lightly every few weeks. Never put it in a dishwasher. Keep it out of a leather sheath when damp.",
+    "استعمال کے بعد بلیڈ صاف کر کے خشک کریں اور ہر چند ہفتے بعد ہلکا سا تیل لگائیں۔ کبھی ڈش واشر میں نہ ڈالیں۔ نمی ہو تو چمڑے کے غلاف میں نہ رکھیں۔",
+  ),
+  adultsOnly: ls("Sold to adults ({n}+) only. You are responsible for carrying and using blades lawfully.", "صرف بالغ ({n}+) افراد کو فروخت۔ بلیڈ کو قانون کے مطابق رکھنا اور استعمال کرنا آپ کی ذمہ داری ہے۔"),
+  readDisclaimer: ls("Read the product disclaimer", "پروڈکٹ ڈسکلیمر پڑھیں"),
+  // shop filters (listing-filters.ts)
+  filters: ls("Filters", "فلٹرز"),
+  filterMto: ls("Made to order", "آرڈر پر تیار"),
+  filterInStock: ls("In stock", "دستیاب"),
+  filterSteel: ls("Steel", "اسٹیل"),
+  anySteel: ls("Any steel", "کوئی بھی اسٹیل"),
+  priceRange: ls("Price", "قیمت"),
+  anyPrice: ls("Any price", "کوئی بھی قیمت"),
+  subcategories: ls("Sub-categories", "ذیلی زمرے"),
+  allIn: ls("All {name}", "تمام {name}"),
+  // cart: a line the store no longer sells (deactivated / paused category)
+  noLongerAvailable: ls("No longer available", "اب دستیاب نہیں"),
+  removeUnavailable: ls("Remove the items that are no longer available to place your order.", "آرڈر دینے کے لیے وہ اشیاء ہٹائیں جو اب دستیاب نہیں۔"),
+  remove: ls("Remove", "ہٹائیں"),
 } as const;
 
 /** Headings for the `/shop?tags=` collections the packs link to; unknown tags fall back to the capitalised tag. */
@@ -177,6 +225,22 @@ const OPTION_LABELS: Record<string, ReturnType<typeof ls>> = {
   "stitched s": ls("Stitched S", "سلا ہوا S"),
   name: ls("Name", "نام"),
   "name + date": ls("Name + Date", "نام + تاریخ"),
+  // blade stores (blades-01 catalogue): option names
+  handle: ls("Handle", "دستہ"),
+  "handle wrap": ls("Handle wrap", "دستے کی لپیٹ"),
+  steel: ls("Steel", "اسٹیل"),
+  "fits blade": ls("Fits blade", "بلیڈ کا سائز"),
+  // … and values
+  none: ls("None", "کوئی نہیں"),
+  "groom's name": ls("Groom's name", "دولہا کا نام"),
+  "black cotton": ls("Black cotton", "سیاہ سوتی"),
+  "red silk": ls("Red silk", "سرخ ریشمی"),
+  rosewood: ls("Rosewood", "شیشم"),
+  walnut: ls("Walnut", "اخروٹ"),
+  "stabilised resin": ls("Stabilised resin", "اسٹیبلائزڈ ریزن"),
+  "stag horn": ls("Stag horn", "بارہ سنگھے کا سینگ"),
+  "1095 clay-tempered": ls("1095 clay-tempered", "مٹی سے ٹیمپر 1095"),
+  "folded damascus": ls("Folded Damascus", "فولڈڈ دمشقی"),
 };
 
 /** LTR isolate (U+2066 … U+2069) so "4–5" and "7.5" keep their order inside an Urdu line. */
@@ -196,6 +260,7 @@ const OPTION_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(\d+(?:\.\d+)?)\s*ml$/i, (m) => `${ltr(m[1])} ملی لیٹر`],
   [/^(\d+(?:\.\d+)?)\s*(?:l|ltr|litres?|liters?)$/i, (m) => `${ltr(m[1])} لیٹر`],
   [/^pack\s+of\s+(\d+)$/i, (m) => `${ltr(m[1])} کا پیک`],
+  [/^up\s+to\s+(\d+(?:\.\d+)?)\s*cm$/i, (m) => `${ltr(m[1])} سینٹی میٹر تک`],
 ];
 
 export function optionLabel(value: string, lang: Lang): string {

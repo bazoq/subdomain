@@ -11,6 +11,7 @@ import type { CategoryKey } from "@/lib/categories";
 import type { OpeningHours, TenantSettings } from "@/lib/tenant-settings";
 import { ls, type LocalizedString } from "@/lib/i18n";
 import { seedAttributes, seedLabel, techUr } from "./urdu-labels";
+import { FORGE_CATALOGUE, FORGE_POOL, FORGE_PRODUCT_REVIEWS, FORGE_REVIEWS, forgeFaq } from "./blades-01";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const J = <T,>(v: T) => v as unknown as Prisma.InputJsonValue;
@@ -25,7 +26,7 @@ const slugify = (s: string) =>
  * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
  * (catalogue, team, reviews, FAQ, gallery, posts, section rows and their seeded photos) and seeds it again.
  */
-export const DEMO_DATA_VERSION = 10; // 10: blades-01 production pass: COD-only payment FAQ (the checkout offers nothing else), band photos (CTA, banner) never repeat a section photo, dead flyers photo replaced, blades-01 category tiles + forge stats. 9: round-4 catalog overrides; per-brief catalogues, pools, teams, FAQ and jobs; distinct gallery photos (no "Gallery N" captions). 8: round-3 follow-ups: localized area names, employers page copy, realestate-03 contact subjects, clothing-02 banner, blades-03 stats, promo minimum. 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
+export const DEMO_DATA_VERSION = 11; // 11: blades-01 production catalogue: sword / knife / accessory category tree (parentId, EN + UR intros, own photos), 38 products with specs (admin preset keys), stock, variants and payment rules (made to order with PERCENT / FIXED / FULL advances, COD off on high-value and made-to-order pieces), its own reviews and payment FAQ; the reseed keeps its orders (products they point at are archived); category tiles show the category photos. 10: blades-01 production pass: COD-only payment FAQ (the checkout offers nothing else), band photos (CTA, banner) never repeat a section photo, dead flyers photo replaced, blades-01 category tiles + forge stats. 9: round-4 catalog overrides; per-brief catalogues, pools, teams, FAQ and jobs; distinct gallery photos (no "Gallery N" captions). 8: round-3 follow-ups: localized area names, employers page copy, realestate-03 contact subjects, clothing-02 banner, blades-03 stats, promo minimum. 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
 
 /* ------------------------------------------------------------------ */
 /* cities (addresses, delivery zones)                                   */
@@ -459,7 +460,7 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
 /* ------------------------------------------------------------------ */
 
 type Gender = "m" | "f";
-type Review = [en: string, ur: string, g: Gender];
+export type Review = [en: string, ur: string, g: Gender];
 type Profile = {
   /** preferred photos for section images (before the category pool) */
   pool?: string[];
@@ -502,13 +503,31 @@ type Profile = {
   printing?: "24h" | "signage";
   /** real estate: rentals and apartments first (realestate-02), or plots first (realestate-03) */
   realestate?: "rentals" | "plots";
+  /**
+   * A stale demo keeps its orders (test orders of the production program): resetDemoContent archives the products
+   * that order lines point at (inactive, slug kept unless the new catalogue needs it) instead of deleting orders and
+   * products, and seedEcommerce seeds the catalogue while no ACTIVE product is left.
+   */
+  keepOrders?: boolean;
+  /**
+   * Home "Shop by category" tiles that link to a category page (/shop/c/<slug>) keep an empty image: the template
+   * shows the category's own photo (editable under Products › Categories) instead of a seeded section photo.
+   */
+  categoryTiles?: boolean;
+  /**
+   * APPROVED product reviews of the demo store (seeded while it has no reviews without a customer). Each review is in
+   * the language its writer used; `product` is the catalogue name (the slug is derived from it).
+   */
+  productReviews?: ProductReviewSeed[];
 };
+
+export type ProductReviewSeed = { product: string; name: string; rating: 1 | 2 | 3 | 4 | 5; title?: string; body: string; verified?: boolean; daysAgo: number };
 
 /* ------------------------------------------------------------------ */
 /* ecommerce                                                            */
 /* ------------------------------------------------------------------ */
 
-type ProductSeed = {
+export type ProductSeed = {
   name: string;
   ur?: string;
   price: number;
@@ -523,9 +542,20 @@ type ProductSeed = {
   featured?: boolean;
   /** installed by the store's own team (a solar system), not shipped in a box */
   installed?: boolean;
+  /** own card line and detail text [en, ur] instead of the generated store copy */
+  short?: [string, string];
+  desc?: [string, string];
+  /** stock of a product without variants (default 25); 0 = sold out */
+  stock?: number;
+  /** false: cash on delivery is not offered (the order is prepaid), see src/modules/ecommerce/quote.ts */
+  cod?: boolean;
+  /** made to order: lead time in days and the advance (PERCENT 1–100, FIXED rupees per unit, FULL, NONE) */
+  mto?: { days: number; advance: "NONE" | "PERCENT" | "FIXED" | "FULL"; value?: number };
 };
 
-type EcommerceSeed = { categories: [string, string][]; pool: string[]; products: ProductSeed[] };
+/** Optional per-category data: parent (index of an earlier category), an [en, ur] intro and an explicit photo id. */
+export type CategorySeed = { parent?: number; desc?: [string, string]; img?: string };
+export type EcommerceSeed = { categories: [label: string, slug: string, extra?: CategorySeed][]; pool: string[]; products: ProductSeed[] };
 
 const sizes = ["S", "M", "L", "XL"];
 const colours = ["Black", "Navy", "Maroon"];
@@ -980,6 +1010,8 @@ function productLead(p: ProductSeed): [string, string] | undefined {
 function productCopy(key: CategoryKey, p: ProductSeed, city: string, profile: Profile = {}): { shortDesc: Prisma.InputJsonValue; description: Prisma.InputJsonValue } {
   const cu = cityInfo(city).ur;
   const ur = (text: string) => (p.ur ? text : undefined);
+  // a catalogue that writes its own copy (blades-01: specific sentences per product)
+  if (p.desc) return { shortDesc: J(ls(p.short?.[0] ?? "", p.short?.[1])), description: J(ls(p.desc[0], p.desc[1])) };
   if (p.medical) {
     const m = p.medical;
     const strength = m.strength && m.strength !== "—" ? ` ${m.strength}` : "";
@@ -1031,12 +1063,25 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
   const seed = profile.catalogue ?? ECOM[key];
   if (!seed) return;
   const imgsOf = (p: ProductSeed) => p.imgs ?? [seed.pool[(p.img ?? 0) % seed.pool.length], seed.pool[((p.img ?? 0) + 1) % seed.pool.length]];
-  if ((await db.product.count({ where: { tenantId } })) === 0) {
-    const cats = [];
-    for (const [i, [label, slug]] of seed.categories.entries()) {
+  // keepOrders: the archived (inactive) products of the previous catalogue stay for the kept orders
+  if ((await db.product.count({ where: profile.keepOrders ? { tenantId, isActive: true } : { tenantId } })) === 0) {
+    const cats: { id: string }[] = [];
+    for (const [i, [label, slug, extra]] of seed.categories.entries()) {
       const [en, ur] = label.split("|");
       const first = seed.products.find((p) => p.cat === i);
-      cats.push(await db.productCategory.create({ data: { tenantId, slug, name: J(ls(en, ur)), sortOrder: i, imageUrl: u(first ? imgsOf(first)[0] : seed.pool[i % seed.pool.length]) } }));
+      cats.push(
+        await db.productCategory.create({
+          data: {
+            tenantId,
+            slug,
+            name: J(ls(en, ur)),
+            sortOrder: i,
+            imageUrl: u(extra?.img ?? (first ? imgsOf(first)[0] : seed.pool[i % seed.pool.length])),
+            ...(extra?.parent !== undefined ? { parentId: cats[extra.parent].id } : {}),
+            ...(extra?.desc ? { description: J(ls(extra.desc[0], extra.desc[1])) } : {}),
+          },
+        }),
+      );
     }
     for (const [i, p] of seed.products.entries()) {
       const product = await db.product.create({
@@ -1049,7 +1094,7 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
           price: p.price,
           comparePrice: p.compare ?? null,
           sku: `${key.slice(0, 3).toUpperCase()}-${String(i + 1).padStart(3, "0")}`,
-          stock: p.variants ? 0 : 25,
+          stock: p.variants || p.mto ? 0 : (p.stock ?? 25),
           trackStock: !p.variants,
           images: imgsOf(p).map((id) => u(id)),
           attributes: J(seedAttributes(p.attributes ?? {})),
@@ -1059,6 +1104,9 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
           isFeatured: profile.featuredProducts ? profile.featuredProducts.includes(p.name) : (p.featured ?? false),
           sortOrder: i,
           ...(p.medical ?? {}),
+          // payment / fulfilment rules (quote.ts); absent = the schema defaults (COD allowed, ready stock)
+          ...(p.cod === false ? { codAllowed: false } : {}),
+          ...(p.mto ? { madeToOrder: true, leadTimeDays: p.mto.days, advanceType: p.mto.advance, advanceValue: p.mto.value ?? 0 } : {}),
         },
       });
       if (p.variants) {
@@ -1088,6 +1136,18 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
   }
   if ((await db.coupon.count({ where: { tenantId } })) === 0) {
     await db.coupon.create({ data: { tenantId, code: "WELCOME10", type: "PERCENT", value: 10, minOrder: 1500, maxUses: 500 } });
+  }
+  // demo reviews have no customer (real ones always do), so a visitor's review on the demo never blocks or doubles them
+  if (profile.productReviews?.length && (await db.productReview.count({ where: { tenantId, customerId: null } })) === 0) {
+    const ids = new Map((await db.product.findMany({ where: { tenantId, isActive: true }, select: { id: true, slug: true } })).map((p) => [p.slug, p.id]));
+    const now = Date.now();
+    const data = profile.productReviews.flatMap((r) => {
+      const productId = ids.get(slugify(r.product));
+      if (!productId) return [];
+      const createdAt = new Date(now - r.daysAgo * 86_400_000);
+      return [{ tenantId, productId, name: r.name, rating: r.rating, title: r.title ?? null, body: r.body, status: "APPROVED" as const, verified: r.verified ?? false, createdAt, updatedAt: createdAt }];
+    });
+    if (data.length) await db.productReview.createMany({ data });
   }
 }
 
@@ -2321,7 +2381,7 @@ const CAKE_REVIEWS: Review[] = [
   ["The best chocolate fudge cake in the city. Our office orders one every month.", "شہر کا بہترین چاکلیٹ فج کیک۔ ہمارا دفتر ہر مہینے ایک منگواتا ہے۔", "m"],
 ];
 
-type Faq = [q: string, qUr: string, a: string, aUr: string];
+export type Faq = [q: string, qUr: string, a: string, aUr: string];
 
 /** Corporate & tax practice (law-04): advisory questions, not "which courts". */
 const CORPORATE_LAW_FAQ: Faq[] = [
@@ -2574,6 +2634,10 @@ const PROFILES: Record<string, Profile> = {
   "clothing-03": { pool: [...T.womenswear, ...T.bridal], own: true, people: "women", catalogue: WOMENS_CLOTHING_CATALOGUE },
   // (then a hoodie no card shows first, and the hover photos of two hoodie cards, before the hero is repeated)
   "clothing-02": { pool: [...T.streetwear, "1542406775-ade58c52d2e4", "1685328403732-64be6bb9d112", "1578768079052-aa76e52ff62e"], own: true, topics: [[/\bwomen|\bwomens\b/, ["1508216310976-c518daae0cdc", "1780566759823-6ab515d86760"]], [/\bmen\b|\bmens\b|\bmenswear/, ["1632682582909-2b3a2581eef7", "1615397587950-3cbb55f95b77", "1611817757591-c3f345024273"]]], catalogue: STREETWEAR_CATALOGUE, reviews: STREETWEAR_REVIEWS },
+  // production store (blades-01 production program): sword / knife / accessory tree, 38 products with specs and payment
+  // rules, its own reviews and FAQ; test orders survive a reseed; section photos are pinned in the catalog entry and
+  // the category tiles show the categories' photos
+  "blades-01": { pool: FORGE_POOL, own: true, catalogue: FORGE_CATALOGUE, reviews: FORGE_REVIEWS, productReviews: FORGE_PRODUCT_REVIEWS, faq: forgeFaq, keepOrders: true, categoryTiles: true },
   "blades-02": { pool: T.swords },
   "blades-03": { pool: [...T.hunting, ...T.forge], catalogue: OUTDOOR_KNIFE_CATALOGUE, reviews: OUTDOOR_KNIFE_REVIEWS },
   "blades-04": { pool: T.chefKnives, catalogue: KITCHEN_KNIFE_CATALOGUE, reviews: KITCHEN_KNIFE_REVIEWS },
@@ -2804,17 +2868,42 @@ export async function seedCategoryData(db: Db, tenantId: string, categoryKey: Ca
 }
 
 /**
+ * keepOrders: products that an order line points at are archived (inactive, not featured) so the order keeps its
+ * product link; when the new catalogue reuses such a product's slug, the old one is renamed "<slug>-archived" first.
+ * Every other product is deleted. Order lines keep their own name / price / image snapshots either way.
+ */
+async function archiveOrderedProducts(db: Db, tenantId: string, profile: Profile): Promise<void> {
+  const lines = await db.orderItem.findMany({ where: { tenantId, productId: { not: null } }, select: { productId: true } });
+  const ids = [...new Set(lines.map((l) => l.productId).filter((id): id is string => Boolean(id)))];
+  const nextSlugs = new Set((profile.catalogue?.products ?? []).map((p) => slugify(p.name)));
+  for (const p of await db.product.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, slug: true } })) {
+    // free the slug for the new catalogue; the id suffix keeps it unique when a later reseed archives another
+    // product of the same name (a fixed "-archived" suffix would collide on (tenantId, slug) and fail the seed)
+    const slug = nextSlugs.has(p.slug) ? `${p.slug}-archived-${p.id.slice(-8)}` : p.slug;
+    await db.product.update({ where: { id: p.id }, data: { isActive: false, isFeatured: false, slug } });
+  }
+  await db.product.deleteMany({ where: { tenantId, id: { notIn: ids } } });
+}
+
+/**
  * Demo tenants only: delete everything `seedCategoryData` (and the inbox seed's orders / bookings /
  * applications, which point at that content) created, so the next seed writes the current version.
- * Leads, reservations, customers, pages, prescriptions and settings are kept.
+ * Leads, reservations, customers, pages, prescriptions and settings are kept. A profile with `keepOrders` keeps its
+ * orders (and their payments) too: see archiveOrderedProducts.
  */
-export async function resetDemoContent(db: Db, tenantId: string): Promise<void> {
+export async function resetDemoContent(db: Db, tenantId: string, opts: { templateId?: string } = {}): Promise<void> {
   const where = { tenantId };
-  await db.order.deleteMany({ where });
+  // (prisma/seed.ts passes no template: the tenant row has it)
+  const templateId = opts.templateId ?? (await db.tenant.findUnique({ where: { id: tenantId }, select: { templateId: true } }))?.templateId ?? undefined;
+  const profile = profileFor(templateId);
+  // the seeded (customer-less) product reviews; customers' own reviews go with their product when it is deleted
+  await db.productReview.deleteMany({ where: { tenantId, customerId: null } });
+  if (profile.keepOrders) await archiveOrderedProducts(db, tenantId, profile);
+  else await db.order.deleteMany({ where });
   await db.foodOrder.deleteMany({ where });
   await db.application.deleteMany({ where });
   await db.booking.deleteMany({ where });
-  await db.product.deleteMany({ where });
+  if (!profile.keepOrders) await db.product.deleteMany({ where });
   await db.productCategory.deleteMany({ where });
   await db.shippingZone.deleteMany({ where });
   await db.coupon.deleteMany({ where });
@@ -2972,6 +3061,8 @@ export async function fillDemoSectionImages(
     const context = contextOf(data);
     for (const f of fields) {
       const v = data[f.key];
+      // categoryTiles: a tile that opens a category page shows the category's photo (template fallback)
+      if (profile.categoryTiles && !top && sectionKey === "collections" && f.type === "image" && /^\/shop\/c\/[\w-]+$/.test(String(data.href ?? ""))) continue;
       if (f.type === "image" && empty(v)) {
         const url = pick(sectionKey, f.key, context, top);
         data[f.key] = url;

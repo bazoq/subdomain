@@ -26,7 +26,7 @@ export function Badge({ tone = "default", className, ...props }: React.HTMLAttri
 /** Map common status strings to a tone. */
 export function statusTone(status: string): BadgeTone {
   const s = status.toUpperCase();
-  if (["ACTIVE", "DELIVERED", "COMPLETED", "HIRED", "CONFIRMED", "VERIFIED", "PUBLISHED"].includes(s)) return "success";
+  if (["ACTIVE", "DELIVERED", "COMPLETED", "HIRED", "CONFIRMED", "VERIFIED", "PUBLISHED", "APPROVED"].includes(s)) return "success";
   if (["PENDING", "NEW", "RECEIVED", "DRAFT"].includes(s)) return "warning";
   if (["CANCELLED", "REJECTED", "SUSPENDED", "RETURNED", "SPAM"].includes(s)) return "danger";
   if (["PROCESSING", "PREPARING", "SHIPPED", "OUT_FOR_DELIVERY", "ACCEPTED", "READY", "IN_PROGRESS", "CONTACTED", "INTERVIEW", "SHORTLISTED", "OFFERED", "SEATED"].includes(s))

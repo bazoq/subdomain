@@ -1,53 +1,37 @@
 import type { Metadata } from "next";
+import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ShieldAlert, Sparkles } from "lucide-react";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { breadcrumbJsonLd, customSeoText, tenantPageMetadata, type BreadcrumbItem } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { hasModule, requireModulePage } from "@/modules/shared/module-gate";
 import { RichText } from "@/templates/ui";
-import { ls, t, ui, type Lang } from "@/lib/i18n";
-import { getProduct, getRelatedProducts } from "@/modules/ecommerce/queries";
+import { t, ui } from "@/lib/i18n";
+import { getCheckoutPaymentConfig } from "@/server/payments/registry";
+import { enabledPolicies, legalOf } from "@/modules/legal/server";
+import { getCategories, getProduct, getRelatedProducts, getShippingZones } from "@/modules/ecommerce/queries";
+import type { ProductDTO } from "@/modules/ecommerce/types";
 import { productJsonLd } from "@/modules/ecommerce/seo";
-import { tagLabel } from "@/modules/ecommerce/ui/strings";
+import { fmt, tagLabel } from "@/modules/ecommerce/ui/strings";
+import { specLabel } from "@/modules/ecommerce/ui/spec-labels";
+import { categoryTrail } from "@/modules/ecommerce/ui/category-menu";
+import { previewConfig } from "@/modules/ecommerce/ui/payment-preview";
 import { productTrackItem } from "@/modules/marketing/items";
 import { ViewItemTracker } from "@/modules/marketing/ui/trackers";
 import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, attributeValue, sui, toStoreCtx } from "@/modules/ecommerce/ui";
+import { getApprovedReviews, getReviewSummary } from "@/modules/reviews/queries";
+import { EMPTY_SUMMARY, reviewsEnabled } from "@/modules/reviews/rules";
+import { RatingLink, ReviewsSection } from "@/modules/reviews/ui/reviews-section";
 
 type Params = { slug: string };
 
-/** Labels for the attribute / spec keys the seed and admin commonly use (stored as lowercase keys). */
-const SPEC_LABELS: Record<string, ReturnType<typeof ls>> = {
-  brand: ls("Brand", "برانڈ"),
-  warranty: ls("Warranty", "وارنٹی"),
-  material: ls("Material", "میٹیریل"),
-  origin: ls("Origin", "ماخذ"),
-  length: ls("Length", "لمبائی"),
-  size: ls("Size", "سائز"),
-  color: ls("Colour", "رنگ"),
-  colour: ls("Colour", "رنگ"),
-  weight: ls("Weight", "وزن"),
-  model: ls("Model", "ماڈل"),
-  display: ls("Display", "ڈسپلے"),
-  ram: ls("RAM", "ریم"),
-  storage: ls("Storage", "اسٹوریج"),
-  ssd: ls("SSD", "SSD اسٹوریج"),
-  cpu: ls("Processor", "پروسیسر"),
-  battery: ls("Battery", "بیٹری"),
-  camera: ls("Camera", "کیمرہ"),
-};
+/** Spec / attribute keys that mark a bladed product (the care box applies). */
+const BLADE_KEY = /blade|steel|hardness|hrc/i;
 
-const ACRONYMS = new Set(["gpu", "os", "sim", "usb", "led", "lcd", "hdd", "spf", "mah", "nfc", "hdmi"]);
-
-/** "warranty" → "Warranty" / "وارنٹی"; unknown keys: "blade_type" → "Blade type", acronyms ("gpu") upper-cased. Admin-cased keys are kept. */
-function specLabel(key: string, lang: Lang): string {
-  const known = SPEC_LABELS[key.trim().toLowerCase()];
-  if (known) return t(known, lang);
-  if (/[A-Z]/.test(key)) return key;
-  const words = key.replace(/[_-]+/g, " ").trim();
-  if (ACRONYMS.has(words)) return words.toUpperCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+function isBlade(product: ProductDTO): boolean {
+  return [...product.specs, ...product.attributes].some((x) => BLADE_KEY.test(x.key));
 }
 
 /** ISR: rendered on its first visit per host + language, then cached (nothing at build time). */
@@ -57,6 +41,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const [ctx, tc, { slug }] = await Promise.all([getSiteContext(), requireTenant(), params]);
+  // null for a paused product or one in a paused category
   const product = await getProduct(ctx.tenant.id, slug);
   if (!product) return {};
   const lang = ctx.lang;
@@ -75,10 +60,27 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function ProductPage({ params }: { params: Promise<Params> }) {
   const [ctx, tc, { slug }] = await Promise.all([getSiteContext(), requireTenant(), params]);
   requireModulePage(ctx, "ecommerce");
+  // null for a paused product or one in a paused category (that page 404s too)
   const product = await getProduct(ctx.tenant.id, slug);
   if (!product) notFound();
-  const related = await getRelatedProducts(ctx.tenant.id, product, 4);
+  // related: the same category first, topped up with featured products; payment preview: the checkout's own rules;
+  // reviews: approved ones only (not for pharmacies; Settings › Store can turn the block off)
+  const reviewsOn = reviewsEnabled(ctx.category.modules, ctx.settings.commerce);
+  const [related, categories, payConfig, zones, summary, firstReviews] = await Promise.all([
+    getRelatedProducts(ctx.tenant.id, product, 4),
+    getCategories(ctx.tenant.id),
+    getCheckoutPaymentConfig(tc),
+    getShippingZones(ctx.tenant.id),
+    reviewsOn ? getReviewSummary(ctx.tenant.id, product.id) : EMPTY_SUMMARY,
+    reviewsOn ? getApprovedReviews(ctx.tenant.id, product.id) : { reviews: [], total: 0 },
+  ]);
   const lang = ctx.lang;
+  // breadcrumbs follow the category tree (Shop › Swords › Katana); the category alone if it is not in the tree
+  const trail = categoryTrail(categories, product.category?.id);
+  const catCrumbs = trail.length ? trail : product.category ? [product.category] : [];
+  const blade = isBlade(product);
+  const adults = ctx.settings.commerce.ageConfirmation;
+  const disclaimer = enabledPolicies(tc).includes("disclaimer");
   const name = t(product.name, lang);
   const isMedical = hasModule(ctx, "medical");
   const images = [...product.images, ...product.variants.map((v) => v.imageUrl).filter((x): x is string => !!x)];
@@ -92,13 +94,13 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const crumbs: BreadcrumbItem[] = [
     { name: t(ui.home, lang), path: "/" },
     { name: t(ui.shop, lang), path: "/shop" },
-    ...(product.category ? [{ name: t(product.category.name, lang), path: `/shop/c/${product.category.slug}` }] : []),
+    ...catCrumbs.map((c) => ({ name: t(c.name, lang), path: `/shop/c/${c.slug}` })),
     { name, path: `/shop/${product.slug}` },
   ];
 
   return (
     <EcommerceProviders ctx={ctx}>
-      <JsonLd data={[productJsonLd(tc, product, lang), breadcrumbJsonLd(tc, crumbs)]} />
+      <JsonLd data={[productJsonLd(tc, product, lang, tc.host, { summary, reviews: firstReviews.reviews }), breadcrumbJsonLd(tc, crumbs)]} />
       <div className="t-container py-6 sm:py-10">
         <nav aria-label={ctx.lang === "ur" ? "صفحے کا راستہ" : "Breadcrumb"} className="mb-5 flex flex-wrap items-center gap-1 text-xs text-t-muted-fg">
           <Link href="/" className="hover:text-t-fg">
@@ -108,14 +110,14 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
           <Link href="/shop" className="hover:text-t-fg">
             {t(ui.shop, lang)}
           </Link>
-          {product.category ? (
-            <>
+          {catCrumbs.map((c) => (
+            <React.Fragment key={c.id}>
               <ChevronRight className="size-3 rtl:rotate-180" />
-              <Link href={`/shop/c/${product.category.slug}`} className="hover:text-t-fg">
-                {t(product.category.name, lang)}
+              <Link href={`/shop/c/${c.slug}`} className="hover:text-t-fg">
+                {t(c.name, lang)}
               </Link>
-            </>
-          ) : null}
+            </React.Fragment>
+          ))}
           <ChevronRight className="size-3 rtl:rotate-180" />
           <span className="text-t-fg">{name}</span>
         </nav>
@@ -130,13 +132,27 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
               </Link>
             ) : null}
             <h1 className="font-heading mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{name}</h1>
+            {reviewsOn ? <RatingLink summary={summary} lang={lang} className="mt-2" /> : null}
             {product.sku ? (
               <p className="mt-1 text-xs text-t-muted-fg">
                 {t(sui.sku, lang)}: {product.sku}
               </p>
             ) : null}
             {t(product.shortDesc, lang) ? <p className="mt-3 text-t-muted-fg">{t(product.shortDesc, lang)}</p> : null}
-            <AddToCart product={product} ctx={store} className="mt-6" />
+            <AddToCart product={product} ctx={store} payment={previewConfig(payConfig, zones)} className="mt-6" />
+            {adults ? (
+              <p className="mt-4 flex items-start gap-2 text-xs text-t-muted-fg">
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {fmt(t(sui.adultsOnly, lang), { n: legalOf(tc).minAge })}{" "}
+                  {disclaimer ? (
+                    <Link href="/policies/disclaimer" className="font-medium text-t-fg underline underline-offset-2 hover:text-t-primary">
+                      {t(sui.readDisclaimer, lang)}
+                    </Link>
+                  ) : null}
+                </span>
+              </p>
+            ) : null}
             <ViewItemTracker item={productTrackItem(product)} />
 
             {product.attributes.length ? (
@@ -205,8 +221,19 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                 </table>
               </section>
             ) : null}
+            {blade ? (
+              <section className="t-card p-5">
+                <h2 className="font-heading flex items-center gap-2 text-lg font-semibold">
+                  <Sparkles className="size-4 text-t-primary" aria-hidden="true" /> {t(sui.careTitle, lang)}
+                </h2>
+                <p className="mt-2 text-sm text-t-muted-fg">{t(sui.careBlade, lang)}</p>
+              </section>
+            ) : null}
           </div>
         </div>
+
+        {/* product reviews: between the details and the related products */}
+        {reviewsOn ? <ReviewsSection productId={product.id} productSlug={product.slug} lang={lang} summary={summary} first={firstReviews} /> : null}
 
         {related.length ? (
           <section className="mt-16">

@@ -7,6 +7,7 @@ import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CategoryDTO, LangCtx } from "../types";
 import { sui } from "./strings";
+import { hasListingFilters, listingFilterParams, type ListingFilters } from "./listing-filters";
 
 export type ShopSort = "featured" | "newest" | "price_asc" | "price_desc";
 
@@ -28,7 +29,7 @@ export function ShopFilters({
   ctx: LangCtx;
   categories: CategoryDTO[];
   /** `tags` (e.g. the "Sale" collection's `?tags=sale`) is kept while searching / sorting */
-  current: { q?: string; sort?: string; category?: string | null; tags?: string[] };
+  current: { q?: string; sort?: string; category?: string | null; tags?: string[]; filters?: ListingFilters };
   basePath?: string;
   /** result count to display */
   total?: number;
@@ -47,12 +48,14 @@ export function ShopFilters({
     if (qq) params.set("q", qq);
     if (ss && ss !== "featured") params.set("sort", ss);
     if (current.tags?.length) params.set("tags", current.tags.join(","));
+    // the made-to-order / stock / steel / price filters (ListingFilterBar) stay on while searching and sorting
+    for (const [k, v] of current.filters ? listingFilterParams(current.filters) : []) params.set(k, v);
     const path = cat ? `${basePath}/c/${cat}` : basePath;
     const qs = params.toString();
     router.push(qs ? `${path}?${qs}` : path);
   }
 
-  const hasFilters = !!(current.q || (current.sort && current.sort !== "featured") || current.category || current.tags?.length);
+  const hasFilters = !!(current.q || (current.sort && current.sort !== "featured") || current.category || current.tags?.length || (current.filters && hasListingFilters(current.filters)));
 
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>

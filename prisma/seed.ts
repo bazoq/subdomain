@@ -43,6 +43,7 @@ import {
   resetDemoContent,
   seedCategoryData,
 } from "./seed/demo-data";
+import { forgeDemoPayments } from "./seed/blades-01";
 import { seedInboxData } from "./seed/inbox";
 
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost").toLowerCase();
@@ -173,6 +174,9 @@ async function seedDemoTenants(db: PrismaClient) {
       ...built,
       social: hasSocial ? built.social : demoSocialFor(meta.demo.name),
       business: { ...built.business, ...(nameUr && !built.business?.nameUr ? { nameUr } : {}) },
+      // blades-01 sells COD-off swords and made-to-order pieces with advances: its demo needs a prepaid method
+      // (a placeholder bank account that says "do not send money"; see forgeDemoPayments)
+      ...(meta.id === "blades-01" ? { payments: forgeDemoPayments() } : {}),
     };
     // `demoDataVersion` is stored next to the settings (the app's read schema ignores unknown keys): the version of
     // prisma/seed/demo-data.ts the tenant's content was seeded with. It is bumped only after the content is written.

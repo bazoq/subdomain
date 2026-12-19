@@ -113,7 +113,7 @@ export function OrderSummary({
           <ul className="divide-y divide-t-border">
             {order.items.map((i) => (
               <li key={i.id} className="flex items-center gap-3 py-3">
-                <Img src={i.imageUrl ?? undefined} alt="" className="size-14 shrink-0 rounded-[var(--t-radius)] object-cover" />
+                <Img src={i.imageUrl ?? undefined} alt="" sizes="56px" crop={1} width={56} height={56} className="size-14 shrink-0 rounded-[var(--t-radius)] object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-medium">{i.name}</p>
                   <p className="text-xs text-t-muted-fg">

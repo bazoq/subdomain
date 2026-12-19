@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileHeart, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Banknote, FileHeart, Hourglass, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Img } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,8 @@ export interface ProductCardProps {
    * Default: a 2-column phone grid up to 3–4 columns on desktop, erring large so photos are never upscaled.
    */
   imageSizes?: string;
+  /** a small "COD available" chip under the price (stores that also sell prepaid / made-to-order items) */
+  showCodChip?: boolean;
   className?: string;
 }
 
@@ -39,7 +41,7 @@ const LIST_CARD_SIZES = "(min-width: 640px) 144px, 112px";
  * Server-safe product card. `showQuickAdd` renders a client button for simple products
  * (products with variants link to the detail page instead).
  */
-export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, hideFeaturedBadge = false, imageSizes, className }: ProductCardProps) {
+export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, hideFeaturedBadge = false, imageSizes, showCodChip = false, className }: ProductCardProps) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
@@ -51,6 +53,8 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   const comparePrice = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
   const pct = salePercent(product.price, comparePrice);
   const from = hasVariants && lowest < product.price ? t(sui.from, lang) : undefined;
+  // opt-in chip: cash on delivery for this product alone (no advance, not made to order)
+  const codChip = showCodChip && product.codAllowed && !product.madeToOrder && product.advanceType === "NONE";
 
   const badges = (
     // one wrapping row (not a stack), so "-12%" and "Featured" sit side by side instead of covering the photo
@@ -66,6 +70,12 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
           <Sparkles className="size-3" /> {t(ui.featured, lang)}
         </span>
       ) : null}
+      {product.madeToOrder ? (
+        // prepared after the order (lead time, advance): never shown as ready stock
+        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-dark/85 px-2 py-0.5 text-[11px] font-semibold text-t-dark-fg rtl:text-[13px] rtl:leading-6">
+          <Hourglass className="size-3" aria-hidden="true" /> {t(sui.madeToOrder, lang)}
+        </span>
+      ) : null}
       {product.requiresPrescription ? (
         // theme secondary (a fixed sky-600 clashed with green / amber pharmacy palettes); distinct from the primary "Featured" badge
         <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-secondary px-2 py-0.5 text-[11px] font-semibold text-t-secondary-fg rtl:text-[13px] rtl:leading-6">
@@ -77,7 +87,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
 
   const soldOut = !inStock ? (
     <div className="absolute inset-0 flex items-center justify-center bg-t-bg/60">
-      <span className="rounded-[var(--t-radius)] bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
+      <span className="rounded-[var(--t-radius)] bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg rtl:tracking-normal">{t(sui.soldOut, lang)}</span>
     </div>
   ) : null;
 
@@ -154,7 +164,16 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
             (not 16rem) so the 4-column desktop grid (255px) matches the 3-column one (home teasers vs /shop) */}
         <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 @[15.5rem]:flex-row @[15.5rem]:items-end @[15.5rem]:justify-between">
           {/* the discount already shows as the image badge */}
-          <PriceTag price={lowest} comparePrice={comparePrice} from={from} showPercent={false} lang={lang} className="min-w-0" />
+          {codChip ? (
+            <div className="min-w-0">
+              <PriceTag price={lowest} comparePrice={comparePrice} from={from} showPercent={false} lang={lang} />
+              <span className="mt-1 flex items-center gap-1 text-[11px] text-t-muted-fg rtl:text-[13px]">
+                <Banknote className="size-3" aria-hidden="true" /> {t(sui.codAvailable, lang)}
+              </span>
+            </div>
+          ) : (
+            <PriceTag price={lowest} comparePrice={comparePrice} from={from} showPercent={false} lang={lang} className="min-w-0" />
+          )}
           {showQuickAdd ? (
             inStock && !hasVariants ? (
               <QuickAddButton product={product} lang={lang} className="shrink-0" />

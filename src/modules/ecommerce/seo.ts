@@ -5,6 +5,13 @@ import { clampDescription, squash } from "@/lib/seo-text";
 import { safeExternalUrl } from "@/lib/utils";
 import type { CategoryDTO, ProductDTO } from "./types";
 import { effectivePrice } from "./pricing";
+import { JSON_LD_REVIEWS, type RatingSummary, type ReviewDTO } from "@/modules/reviews/rules";
+
+/** Approved reviews of the product page (the same ones the page shows) for its structured data. */
+export interface ProductReviewsLd {
+  summary: RatingSummary;
+  reviews: ReviewDTO[];
+}
 
 /** Drop undefined / null / empty-array values so the emitted JSON-LD only contains real data. */
 function compact(obj: Record<string, unknown>): JsonLdObject {
@@ -54,10 +61,11 @@ function productBrand(p: ProductDTO): string | undefined {
  * schema.org Product for `/shop/[slug]` (Google product snippet / merchant listing fields that the catalogue has):
  * name, image[], description, sku, brand, category and a PKR offer with price, availability, condition and URL.
  * Variants become an AggregateOffer (low/high price); availability follows the storefront badge (untracked stock is
- * always "in stock"). No aggregateRating / review: the store has no product reviews, and invented ratings are a
- * structured-data policy violation.
+ * always "in stock"). aggregateRating + review only from the product's APPROVED customer reviews (`reviews`), and only
+ * when there is at least one: never an invented or default rating (a structured-data policy violation). The reviews
+ * are the newest ones the page itself shows.
  */
-export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host: string = tc.host): JsonLdObject {
+export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host: string = tc.host, reviews?: ProductReviewsLd): JsonLdObject {
   const url = tenantUrl(tc, `/shop/${p.slug}`, host);
   const variants = p.variants.filter((v) => v.isActive);
   const prices = variants.length ? variants.map((v) => effectivePrice(p, v)) : [p.price];
@@ -72,6 +80,7 @@ export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host
       : compact({ "@type": "AggregateOffer", url, lowPrice: low, highPrice: high, offerCount: variants.length, priceCurrency: "PKR", availability, itemCondition: NEW_CONDITION, seller });
   const description = localizedField(p.seo.description, lang) || plainText(t(p.shortDesc, lang)) || plainText(t(p.description, lang));
   const brand = productBrand(p);
+  const rated = reviews && reviews.summary.count > 0 ? reviews : null;
   return compact({
     "@context": "https://schema.org",
     "@type": "Product",
@@ -84,6 +93,21 @@ export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host
     category: p.category ? t(p.category.name, lang) : undefined,
     brand: brand ? { "@type": "Brand", name: brand } : undefined,
     offers,
+    aggregateRating: rated
+      ? { "@type": "AggregateRating", ratingValue: rated.summary.average, reviewCount: rated.summary.count, bestRating: 5, worstRating: 1 }
+      : undefined,
+    review: rated ? rated.reviews.slice(0, JSON_LD_REVIEWS).map(reviewLd) : undefined,
+  });
+}
+
+function reviewLd(r: ReviewDTO): JsonLdObject {
+  return compact({
+    "@type": "Review",
+    reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+    author: { "@type": "Person", name: r.name },
+    datePublished: r.date.slice(0, 10),
+    name: r.title ?? undefined,
+    reviewBody: r.body.length > 1000 ? `${r.body.slice(0, 999)}…` : r.body,
   });
 }
 

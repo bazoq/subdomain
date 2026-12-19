@@ -11,6 +11,8 @@ import type { ProductDTO, StoreCtx, VariantDTO } from "../types";
 import { useCart } from "./cart-provider";
 import { PriceTag } from "./price-tag";
 import { StockBadge } from "./stock-badge";
+import { PaymentDelivery } from "./payment-delivery";
+import type { PaymentPreviewConfig } from "./payment-preview";
 import { fmt, optionLabel, sui } from "./strings";
 import { trackEvent } from "@/modules/marketing/events";
 import { productTrackItem } from "@/modules/marketing/items";
@@ -43,9 +45,11 @@ function valueLabel(option: string, value: string, lang: Lang): string {
 
 /**
  * Variant pickers (built from the variants' `options` JSON), quantity stepper, Add to cart,
- * Buy now (→ /checkout) and an optional WhatsApp order button.
+ * Buy now (→ /checkout) and an optional WhatsApp order button. With `payment` (the store's payment options) a
+ * "Payment & delivery" box follows the buttons: pay now / on delivery for the selected variant and quantity.
+ * A sold-out product keeps its disabled buttons ("Sold out") and offers a WhatsApp question instead.
  */
-export function AddToCart({ product, ctx, className }: { product: ProductDTO; ctx: StoreCtx; className?: string }) {
+export function AddToCart({ product, ctx, payment, className }: { product: ProductDTO; ctx: StoreCtx; payment?: PaymentPreviewConfig; className?: string }) {
   const lang = ctx.lang;
   const router = useRouter();
   const cart = useCart();
@@ -179,7 +183,7 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
         </div>
         <button type="button" onClick={add} disabled={!canBuy} className="t-btn t-btn-primary h-12 min-w-40 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50">
           {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" />}
-          {added ? t(sui.added, lang) : canBuy ? t(ui.addToCart, lang) : t(ui.outOfStock, lang)}
+          {added ? t(sui.added, lang) : canBuy ? t(ui.addToCart, lang) : t(sui.soldOut, lang)}
         </button>
         {/* outline in the text colour: the theme accent is often a pale or off-brand tone next to the primary button */}
         <button type="button" onClick={buyNow} disabled={!canBuy} className="t-btn t-btn-outline h-12 min-w-40 flex-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50">
@@ -194,6 +198,24 @@ export function AddToCart({ product, ctx, className }: { product: ProductDTO; ct
             <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </Link>
         </p>
+      ) : null}
+
+      {payment && (canBuy || product.madeToOrder) ? (
+        <PaymentDelivery
+          rules={{ codAllowed: product.codAllowed, madeToOrder: product.madeToOrder, leadTimeDays: product.leadTimeDays, advanceType: product.advanceType, advanceValue: product.advanceValue }}
+          unitPrice={price}
+          qty={safeQty}
+          config={payment}
+          lang={lang}
+        />
+      ) : null}
+
+      {/* sold out: ask on WhatsApp when it is back (the order button below only shows for WhatsApp-order stores) */}
+      {!canBuy && !needsVariant && waNumber && !ctx.commerce.whatsappOrders ? (
+        <a href={whatsappLink(waNumber, `Assalam o Alaikum ${ctx.tenantName}, is this back in stock?\n${t(product.name, "en")}\nhttps://${ctx.host}/shop/${product.slug}`)} target="_blank" rel="noreferrer" className="t-btn t-btn-outline w-full">
+          <MessageCircle className="size-5" />
+          {t(sui.soldOutAsk, lang)}
+        </a>
       ) : null}
 
       {/* label = WhatsApp teal mixed with the theme text colour: deep teal on light pages, light teal on dark ones

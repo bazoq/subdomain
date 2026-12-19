@@ -16,6 +16,11 @@ import { EcommerceProviders, OrderSummary, PageTitle, PaymentPanel, orderLabel }
 import { aui } from "@/modules/accounts/strings";
 import { AccountShell } from "@/modules/accounts/ui/account-shell";
 import { ReorderButton } from "@/modules/accounts/ui/member-forms";
+import { db } from "@/server/db";
+import { getHiddenCategoryIds } from "@/modules/ecommerce/queries";
+import { visibleProductWhere } from "@/modules/ecommerce/product-visibility";
+import { ReviewYourItems } from "@/modules/reviews/ui/review-your-items";
+import { reviewsEnabled } from "@/modules/reviews/rules";
 
 /** Signed-in page: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -49,6 +54,8 @@ export default async function AccountOrderPage({ params }: { params: Promise<Par
   const token = orderToken("shop", tc.tenant.id, order.number);
   const prefix = ctx.settings.commerce.orderPrefix;
   const label = orderLabel(prefix, order.number);
+  // delivered: "Review this product" for each product the shop still shows (reviews on)
+  const reviewable = order.status === "DELIVERED" && reviewsEnabled(ctx.category.modules, ctx.settings.commerce) ? await reviewableItems(tc.tenant.id, order.items) : [];
 
   return (
     <EcommerceProviders ctx={ctx}>
@@ -72,7 +79,21 @@ export default async function AccountOrderPage({ params }: { params: Promise<Par
           methodLabel={methodLabel}
           payment={<PaymentPanel order={order} token={token} lang={lang} methodLabel={methodLabel} instructions={instructions} />}
         />
+        <ReviewYourItems items={reviewable} lang={lang} />
       </AccountShell>
     </EcommerceProviders>
   );
+}
+
+async function reviewableItems(tenantId: string, items: { productId: string | null; name: string }[]): Promise<{ key: string; name: string; slug: string }[]> {
+  const ids = [...new Set(items.map((i) => i.productId).filter((id): id is string => Boolean(id)))];
+  if (!ids.length) return [];
+  const hidden = await getHiddenCategoryIds(tenantId);
+  const rows = await db.product.findMany({ where: { tenantId, id: { in: ids }, isActive: true, AND: [visibleProductWhere(hidden)] }, select: { id: true, slug: true } });
+  const slugs = new Map(rows.map((r) => [r.id, r.slug]));
+  return ids.flatMap((id) => {
+    const slug = slugs.get(id);
+    const name = items.find((i) => i.productId === id)?.name ?? "";
+    return slug ? [{ key: id, name, slug }] : [];
+  });
 }

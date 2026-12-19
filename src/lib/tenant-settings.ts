@@ -127,6 +127,8 @@ const commerceSchema = z.object({
   whatsappOrders: z.boolean().default(true),
   ageConfirmation: z.boolean().default(false),
   lowStockThreshold: z.number().int().min(0).default(5),
+  /** product reviews on the product page (customers write them, the store approves each one before it shows) */
+  reviews: z.boolean().default(true),
 });
 
 const restaurantSchema = z.object({
@@ -200,6 +202,7 @@ export const tenantSettingsSchema = z.object({
     whatsappOrders: true,
     ageConfirmation: false,
     lowStockThreshold: 5,
+    reviews: true,
   }),
   restaurant: restaurantSchema.default({
     acceptingOrders: true,

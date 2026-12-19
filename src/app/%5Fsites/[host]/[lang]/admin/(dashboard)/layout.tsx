@@ -15,7 +15,7 @@ export default async function TenantAdminLayout({ children }: { children: React.
   const tid = ctx.tenant.id;
   const has = (m: string) => ctx.category.modules.includes(m as never);
 
-  const [orders, foodOrders, applications, bookings, leads, reservations, prescriptions] = await Promise.all([
+  const [orders, foodOrders, applications, bookings, leads, reservations, prescriptions, reviews] = await Promise.all([
     has("ecommerce") ? db.order.count({ where: { tenantId: tid, status: "PENDING" } }) : 0,
     has("restaurant") ? db.foodOrder.count({ where: { tenantId: tid, status: { in: ["NEW", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] } } }) : 0,
     has("recruiting") ? db.application.count({ where: { tenantId: tid, status: "RECEIVED" } }) : 0,
@@ -23,9 +23,10 @@ export default async function TenantAdminLayout({ children }: { children: React.
     db.lead.count({ where: { tenantId: tid, status: "NEW" } }),
     has("restaurant") ? db.reservation.count({ where: { tenantId: tid, status: "PENDING" } }) : 0,
     has("medical") ? db.prescription.count({ where: { tenantId: tid, status: "PENDING" } }) : 0,
+    has("ecommerce") ? db.productReview.count({ where: { tenantId: tid, status: "PENDING" } }) : 0,
   ]);
 
-  const groups = tenantNav(ctx.category, { orders, foodOrders, applications, bookings, leads, reservations, prescriptions });
+  const groups = tenantNav(ctx.category, { orders, foodOrders, applications, bookings, leads, reservations, prescriptions, reviews });
 
   return (
     <>

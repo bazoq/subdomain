@@ -2,7 +2,7 @@ import * as React from "react";
 import type { SiteContext } from "@/templates/types";
 import { resolveHref } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { HeaderNav, type HeaderNavItem } from "@/modules/shared/ui/header-nav";
+import { HeaderNav, type HeaderNavItem, type MegaMenu } from "@/modules/shared/ui/header-nav";
 import { hasModule } from "@/modules/shared/module-gate";
 
 /**
@@ -14,6 +14,7 @@ export function SiteHeader({
   rightSlot,
   accountClassName,
   cta,
+  megaMenu,
   variant = "light",
   sticky = true,
   className,
@@ -25,6 +26,8 @@ export function SiteHeader({
   accountClassName?: string;
   /** header button; defaults to hero primary CTA when present */
   cta?: { label: LocalizedString | string; href: string } | null;
+  /** opt-in desktop mega menu / drawer accordions for one nav item (e.g. "/shop" → category columns) */
+  megaMenu?: MegaMenu;
   variant?: "light" | "dark" | "transparent";
   sticky?: boolean;
   className?: string;
@@ -51,6 +54,7 @@ export function SiteHeader({
       rightSlot={rightSlot}
       // customer accounts (/account) exist for shop tenants only
       account={hasModule(ctx, "ecommerce") ? { href: "/account", className: accountClassName } : undefined}
+      mega={megaMenu}
       lang={ctx.lang}
       urduEnabled={ctx.settings.languages.urduEnabled}
       variant={variant}

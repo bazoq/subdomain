@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "@/templates/registry";
 import { sectionRowsForTemplate } from "@/server/super/provision";
 import { DEMO_DATA_VERSION, fillDemoSectionImages, galleryAlbumsFor, seedCategoryData } from "../../prisma/seed/demo-data";
+import { forgeDemoPayments } from "../../prisma/seed/blades-01";
+import { enabledManualMethods, paymentSettingsSchema } from "@/server/payments/settings";
 
 /**
  * Demo seed content checks against an in-memory stand-in for the Prisma client (no database): the payment FAQ
@@ -62,14 +64,65 @@ describe("demo seed content", () => {
     expect(DEMO_DATA_VERSION).toBeGreaterThanOrEqual(10);
   });
 
-  it("ecommerce FAQs offer cash on delivery only (the checkout has no other payment method)", async () => {
+  it("ecommerce FAQs offer cash on delivery only (their demo checkout has no other payment method)", async () => {
     for (const [i, meta] of TEMPLATES.entries()) {
-      if (!ECOMMERCE.has(meta.category)) continue;
+      if (!ECOMMERCE.has(meta.category) || meta.id === "blades-01") continue;
       const tables = await seedTemplate(i);
       const text = JSON.stringify(tables.faqItem ?? []);
       expect(text, meta.id).not.toMatch(/JazzCash|EasyPaisa|bank transfer|by card|جاز کیش|ایزی پیسہ|بینک ٹرانسفر/i);
       expect(text, meta.id).toMatch(/cash on delivery/i);
     }
+  });
+
+  it("blades-01 FAQ names only what its demo checkout offers: COD + the placeholder bank account", async () => {
+    const tables = await seedTemplate(TEMPLATES.findIndex((t) => t.id === "blades-01"));
+    const text = JSON.stringify(tables.faqItem ?? []);
+    expect(text).toMatch(/cash on delivery/i);
+    expect(text).toMatch(/bank transfer/i);
+    // wallets, payment links and cards are not switched on in the demo, so the FAQ must not promise them
+    expect(text).not.toMatch(/JazzCash|EasyPaisa|payment link|by card|card payment|جاز کیش|ایزی پیسہ|پیمنٹ لنک|کارڈ/i);
+    const payments = paymentSettingsSchema.parse(forgeDemoPayments());
+    expect(enabledManualMethods(payments)).toEqual(["BANK_TRANSFER"]);
+    // a placeholder that tells visitors not to pay: never a real-looking account
+    expect(payments.bank.accounts[0].accountNumber).toMatch(/DEMO/);
+    expect(payments.bank.instructions).toMatch(/do not send money/i);
+    expect(payments.bank.instructionsUr).toBeTruthy();
+  });
+
+  it("blades-01 catalogue: category tree, products per leaf, unique main photos, valid payment rules", async () => {
+    const tables = await seedTemplate(TEMPLATES.findIndex((t) => t.id === "blades-01"));
+    const cats = (tables.productCategory ?? []) as Row[];
+    const products = (tables.product ?? []) as Row[];
+    const roots = cats.filter((c) => !c.parentId);
+    expect(roots.length).toBeGreaterThanOrEqual(3);
+    const leaves = cats.filter((c) => !cats.some((x) => x.parentId === c.id));
+    expect(leaves.length).toBeGreaterThanOrEqual(10);
+    // every leaf (sword type, knife family, accessory group) has at least two products to show
+    for (const leaf of leaves) expect(products.filter((p) => p.categoryId === leaf.id).length, String(JSON.stringify(leaf.name))).toBeGreaterThanOrEqual(2);
+    // every product sits in a leaf, so the parent pages list them through the tree
+    for (const p of products) expect(leaves.some((l) => l.id === p.categoryId), String(p.slug)).toBe(true);
+    expect(products.length).toBeGreaterThanOrEqual(32);
+    expect(products.length).toBeLessThanOrEqual(40);
+    const mains = products.map((p) => photoIds((p.images as string[])[0])[0]);
+    expect(new Set(mains).size).toBe(mains.length);
+    for (const p of products) {
+      const price = Number(p.price);
+      if (p.madeToOrder) {
+        expect(Number(p.leadTimeDays), String(p.slug)).toBeGreaterThan(0);
+        expect(["PERCENT", "FIXED", "FULL"], String(p.slug)).toContain(p.advanceType);
+        if (p.advanceType === "PERCENT") expect(Number(p.advanceValue)).toBeGreaterThan(0);
+        if (p.advanceType === "PERCENT") expect(Number(p.advanceValue)).toBeLessThanOrEqual(100);
+        if (p.advanceType === "FIXED") expect(Number(p.advanceValue)).toBeGreaterThan(0);
+        if (p.advanceType === "FIXED") expect(Number(p.advanceValue)).toBeLessThan(price);
+      } else {
+        expect(p.advanceType ?? "NONE", String(p.slug)).toBe("NONE");
+      }
+    }
+    expect(products.filter((p) => p.madeToOrder).length).toBeGreaterThanOrEqual(5);
+    // COD is switched off only on the expensive in-stock swords; they need the prepaid method of forgeDemoPayments
+    const codOff = products.filter((p) => p.codAllowed === false);
+    expect(codOff.length).toBeGreaterThan(0);
+    for (const p of codOff) expect(Number(p.price), String(p.slug)).toBeGreaterThanOrEqual(30000);
   });
 
   it("blades-01 sections show every photo once, none of them a product's main photo", async () => {

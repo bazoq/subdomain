@@ -548,6 +548,7 @@ export function SettingsForm({ initial, businessName = "", modules, initialTab, 
                 <Switch checked={cm.codEnabled} onChange={(v) => patch("commerce", { codEnabled: v })} label="Cash on delivery enabled" />
                 <Switch checked={cm.whatsappOrders} onChange={(v) => patch("commerce", { whatsappOrders: v })} label="Show “Order on WhatsApp” button" />
                 <Switch checked={cm.ageConfirmation} onChange={(v) => patch("commerce", { ageConfirmation: v })} label="Require 18+ age confirmation at checkout" />
+                <Switch checked={cm.reviews} onChange={(v) => patch("commerce", { reviews: v })} label="Show product reviews (customers with an account write them; you approve each one under Reviews)" />
               </div>
               <Field label="Minimum order (Rs)" error={e("minOrder")}>
                 <Input type="number" inputMode="numeric" min={0} step={1} value={cm.minOrder} onChange={(ev) => patch("commerce", { minOrder: Number(ev.target.value) })} />

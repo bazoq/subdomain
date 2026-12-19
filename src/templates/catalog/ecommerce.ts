@@ -1392,35 +1392,155 @@ export const ecommerceBlueprints: Blueprint[] = [
     theme: theme({ primary: "#f59e0b", primaryFg: "#1a1a1a", secondary: "#e5e5e5", secondaryFg: "#1a1a1a", accent: "#b91c1c", accentFg: "#fff", bg: "#141414", fg: "#ececec", muted: "#1f1f1f", mutedFg: "#a3a3a3", card: "#1b1b1b", border: "#2e2e2e", heading: "Cinzel", body: "Inter", radius: "sm", dark: "#0a0a0a" }),
     brief: {
       header: "Black header, engraved-style serif logo, amber nav underline, cart.",
-      hero: "Hero with dark forge photo, ember glow gradient, headline in Cinzel, 'Worldwide shipping' badge.",
+      hero: "Hero with a dark katana photo, ember glow gradient, headline in Cinzel, CTAs to Swords and Knives; trust bar below.",
       signature: "Craft section as horizontal timeline with numbered steps; product cards show steel type chip (Damascus / 1095).",
       layout: "Dark, metallic borders, amber accents, specs tables prominent.",
     },
+    // blades-01 production program (workstream F): a real sword / knife store. Home order and the two own sections
+    // (commission, shelf) are in src/templates/blades/01/meta.ts; section photos are pinned here (none is a product's
+    // main photo), the category tiles show the categories' own photos (images left blank on purpose).
     overrides: {
-      // the brief's "Worldwide shipping" badge (the pack default only had COD / nationwide delivery)
       hero: {
-        badges: [
-          { text: { en: "Worldwide shipping", ur: "دنیا بھر میں شپنگ" }, icon: "Globe" },
-          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "Banknote" },
-        ],
+        eyebrow: { en: "Hand-forged in Wazirabad", ur: "وزیرآباد میں ہاتھ سے ڈھلے" },
+        title: { en: "Swords and knives, forged by hand", ur: "ہاتھ سے ڈھلی تلواریں اور چاقو" },
+        subtitle: {
+          en: "Katanas, talwars, Damascus kitchen and hunting knives from master smiths. Cash on delivery on eligible items, or commission a blade of your own.",
+          ur: "ماہر کاریگروں کی کٹانا، تلواریں، دمشقی کچن اور شکاری چاقو۔ اہل اشیاء پر کیش آن ڈیلیوری، یا اپنی پسند کا بلیڈ بنوائیں۔",
+        },
+        primaryCta: { label: { en: "Shop swords", ur: "تلواریں دیکھیں" }, href: "/shop/c/swords" },
+        secondaryCta: { label: { en: "Shop knives", ur: "چاقو دیکھیں" }, href: "/shop/c/knives" },
+        // the trust bar under the hero carries the store's promises; no "worldwide shipping" (delivery zones are Pakistan only)
+        badges: [],
+        // dark close-up of a katana hilt: room for the headline on the left, the blade reads at 390px too
+        image: "https://images.unsplash.com/photo-1711725637816-b0755c582c86?w=1600&q=80&auto=format&fit=crop",
       },
-      // "Shop by category" listed the pack's sort views (New arrivals / Best sellers / Sale), none of them a category;
-      // the tiles now open the store's three blade categories. Images stay blank for the seed's topic photos.
-      collections: {
+      // trust bar (rendered as a slim strip under the hero)
+      features: {
+        eyebrow: { en: "", ur: "" },
+        title: { en: "Why buy from the forge", ur: "بھٹی سے کیوں خریدیں" },
+        subtitle: { en: "", ur: "" },
         items: [
-          { title: { en: "Damascus knives", ur: "دمشقی چاقو" }, subtitle: { en: "Pattern-welded, layer on layer", ur: "تہہ در تہہ ڈھلا دمشقی اسٹیل" }, image: "", href: "/shop/c/damascus" },
-          { title: { en: "Swords", ur: "تلواریں" }, subtitle: { en: "Talwars, katanas and scimitars", ur: "تلوار، کٹانا اور عربی شمشیر" }, image: "", href: "/shop/c/swords" },
-          { title: { en: "Hunting & outdoor", ur: "شکاری اور آؤٹ ڈور" }, subtitle: { en: "Field-ready fixed blades", ur: "میدان کے لیے مضبوط بلیڈ" }, image: "", href: "/shop/c/outdoor" },
+          { icon: "Hammer", title: { en: "Hand-forged", ur: "ہاتھ سے ڈھلے" }, text: { en: "Shaped and finished by hand in Wazirabad", ur: "وزیرآباد میں ہاتھ سے تیار اور فنش" } },
+          { icon: "Banknote", title: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, text: { en: "On eligible knives and accessories", ur: "اہل چاقوؤں اور لوازمات پر" } },
+          { icon: "Hourglass", title: { en: "Made to order", ur: "آرڈر پر تیار" }, text: { en: "Custom pieces in 7–28 days", ur: "کسٹم اشیاء 7 سے 28 دن میں" } },
+          { icon: "ShieldCheck", title: { en: "Secure payment", ur: "محفوظ ادائیگی" }, text: { en: "Prepaid options are shown at checkout", ur: "پیشگی ادائیگی کے طریقے چیک آؤٹ پر دکھائے جاتے ہیں" } },
+          { icon: "Truck", title: { en: "Nationwide delivery", ur: "ملک بھر میں ڈیلیوری" }, text: { en: "2–4 working days, in rigid boxes", ur: "2 سے 4 ورکنگ دن، مضبوط ڈبوں میں" } },
         ],
       },
-      // The generic "500+ Products" contradicted a hand-forged catalogue of a dozen pieces; the forge's own figures
-      // echo the about copy ("three generations"), and the Urdu labels say what is counted ("ریٹنگ" alone did not).
+      // sword types first, then the knife and accessory departments (8 tiles: 2 → 4 columns)
+      collections: {
+        eyebrow: { en: "Shop by category", ur: "زمرہ کے لحاظ سے" },
+        title: { en: "Find your blade", ur: "اپنا بلیڈ تلاش کریں" },
+        items: [
+          { title: { en: "Katana", ur: "کٹانا" }, subtitle: { en: "Clay-tempered and Damascus", ur: "مٹی سے ٹیمپر اور دمشقی" }, image: "", href: "/shop/c/katana" },
+          { title: { en: "Talwar", ur: "تلوار" }, subtitle: { en: "Mughal and Indo-Persian", ur: "مغل اور ہند ایرانی" }, image: "", href: "/shop/c/talwar" },
+          { title: { en: "Shamshir & scimitar", ur: "شمشیر" }, subtitle: { en: "Curved Persian blades", ur: "خمدار ایرانی بلیڈ" }, image: "", href: "/shop/c/shamshir-scimitar" },
+          { title: { en: "Medieval & longswords", ur: "قرونِ وسطیٰ کی تلواریں" }, subtitle: { en: "Double-edged European swords", ur: "دو دھاری یورپی تلواریں" }, image: "", href: "/shop/c/medieval-longswords" },
+          { title: { en: "Wakizashi & tanto", ur: "واکیزاشی اور ٹانٹو" }, subtitle: { en: "Short Japanese blades", ur: "جاپانی چھوٹے بلیڈ" }, image: "", href: "/shop/c/wakizashi-tanto" },
+          { title: { en: "Decorative & wall", ur: "آرائشی اور دیواری" }, subtitle: { en: "Display swords and plaques", ur: "ڈسپلے تلواریں اور پلاک" }, image: "", href: "/shop/c/decorative-swords" },
+          { title: { en: "Knives", ur: "چاقو" }, subtitle: { en: "Kitchen, hunting, pocket and khukri", ur: "کچن، شکاری، جیبی اور کُکری" }, image: "", href: "/shop/c/knives" },
+          { title: { en: "Accessories", ur: "لوازمات" }, subtitle: { en: "Sheaths, stands, sharpening, gifts", ur: "غلاف، اسٹینڈ، دھار اور تحائف" }, image: "", href: "/shop/c/accessories" },
+        ],
+      },
+      featuredProducts: {
+        eyebrow: { en: "Bestsellers", ur: "بیسٹ سیلرز" },
+        title: { en: "Most loved at the forge", ur: "سب سے زیادہ پسند کیے گئے" },
+        cta: { label: { en: "View all swords & knives", ur: "تمام تلواریں اور چاقو" }, href: "/shop" },
+      },
+      craft: {
+        eyebrow: { en: "From fire to finish", ur: "آگ سے فنشنگ تک" },
+        title: { en: "How a blade is made", ur: "بلیڈ کیسے بنتا ہے" },
+        body: {
+          en: "Every blade starts as a bar of steel in our coal forge. It is drawn out under the hammer, hardened, ground and polished by hand, then fitted and checked by the smith who made it.",
+          ur: "ہر بلیڈ ہماری کوئلے کی بھٹی میں اسٹیل کی ایک سلاخ سے شروع ہوتا ہے۔ اسے ہتھوڑے سے پھیلایا، سخت کیا، ہاتھ سے گھسا اور پالش کیا جاتا ہے، پھر اسے بنانے والا کاریگر ہی فٹنگ کر کے جانچتا ہے۔",
+        },
+        images: [
+          "https://images.unsplash.com/photo-1766940973188-598a6bd59ad6?w=800&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1716469801932-3b1b5494615c?w=800&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1777621285361-c99fc0b82adc?w=800&q=80&auto=format&fit=crop",
+        ],
+        steps: [
+          { title: { en: "Forging", ur: "ڈھلائی" }, text: { en: "Steel is heated in the coal forge and drawn out under the hammer.", ur: "اسٹیل کوئلے کی بھٹی میں گرم کر کے ہتھوڑے سے پھیلایا جاتا ہے۔" } },
+          { title: { en: "Folding", ur: "تہیں" }, text: { en: "Damascus billets are folded and forge-welded into about 200 layers.", ur: "دمشقی اسٹیل کو فولڈ کر کے تقریباً 200 تہوں میں جوڑا جاتا ہے۔" } },
+          { title: { en: "Hardening", ur: "سختی" }, text: { en: "Quenched and tempered (clay-tempered for katanas) for a hard edge and a tough spine.", ur: "ٹھنڈا کر کے ٹیمپر کیا جاتا ہے (کٹانا مٹی سے)، تاکہ دھار سخت اور پشت مضبوط رہے۔" } },
+          { title: { en: "Grinding", ur: "گھسائی" }, text: { en: "Bevels are ground by hand and polished through finer and finer stones.", ur: "دھار ہاتھ سے گھسی جاتی ہے اور باریک سے باریک پتھروں پر پالش ہوتی ہے۔" } },
+          { title: { en: "Fitting", ur: "فٹنگ" }, text: { en: "Handle, guard and sheath are fitted and every blade is checked before boxing.", ur: "دستہ، گارڈ اور غلاف لگا کر ہر بلیڈ ڈبے میں رکھنے سے پہلے جانچا جاتا ہے۔" } },
+        ],
+      },
+      // gift boxes & engraving band (band photo: two boxed nakiri knives, not a product's main photo)
+      banner: {
+        eyebrow: { en: "Gifts", ur: "تحائف" },
+        title: { en: "Engraved gifts for Eid and weddings", ur: "عید اور شادیوں کے لیے کندہ تحائف" },
+        text: {
+          en: "Boxed Damascus knives and blades engraved with a name or a date. Engraved pieces still leave the workshop within 2 days.",
+          ur: "ڈبوں میں دمشقی چاقو اور نام یا تاریخ کے ساتھ کندہ بلیڈ۔ کندہ اشیاء بھی 2 دن میں ورکشاپ سے روانہ ہو جاتی ہیں۔",
+        },
+        cta: { label: { en: "Shop gift boxes", ur: "گفٹ باکس دیکھیں" }, href: "/shop/c/gift-boxes-engraving" },
+        image: "https://images.unsplash.com/photo-1778049869184-bb8f17ac62c3?w=1200&q=80&auto=format&fit=crop",
+        align: "right",
+      },
+      about: {
+        eyebrow: { en: "Our forge", ur: "ہماری بھٹی" },
+        title: { en: "Three generations of bladesmiths", ur: "بلیڈ سازوں کی تین نسلیں" },
+        body: {
+          en: "Our workshop in Wazirabad has forged knives and swords for three generations. Every blade is shaped, heat-treated and finished by hand, then checked for balance and edge before it leaves. Visit the showroom, or talk to the smiths on WhatsApp.",
+          ur: "وزیرآباد میں ہماری ورکشاپ تین نسلوں سے چاقو اور تلواریں ڈھال رہی ہے۔ ہر بلیڈ ہاتھ سے بنایا، سخت کیا اور فنش کیا جاتا ہے، پھر روانگی سے پہلے توازن اور دھار جانچی جاتی ہے۔ شوروم آئیں، یا واٹس ایپ پر کاریگروں سے بات کریں۔",
+        },
+        image: "https://images.unsplash.com/photo-1780061815274-510448574d30?w=1200&q=80&auto=format&fit=crop",
+        highlights: [
+          { text: { en: "Hand-forged in Wazirabad", ur: "وزیرآباد میں ہاتھ سے ڈھلے" }, icon: "Hammer" },
+          { text: { en: "Honest specs on every blade", ur: "ہر بلیڈ کی درست تفصیل" }, icon: "Ruler" },
+          { text: { en: "WhatsApp help 7 days a week", ur: "ہفتے کے 7 دن واٹس ایپ پر مدد" }, icon: "MessageCircle" },
+        ],
+        cta: { label: { en: "Visit the showroom", ur: "شوروم آئیں" }, href: "/contact" },
+      },
+      // The generic "500+ Products" contradicted a hand-forged catalogue; the forge's own figures echo the about copy
+      // ("three generations"), and the Urdu labels say what is counted ("ریٹنگ" alone did not).
       stats: {
         items: [
           { value: "3", label: { en: "Generations at the forge", ur: "نسلوں سے بھٹی پر" } },
           { value: "10,000+", label: { en: "Blades delivered", ur: "بلیڈ ڈیلیور کیے" } },
           { value: "120+", label: { en: "Cities served", ur: "شہروں تک ترسیل" } },
           { value: "4.9", label: { en: "Average rating", ur: "اوسط ریٹنگ" } },
+        ],
+      },
+      testimonials: {
+        eyebrow: { en: "Reviews", ur: "جائزے" },
+        title: { en: "From our customers", ur: "ہمارے گاہکوں کی رائے" },
+      },
+      faq: {
+        eyebrow: { en: "Before you order", ur: "آرڈر سے پہلے" },
+        title: { en: "Payment, delivery and care", ur: "ادائیگی، ڈیلیوری اور دیکھ بھال" },
+      },
+      cta: {
+        title: { en: "Have a blade in mind?", ur: "کوئی بلیڈ ذہن میں ہے؟" },
+        text: {
+          en: "Send us a photo or a sketch on WhatsApp. The smiths reply within the hour during workshop hours.",
+          ur: "واٹس ایپ پر تصویر یا خاکہ بھیجیں۔ ورکشاپ کے اوقات میں کاریگر ایک گھنٹے میں جواب دیتے ہیں۔",
+        },
+        cta: { label: { en: "WhatsApp the forge", ur: "واٹس ایپ کریں" }, href: "whatsapp" },
+        image: "https://images.unsplash.com/photo-1747238748512-a4d0f8fc49f3?w=1600&q=80&auto=format&fit=crop",
+      },
+      footer: {
+        about: { en: "Hand-forged swords and knives from Wazirabad, delivered across Pakistan.", ur: "وزیرآباد کی ہاتھ سے ڈھلی تلواریں اور چاقو، پورے پاکستان میں ڈیلیوری۔" },
+        columns: [
+          {
+            title: { en: "Shop", ur: "شاپ" },
+            links: [
+              { label: { en: "Swords", ur: "تلواریں" }, href: "/shop/c/swords" },
+              { label: { en: "Knives", ur: "چاقو" }, href: "/shop/c/knives" },
+              { label: { en: "Accessories", ur: "لوازمات" }, href: "/shop/c/accessories" },
+              { label: { en: "Made to order", ur: "آرڈر پر تیار" }, href: "/shop?mto=1" },
+            ],
+          },
+          {
+            title: { en: "The forge", ur: "بھٹی" },
+            links: [
+              { label: { en: "Home", ur: "ہوم" }, href: "/" },
+              { label: { en: "About", ur: "ہمارے بارے میں" }, href: "/#about" },
+              { label: { en: "Contact", ur: "رابطہ" }, href: "/contact" },
+            ],
+          },
         ],
       },
     },

@@ -207,6 +207,12 @@ export function CheckoutForm({
   // unknown rules (request failed / rate-limited) fall back to the defaults: the server re-checks everything anyway
   const rulesLoading = !!productIds && rules?.ids !== productIds;
   const ruleOf = (productId: string): ProductPaymentRules => rules?.data?.[productId] ?? DEFAULT_PAYMENT_RULES;
+  // lines whose product the price refresh left out (deactivated, or its category paused): placeOrder would refuse them,
+  // so they are flagged here and must be removed before the order can be placed
+  const goneKeys = React.useMemo(() => {
+    const data = rules && rules.ids === productIds ? rules.data : null;
+    return new Set(data ? cart.items.filter((i) => !data[i.productId]).map(cartKey) : []);
+  }, [rules, productIds, cart.items]);
 
   /**
    * Drop a field's server error as soon as the visitor edits that field (the city select / "other city" input share "city").
@@ -640,8 +646,16 @@ export function CheckoutForm({
           <ul className="mt-4 divide-y divide-t-border text-sm">
             {cart.items.map((i) => (
               <li key={cartKey(i)} className="flex justify-between gap-3 py-2">
-                <span className="min-w-0">
+                <span className={cn("min-w-0", goneKeys.has(cartKey(i)) && "opacity-70")}>
                   <span className="line-clamp-1 font-medium">{i.name}</span>
+                  {goneKeys.has(cartKey(i)) ? (
+                    <span className={cn("mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-semibold", WARN_TEXT)}>
+                      {t(sui.noLongerAvailable, lang)}
+                      <button type="button" onClick={() => cart.remove(cartKey(i))} className="font-medium underline underline-offset-2 hover:no-underline">
+                        {t(sui.remove, lang)}
+                      </button>
+                    </span>
+                  ) : null}
                   <span className="text-xs text-t-muted-fg">
                     {i.variantName ? `${variantLabel(i.variantName, lang)} · ` : ""}
                     {i.qty} × <Money value={i.unitPrice} lang={lang} />
@@ -786,7 +800,9 @@ export function CheckoutForm({
           <LegalConsentNote lang={lang} policies={policies} className="mt-4 text-xs" />
           {err("consent")}
 
-          <button type="submit" disabled={submitting || belowMin || paused || blocked || rulesLoading || !selected} className="t-btn t-btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
+          {goneKeys.size ? <p className={cn("mt-2 text-xs", WARN_TEXT)}>{t(sui.removeUnavailable, lang)}</p> : null}
+
+          <button type="submit" disabled={submitting || belowMin || paused || blocked || rulesLoading || !selected || goneKeys.size > 0} className="t-btn t-btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
             {/* the amount keeps its own case: under an uppercase button theme (--t-btn-case) "Rs" read "RS" */}
             {submitting ? (
               t(sui.placingOrder, lang)

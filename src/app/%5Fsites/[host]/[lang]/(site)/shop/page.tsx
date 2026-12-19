@@ -5,11 +5,13 @@ import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { ls, t, ui } from "@/lib/i18n";
-import { getCategories, getProducts, type ProductPage, type ProductSort } from "@/modules/ecommerce/queries";
+import { getCategories, getProducts, type ProductPage } from "@/modules/ecommerce/queries";
 import { salePercent } from "@/modules/ecommerce/pricing";
-import type { ProductDTO } from "@/modules/ecommerce/types";
 import { SALE_TAG, listingCanonical, pageLabel, pageOutOfRange, parseShopSearch, shopHref, type ShopSearch } from "@/modules/ecommerce/shop-params";
 import { tagLabel } from "@/modules/ecommerce/ui/strings";
+import { hasListingFilters, parseListingFilters, withListingFilters, type ListingFilterSearch } from "@/modules/ecommerce/ui/listing-filters";
+import { ListingFilterBar } from "@/modules/ecommerce/ui/listing-filter-bar";
+import { filterListing, loadListing, shopSubtitle, wantsFilterBar } from "./listing";
 import { productTrackItem } from "@/modules/marketing/items";
 import { ViewItemListTracker } from "@/modules/marketing/ui/trackers";
 import { EcommerceProviders, CategoryChips, PageTitle, ProductGrid, ShopFilters, ShopPagination, sui } from "@/modules/ecommerce/ui";
@@ -24,46 +26,48 @@ const saleTitle = ls("Sale", "سیل");
  * Search results (`?q=`) are noindex, follow (thin, endless variants); sort and tag filters canonicalise to /shop;
  * later pages of the plain listing keep `?page=N` in the canonical and say "Page N" in the title and description.
  */
-export async function generateMetadata({ searchParams }: { searchParams: Promise<ShopSearch> }): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Search> }): Promise<Metadata> {
   const [ctx, tc, sp] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
   const { q, page, tags } = parseShopSearch(sp);
   const lang = ctx.lang;
   const paged = page > 1 ? ` · ${pageLabel(page, lang)}` : "";
+  // made-to-order / stock / steel / price filters canonicalise to the plain listing, like tag filters
+  const filtered = hasListingFilters(parseListingFilters(sp));
   return tenantPageMetadata(tc, lang, {
     title: `${t(ui.shop, lang)}${paged}`,
-    description: `${t(sui.shopSubtitle, lang)}${paged ? ` ${pageLabel(page, lang)}.` : ""}`,
-    path: listingCanonical("/shop", { q, tags, page }),
+    description: `${shopSubtitle(tc, lang)}${paged ? ` ${pageLabel(page, lang)}.` : ""}`,
+    path: filtered ? "/shop" : listingCanonical("/shop", { q, tags, page }),
     noIndex: q ? "follow" : undefined,
   });
 }
 
-/**
- * `?tags=sale` (the packs' "Sale" collection) lists discounted products (compare price above price)
- * plus anything tagged with one of `tags`. "Discounted" compares two columns, so it is filtered here
- * over the full (search/sort-filtered) listing, then paginated. Store catalogues are small.
- */
-async function getSaleProducts(tenantId: string, opts: { q?: string; sort: ProductSort; page: number; tags: string[] }): Promise<ProductPage> {
-  const all: ProductDTO[] = [];
-  for (let p = 1; p <= 20; p++) {
-    const chunk = await getProducts(tenantId, { q: opts.q, sort: opts.sort, page: p, take: 60 });
-    all.push(...chunk.items);
-    if (p >= chunk.pageCount) break;
-  }
-  const items = all.filter((x) => !!salePercent(x.price, x.comparePrice) || x.tags.some((tag) => opts.tags.includes(tag)));
-  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const page = Math.min(opts.page, pageCount);
-  return { items: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: items.length, page, pageCount };
-}
+type Search = ShopSearch & ListingFilterSearch;
 
-export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopSearch> }) {
+export default async function ShopPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [ctx, tc, sp] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
   requireModulePage(ctx, "ecommerce");
   const { q, sort, page, tags, category } = parseShopSearch(sp);
   const categories = await getCategories(ctx.tenant.id);
   // `/shop?category=<slug>` → the category page (keeps search / sort / tags)
-  if (category && categories.some((c) => c.slug === category)) redirect(shopHref(`/shop/c/${category}`, { q, sort, tags }));
+  if (category && categories.some((c) => c.slug === category)) redirect(withListingFilters(shopHref(`/shop/c/${category}`, { q, sort, tags }), parseListingFilters(sp)));
   const isSale = tags.includes(SALE_TAG);
-  const result = isSale ? await getSaleProducts(ctx.tenant.id, { q, sort, page, tags }) : await getProducts(ctx.tenant.id, { q, sort, page, tags, take: PAGE_SIZE });
+  const filters = parseListingFilters(sp);
+  const filtered = hasListingFilters(filters);
+  const withBar = wantsFilterBar(ctx.category.key, filtered);
+  // `?tags=sale` lists discounted products (compare price above price, two columns) plus anything tagged with one of
+  // `tags`; it and the made-to-order / stock / steel / price filters run over the whole listing (see loadListing)
+  let result: ProductPage;
+  let options: { mto: boolean; steels: { key: string; label: string; count: number }[] } | null = null;
+  if (isSale || withBar) {
+    const all = isSale
+      ? (await loadListing(ctx.tenant.id, { q, sort })).filter((x) => !!salePercent(x.price, x.comparePrice) || x.tags.some((tag) => tags.includes(tag)))
+      : await loadListing(ctx.tenant.id, { q, sort, tags });
+    const out = filterListing(all, filters, page, PAGE_SIZE, ctx.lang);
+    result = out.result;
+    options = withBar ? out.options : null;
+  } else {
+    result = await getProducts(ctx.tenant.id, { q, sort, page, tags, take: PAGE_SIZE });
+  }
   // a page past the last one is a 404 (noindex), not an empty listing served as 200
   if (pageOutOfRange(page, result.pageCount)) notFound();
   // a collection link (`?tags=eid`, `?tags=sale`) gets its own heading; several tags join as "Eid collection · Corporate gifts"
@@ -75,15 +79,16 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(ui.shop, ctx.lang), path: "/shop" }])} />
       <PageTitle lang={ctx.lang}
         title={title}
-        subtitle={t(sui.shopSubtitle, ctx.lang)}
+        subtitle={shopSubtitle(tc, ctx.lang)}
         crumbs={isCollection ? [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang), href: "/shop" }, { label: title }] : [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang) }]}
       />
       <div className="t-container space-y-6 py-8 sm:py-10">
         <CategoryChips categories={categories} ctx={ctx} pageLevel />
-        <ShopFilters ctx={ctx} categories={categories} current={{ q, sort, category: null, tags }} total={result.total} />
-        <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading />
+        <ShopFilters ctx={ctx} categories={categories} current={{ q, sort, category: null, tags, filters }} total={result.total} />
+        {options ? <ListingFilterBar ctx={ctx} basePath="/shop" current={{ q, sort, tags, filters }} options={options} /> : null}
+        <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading emptyText={filtered ? t(sui.noMatches, ctx.lang) : undefined} />
         <ViewItemListTracker listId={q ? "search" : isSale ? "sale" : tags.length ? `tags:${tags.join(",")}` : "shop"} listName={q ? "Search results" : isSale ? "Sale" : tags.length ? tags.join(", ") : "Shop"} items={result.items.map((p) => productTrackItem(p))} />
-        <ShopPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => shopHref("/shop", { q, sort, tags, page: p })} ctx={ctx} />
+        <ShopPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => withListingFilters(shopHref("/shop", { q, sort, tags, page: p }), filters)} ctx={ctx} />
       </div>
     </EcommerceProviders>
   );

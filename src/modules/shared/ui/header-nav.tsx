@@ -3,13 +3,27 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Languages, Menu, User, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Languages, Menu, User, X } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { resizeImageUrl } from "@/lib/responsive-image";
 import { aui } from "@/modules/accounts/strings";
 import { ACCOUNT_HINT_COOKIE } from "@/server/customer-auth/constants";
 
 export type HeaderNavItem = { label: string; href: string; children?: { label: string; href: string }[] };
+
+export type MegaMenuLink = { label: string; href: string };
+/** One mega-menu column: a top category ("Swords"), its sub-categories and an optional photo. */
+export type MegaMenuColumn = { label: string; href: string; allLabel: string; image?: string | null; links: MegaMenuLink[] };
+/**
+ * Opt-in mega menu (templates pass it through SiteHeader): the nav item whose href is `href` ("/shop") opens a
+ * full-width panel of columns on desktop, and accordion groups in the mobile drawer. `links` = a row under the columns.
+ */
+export type MegaMenu = { href: string; columns: MegaMenuColumn[]; links?: MegaMenuLink[] };
+
+/** hover intent: open after a short rest on the trigger, close after the pointer has really left */
+const MEGA_OPEN_MS = 120;
+const MEGA_CLOSE_MS = 200;
 
 /**
  * "Signed in" hint for the account link: a JS-readable, non-sensitive cookie set next to the httpOnly customer session
@@ -25,6 +39,7 @@ export function HeaderNav({
   cta,
   rightSlot,
   account,
+  mega,
   lang,
   urduEnabled,
   variant = "light",
@@ -37,6 +52,8 @@ export function HeaderNav({
   rightSlot?: React.ReactNode;
   /** customer-account link (shop tenants): icon in the bar + entry in the drawer */
   account?: { href: string; className?: string };
+  /** opt-in mega menu (see MegaMenu); without it the nav is unchanged */
+  mega?: MegaMenu;
   lang: "en" | "ur";
   urduEnabled: boolean;
   variant?: "light" | "dark" | "transparent";
@@ -51,9 +68,14 @@ export function HeaderNav({
   // close the drawer on navigation (state adjustment during render, no effect needed); same-page hash links
   // (/#about) keep the pathname, so the drawer links and CTA also close it on click
   const [prevPath, setPrevPath] = React.useState(pathname);
+  const [megaOpen, setMegaOpen] = React.useState(false);
+  // the column photos load on the first open only (the closed panel stays in the HTML for its links)
+  const [megaSeen, setMegaSeen] = React.useState(false);
+  const [drawerGroup, setDrawerGroup] = React.useState<string | null>(null);
   if (pathname !== prevPath) {
     setPrevPath(pathname);
     setOpen(false);
+    setMegaOpen(false);
   }
   React.useEffect(() => {
     if (variant !== "transparent") return;
@@ -115,6 +137,52 @@ export function HeaderNav({
     };
   }, [open, dismiss]);
 
+  /* ---- mega menu (desktop): disclosure button + panel, hover intent, Esc / outside click / focus-out close ---- */
+  const hasMega = !!mega?.columns.length;
+  const megaId = React.useId();
+  const megaBtnRef = React.useRef<HTMLButtonElement>(null);
+  const megaPanelRef = React.useRef<HTMLDivElement>(null);
+  const megaTimer = React.useRef(0);
+  const showMega = React.useCallback((next: boolean) => {
+    window.clearTimeout(megaTimer.current);
+    setMegaOpen(next);
+    if (next) setMegaSeen(true);
+  }, []);
+  // hover intent (mouse only; touch and pen use the click): plain handlers, no factory called during render
+  const megaEnter = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(megaTimer.current);
+    megaTimer.current = window.setTimeout(() => showMega(true), MEGA_OPEN_MS);
+  };
+  const megaLeave = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(megaTimer.current);
+    megaTimer.current = window.setTimeout(() => showMega(false), MEGA_CLOSE_MS);
+  };
+  const inMega = React.useCallback((node: EventTarget | null) => node instanceof Node && (!!megaPanelRef.current?.contains(node) || !!megaBtnRef.current?.contains(node)), []);
+  const megaBlur = (e: React.FocusEvent) => {
+    if (e.relatedTarget && !inMega(e.relatedTarget)) showMega(false);
+  };
+  React.useEffect(() => () => window.clearTimeout(megaTimer.current), []);
+  React.useEffect(() => {
+    if (!megaOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const hadFocus = inMega(document.activeElement);
+      showMega(false);
+      if (hadFocus) megaBtnRef.current?.focus();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!inMega(e.target)) showMega(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [megaOpen, showMega, inMega]);
+
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const dark = variant === "dark" || (variant === "transparent" && !scrolled);
   const other = lang === "ur" ? "en" : "ur";
@@ -164,7 +232,23 @@ export function HeaderNav({
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label={t(ui.mainNavigation, lang)}>
           {items.map((it) =>
-            it.children?.length ? (
+            hasMega && it.href === mega?.href ? (
+              <button
+                key={it.href}
+                ref={megaBtnRef}
+                type="button"
+                aria-expanded={megaOpen}
+                aria-controls={megaId}
+                data-current={isActive(it.href) || undefined}
+                onClick={() => showMega(!megaOpen)}
+                onPointerEnter={megaEnter}
+                onPointerLeave={megaLeave}
+                onBlur={megaBlur}
+                className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && activeCls)}
+              >
+                {it.label} <ChevronDown className={cn("size-3.5 motion-safe:transition-transform", megaOpen && "rotate-180")} aria-hidden="true" />
+              </button>
+            ) : it.children?.length ? (
               <div key={it.href} className="group relative">
                 <Link
                   href={it.href}
@@ -257,6 +341,65 @@ export function HeaderNav({
         </div>
       </div>
 
+      {hasMega && mega ? (
+        <div
+          id={megaId}
+          ref={megaPanelRef}
+          inert={!megaOpen}
+          onPointerEnter={megaEnter}
+          onPointerLeave={megaLeave}
+          onBlur={megaBlur}
+          className={cn(
+            "absolute inset-x-0 top-full z-40 hidden border-b border-t-border bg-t-bg text-t-fg shadow-2xl lg:block",
+            "motion-safe:transition-[opacity,transform,visibility] motion-safe:duration-150",
+            megaOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-1 opacity-0",
+          )}
+        >
+          <div className="t-container grid gap-8 py-8" style={{ gridTemplateColumns: `repeat(${Math.min(mega.columns.length, 4)}, minmax(0, 1fr))` }}>
+            {mega.columns.map((col) => (
+              <div key={col.href} className="min-w-0">
+                {col.image ? (
+                  <Link href={col.href} tabIndex={-1} aria-hidden="true" onClick={() => showMega(false)} className="group/img mb-4 block aspect-[16/9] overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
+                    {megaSeen ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={resizeImageUrl(col.image, 480, { ratio: 16 / 9 }) ?? col.image} alt="" width={480} height={270} loading="lazy" decoding="async" className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 group-hover/img:scale-105" />
+                    ) : null}
+                  </Link>
+                ) : null}
+                <Link href={col.href} onClick={() => showMega(false)} className="font-heading text-base font-semibold hover:text-t-primary">
+                  {col.label}
+                </Link>
+                {col.links.length ? (
+                  <ul className="mt-3 space-y-1.5 text-sm">
+                    {col.links.map((l) => (
+                      <li key={l.href}>
+                        <Link href={l.href} onClick={() => showMega(false)} aria-current={pathname === l.href ? "page" : undefined} className="text-t-muted-fg hover:text-t-fg aria-[current=page]:text-t-primary">
+                          {l.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <Link href={col.href} onClick={() => showMega(false)} className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-t-primary hover:underline">
+                  {col.allLabel} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+                </Link>
+              </div>
+            ))}
+          </div>
+          {mega.links?.length ? (
+            <div className="border-t border-t-border">
+              <div className="t-container flex flex-wrap gap-x-6 gap-y-2 py-3 text-sm">
+                {mega.links.map((l) => (
+                  <Link key={l.href} href={l.href} onClick={() => showMega(false)} className="font-medium hover:text-t-primary">
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* mobile drawer. Visible at once on open (focus can move in right away); on close `visibility` waits 150ms
           so the panel can slide out. */}
       <div
@@ -292,6 +435,48 @@ export function HeaderNav({
                     {c.label}
                   </Link>
                 ))}
+                {/* mega menu as accordion groups; a closed group is display:none, so the focus trap skips its links */}
+                {hasMega && mega && it.href === mega.href ? (
+                  <>
+                    {mega.columns.map((col, i) => {
+                      const expanded = drawerGroup === col.href;
+                      const listId = `${megaId}-g${i}`;
+                      return (
+                        <div key={col.href}>
+                          <button
+                            type="button"
+                            aria-expanded={expanded}
+                            aria-controls={listId}
+                            onClick={() => setDrawerGroup(expanded ? null : col.href)}
+                            className="flex w-full items-center justify-between gap-2 rounded-[var(--t-radius)] px-3 py-2.5 ps-7 text-start text-sm font-medium hover:bg-t-muted"
+                          >
+                            {col.label}
+                            <ChevronDown className={cn("size-4 shrink-0 motion-safe:transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+                          </button>
+                          <ul id={listId} hidden={!expanded} className="pb-1">
+                            <li>
+                              <Link href={col.href} onClick={closeDrawer} aria-current={pathname === col.href ? "page" : undefined} className="block rounded-[var(--t-radius)] px-3 py-2 ps-11 text-sm font-medium text-t-primary hover:bg-t-muted">
+                                {col.allLabel}
+                              </Link>
+                            </li>
+                            {col.links.map((l) => (
+                              <li key={l.href}>
+                                <Link href={l.href} onClick={closeDrawer} aria-current={pathname === l.href ? "page" : undefined} className="block rounded-[var(--t-radius)] px-3 py-2 ps-11 text-sm text-t-muted-fg hover:bg-t-muted">
+                                  {l.label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                    {mega.links?.map((l) => (
+                      <Link key={l.href} href={l.href} onClick={closeDrawer} className="block rounded-[var(--t-radius)] px-3 py-2.5 ps-7 text-sm font-medium hover:bg-t-muted">
+                        {l.label}
+                      </Link>
+                    ))}
+                  </>
+                ) : null}
               </div>
             ))}
             {account ? (
