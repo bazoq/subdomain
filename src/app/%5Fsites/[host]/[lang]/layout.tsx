@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Noto_Nastaliq_Urdu } from "next/font/google";
 import "@/app/globals.css";
 import { getSiteTenant, siteLang } from "@/server/site";
+import { googleFontsCss } from "@/server/google-fonts";
 import { siteShareImage, tenantMetadata, tenantViewport } from "@/server/site-seo";
 import { getTemplateMeta } from "@/templates/registry";
 import { DEFAULT_THEME, DEFAULT_URDU_FONT, googleFontsHref, safeFontName, themeVars } from "@/templates/theme";
@@ -62,19 +63,26 @@ export default async function TenantRootLayout({ children }: { children: React.R
     );
   }
 
-  const lang = await siteLang();
   const theme = getTemplateMeta(tc.tenant.templateId)?.theme ?? DEFAULT_THEME;
   const vars = themeVars(theme, tc.settings.branding, { urduFontVar: URDU_FONT_VAR });
   // Only a template-specific (non-default) Urdu family still comes from Google Fonts.
   const customUrdu = safeFontName(theme.fonts.urdu);
   const fontsHref = googleFontsHref(theme, Boolean(tc.settings.languages.urduEnabled && customUrdu && customUrdu !== DEFAULT_URDU_FONT));
+  // the template fonts' @font-face rules inlined (no render-blocking cross-origin stylesheet); null keeps the <link>
+  const [lang, fontCss] = await Promise.all([siteLang(), googleFontsCss(fontsHref)]);
 
   return (
     // data-scroll-behavior: globals.css sets `scroll-behavior: smooth`; this tells Next to switch it off
     // during route changes (no smooth scroll to the top on navigation, no dev warning).
     <html lang={htmlLang(lang)} dir={dirFor(lang)} data-scroll-behavior="smooth" className={nastaliq.variable} style={vars as React.CSSProperties}>
       <head>
-        {fontsHref ? (
+        {fontCss ? (
+          <>
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            {/* validated by safeFontFaceCss: only @font-face blocks with https://fonts.gstatic.com sources, no < > */}
+            <style dangerouslySetInnerHTML={{ __html: fontCss }} />
+          </>
+        ) : fontsHref ? (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
             <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

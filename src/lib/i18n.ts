@@ -1,11 +1,8 @@
-import { z } from "zod";
-
-/** Every user-facing text field is stored as { en, ur? }. */
-export const localizedString = z.object({
-  en: z.string(),
-  ur: z.string().optional(),
-});
-export type LocalizedString = z.infer<typeof localizedString>;
+/**
+ * Every user-facing text field is stored as { en, ur? }. The zod schema is `localizedString` in `@/lib/i18n-schema`:
+ * this module is imported by almost every client component, so it must not pull zod into the browser bundle.
+ */
+export type LocalizedString = { en: string; ur?: string };
 
 export type Lang = "en" | "ur";
 export const LANGS: Lang[] = ["en", "ur"];

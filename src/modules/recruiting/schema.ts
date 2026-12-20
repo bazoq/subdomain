@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localizedString } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 import { zEmailOptional, zLocalizedLabel, zPhone } from "@/modules/shared/validation";
 import { APPLICATION_STATUSES } from "./constants";
 

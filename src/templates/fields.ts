@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { localizedString, type LocalizedString } from "@/lib/i18n";
+import { type LocalizedString } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 
 /**
  * Field DSL used by every template section. One declaration drives:

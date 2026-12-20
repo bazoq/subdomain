@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { Img } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { cartKey, type CartItem } from "../types";

@@ -3,7 +3,7 @@
  * Kept out of actions.ts because a "use server" module may only export async functions.
  */
 import { z } from "zod";
-import { localizedString } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 import { cleanText } from "@/lib/clean-text";
 import { ORDER_STATUSES } from "./types";
 import { ADVANCE_TYPES, type AdvanceTypeValue } from "./quote";

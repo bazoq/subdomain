@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
-import { Img } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { fmt, sui } from "./strings";

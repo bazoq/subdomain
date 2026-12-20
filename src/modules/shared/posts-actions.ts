@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { audit } from "@/server/audit";
-import { localizedString } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 import { slugify } from "@/lib/utils";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { sanitizeLocalized, zImageUrlOrEmpty } from "@/modules/shared/validation";

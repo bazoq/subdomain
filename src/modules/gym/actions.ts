@@ -6,7 +6,7 @@ import { db, json } from "@/server/db";
 import { requireTenantAdminAction } from "@/server/auth/guards";
 import { hasModule, moduleUnavailable } from "@/modules/shared/module-gate";
 import { audit } from "@/server/audit";
-import { localizedString } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 import { fail, fromZod, success, type ActionResult } from "@/lib/action-result";
 import { sanitizeLocalized } from "@/modules/shared/validation";
 import { localizedText } from "@/modules/shared/content-types";

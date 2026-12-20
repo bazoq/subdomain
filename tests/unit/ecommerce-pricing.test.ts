@@ -412,6 +412,50 @@ describe("placeOrder payments + guards", () => {
     expect(state.orderData).toBeNull();
   });
 
+  it("C9: a tampered request cannot change what is charged (money fields, payment state, coupon, product, qty, city)", async () => {
+    // forged money / payment fields on the line and the order are not in the schema: the catalogue price is charged
+    const forged = await placeOrder({
+      ...base,
+      paymentMethod: "COD",
+      items: [{ productId: "p_ready", variantId: null, qty: 1, unitPrice: 1, price: 1, total: 1 }],
+      subtotal: 1,
+      shipping: 0,
+      discount: 99_999,
+      total: 1,
+      paymentStatus: "PAID",
+      amountPaid: 99_999,
+      advanceDue: 0,
+      status: "DELIVERED",
+    } as never);
+    expect(forged.ok).toBe(true);
+    expect(state.orderData).toMatchObject({ subtotal: 2_500, shipping: 200, discount: 0, total: 2_700, paymentStatus: "UNPAID", amountPaid: 0 });
+    expect(state.orderData).not.toHaveProperty("status", "DELIVERED");
+
+    // a coupon code the store does not have is refused on its field; nothing is placed
+    state.orderData = null;
+    const fake = await order([{ productId: "p_ready", qty: 1 }], { paymentMethod: "COD", couponCode: "FREE100" });
+    expect(fake).toMatchObject({ ok: false, fieldErrors: { couponCode: expect.any(String) } });
+    expect(state.orderData).toBeNull();
+
+    // unknown product, zero / negative / fractional / huge quantities: nothing is placed
+    for (const items of [[{ productId: "p_nope", qty: 1 }], [{ productId: "p_ready", qty: 0 }], [{ productId: "p_ready", qty: -2 }], [{ productId: "p_ready", qty: 1.5 }], [{ productId: "p_ready", qty: 1e9 }]]) {
+      state.orderData = null;
+      const res = await order(items, { paymentMethod: "COD" });
+      expect(res.ok).toBe(false);
+      expect(state.orderData).toBeNull();
+    }
+
+    // a city the store does not list ships at the catch-all fee, never free
+    state.zones = [
+      { id: "z1", name: "Lahore", cities: ["Lahore"], fee: 150, freeAbove: null, etaDays: "1-2", isActive: true, sortOrder: 0 },
+      { id: "z2", name: "Rest of Pakistan", cities: [], fee: 400, freeAbove: null, etaDays: "3-5", isActive: true, sortOrder: 1 },
+    ];
+    state.orderData = null;
+    const away = await order([{ productId: "p_ready", qty: 1 }], { paymentMethod: "COD", city: "Nowhere\u202E" });
+    expect(away.ok).toBe(true);
+    expect(state.orderData).toMatchObject({ shipping: 400, total: 2_900 });
+  });
+
   it("1-A: quantity / line caps and the open-orders-per-phone limit", async () => {
     const tooMany = await order([{ productId: "p_ready", qty: 11 }]);
     expect(tooMany.ok).toBe(false);

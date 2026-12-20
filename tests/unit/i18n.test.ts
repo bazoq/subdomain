@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dirFor, LANGS, localizedString, ls, t, ui } from "@/lib/i18n";
+import { dirFor, LANGS, ls, t, ui } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 
 describe("i18n.t (localized fallback)", () => {
   it("returns empty string for null/undefined", () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localizedString } from "@/lib/i18n";
+import { localizedString } from "@/lib/i18n-schema";
 import { zHttpUrlOrEmpty, zImageUrlList } from "@/modules/shared/validation";
 import { AREA_UNITS, PRICE_UNITS, PROPERTY_TYPES, PURPOSES } from "./constants";
 
