@@ -107,8 +107,10 @@ export interface SectionState<T = Record<string, unknown>> {
 }
 
 /**
- * Everything a template needs. Fully serialisable (no BigInt, Date or functions) so it can
- * be passed to client components as-is.
+ * Everything a template needs (plain JSON: no BigInt, Date or functions). Server Components only: never pass it whole
+ * to a Client Component, whose props are written into the page: it holds every store setting (incl. the owner's
+ * private order-alert contacts) and all section content. Pass `{ lang: ctx.lang }` or `headerCtx(ctx)` instead
+ * (src/templates/client-ctx.ts; tests/unit/client-boundaries.test.ts enforces it).
  */
 export interface SiteContext {
   tenant: SiteTenant;

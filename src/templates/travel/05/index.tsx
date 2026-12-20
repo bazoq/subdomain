@@ -35,6 +35,7 @@ import { durationText, kindLabel, packageDestination, travelStrings } from "@/mo
 import { localizedText } from "@/modules/shared/content-types";
 import { getFeaturedPackages } from "@/modules/travel/queries";
 import { LuxuryHeader } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 /** Contact-form subjects, localized (they were English in Urdu mode). */
 const SUBJECTS = {
@@ -57,7 +58,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     // hairline instead of a solid gold slab that broke the black-and-gold look
     <div data-page-hero="dark" className="flex min-h-screen flex-col bg-t-bg text-t-fg">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      <LuxuryHeader ctx={ctx} />
+      <LuxuryHeader ctx={headerCtx(ctx)} />
       {/* one light serif weight for every section title: the shared blocks default to font-bold, the signature sections are font-medium.
           lining-nums: Cormorant's old-style figures made "14 Days" read "I4 Days" and sat low next to Urdu digits */}
       <main id="main" className={`flex-1 [font-variant-numeric:lining-nums] [&_section_h2]:font-medium ${BTN_SKIN}`}>{children}</main>

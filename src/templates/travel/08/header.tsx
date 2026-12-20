@@ -9,7 +9,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileCheck2, Menu, Stamp, X } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { HeaderCtx } from "@/templates/client-ctx";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Container } from "@/templates/ui/container";
@@ -17,7 +17,7 @@ import { Img } from "@/templates/ui/image";
 import { LangSwitch } from "@/templates/ui/lang-switch";
 import { HEADER_CTA } from "./strings";
 
-export function VisaHeader({ ctx }: { ctx: SiteContext }) {
+export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
   const lang = ctx.lang;
   const pathname = usePathname() ?? "/";
   // open state is keyed by pathname, so following a link closes the panel without an effect

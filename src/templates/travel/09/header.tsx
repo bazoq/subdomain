@@ -10,7 +10,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { HeaderCtx } from "@/templates/client-ctx";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Img } from "@/templates/ui/image";
@@ -20,7 +20,7 @@ import { SocialLinks } from "@/modules/shared/ui/social-links";
 // The header pill used to read "Packages" right next to the "Packages" nav link; it is now the enquiry action.
 const PLAN_TRIP = { en: "Plan a trip", ur: "ٹرپ پلان کریں" };
 
-export function WanderlyHeader({ ctx }: { ctx: SiteContext }) {
+export function WanderlyHeader({ ctx }: { ctx: HeaderCtx }) {
   const lang = ctx.lang;
   const ig = ctx.settings.social.instagram;
   const pathname = usePathname() ?? "/";

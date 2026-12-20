@@ -91,7 +91,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           </div>
         </div>
         <div className="t-fade-up mt-12 text-t-fg [animation-delay:150ms]">
-          <PropertySearch ctx={ctx} cities={cities} />
+          <PropertySearch ctx={{ lang: ctx.lang }} cities={cities} />
         </div>
         {h.badges?.length ? (
           <ul className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3">

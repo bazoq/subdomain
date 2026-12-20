@@ -168,7 +168,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
         ) : null}
         <div id="inquire" className="t-card scroll-mt-24 p-5 shadow-lg">
           <h2 className="font-heading text-lg font-bold">{t(rs.inquire, lang)}</h2>
-          <InquiryForm ctx={ctx} property={{ id: p.id, title, slug: p.slug }} className="mt-3" compact />
+          <InquiryForm ctx={{ lang: ctx.lang }} property={{ id: p.id, title, slug: p.slug }} className="mt-3" compact />
           {!resolvedAgent && agentWa ? (
             <a href={whatsappLink(agentWa, waText)} target="_blank" rel="noreferrer" className="t-btn t-btn-outline mt-3 w-full text-sm">
               {t(rs.whatsappAgent, lang)}

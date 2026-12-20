@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { createBooking } from "../actions";
@@ -41,7 +41,7 @@ export function BookingForm({
   className,
 }: {
   packageId: string;
-  ctx: SiteContext;
+  ctx: LangCtx;
   departures?: string[];
   pricePerPerson?: number;
   className?: string;

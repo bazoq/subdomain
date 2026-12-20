@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Languages, Menu, X } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { HeaderCtx } from "@/templates/client-ctx";
 import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Clos
 import { Img } from "@/templates/ui/image";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 
-export function EditorialHeader({ ctx }: { ctx: SiteContext }) {
+export function EditorialHeader({ ctx }: { ctx: HeaderCtx }) {
   const pathname = usePathname() ?? "/";
   // drawer state is keyed by pathname so navigating closes it without an effect
   const [openAt, setOpenAt] = React.useState<string | null>(null);

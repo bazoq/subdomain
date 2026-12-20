@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Languages, Menu, MessageCircle, Phone, Search, X } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { HeaderCtx } from "@/templates/client-ctx";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
 import { contactPlace } from "@/lib/contact-place";
@@ -16,7 +16,7 @@ import { sui } from "@/modules/ecommerce/ui/strings";
 /** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
 const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), lang: ls("Switch language", "زبان بدلیں") };
 
-export function RetailHeader({ ctx, categories }: { ctx: SiteContext; categories: { label: string; href: string }[] }) {
+export function RetailHeader({ ctx, categories }: { ctx: HeaderCtx; categories: { label: string; href: string }[] }) {
   const pathname = usePathname() ?? "/";
   // drawer state is keyed by pathname so navigating closes it without an effect
   const [openAt, setOpenAt] = React.useState<string | null>(null);

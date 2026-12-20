@@ -34,6 +34,7 @@ import {
 import { kindLabel } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
 import { WanderlyHeader } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 /**
  * Rose accent darkened for small text on white/muted: the raw accent (#f43f5e) is only ~3.7:1 on white, below
@@ -81,7 +82,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className={cn("flex min-h-screen flex-col bg-t-bg", LAYOUT_FX)}>
       <AnnouncementBar ctx={ctx} variant="dark" />
-      <WanderlyHeader ctx={ctx} />
+      <WanderlyHeader ctx={headerCtx(ctx)} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
       <WhatsAppFloat ctx={ctx} />

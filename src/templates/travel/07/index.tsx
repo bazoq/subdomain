@@ -110,7 +110,7 @@ async function Hero({ ctx }: TemplatePageProps) {
           {/* Hero chips wrap and stay centred: the shared phone scroll mask faded "Honeymoon" at 390 although
               nothing overflowed, and with the blurred chips the masked row sometimes painted without "All" in Urdu. */}
           <PackageTabs
-            ctx={ctx}
+            ctx={{ lang: ctx.lang }}
             counts={kinds}
             className="mx-0! flex-wrap! justify-center overflow-visible! px-0! [mask-image:none]! [&_a>span]:hidden [&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg [&_a[aria-current=page]]:bg-t-secondary [&_a[aria-current=page]]:border-t-secondary"
           />

@@ -9,7 +9,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { HeaderCtx } from "@/templates/client-ctx";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Img } from "@/templates/ui/image";
@@ -17,7 +17,7 @@ import { LangSwitch } from "@/templates/ui/lang-switch";
 
 const CTA: { label: LocalizedString; href: string } = { label: { en: "Plan my trip", ur: "میرا سفر پلان کریں" }, href: "/contact" };
 
-export function LuxuryHeader({ ctx }: { ctx: SiteContext }) {
+export function LuxuryHeader({ ctx }: { ctx: HeaderCtx }) {
   const lang = ctx.lang;
   const pathname = usePathname() ?? "/";
   // open state is keyed by pathname, so following a link closes the panel without an effect

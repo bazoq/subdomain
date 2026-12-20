@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Search, SlidersHorizontal } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { jobCountryLabel, jobTypeLabel } from "../helpers";
@@ -25,7 +25,7 @@ export interface JobFilterValues {
  * Layout: one column on phones; from md three columns (keyword over two of them, then location / type, country,
  * button), the single row only from xl: at 768 a `1fr + 3×160px + button` row left the keyword field 0px wide.
  */
-export function JobFilters({ ctx, facets, current, className }: { ctx: SiteContext; facets: JobFacets; current: JobFilterValues; className?: string }) {
+export function JobFilters({ ctx, facets, current, className }: { ctx: LangCtx; facets: JobFacets; current: JobFilterValues; className?: string }) {
   const lang = ctx.lang;
   const formRef = React.useRef<HTMLFormElement>(null);
   const submit = () => formRef.current?.requestSubmit();

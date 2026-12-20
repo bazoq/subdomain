@@ -31,6 +31,7 @@ import { localizedText } from "@/modules/shared/content-types";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 import { formatPhone } from "@/modules/shared/ui/contact-info";
 import { CommunityHeader } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 /* Large-type sections. The 12px letter-spaced eyebrow was tiny next to the 48px titles (and barely legible
    in Nastaliq), so it is larger here, in line with the large-type brief. */
@@ -98,7 +99,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     // leading, so Nastaliq lines touched. In RTL the default is 2 (the global Urdu body leading) and paragraphs keep it.
     <div className="flex min-h-screen flex-col text-[17px] leading-relaxed rtl:leading-loose rtl:[&_p]:leading-loose">
       <AnnouncementBar ctx={ctx} variant="accent" className="text-base font-semibold" />
-      <CommunityHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
+      <CommunityHeader ctx={headerCtx(ctx)} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
       <main id="main" className={cn("flex-1", INNER_TYPE_CLS, MAIN_FORM_CLS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="primary" className={cn("[&_a]:text-base [&_p]:text-base", SMALL_TYPE_UP_CLS, latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />

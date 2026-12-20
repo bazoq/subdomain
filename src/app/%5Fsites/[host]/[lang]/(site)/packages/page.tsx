@@ -53,7 +53,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Sea
       <PageHero ctx={ctx} title={t(ts.ourPackages, ctx.lang)} subtitle={intro(ctx.lang, ctx.tenant.name)} breadcrumbs={crumbs} variant="gradient" />
       <Container className="py-10 sm:py-14">
         <PackageSearch ctx={ctx} destinations={destinations} className="mb-6 max-w-none" />
-        <PackageTabs ctx={ctx} current={filters.kind} counts={result.kinds} params={{ destination: filters.destination, q: filters.q }} className="mb-8" />
+        <PackageTabs ctx={{ lang: ctx.lang }} current={filters.kind} counts={result.kinds} params={{ destination: filters.destination, q: filters.q }} className="mb-8" />
         <PackageGrid result={result} ctx={ctx} params={filters} />
       </Container>
     </>

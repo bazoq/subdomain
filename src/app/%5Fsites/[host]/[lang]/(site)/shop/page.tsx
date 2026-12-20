@@ -84,8 +84,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       />
       <div className="t-container space-y-6 py-8 sm:py-10">
         <CategoryChips categories={categories} ctx={ctx} pageLevel />
-        <ShopFilters ctx={ctx} categories={categories} current={{ q, sort, category: null, tags, filters }} total={result.total} />
-        {options ? <ListingFilterBar ctx={ctx} basePath="/shop" current={{ q, sort, tags, filters }} options={options} /> : null}
+        <ShopFilters ctx={{ lang: ctx.lang }} categories={categories} current={{ q, sort, category: null, tags, filters }} total={result.total} />
+        {options ? <ListingFilterBar ctx={{ lang: ctx.lang }} basePath="/shop" current={{ q, sort, tags, filters }} options={options} /> : null}
         <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading emptyText={filtered ? t(sui.noMatches, ctx.lang) : undefined} />
         <ViewItemListTracker listId={q ? "search" : isSale ? "sale" : tags.length ? `tags:${tags.join(",")}` : "shop"} listName={q ? "Search results" : isSale ? "Sale" : tags.length ? tags.join(", ") : "Shop"} items={result.items.map((p) => productTrackItem(p))} />
         <ShopPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => withListingFilters(shopHref("/shop", { q, sort, tags, page: p }), filters)} ctx={ctx} />

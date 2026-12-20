@@ -103,7 +103,7 @@ async function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="t-fade-up mx-auto mt-8 max-w-5xl [animation-delay:120ms]">
           {/* an apartments-and-rentals brand: the search opens on Rent (and its monthly price steps), not Buy */}
-          <PropertySearch ctx={ctx} cities={cities} defaultPurpose="RENT" className="rounded-[var(--t-radius)] shadow-xl shadow-t-fg/5" />
+          <PropertySearch ctx={{ lang: ctx.lang }} cities={cities} defaultPurpose="RENT" className="rounded-[var(--t-radius)] shadow-xl shadow-t-fg/5" />
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" />

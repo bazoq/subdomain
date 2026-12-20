@@ -15,6 +15,9 @@ import { describe, expect, it } from "vitest";
  *  2. Storefront Client Components (and everything they import, lazily or not) never pull in zod, the whole lucide
  *     icon set (`import * as … from "lucide-react"`, which the `@/templates/ui` barrel needs for icons by name),
  *     the zod-backed `@/lib/i18n-schema`, or a `server-only` module.
+ *  3. Privacy and page weight: server code never passes the whole `SiteContext` / tenant context (or its `settings`)
+ *     to a Client Component. Its props are written into the page, and the context holds every store setting (incl.
+ *     the owner's private order-alert contacts) and all section content. See src/templates/client-ctx.ts.
  */
 
 const ROOT = process.cwd();
@@ -109,6 +112,79 @@ function clientFilesOfSitePages(): string[] {
   return [...out];
 }
 
+const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+/** Does `file` export `name` itself (declaration or local export list)? */
+function declaresExport(file: string, name: string): boolean {
+  const s = stripComments(sources.get(file) ?? "");
+  if (new RegExp(`^\\s*export\\s+(?:async\\s+)?(?:function|const|let|class)\\s+${name}\\b`, "m").test(s)) return true;
+  return [...s.matchAll(/^\s*export\s*\{([^}]*)\}\s*;?\s*$/gm)].some((m) => m[1].split(",").some((p) => (p.trim().split(/\s+as\s+/)[1] ?? p.trim()) === name));
+}
+
+/** Is export `name` of `file` a Client Component (a "use client" export), following named and `*` re-exports? */
+function isClientExport(file: string, name: string, depth = 0): boolean {
+  if (isClient(file)) return declaresExport(file, name);
+  if (depth > 10) return false;
+  const s = stripComments(sources.get(file) ?? "");
+  for (const m of s.matchAll(/^\s*export\s*\{([\s\S]*?)\}\s*from\s*["']([^"']+)["']/gm)) {
+    for (const part of m[1].split(",").map((x) => x.trim()).filter((x) => x && !x.startsWith("type "))) {
+      const [orig, alias] = part.split(/\s+as\s+/).map((x) => x.trim());
+      if ((alias ?? orig) !== name) continue;
+      const r = resolve(file, m[2]);
+      return !!r && isClientExport(r, orig, depth + 1);
+    }
+  }
+  for (const m of s.matchAll(/^\s*export\s*\*\s*from\s*["']([^"']+)["']/gm)) {
+    const r = resolve(file, m[1]);
+    if (r && isClientExport(r, name, depth + 1)) return true;
+  }
+  return false;
+}
+
+/** Local names under which a server file imports Client Components. */
+function clientComponentsImportedBy(file: string): string[] {
+  const s = stripComments(sources.get(file) ?? "");
+  const out: string[] = [];
+  for (const m of s.matchAll(/^\s*import\s+(?!type\s)([\s\S]*?)\s+from\s+["']([^"']+)["']/gm)) {
+    const r = resolve(file, m[2]);
+    if (!r) continue;
+    const clause = m[1].trim();
+    const def = /^([A-Z]\w*)\s*(?:,|$)/.exec(clause);
+    if (def && isClient(r)) out.push(def[1]);
+    const named = /\{([\s\S]*)\}/.exec(clause);
+    if (!named) continue;
+    for (const part of named[1].split(",").map((x) => x.trim()).filter((x) => x && !x.startsWith("type "))) {
+      const [orig, alias] = part.split(/\s+as\s+/).map((x) => x.trim());
+      if (/^[A-Z]/.test(alias ?? orig) && isClientExport(r, orig)) out.push(alias ?? orig);
+    }
+  }
+  return out;
+}
+
+/** The attribute text of every `<Name …>` opening tag in `src` (braces and strings skipped). */
+function openingTags(src: string, name: string): string[] {
+  const out: string[] = [];
+  for (const m of src.matchAll(new RegExp(`<${name}(?=[\\s/>])`, "g"))) {
+    let i = m.index! + m[0].length;
+    let depth = 0;
+    let quote: string | null = null;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === quote && src[i - 1] !== "\\") quote = null;
+      } else if (c === '"' || c === "'" || c === "`") quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    out.push(src.slice(m.index! + m[0].length, i));
+  }
+  return out;
+}
+
+/** Props that hand a Client Component the whole site / tenant context or the whole settings object. */
+const WHOLE_CONTEXT = /=\{\s*(?:ctx|tc|siteCtx)(?:\.settings)?\s*\}|\{\s*\.\.\.(?:ctx|tc|siteCtx)\b/;
+
 function forbiddenIn(file: string, ref: ImportRef): string | null {
   if (ref.typeOnly) return null;
   if (ref.spec === "zod" || ref.spec.startsWith("zod/")) return "zod";
@@ -169,6 +245,25 @@ describe("storefront client bundle boundaries", () => {
       }
     }
     expect(roots.size).toBeGreaterThan(40);
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  it("server code never hands a Client Component the whole site context or settings", () => {
+    const problems: string[] = [];
+    let checked = 0;
+    for (const f of files) {
+      // admin surfaces (tenant admin, super admin) show the owner their own settings behind a login
+      if (isClient(f) || isServerActions(f) || f.endsWith(".ts") || /^src\/app\/\(super\)\/|\/admin\//.test(f)) continue;
+      const src = stripComments(sources.get(f)!);
+      for (const name of clientComponentsImportedBy(f)) {
+        for (const attrs of openingTags(src, name)) {
+          checked++;
+          const bad = WHOLE_CONTEXT.exec(attrs);
+          if (bad) problems.push(`${f}: <${name} … ${bad[0].trim()} …> — pass { lang: ctx.lang } or headerCtx(ctx) (src/templates/client-ctx.ts)`);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(150);
     expect(problems, problems.join("\n")).toEqual([]);
   });
 });

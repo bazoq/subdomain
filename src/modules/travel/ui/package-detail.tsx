@@ -126,7 +126,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
           </p>
           {/* Nastaliq ascenders need more room under the price note line */}
           <h2 className="font-heading mt-5 text-lg font-bold rtl:mt-7">{t(ts.bookThis, lang)}</h2>
-          <BookingForm packageId={pkg.id} ctx={ctx} departures={departures} pricePerPerson={pkg.price} className="mt-3" />
+          <BookingForm packageId={pkg.id} ctx={{ lang: ctx.lang }} departures={departures} pricePerPerson={pkg.price} className="mt-3" />
           {wa ? (
             <a href={whatsappLink(wa, t(ts.whatsAppEnquiry, lang).replace("{title}", () => title).replace("{url}", () => url))} target="_blank" rel="noreferrer" className="t-btn t-btn-outline mt-3 w-full text-sm">
               {t(ts.askWhatsApp, lang)}

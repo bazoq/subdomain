@@ -86,7 +86,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
         <span className="t-eyebrow rtl:mb-2">{ctx.tenant.name}</span>
         <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t(heading, ctx.lang)}</h1>
       </header>
-      <PropertySearch ctx={ctx} cities={result.facets.cities} current={current} defaultPurpose="" className="mb-8" />
+      <PropertySearch ctx={{ lang: ctx.lang }} cities={result.facets.cities} current={current} defaultPurpose="" className="mb-8" />
       <h2 className="sr-only">{t(listingsHeading, ctx.lang)}</h2>
       <PropertyGrid result={result} ctx={ctx} params={current} />
     </Container>

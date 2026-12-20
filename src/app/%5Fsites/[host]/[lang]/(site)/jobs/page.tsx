@@ -47,7 +47,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
       <PageHero ctx={ctx} title={title} subtitle={t(jobsIntro, ctx.lang)} breadcrumbs={[{ label: t(rs.jobs, ctx.lang) }]} variant="gradient" />
       <Container className="py-10 sm:py-14">
         <CategoriesStrip ctx={ctx} className="mb-6" showTitle={false} />
-        <JobFilters ctx={ctx} facets={result.facets} current={filters} className="mb-8" />
+        <JobFilters ctx={{ lang: ctx.lang }} facets={result.facets} current={filters} className="mb-8" />
         <JobList result={result} ctx={ctx} params={filters} />
       </Container>
     </>

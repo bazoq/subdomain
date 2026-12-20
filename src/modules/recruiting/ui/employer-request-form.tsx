@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useActionState } from "react";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { submitLead } from "@/modules/leads/actions";
 import { idle } from "@/lib/action-result";
 import { t, ui } from "@/lib/i18n";
@@ -25,7 +25,7 @@ export function EmployerRequestForm({
   positionsExample,
   locationExample,
 }: {
-  ctx: SiteContext;
+  ctx: LangCtx;
   className?: string;
   /** placeholder of "Positions needed" (default: rs.positionsExample) */
   positionsExample?: string;

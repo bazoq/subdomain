@@ -114,7 +114,7 @@ export default async function EmployersPage() {
           <div className="t-card p-5 sm:p-8">
             <h2 className="font-heading text-xl font-bold">{t(copy.formTitle, lang)}</h2>
             <EmployerRequestForm
-              ctx={ctx}
+              ctx={{ lang: ctx.lang }}
               className="mt-5"
               positionsExample={copy.positionsExample ? t(copy.positionsExample, lang) : undefined}
               locationExample={copy.locationExample ? t(copy.locationExample, lang) : undefined}

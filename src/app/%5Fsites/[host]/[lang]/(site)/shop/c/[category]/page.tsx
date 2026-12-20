@@ -150,8 +150,8 @@ export default async function ShopCategoryPage({ params, searchParams }: { param
             ))}
           </nav>
         ) : null}
-        <ShopFilters ctx={ctx} categories={categories} current={{ q, sort, category: cat.slug, filters }} total={result.total} />
-        {options ? <ListingFilterBar ctx={ctx} basePath={base} current={{ q, sort, filters }} options={options} /> : null}
+        <ShopFilters ctx={{ lang: ctx.lang }} categories={categories} current={{ q, sort, category: cat.slug, filters }} total={result.total} />
+        {options ? <ListingFilterBar ctx={{ lang: ctx.lang }} basePath={base} current={{ q, sort, filters }} options={options} /> : null}
         <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading emptyText={filtered || q ? t(sui.noMatches, lang) : undefined} />
         <ViewItemListTracker listId={`category:${cat.slug}`} listName={t(cat.name, "en") || cat.slug} items={result.items.map((p) => productTrackItem(p))} />
         <ShopPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => withListingFilters(shopHref(base, { q, sort, page: p }), filters)} ctx={ctx} />

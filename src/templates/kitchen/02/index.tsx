@@ -22,6 +22,7 @@ import { CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce
 import { getCategories, getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { RetailHeader, SlideTrack } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 const SLIDE = ls("Slide", "سلائیڈ");
 const PROMOS = ls("Promotions", "پروموشنز");
@@ -95,7 +96,7 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
       {/* shared-module buttons (card Add, PDP, contact, CTA band) take the template's uppercase bold label style */}
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [--t-btn-case:uppercase] [--t-btn-weight:700]">
         <AnnouncementBar ctx={ctx} variant="accent" />
-        <RetailHeader ctx={ctx} categories={categories} />
+        <RetailHeader ctx={headerCtx(ctx)} categories={categories} />
         <main id="main" className={cn("flex-1", CARDS, TITLES, MUTED_INK)}>{children}</main>
         {/* trust band above the dark footer */}
         {/* the divider sits on the full-width band (on the padded container it overshot the content edges);

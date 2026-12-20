@@ -28,13 +28,14 @@ import {
 } from "@/modules/shared/ui";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 import { ClinicHeader } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar ctx={ctx} variant="primary" />
-      <ClinicHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "نرس کے طور پر رجسٹر کریں" : "Register as nurse", href: "/jobs?q=nurse" }} />
+      <ClinicHeader ctx={headerCtx(ctx)} cta={{ label: ctx.lang === "ur" ? "نرس کے طور پر رجسٹر کریں" : "Register as nurse", href: "/jobs?q=nurse" }} />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
       <WhatsAppFloat ctx={ctx} />

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PACKAGE_KINDS } from "../constants";
@@ -21,7 +21,7 @@ export function PackageTabs({
   className,
   showEmpty = false,
 }: {
-  ctx: SiteContext;
+  ctx: LangCtx;
   current?: string;
   counts?: { value: string; count: number }[];
   /** other active filters to keep (destination, q) */

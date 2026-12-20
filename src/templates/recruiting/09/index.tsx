@@ -23,6 +23,7 @@ import { jobPlaceLabel } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { TerminalHeader } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
 
@@ -93,7 +94,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div data-page-hero="muted" className="tt-root flex min-h-screen flex-col bg-t-bg text-t-fg">
       <style>{TT_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="primary" className="font-mono text-sm" />
-      <TerminalHeader ctx={ctx} cta={{ label: ctx.lang === "ur" ? "سی وی جمع کریں" : "submit_cv()", href: "/jobs" }} />
+      <TerminalHeader ctx={headerCtx(ctx)} cta={{ label: ctx.lang === "ur" ? "سی وی جمع کریں" : "submit_cv()", href: "/jobs" }} />
       {/* form grid cells may shrink: at 320 the shared apply form's experience <select> kept its long Urdu option's
           width and pushed every field 11px past the screen edge */}
       <main id="main" className="flex-1 [&_form_.grid>*]:min-w-0">{children}</main>

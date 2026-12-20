@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { FileField } from "@/components/admin/uploader";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
  */
 const FIELD_GRID = "grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2";
 
-export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: SiteContext; className?: string }) {
+export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: LangCtx; className?: string }) {
   const lang = ctx.lang;
   const [value, setValue] = React.useState<FormState>({ jobId, name: "", phone: "", email: "", city: "", experience: "", coverLetter: "", cvMediaId: "" });
   const [errors, setErrors] = React.useState<Record<string, string>>({});

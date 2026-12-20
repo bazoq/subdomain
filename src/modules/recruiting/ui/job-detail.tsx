@@ -73,7 +73,7 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
           {expired ? (
             <p className="mt-3 rounded-[var(--t-radius)] bg-red-50 px-4 py-3 text-sm text-red-700">{t(rs.closed, lang)}</p>
           ) : (
-            <ApplyForm jobId={job.id} ctx={ctx} className="mt-5" />
+            <ApplyForm jobId={job.id} ctx={{ lang: ctx.lang }} className="mt-5" />
           )}
         </section>
       </div>

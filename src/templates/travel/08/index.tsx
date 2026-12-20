@@ -36,6 +36,7 @@ import {
 import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
 import { VisaHeader } from "./islands";
 import { HEADER_CTA } from "./strings";
+import { headerCtx } from "@/templates/client-ctx";
 
 /* ---------- Strings ---------- */
 const COUNTRY: LocalizedString = { en: "Country", ur: "ملک" };
@@ -138,7 +139,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="primary" />
-      <VisaHeader ctx={ctx} />
+      <VisaHeader ctx={headerCtx(ctx)} />
       <main id="main" className="flex-1">{children}</main>
       {/* no hours table in the footer: it made the contact column ~400px taller than the link columns, and the
           contact section (home and /contact) already shows the hours with the open-now status */}

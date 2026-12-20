@@ -35,6 +35,7 @@ import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import { GlassHeader } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
 
@@ -63,7 +64,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     // overflow-x-clip: guards against off-canvas decoration (hero blur blobs, drawer) widening the page; clip keeps sticky working
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="primary" />
-      <GlassHeader ctx={ctx} cta={{ label: t(CV_CTA, ctx.lang), href: "/jobs" }} />
+      <GlassHeader ctx={headerCtx(ctx)} cta={{ label: t(CV_CTA, ctx.lang), href: "/jobs" }} />
       {/* form grid cells may shrink: on /jobs/[slug] the Urdu experience <select> (long "فریش (تجربہ ضروری نہیں)" option)
           kept the shared ApplyForm grid at its intrinsic width, so at 320px every field bled 10px past the left edge */}
       <main id="main" className="flex-1 pt-24 [&_form_.grid>*]:min-w-0">{children}</main>

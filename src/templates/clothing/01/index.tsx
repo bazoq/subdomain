@@ -24,6 +24,7 @@ import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { EditorialHeader, SlideDots } from "./islands";
+import { headerCtx } from "@/templates/client-ctx";
 
 const SLIDE = ls("Slide", "سلائیڈ");
 const CAROUSEL = ls("Carousel", "سلائیڈ شو");
@@ -72,7 +73,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           numbers); the raw #c8a97e is 2.2:1 on white, this mix 5.3:1 (4.9:1 on the muted band) */}
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums [--t-btn-case:uppercase] [--t-btn-tracking:0.12em] [--t-btn-weight:500] [--z-gold:color-mix(in_srgb,var(--t-accent)_55%,var(--t-fg))]">
         <AnnouncementBar ctx={ctx} variant="dark" />
-        <EditorialHeader ctx={ctx} />
+        <EditorialHeader ctx={headerCtx(ctx)} />
         {/* social buttons are square through the shared --t-radius rule (radius none), so no override is needed here */}
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter ctx={ctx} variant="dark" className="[&_h3]:tracking-[0.25em] [&_h3]:text-t-accent" />

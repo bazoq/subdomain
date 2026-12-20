@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
 import { PROPERTY_TYPES, RENT_PRICE_STEPS, SALE_PRICE_STEPS, type Purpose } from "../constants";
@@ -44,7 +44,7 @@ export function PropertySearch({
   showKeyword = true,
   defaultPurpose = "SALE",
 }: {
-  ctx: SiteContext;
+  ctx: LangCtx;
   cities?: { value: string; count?: number }[] | string[];
   current?: PropertySearchValues;
   className?: string;

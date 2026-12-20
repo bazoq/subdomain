@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useActionState } from "react";
-import type { SiteContext } from "@/templates/types";
+import type { LangCtx } from "@/templates/client-ctx";
 import { submitLead } from "@/modules/leads/actions";
 import { idle } from "@/lib/action-result";
 import { t, ui } from "@/lib/i18n";
@@ -16,7 +16,7 @@ export function InquiryForm({
   className,
   compact,
 }: {
-  ctx: SiteContext;
+  ctx: LangCtx;
   property: { id: string; title: string; slug: string };
   className?: string;
   compact?: boolean;
