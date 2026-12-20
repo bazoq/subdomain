@@ -104,7 +104,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
 
   return (
     <EcommerceProviders ctx={ctx}>
-      <JsonLd data={[productJsonLd(tc, product, lang, tc.host, { summary, reviews: firstReviews.reviews }), breadcrumbJsonLd(tc, crumbs)]} />
+      <JsonLd data={[productJsonLd(tc, product, lang, tc.host, { summary, reviews: firstReviews.reviews }), breadcrumbJsonLd(tc, crumbs, tc.host, lang)]} />
       <div className="t-container py-6 sm:py-10">
         <nav aria-label={ctx.lang === "ur" ? "صفحے کا راستہ" : "Breadcrumb"} className="mb-5 flex flex-wrap items-center gap-1 text-xs text-t-muted-fg">
           <Link href="/" className="hover:text-t-fg">

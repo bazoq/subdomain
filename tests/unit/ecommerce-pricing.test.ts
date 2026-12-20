@@ -207,6 +207,23 @@ describe("productJsonLd offers", () => {
     const ld = productJsonLd(ctx(), p, "en") as { offers: Record<string, unknown> };
     expect(ld.offers).toMatchObject({ "@type": "Offer", price: 2500, priceCurrency: "PKR" });
   });
+
+  it("url, @id and offer url are the page in its language (Urdu under /ur on an English-default store)", () => {
+    state.patch = (s) => {
+      (s as { languages: unknown }).languages = { urduEnabled: true, defaultLang: "en" };
+    };
+    try {
+      const ur = productJsonLd(ctx(), product(), "ur") as { url: string; "@id": string; offers: Record<string, unknown> };
+      expect(ur.url).toBe("https://acme.pk/ur/shop/kurta");
+      expect(ur["@id"]).toBe("https://acme.pk/ur/shop/kurta#product");
+      expect(ur.offers.url).toBe("https://acme.pk/ur/shop/kurta");
+      expect((productJsonLd(ctx(), product(), "en") as { url: string }).url).toBe("https://acme.pk/shop/kurta");
+    } finally {
+      state.patch = null;
+    }
+    // an English-only store never prefixes, even when asked for Urdu
+    expect((productJsonLd(ctx(), product(), "ur") as { url: string }).url).toBe("https://acme.pk/shop/kurta");
+  });
 });
 
 describe("placeOrder pricing", () => {

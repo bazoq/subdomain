@@ -336,7 +336,7 @@ describe("moderation", () => {
 });
 
 describe("JSON-LD", () => {
-  const tc = { tenant: { id: "t1", name: "Blade House" }, settings: { business: {}, contact: {}, social: {} }, host: "shop.example.pk", category: { key: "blades" } } as never;
+  const tc = { tenant: { id: "t1", name: "Blade House" }, settings: { business: {}, contact: {}, social: {}, languages: { urduEnabled: false, defaultLang: "en" } }, host: "shop.example.pk", category: { key: "blades" } } as never;
   const product = {
     id: "p1",
     slug: "katana",

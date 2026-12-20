@@ -690,6 +690,20 @@ describe("canonical + hreflang per page language", () => {
     expect(seo.buildTenantPageMetadata(enDefault(), "en", { path: "/shop?q=x", noIndex: "follow" }).alternates).toEqual({ canonical: `${O}/shop?q=x` });
   });
 
+  it("breadcrumbJsonLd with a language points each item at the URL in that language", () => {
+    const items = [
+      { name: "ہوم", path: "/" },
+      { name: "دکان", path: "/shop" },
+      { name: "تلواریں", path: "/shop/c/swords" },
+    ];
+    const urls = (ld: Record<string, unknown>) => (ld.itemListElement as Array<{ item: string }>).map((i) => i.item);
+    expect(urls(seo.breadcrumbJsonLd(enDefault(), items, undefined, "ur"))).toEqual([`${O}/ur`, `${O}/ur/shop`, `${O}/ur/shop/c/swords`]);
+    expect(urls(seo.breadcrumbJsonLd(enDefault(), items, undefined, "en"))).toEqual([`${O}/`, `${O}/shop`, `${O}/shop/c/swords`]);
+    expect(urls(seo.breadcrumbJsonLd(urDefault(), items, undefined, "en"))).toEqual([`${O}/en`, `${O}/en/shop`, `${O}/en/shop/c/swords`]);
+    // without a language (other modules) the paths stay as given
+    expect(urls(seo.breadcrumbJsonLd(enDefault(), items))).toEqual([`${O}/`, `${O}/shop`, `${O}/shop/c/swords`]);
+  });
+
   it("tenantLangUrl / tenantLanguageAlternates on a given host", () => {
     expect(seo.tenantLangUrl(enDefault(), "/contact", "ur", "www.damascusforge.pk")).toBe("https://www.damascusforge.pk/ur/contact");
     expect(seo.tenantLanguageAlternates(ctx(), "/contact")).toBeUndefined();

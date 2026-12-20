@@ -874,11 +874,16 @@ export interface BreadcrumbItem {
   path: string;
 }
 
-export function breadcrumbJsonLd(tc: TenantContext, items: BreadcrumbItem[], host: string = tc.host): JsonLdObject {
+/**
+ * BreadcrumbList with absolute item URLs. With `lang`, each item is the URL of that language (`/ur/…` on an
+ * English-default site), so an Urdu page's trail points at Urdu pages like its canonical and hreflang do.
+ */
+export function breadcrumbJsonLd(tc: TenantContext, items: BreadcrumbItem[], host: string = tc.host, lang?: Lang): JsonLdObject {
+  const url = (path: string) => (lang ? tenantLangUrl(tc, path, lang, host) : tenantUrl(tc, path, host));
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: tenantUrl(tc, it.path, host) })),
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: url(it.path) })),
   };
 }
 

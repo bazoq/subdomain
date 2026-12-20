@@ -42,7 +42,7 @@ export default async function SitePagePage({ params }: Props) {
   const title = t(p.title as LocalizedString, ctx.lang);
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: `/p/${p.slug}` }])} />
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: `/p/${p.slug}` }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant="simple" />
       <section className="py-12 sm:py-16">
         <Container className="max-w-3xl">

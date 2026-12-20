@@ -1,5 +1,5 @@
 import type { TenantContext } from "@/server/tenant";
-import { businessId, customSeoText, displayName, nameInSentence, sentence, siteActionText, tenantUrl, type JsonLdObject } from "@/server/site-seo";
+import { businessId, customSeoText, displayName, nameInSentence, sentence, siteActionText, tenantLangUrl, type JsonLdObject } from "@/server/site-seo";
 import { t, type Lang } from "@/lib/i18n";
 import { clampDescription, squash } from "@/lib/seo-text";
 import { safeExternalUrl } from "@/lib/utils";
@@ -63,10 +63,10 @@ function productBrand(p: ProductDTO): string | undefined {
  * Variants become an AggregateOffer (low/high price); availability follows the storefront badge (untracked stock is
  * always "in stock"). aggregateRating + review only from the product's APPROVED customer reviews (`reviews`), and only
  * when there is at least one: never an invented or default rating (a structured-data policy violation). The reviews
- * are the newest ones the page itself shows.
+ * are the newest ones the page itself shows. `url` is the page in `lang` (`/ur/shop/…` on an English-default site).
  */
 export function productJsonLd(tc: TenantContext, p: ProductDTO, lang: Lang, host: string = tc.host, reviews?: ProductReviewsLd): JsonLdObject {
-  const url = tenantUrl(tc, `/shop/${p.slug}`, host);
+  const url = tenantLangUrl(tc, `/shop/${p.slug}`, lang, host);
   const variants = p.variants.filter((v) => v.isActive);
   const prices = variants.length ? variants.map((v) => effectivePrice(p, v)) : [p.price];
   const low = Math.min(...prices);

@@ -76,7 +76,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <EcommerceProviders ctx={ctx}>
-      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(ui.shop, ctx.lang), path: "/shop" }])} />
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(ui.shop, ctx.lang), path: "/shop" }], tc.host, ctx.lang)} />
       <PageTitle lang={ctx.lang}
         title={title}
         subtitle={shopSubtitle(tc, ctx.lang)}

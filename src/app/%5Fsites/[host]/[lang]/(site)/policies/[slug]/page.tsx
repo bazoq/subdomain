@@ -53,7 +53,7 @@ export default async function PolicyPage({ params }: Props) {
   const updated = policy.effectiveDate ? UPDATED[ctx.lang].replace("{date}", policy.effectiveDate) : undefined;
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: policy.title, path: policyPath(data.slug) }])} />
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: policy.title, path: policyPath(data.slug) }], tc.host, ctx.lang)} />
       <PageHero
         ctx={ctx}
         title={policy.title}

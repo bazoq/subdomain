@@ -101,7 +101,7 @@ export default async function ShopCategoryPage({ params, searchParams }: { param
 
   return (
     <EcommerceProviders ctx={ctx}>
-      <JsonLd data={breadcrumbJsonLd(tc, crumbItems)} />
+      <JsonLd data={breadcrumbJsonLd(tc, crumbItems, tc.host, lang)} />
       {intro ? (
         // a category with an intro text gets the full header: photo, name, intro and product count
         <header className="relative isolate overflow-hidden border-b border-t-border bg-t-dark text-t-dark-fg">

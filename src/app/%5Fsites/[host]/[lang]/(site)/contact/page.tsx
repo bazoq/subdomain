@@ -64,7 +64,7 @@ export default async function ContactPage() {
   const title = t(ui.contactUs, ctx.lang);
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/contact" }])} />
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/contact" }], tc.host, ctx.lang)} />
       {/* stores and restaurants use the muted inner-page header (shop, PDP, menu); service sites keep the gradient hero of their services/team pages */}
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant={hasModule(ctx, "ecommerce") || hasModule(ctx, "restaurant") ? "simple" : "gradient"} />
       <ContactBlock
