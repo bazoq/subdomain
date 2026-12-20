@@ -2,7 +2,7 @@ import "server-only";
 import { t, type Lang } from "@/lib/i18n";
 import type { TenantContext } from "@/server/tenant";
 import { enabledManualMethods } from "@/server/payments/settings";
-import { getProducts, type ProductPage, type ProductSort } from "@/modules/ecommerce/queries";
+import { getListingProducts, type ProductPage, type ProductSort } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { applyListingFilters, steelOptions, type ListingFilters } from "@/modules/ecommerce/ui/listing-filters";
 import { sui } from "@/modules/ecommerce/ui/strings";
@@ -10,16 +10,10 @@ import { sui } from "@/modules/ecommerce/ui/strings";
 /**
  * Shared by /shop and /shop/c/[slug]. Filters that compare columns or read the specs (sale, made to order, stock,
  * steel, price) run here over the whole search/sort-filtered listing, then it is paginated. Store catalogues are
- * small (at most 20 × 60 rows are read).
+ * small; the listing is read in one query (getListingProducts, at most LISTING_MAX rows).
  */
-export async function loadListing(tenantId: string, opts: { q?: string; sort: ProductSort; categorySlug?: string; tags?: string[] }): Promise<ProductDTO[]> {
-  const all: ProductDTO[] = [];
-  for (let p = 1; p <= 20; p++) {
-    const chunk = await getProducts(tenantId, { q: opts.q, sort: opts.sort, categorySlug: opts.categorySlug, tags: opts.tags, page: p, take: 60 });
-    all.push(...chunk.items);
-    if (p >= chunk.pageCount) break;
-  }
-  return all;
+export function loadListing(tenantId: string, opts: { q?: string; sort: ProductSort; categorySlug?: string; tags?: string[] }): Promise<ProductDTO[]> {
+  return getListingProducts(tenantId, { q: opts.q, sort: opts.sort, categorySlug: opts.categorySlug, tags: opts.tags });
 }
 
 /** One page of `items` (a page past the last is clamped; the pages 404 it by the requested page). */

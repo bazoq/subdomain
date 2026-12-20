@@ -47,26 +47,28 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const [ctx, tc, sp] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
   requireModulePage(ctx, "ecommerce");
   const { q, sort, page, tags, category } = parseShopSearch(sp);
-  const categories = await getCategories(ctx.tenant.id);
-  // `/shop?category=<slug>` → the category page (keeps search / sort / tags)
-  if (category && categories.some((c) => c.slug === category)) redirect(withListingFilters(shopHref(`/shop/c/${category}`, { q, sort, tags }), parseListingFilters(sp)));
   const isSale = tags.includes(SALE_TAG);
   const filters = parseListingFilters(sp);
   const filtered = hasListingFilters(filters);
   const withBar = wantsFilterBar(ctx.category.key, filtered);
   // `?tags=sale` lists discounted products (compare price above price, two columns) plus anything tagged with one of
-  // `tags`; it and the made-to-order / stock / steel / price filters run over the whole listing (see loadListing)
+  // `tags`; it and the made-to-order / stock / steel / price filters run over the whole listing (see loadListing).
+  // Categories and products are read side by side (one round trip each, not one after the other).
+  const [categories, listing] = await Promise.all([
+    getCategories(ctx.tenant.id),
+    isSale || withBar ? loadListing(ctx.tenant.id, isSale ? { q, sort } : { q, sort, tags }) : getProducts(ctx.tenant.id, { q, sort, page, tags, take: PAGE_SIZE }),
+  ]);
+  // `/shop?category=<slug>` → the category page (keeps search / sort / tags)
+  if (category && categories.some((c) => c.slug === category)) redirect(withListingFilters(shopHref(`/shop/c/${category}`, { q, sort, tags }), filters));
   let result: ProductPage;
   let options: { mto: boolean; steels: { key: string; label: string; count: number }[] } | null = null;
-  if (isSale || withBar) {
-    const all = isSale
-      ? (await loadListing(ctx.tenant.id, { q, sort })).filter((x) => !!salePercent(x.price, x.comparePrice) || x.tags.some((tag) => tags.includes(tag)))
-      : await loadListing(ctx.tenant.id, { q, sort, tags });
+  if (Array.isArray(listing)) {
+    const all = isSale ? listing.filter((x) => !!salePercent(x.price, x.comparePrice) || x.tags.some((tag) => tags.includes(tag))) : listing;
     const out = filterListing(all, filters, page, PAGE_SIZE, ctx.lang);
     result = out.result;
     options = withBar ? out.options : null;
   } else {
-    result = await getProducts(ctx.tenant.id, { q, sort, page, tags, take: PAGE_SIZE });
+    result = listing;
   }
   // a page past the last one is a 404 (noindex), not an empty listing served as 200
   if (pageOutOfRange(page, result.pageCount)) notFound();

@@ -183,6 +183,34 @@ describe("storefront queries hide products of paused categories", () => {
     expect((await queries.getProduct(T, "katana"))?.slug).toBe("katana");
   });
 
+  it("whole listing (/shop filter bar, sale): one product query, same rule as the paginated listing", async () => {
+    const { db: mock } = await import("@/server/db");
+    vi.mocked(mock.product.findMany).mockClear();
+    vi.mocked(mock.product.count).mockClear();
+    expect(slugs(await queries.getListingProducts(T, {}))).toEqual(["chef-knife", "gift-card", "hatchet", "kitchen-set"]);
+    expect(vi.mocked(mock.product.findMany)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(mock.product.findMany).mock.calls[0]?.[0]?.take).toBe(queries.LISTING_MAX);
+    expect(vi.mocked(mock.product.count)).not.toHaveBeenCalled();
+    // category branches: a paused category lists nothing, a visible parent only its visible branch
+    expect(await queries.getListingProducts(T, { categorySlug: "swords" })).toEqual([]);
+    expect(await queries.getListingProducts(T, { categorySlug: "katana" })).toEqual([]);
+    expect(slugs(await queries.getListingProducts(T, { categorySlug: "knives" }))).toEqual(["chef-knife", "kitchen-set"]);
+    expect(slugs(await queries.getListingProducts(T, { categorySlug: "outdoor" }))).toEqual(["hatchet"]);
+    // and resuming brings them back
+    db.categories = db.categories.map((c) => ({ ...c, isActive: true }));
+    expect(await queries.getListingProducts(T, {})).toHaveLength(7);
+  });
+
+  it("whole listing: a search still drops products of paused categories", async () => {
+    // the stand-in cannot evaluate the JSON-path search, so let every row through the search and check the rule
+    const { db: mock } = await import("@/server/db");
+    vi.mocked(mock.product.findMany).mockImplementationOnce((async () =>
+      db.products.filter((p) => p.isActive).map((p) => ({ ...p, category: db.categories.find((c) => c.id === p.categoryId) ?? null, variants: [] }))) as never);
+    const found = await queries.getListingProducts(T, { q: "k" });
+    expect(slugs(found)).toEqual(["chef-knife", "gift-card", "hatchet", "kitchen-set"]);
+    expect((vi.mocked(mock.product.findMany).mock.lastCall?.[0]?.where as Row).OR).toBeDefined();
+  });
+
   it("getHiddenCategoryIds lists the hidden branch", async () => {
     expect((await queries.getHiddenCategoryIds(T)).sort()).toEqual(["katana", "skinners", "swords"]);
   });

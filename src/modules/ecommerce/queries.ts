@@ -6,7 +6,7 @@ import { slugify } from "@/lib/utils";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 import { toCategoryDTO, toOrderDTO, toProductDTO, toPublicOrderDTO, toShippingZoneDTO } from "./mappers";
 import { descendantIds, visibleCategoryIds } from "./category-tree";
-import { CATEGORY_VISIBILITY_SELECT, hiddenCategoryIds, visibleProductWhere } from "./product-visibility";
+import { CATEGORY_VISIBILITY_SELECT, hiddenCategoryIds, productCategoryVisible, visibleProductWhere } from "./product-visibility";
 import type { CategoryDTO, OrderDTO, ProductDTO, ShippingZoneDTO } from "./types";
 
 export type ProductSort = "newest" | "price_asc" | "price_desc" | "featured";
@@ -88,17 +88,15 @@ function capitalise(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Paginated storefront listing. */
-export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {}): Promise<ProductPage> => {
-  const take = Math.min(60, Math.max(1, opts.take ?? 24));
-  const page = Math.max(1, opts.page ?? 1);
+/**
+ * The storefront filter shared by the listings: active products, optionally a category branch, tags or a search.
+ * Category visibility (paused categories) is NOT part of it: each caller applies it (see product-visibility.ts).
+ */
+async function listingWhere(tenantId: string, opts: ProductQuery): Promise<Prisma.ProductWhereInput> {
   const q = opts.q?.trim().slice(0, 80);
-  const hidden = await getHiddenCategoryIds(tenantId);
   const where: Prisma.ProductWhereInput = {
     tenantId,
     isActive: true,
-    // products of a paused category are not sold (AND: `where.OR` below is the search)
-    AND: [visibleProductWhere(hidden)],
     ...(opts.featured ? { isFeatured: true } : {}),
     ...(opts.categorySlug ? { categoryId: { in: await categoryBranchIds(tenantId, opts.categorySlug) } } : {}),
     ...(opts.tags?.length ? { tags: { hasSome: opts.tags } } : {}),
@@ -133,11 +131,39 @@ export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {
       },
     ];
   }
+  return where;
+}
+
+/** Paginated storefront listing. */
+export const getProducts = cache(async (tenantId: string, opts: ProductQuery = {}): Promise<ProductPage> => {
+  const take = Math.min(60, Math.max(1, opts.take ?? 24));
+  const page = Math.max(1, opts.page ?? 1);
+  const [hidden, base] = await Promise.all([getHiddenCategoryIds(tenantId), listingWhere(tenantId, opts)]);
+  // products of a paused category are not sold (AND: `where.OR` is the search)
+  const where: Prisma.ProductWhereInput = { ...base, AND: [visibleProductWhere(hidden)] };
   const [total, rows] = await Promise.all([
     db.product.count({ where }),
     db.product.findMany({ where, orderBy: orderBy(opts.sort), take, skip: (page - 1) * take, include: productInclude }),
   ]);
   return { items: rows.map(toProductDTO), total, page, pageCount: Math.max(1, Math.ceil(total / take)) };
+});
+
+/** Most rows a whole-listing read returns (store catalogues are far smaller). */
+export const LISTING_MAX = 1200;
+
+/**
+ * The whole storefront listing (search, category branch and tags applied; at most LISTING_MAX rows) in ONE query, for
+ * the pages that filter and paginate in memory (/shop and /shop/c/* with the blade filter bar or `?tags=sale`). The
+ * paused-category check runs alongside the query and is applied to the rows, so the listing is one product read
+ * whatever the catalogue size (paging through getProducts cost a count and a page query per 60 products, in turn).
+ */
+export const getListingProducts = cache(async (tenantId: string, opts: Pick<ProductQuery, "q" | "sort" | "categorySlug" | "tags"> = {}): Promise<ProductDTO[]> => {
+  const [hiddenIds, rows] = await Promise.all([
+    getHiddenCategoryIds(tenantId),
+    listingWhere(tenantId, opts).then((where) => db.product.findMany({ where, orderBy: orderBy(opts.sort), take: LISTING_MAX, include: productInclude })),
+  ]);
+  const hidden = new Set(hiddenIds);
+  return rows.filter((r) => productCategoryVisible(r.categoryId, hidden)).map(toProductDTO);
 });
 
 /** Single active product by slug with variants + category; null when missing, paused or in a paused category (→ 404). */

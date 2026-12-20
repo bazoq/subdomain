@@ -58,18 +58,20 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 export default async function ShopCategoryPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
   const [ctx, tc, { category }, sp] = await Promise.all([getSiteContext(), requireTenant(), params, searchParams]);
   requireModulePage(ctx, "ecommerce");
-  const cat = await getCategoryBySlug(ctx.tenant.id, category);
-  if (!cat) notFound();
   const lang = ctx.lang;
   const { q, sort, page } = parseShopSearch(sp);
   const filters = parseListingFilters(sp);
   const filtered = hasListingFilters(filters);
   const withBar = wantsFilterBar(ctx.category.key, filtered);
-  const base = `/shop/c/${cat.slug}`;
-  const [categories, listing] = await Promise.all([
+  // the category, the category tree and the products are read side by side (the listing of a missing or paused
+  // category is empty, and the page 404s on `cat` below)
+  const [cat, categories, listing] = await Promise.all([
+    getCategoryBySlug(ctx.tenant.id, category),
     getCategories(ctx.tenant.id),
-    withBar ? loadListing(ctx.tenant.id, { q, sort, categorySlug: cat.slug }) : getProducts(ctx.tenant.id, { categorySlug: cat.slug, q, sort, page, take: PAGE_SIZE }),
+    withBar ? loadListing(ctx.tenant.id, { q, sort, categorySlug: category }) : getProducts(ctx.tenant.id, { categorySlug: category, q, sort, page, take: PAGE_SIZE }),
   ]);
+  if (!cat) notFound();
+  const base = `/shop/c/${cat.slug}`;
   let result: ProductPage;
   let options: { mto: boolean; steels: { key: string; label: string; count: number }[] } | null = null;
   if (Array.isArray(listing)) {
