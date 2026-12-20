@@ -65,7 +65,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <CardTitle>{lead.subject || "Message"}</CardTitle>
             </CardHeader>
             <CardContent>
-              {lead.message ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">{lead.message}</p> : <p className="text-sm text-slate-400">No message text.</p>}
+              {lead.message ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">{lead.message}</p> : <p className="text-sm text-slate-500">No message text.</p>}
             </CardContent>
           </Card>
 
@@ -111,7 +111,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                       </a>
                     </li>
                   ))}
-                  {files.length < lead.fileIds.length ? <li className="px-5 py-3 text-xs text-slate-400">{lead.fileIds.length - files.length} file(s) no longer available.</li> : null}
+                  {files.length < lead.fileIds.length ? <li className="px-5 py-3 text-xs text-slate-500">{lead.fileIds.length - files.length} file(s) no longer available.</li> : null}
                 </ul>
               </CardContent>
             </Card>

@@ -60,7 +60,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               <CardTitle>Cover letter</CardTitle>
             </CardHeader>
             <CardContent>
-              {a.coverLetter ? <p className="whitespace-pre-wrap text-sm text-slate-700">{a.coverLetter}</p> : <p className="text-sm text-slate-400">No cover letter provided.</p>}
+              {a.coverLetter ? <p className="whitespace-pre-wrap text-sm text-slate-700">{a.coverLetter}</p> : <p className="text-sm text-slate-500">No cover letter provided.</p>}
             </CardContent>
           </Card>
         </div>

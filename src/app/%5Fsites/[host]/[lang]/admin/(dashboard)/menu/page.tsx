@@ -112,7 +112,7 @@ export default async function MenuItemsPage({ searchParams }: { searchParams: Se
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={r.imageUrl} alt="" className="size-12 rounded-lg object-cover" />
                         ) : (
-                          <div className="flex size-12 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                          <div className="flex size-12 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
                             <UtensilsCrossed className="size-5" />
                           </div>
                         )}
@@ -127,7 +127,7 @@ export default async function MenuItemsPage({ searchParams }: { searchParams: Se
                         </div>
                       </div>
                     </TD>
-                    <TD>{r.category ? t(r.category.name as LocalizedString) : <span className="text-slate-400">—</span>}</TD>
+                    <TD>{r.category ? t(r.category.name as LocalizedString) : <span className="text-slate-500">—</span>}</TD>
                     <TD>
                       <span className="font-semibold">{formatPKR(r.price)}</span>
                       {sizes.length ? <span className="block text-xs text-slate-500">{sizes.map((s) => `${s.name} ${s.price}`).join(" · ")}</span> : null}
@@ -149,7 +149,7 @@ export default async function MenuItemsPage({ searchParams }: { searchParams: Se
                             Edit
                           </Button>
                         </Link>
-                        <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Delete "${name.en}"?`} action={deleteMenuItem.bind(null, r.id)}>
+                        <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label={`Delete ${name.en}`} title={`Delete ${name.en}`} confirm={`Delete "${name.en}"?`} action={deleteMenuItem.bind(null, r.id)}>
                           <Trash2 />
                         </ActionButton>
                       </div>

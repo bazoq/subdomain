@@ -18,7 +18,7 @@ export default function AdminError({ error, retry, reset }: { error: Error & { d
       <h1 className="mt-4 text-lg font-semibold text-slate-900">This page could not be loaded</h1>
       <p className="mt-1 text-sm text-slate-600">Something went wrong on our side. Your data is safe — try again in a moment. If it keeps happening, contact support and quote the reference below.</p>
       {error.digest ? (
-        <p className="mt-3 text-xs text-slate-400">
+        <p className="mt-3 text-xs text-slate-500">
           Reference: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-600">{error.digest}</code>
         </p>
       ) : null}

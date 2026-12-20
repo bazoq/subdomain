@@ -745,7 +745,7 @@ export function SettingsForm({ initial, businessName = "", modules, initialTab, 
             ) : dirtyLabels.length ? (
               <span className="text-amber-600">Unsaved changes: {dirtyLabels.join(", ")}</span>
             ) : (
-              <span className="text-slate-400">Each section saves separately.</span>
+              <span className="text-slate-500">Each section saves separately.</span>
             )}
           </span>
           <Button type="submit" loading={saving} disabled={!dirty.has(tab) && errorCount === 0}>

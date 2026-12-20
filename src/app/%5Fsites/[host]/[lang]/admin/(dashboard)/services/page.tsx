@@ -48,7 +48,7 @@ export default async function ServicesAdminPage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={r.imageUrl} alt="" className="size-10 rounded-md object-cover" />
                       ) : (
-                        <span className="flex size-10 items-center justify-center rounded-md bg-slate-100 text-slate-400">
+                        <span className="flex size-10 items-center justify-center rounded-md bg-slate-100 text-slate-500">
                           <Layers className="size-4" />
                         </span>
                       )}
@@ -58,7 +58,7 @@ export default async function ServicesAdminPage() {
                       </span>
                     </Link>
                   </TD>
-                  {labels.pricing ? <TD>{r.priceFrom != null ? `From ${formatPKR(r.priceFrom)}` : <span className="text-slate-400">—</span>}</TD> : null}
+                  {labels.pricing ? <TD>{r.priceFrom != null ? `From ${formatPKR(r.priceFrom)}` : <span className="text-slate-500">—</span>}</TD> : null}
                   <TD>
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={r.isActive ? "success" : "default"}>{r.isActive ? "Visible" : "Hidden"}</Badge>
@@ -73,7 +73,7 @@ export default async function ServicesAdminPage() {
                       <Link href={`/admin/services/${r.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                         Edit
                       </Link>
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Delete this ${labels.singular.toLowerCase()}?`} action={deleteService.bind(null, r.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label={`Delete ${labels.singular.toLowerCase()}`} title={`Delete ${labels.singular.toLowerCase()}`} confirm={`Delete this ${labels.singular.toLowerCase()}?`} action={deleteService.bind(null, r.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

@@ -18,7 +18,7 @@ export function MarkdownPreview({ source, className }: { source: string; classNa
         className,
       )}
     >
-      {source.trim() ? renderMarkdown(source) : <p className="text-slate-400">Nothing to preview yet.</p>}
+      {source.trim() ? renderMarkdown(source) : <p className="text-slate-500">Nothing to preview yet.</p>}
     </div>
   );
 }

@@ -68,7 +68,7 @@ export default async function TestimonialsPage() {
                         variant="outline"
                         initial={{ name, role: asLocalized(r.role), text, rating: r.rating, imageUrl: r.imageUrl ?? "", isActive: r.isActive }}
                       />
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this testimonial?" action={deleteTestimonial.bind(null, r.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete testimonial" title="Delete testimonial" confirm="Delete this testimonial?" action={deleteTestimonial.bind(null, r.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

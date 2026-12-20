@@ -26,10 +26,10 @@ export default async function FaqAdminPage() {
             return (
               <li key={r.id} className="flex items-start gap-3 px-4 py-3">
                 <div className="flex flex-col pt-0.5">
-                  <ActionButton size="icon" variant="ghost" className="h-6 w-6 text-slate-400" disabled={i === 0} action={moveFaq.bind(null, r.id, -1)} title="Move up">
+                  <ActionButton size="icon" variant="ghost" className="h-6 w-6 text-slate-500" disabled={i === 0} action={moveFaq.bind(null, r.id, -1)} title="Move up">
                     <ChevronUp />
                   </ActionButton>
-                  <ActionButton size="icon" variant="ghost" className="h-6 w-6 text-slate-400" disabled={i === rows.length - 1} action={moveFaq.bind(null, r.id, 1)} title="Move down">
+                  <ActionButton size="icon" variant="ghost" className="h-6 w-6 text-slate-500" disabled={i === rows.length - 1} action={moveFaq.bind(null, r.id, 1)} title="Move down">
                     <ChevronDown />
                   </ActionButton>
                 </div>
@@ -43,7 +43,7 @@ export default async function FaqAdminPage() {
                     {r.isActive ? "Hide" : "Show"}
                   </ActionButton>
                   <FaqFormButton id={r.id} initial={{ question: q, answer: a, isActive: r.isActive }} urduEnabled={urdu} variant="outline" />
-                  <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this question?" action={deleteFaq.bind(null, r.id)}>
+                  <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete question" title="Delete question" confirm="Delete this question?" action={deleteFaq.bind(null, r.id)}>
                     <Trash2 />
                   </ActionButton>
                 </div>

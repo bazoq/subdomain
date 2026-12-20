@@ -112,7 +112,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                         {(a.job.title as LocalizedString).en}
                       </Link>
                     ) : (
-                      <span className="text-slate-400">Job removed</span>
+                      <span className="text-slate-500">Job removed</span>
                     )}
                   </TD>
                   <TD>{a.experience ?? "—"}</TD>
@@ -134,7 +134,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                           Open
                         </Button>
                       </Link>
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this application?" action={deleteApplication.bind(null, a.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete application" title="Delete application" confirm="Delete this application?" action={deleteApplication.bind(null, a.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

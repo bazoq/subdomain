@@ -207,7 +207,7 @@ export function PropertyForm({ id, initial, urduEnabled, agents }: { id?: string
               <FieldsForm fields={descriptionFields} value={{ description: value.description }} onChange={(v) => set("description", v.description as LocalizedString)} urduEnabled={urduEnabled} />
               <div>
                 <Label>
-                  Features <span className="text-xs font-normal text-slate-400">({value.features.length})</span>
+                  Features <span className="text-xs font-normal text-slate-500">({value.features.length})</span>
                 </Label>
                 <div className="flex flex-wrap gap-1.5">
                   {COMMON_FEATURES.map((x) => {

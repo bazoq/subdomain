@@ -132,7 +132,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
       <form method="get" className="mb-4 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_150px_190px_auto]" role="search" aria-label="Filter products">
         <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
           <Input name="q" defaultValue={q} placeholder="Search name, slug, SKU, tag…" className="ps-9" aria-label="Search products" />
         </div>
         <Select name="category" defaultValue={category} aria-label="Category">

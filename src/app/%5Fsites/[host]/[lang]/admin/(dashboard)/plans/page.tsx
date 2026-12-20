@@ -48,7 +48,7 @@ export default async function PlansAdminPage() {
                     <p className="font-semibold">{formatPKR(r.price)}</p>
                     <p className="text-xs text-slate-500">{PLAN_PERIOD_LABELS[period]}</p>
                   </TD>
-                  <TD className="max-w-xs text-xs text-slate-600">{initial.features.length ? `${initial.features.length} item(s): ${initial.features.slice(0, 3).map((f) => f.en).join(", ")}${initial.features.length > 3 ? "…" : ""}` : <span className="text-slate-400">—</span>}</TD>
+                  <TD className="max-w-xs text-xs text-slate-600">{initial.features.length ? `${initial.features.length} item(s): ${initial.features.slice(0, 3).map((f) => f.en).join(", ")}${initial.features.length > 3 ? "…" : ""}` : <span className="text-slate-500">—</span>}</TD>
                   <TD>
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={r.isActive ? "success" : "default"}>{r.isActive ? "Visible" : "Hidden"}</Badge>
@@ -64,7 +64,7 @@ export default async function PlansAdminPage() {
                         {r.isActive ? "Hide" : "Show"}
                       </ActionButton>
                       <PlanFormButton id={r.id} initial={initial} urduEnabled={urdu} variant="outline" />
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this plan?" action={deletePlan.bind(null, r.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete plan" title="Delete plan" confirm="Delete this plan?" action={deletePlan.bind(null, r.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

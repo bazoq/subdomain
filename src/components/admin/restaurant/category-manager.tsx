@@ -92,10 +92,10 @@ export function CategoryManager({ rows, urduEnabled }: { rows: CategoryRow[]; ur
           {list.map((c, i) => (
             <li key={c.id} className="flex items-center gap-3 px-4 py-3">
               <div className="flex flex-col">
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30" aria-label="Move up">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded p-0.5 text-slate-500 hover:text-slate-800 disabled:opacity-30" aria-label="Move up">
                   <ArrowUp className="size-4" />
                 </button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30" aria-label="Move down">
+                <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} className="rounded p-0.5 text-slate-500 hover:text-slate-800 disabled:opacity-30" aria-label="Move down">
                   <ArrowDown className="size-4" />
                 </button>
               </div>

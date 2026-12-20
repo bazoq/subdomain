@@ -84,7 +84,7 @@ export default async function PrescriptionsPage({ searchParams }: { searchParams
                   </p>
                 </TD>
                 <TD className="max-w-xs">
-                  <p className="line-clamp-2 text-slate-600">{r.notes || <span className="text-slate-400">—</span>}</p>
+                  <p className="line-clamp-2 text-slate-600">{r.notes || <span className="text-slate-500">—</span>}</p>
                 </TD>
                 <TD>
                   {r.orders.length ? (
@@ -96,7 +96,7 @@ export default async function PrescriptionsPage({ searchParams }: { searchParams
                       ))}
                     </div>
                   ) : (
-                    <span className="text-xs text-slate-400">Standalone</span>
+                    <span className="text-xs text-slate-500">Standalone</span>
                   )}
                 </TD>
                 <TD className="whitespace-nowrap text-slate-500">{formatDate(r.createdAt, true)}</TD>

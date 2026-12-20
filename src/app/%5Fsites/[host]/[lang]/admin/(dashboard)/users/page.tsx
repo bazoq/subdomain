@@ -70,7 +70,7 @@ export default async function UsersAdminPage() {
               <TR key={u.id}>
                 <TD label="User">
                   <p className="font-medium text-slate-900">
-                    {u.name} {me ? <span className="text-xs font-normal text-slate-400">(you)</span> : null}
+                    {u.name} {me ? <span className="text-xs font-normal text-slate-500">(you)</span> : null}
                   </p>
                   <p className="text-xs text-slate-500">
                     @{u.username}
@@ -153,7 +153,7 @@ export default async function UsersAdminPage() {
                           <Trash2 />
                         </ActionButton>
                       ) : null}
-                      {!canModify ? <span className="text-xs text-slate-400">{me ? "Your account" : lastOwner ? "Only owner" : ""}</span> : null}
+                      {!canModify ? <span className="text-xs text-slate-500">{me ? "Your account" : lastOwner ? "Only owner" : ""}</span> : null}
                     </div>
                   </TD>
                 ) : null}

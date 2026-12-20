@@ -15,7 +15,7 @@ export default async function GalleryAdminPage({ searchParams }: { searchParams:
   const total = albums.reduce((n, a) => n + a.count, 0);
   const chip = (name: string, label: string, count: number) => (
     <Link key={name} href={name === "all" ? "/admin/gallery" : `/admin/gallery?album=${encodeURIComponent(name)}`} className={cn("rounded-full border px-3 py-1 text-sm", current === name ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
-      {label} <span className="opacity-70">({count})</span>
+      {label} <span className="tabular-nums">({count})</span>
     </Link>
   );
   const mapped: GalleryRow[] = rows.map((r) => ({ id: r.id, imageUrl: r.imageUrl, caption: asLocalized(r.caption), album: r.album, sortOrder: r.sortOrder }));

@@ -61,7 +61,7 @@ export default async function PagesAdminPage() {
                     <Link href={`/admin/pages/${r.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                       Edit
                     </Link>
-                    <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this page?" action={deletePage.bind(null, r.id)}>
+                    <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete page" title="Delete page" confirm="Delete this page?" action={deletePage.bind(null, r.id)}>
                       <Trash2 />
                     </ActionButton>
                   </div>

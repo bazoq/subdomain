@@ -144,7 +144,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
                         <ExternalLink className="size-3" aria-hidden="true" />
                       </a>
                     ) : (
-                      <span className="text-slate-400">no hostname</span>
+                      <span className="text-slate-500">no hostname</span>
                     )}
                     {t.domains.length > 1 ? <span className="ml-1 text-xs text-slate-500">+{t.domains.length - 1}</span> : null}
                   </TD>

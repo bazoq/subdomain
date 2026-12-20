@@ -100,7 +100,7 @@ export function SectionsList({ rows: initial }: { rows: SectionRow[] }) {
             </div>
             <div className="min-w-0 flex-1">
               <p className={cn("text-sm font-medium", r.enabled ? "text-slate-900" : "text-slate-500")}>
-                <span className="mr-1.5 text-xs text-slate-400" aria-hidden="true">
+                <span className="mr-1.5 text-xs text-slate-500" aria-hidden="true">
                   {i + 1}.
                 </span>
                 {r.label}
@@ -111,7 +111,7 @@ export function SectionsList({ rows: initial }: { rows: SectionRow[] }) {
             {r.canDisable ? (
               <Switch checked={r.enabled} disabled={busy === r.key} onChange={(v) => toggle(r.key, v)} label={r.enabled ? "Shown" : "Hidden"} description={undefined} />
             ) : (
-              <span className="flex items-center gap-1 text-xs text-slate-400">
+              <span className="flex items-center gap-1 text-xs text-slate-500">
                 <Lock className="size-3" aria-hidden="true" /> Always on
               </span>
             )}

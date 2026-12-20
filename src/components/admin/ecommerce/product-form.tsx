@@ -715,7 +715,7 @@ export function ProductForm({
               <CardTitle>Organisation</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Field label="Category" error={errors.categoryId} help={<Link href="/admin/products/categories" className="text-brand-700 underline">Manage categories</Link>}>
+              <Field label="Category" error={errors.categoryId} help={<Link href="/admin/products/categories" className="inline-flex min-h-6 items-center text-brand-700 underline">Manage categories</Link>}>
                 <Select value={value.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
                   <option value="">Uncategorised</option>
                   {categories.map((c) => (

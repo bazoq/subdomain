@@ -422,7 +422,7 @@ function FieldControl({
       return (
         <div role="group" aria-labelledby={`${id}-label`} data-invalid={err ? "true" : undefined} tabIndex={err ? -1 : undefined}>
           <p id={`${id}-label`} className="mb-1.5 text-sm font-medium text-slate-700">
-            {f.label} <span className="text-xs font-normal text-slate-400">({urls.length} / {max})</span>
+            {f.label} <span className="text-xs font-normal text-slate-500">({urls.length} / {max})</span>
           </p>
           <ImagesField label={f.label} value={urls} onChange={onChange} folder="sections" max={max} />
           {urls.length < max ? (
@@ -553,7 +553,7 @@ function RepeaterField({
       <div className="mb-2 flex items-center justify-between gap-2">
         <p id={`${listId}-label`} className="text-sm font-medium text-slate-700">
           {f.label}{" "}
-          <span className="text-xs font-normal text-slate-400">
+          <span className="text-xs font-normal text-slate-500">
             ({items.length}
             {f.max ? ` / ${f.max}` : ""})
           </span>
@@ -593,7 +593,7 @@ function RepeaterField({
           );
         })}
       </ol>
-      {items.length === 0 ? <p className="py-3 text-center text-xs text-slate-400">No {f.itemLabel ? `${f.itemLabel}s` : "items"} yet. Use “Add” to create one.</p> : null}
+      {items.length === 0 ? <p className="py-3 text-center text-xs text-slate-500">No {f.itemLabel ? `${f.itemLabel}s` : "items"} yet. Use “Add” to create one.</p> : null}
     </div>
   );
 }

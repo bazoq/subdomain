@@ -60,7 +60,7 @@ export default async function PostsAdminPage({ searchParams }: { searchParams: P
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={r.coverUrl} alt="" className="h-10 w-16 rounded-md object-cover" />
                       ) : (
-                        <span className="flex h-10 w-16 items-center justify-center rounded-md bg-slate-100 text-slate-400">
+                        <span className="flex h-10 w-16 items-center justify-center rounded-md bg-slate-100 text-slate-500">
                           <Newspaper className="size-4" />
                         </span>
                       )}
@@ -82,7 +82,7 @@ export default async function PostsAdminPage({ searchParams }: { searchParams: P
                       <Link href={`/admin/posts/${r.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                         Edit
                       </Link>
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this post?" action={deletePost.bind(null, r.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete post" title="Delete post" confirm="Delete this post?" action={deletePost.bind(null, r.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

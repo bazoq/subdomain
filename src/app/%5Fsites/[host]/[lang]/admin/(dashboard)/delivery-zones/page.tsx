@@ -54,7 +54,7 @@ export default async function DeliveryZonesPage() {
                   <TD>
                     <div className="flex justify-end gap-2">
                       <DeliveryZoneDialogButton id={z.id} variant="outline" urduEnabled={urdu} initial={{ name, fee: z.fee, minOrder: z.minOrder, etaMins: z.etaMins, isActive: z.isActive, sortOrder: z.sortOrder }} />
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Delete zone "${name.en}"?`} action={deleteDeliveryZone.bind(null, z.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label={`Delete zone ${name.en}`} title={`Delete zone ${name.en}`} confirm={`Delete zone "${name.en}"?`} action={deleteDeliveryZone.bind(null, z.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

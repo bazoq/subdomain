@@ -46,12 +46,12 @@ export default async function LeadsAdminPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title="Leads & messages" description="Contact forms, quote requests, consultations and other enquiries from your website." />
-      <form className="mb-4 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[1fr_180px_180px_auto]" action="/admin/leads" method="get">
+      <form role="search" aria-label="Filter leads" className="mb-4 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[1fr_180px_180px_auto]" action="/admin/leads" method="get">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <Input name="q" defaultValue={q} placeholder="Search name, phone, email, message…" className="pl-9" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+          <Input name="q" type="search" aria-label="Search leads" defaultValue={q} placeholder="Search name, phone, email, message…" className="pl-9" />
         </div>
-        <Select name="status" defaultValue={sp.status ?? ""}>
+        <Select name="status" aria-label="Filter by status" defaultValue={sp.status ?? ""}>
           <option value="">All statuses</option>
           {LEAD_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -59,7 +59,7 @@ export default async function LeadsAdminPage({ searchParams }: { searchParams: P
             </option>
           ))}
         </Select>
-        <Select name="formKey" defaultValue={sp.formKey ?? ""}>
+        <Select name="formKey" aria-label="Filter by form" defaultValue={sp.formKey ?? ""}>
           <option value="">All forms</option>
           {formKeys.map((f) => (
             <option key={f.formKey} value={f.formKey}>

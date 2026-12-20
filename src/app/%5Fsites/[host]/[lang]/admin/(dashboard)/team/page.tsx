@@ -62,7 +62,7 @@ export default async function TeamAdminPage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={r.imageUrl} alt="" className="size-10 rounded-full object-cover" />
                       ) : (
-                        <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-500">{initial.name.en.charAt(0)}</span>
+                        <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-600">{initial.name.en.charAt(0)}</span>
                       )}
                       <div>
                         <Link href={`/team/${r.slug}`} target="_blank" className="font-medium text-slate-900 hover:underline">
@@ -82,7 +82,7 @@ export default async function TeamAdminPage() {
                       {initial.specialties.slice(0, 3).map((s, i) => (
                         <Badge key={i}>{s.en || s.ur}</Badge>
                       ))}
-                      {initial.specialties.length > 3 ? <span className="text-xs text-slate-400">+{initial.specialties.length - 3}</span> : null}
+                      {initial.specialties.length > 3 ? <span className="text-xs text-slate-500">+{initial.specialties.length - 3}</span> : null}
                     </div>
                   </TD>
                   <TD className="text-xs text-slate-600">
@@ -98,7 +98,7 @@ export default async function TeamAdminPage() {
                         {r.isActive ? "Hide" : "Show"}
                       </ActionButton>
                       <TeamFormButton id={r.id} initial={initial} urduEnabled={urdu} entityLabel={l.singular} specialtySuggestions={l.suggestions} variant="outline" />
-                      <ActionButton size="sm" variant="ghost" className="text-red-600" confirm={`Remove ${initial.name.en}?`} action={deleteTeamMember.bind(null, r.id)}>
+                      <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label={`Remove ${initial.name.en}`} title={`Remove ${initial.name.en}`} confirm={`Remove ${initial.name.en}?`} action={deleteTeamMember.bind(null, r.id)}>
                         <Trash2 />
                       </ActionButton>
                     </div>

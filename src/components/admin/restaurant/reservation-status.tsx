@@ -15,7 +15,7 @@ export function ReservationStatusSelect({ id, status }: { id: string; status: st
   const toast = useToast();
   const router = useRouter();
   const allowed = RESERVATION_TRANSITIONS[status as ReservationStatusKey] ?? [];
-  if (!allowed.length) return <span className="text-xs text-slate-400">Final</span>;
+  if (!allowed.length) return <span className="text-xs text-slate-500">Final</span>;
   return (
     <Select
       value={status}

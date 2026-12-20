@@ -40,7 +40,7 @@ export function LocalizedListEditor({
     <div className="rounded-lg border border-slate-200 p-3">
       <div className="mb-2 flex items-center justify-between">
         <Label className="mb-0">
-          {label} <span className="text-xs font-normal text-slate-400">({items.length}/{max})</span>
+          {label} <span className="text-xs font-normal text-slate-500">({items.length}/{max})</span>
         </Label>
         <Button type="button" size="sm" variant="outline" disabled={items.length >= max} onClick={() => onChange([...items, { en: "" }])}>
           <Plus /> {addLabel}
@@ -65,7 +65,7 @@ export function LocalizedListEditor({
             </div>
           </li>
         ))}
-        {items.length === 0 ? <li className="py-2 text-center text-xs text-slate-400">No items yet.</li> : null}
+        {items.length === 0 ? <li className="py-2 text-center text-xs text-slate-500">No items yet.</li> : null}
       </ul>
     </div>
   );

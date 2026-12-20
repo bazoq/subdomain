@@ -119,7 +119,7 @@ export default async function SuperLeadsPage({ searchParams }: { searchParams: P
                       {sourceLabel(l.source)}
                     </Badge>
                   ) : (
-                    <span className="text-xs text-slate-400">—</span>
+                    <span className="text-xs text-slate-500">—</span>
                   )}
                 </TD>
                 <TD>

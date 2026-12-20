@@ -122,7 +122,7 @@ function TokenField({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <KeyRound className="size-4 text-slate-400" aria-hidden="true" />
+        <KeyRound className="size-4 text-slate-500" aria-hidden="true" />
         <span className="font-medium text-slate-800">{label}</span>
         {action.action === "remove" ? (
           <span className="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Will be removed when you save</span>
@@ -406,7 +406,7 @@ export function MarketingSettings({ initial, state: initialState, onSaved }: { i
           ) : dirty ? (
             <span className="text-amber-600">Unsaved changes</span>
           ) : (
-            <span className="text-slate-400">Marketing saves separately.</span>
+            <span className="text-slate-500">Marketing saves separately.</span>
           )}
         </span>
         <Button type="submit" loading={saving} disabled={!dirty && errorCount === 0}>

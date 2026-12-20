@@ -61,7 +61,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Customers" description={`${total} customer${total === 1 ? "" : "s"} who have ordered from your website.`} />
       <form method="get" role="search" className="mb-4 flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
           <Input name="q" defaultValue={q} placeholder="Search by name, phone, email or city" className="ps-9" aria-label="Search customers" />
         </div>
         <Button type="submit" variant="secondary">

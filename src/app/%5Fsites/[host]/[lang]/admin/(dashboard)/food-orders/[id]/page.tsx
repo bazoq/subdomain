@@ -108,7 +108,7 @@ export default async function FoodOrderDetailPage({ params }: { params: Promise<
                   WhatsApp
                 </a>
               </p>
-              <p className="break-all text-xs text-slate-400">
+              <p className="break-all text-xs text-slate-500">
                 Customer tracking link:{" "}
                 <a href={trackingUrl} target="_blank" rel="noreferrer" className="underline hover:text-slate-600">
                   {trackingUrl}

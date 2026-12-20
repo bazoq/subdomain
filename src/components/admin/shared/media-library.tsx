@@ -167,7 +167,7 @@ export function MediaLibrary({
           active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
         )}
       >
-        {label} {count != null ? <span className="opacity-70">({count})</span> : null}
+        {label} {count != null ? <span className="tabular-nums">({count})</span> : null}
       </button>
     );
   };
@@ -186,7 +186,7 @@ export function MediaLibrary({
             void handleFiles(e.dataTransfer.files);
           }}
         >
-          {busy ? <Loader2 className="size-6 animate-spin text-brand-600" aria-hidden="true" /> : <Upload className="size-6 text-slate-400" aria-hidden="true" />}
+          {busy ? <Loader2 className="size-6 animate-spin text-brand-600" aria-hidden="true" /> : <Upload className="size-6 text-slate-500" aria-hidden="true" />}
           <p aria-live="polite">{progress ? `Uploading ${progress.done + 1} of ${progress.total}…` : "Drag & drop images here, or"}</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -215,7 +215,7 @@ export function MediaLibrary({
               e.target.value = "";
             }}
           />
-          <p className="text-xs text-slate-400">JPG, PNG, WebP, GIF, AVIF · up to 8 MB each</p>
+          <p className="text-xs text-slate-500">JPG, PNG, WebP, GIF, AVIF · up to 8 MB each</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-sm font-medium text-slate-700">Storage used</p>
@@ -235,7 +235,7 @@ export function MediaLibrary({
           {folders.map((f) => chip(f.name, f.name, f.count))}
         </div>
         <div className="relative sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
           <input
             type="search"
             value={filter.q}
@@ -246,20 +246,21 @@ export function MediaLibrary({
             className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-8 text-sm shadow-sm focus-visible:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           />
           {filter.q ? (
-            <button type="button" onClick={() => applyFilter({ q: "" })} className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:text-slate-700" aria-label="Clear search">
+            <button type="button" onClick={() => applyFilter({ q: "" })} className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-slate-500 hover:text-slate-700" aria-label="Clear search">
               <X className="size-4" aria-hidden="true" />
             </button>
           ) : null}
         </div>
       </div>
 
-      <div aria-busy={loading === "list" || undefined} className={cn(loading === "list" && "opacity-60 transition-opacity")}>
+      {/* the results region (grid or empty state) is always rendered, so the search box's aria-controls always resolves */}
+      <div id={listId} aria-busy={loading === "list" || undefined} className={cn(loading === "list" && "opacity-60 transition-opacity")}>
         {rows.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-6 py-14 text-center text-sm text-slate-500" role="status">
             {loading === "list" ? "Loading…" : filter.q ? `No images match “${filter.q}”.` : filter.folder === "all" ? "No images yet. Upload your first one above." : `No images in “${filter.folder}” yet.`}
           </div>
         ) : (
-          <ul id={listId} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6" aria-label="Images">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6" aria-label="Images">
             {rows.map((m) => {
               const label = m.alt || `${m.folder} image, ${fmtBytes(m.size)}`;
               return (
@@ -295,7 +296,7 @@ export function MediaLibrary({
           </Button>
         </div>
       ) : rows.length > 0 ? (
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-slate-500">
           Showing all {rows.length} image{rows.length === 1 ? "" : "s"}
           {filter.folder !== "all" ? ` in “${filter.folder}”` : ""}.
         </p>

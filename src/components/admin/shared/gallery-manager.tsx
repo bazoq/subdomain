@@ -100,8 +100,8 @@ export function GalleryManager({ rows, albums, current, urduEnabled }: { rows: G
                   <img src={r.imageUrl} alt={r.caption.en} className="h-full w-full object-cover" loading="lazy" />
                 </button>
                 <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-                  <p className="min-w-0 flex-1 truncate text-xs text-slate-600">{r.caption.en || <span className="text-slate-400">No caption</span>}</p>
-                  {current === "all" ? <span className="rounded bg-slate-100 px-1.5 text-[10px] text-slate-500">{r.album}</span> : null}
+                  <p className="min-w-0 flex-1 truncate text-xs text-slate-600">{r.caption.en || <span className="text-slate-500">No caption</span>}</p>
+                  {current === "all" ? <span className="rounded bg-slate-100 px-1.5 text-[10px] text-slate-600">{r.album}</span> : null}
                 </div>
                 {current !== "all" ? (
                   <div className="absolute inset-x-0 bottom-8 flex justify-between px-1 opacity-0 transition group-hover:opacity-100">

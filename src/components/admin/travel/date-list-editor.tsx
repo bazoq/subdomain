@@ -18,7 +18,7 @@ export function DateListEditor({ label, value, onChange, max = 40, help }: { lab
   return (
     <div className="rounded-lg border border-slate-200 p-3">
       <Label>
-        {label} <span className="text-xs font-normal text-slate-400">({value.length})</span>
+        {label} <span className="text-xs font-normal text-slate-500">({value.length})</span>
       </Label>
       <div className="flex gap-2">
         <Input
@@ -41,9 +41,9 @@ export function DateListEditor({ label, value, onChange, max = 40, help }: { lab
       {value.length ? (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {value.map((d) => (
-            <li key={d} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${d < today ? "border-slate-200 bg-slate-50 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700"}`}>
+            <li key={d} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${d < today ? "border-slate-200 bg-slate-50 text-slate-500 line-through" : "border-slate-300 bg-white text-slate-700"}`}>
               {formatDate(d)}
-              <button type="button" onClick={() => onChange(value.filter((x) => x !== d))} className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-red-600" aria-label={`Remove ${d}`}>
+              <button type="button" onClick={() => onChange(value.filter((x) => x !== d))} className="rounded-full p-0.5 text-slate-500 hover:bg-slate-200 hover:text-red-600" aria-label={`Remove ${d}`}>
                 <X className="size-3" />
               </button>
             </li>

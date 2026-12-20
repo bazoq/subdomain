@@ -346,7 +346,7 @@ function NavItem({ item, pathname, onNavigate }: { item: NavEntry; pathname: str
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
-            className="flex size-9 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="flex size-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label} submenu`}
             aria-expanded={expanded}
             aria-controls={subId}

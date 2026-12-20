@@ -113,7 +113,7 @@ export function ModifierGroupManager({ rows, urduEnabled }: { rows: ModifierGrou
               <ul className="mt-3 divide-y divide-slate-100 text-sm">
                 {g.modifiers.map((m) => (
                   <li key={m.id} className="flex items-center justify-between py-1.5">
-                    <span className={m.isActive ? "" : "text-slate-400 line-through"}>{m.name.en}</span>
+                    <span className={m.isActive ? "" : "text-slate-500 line-through"}>{m.name.en}</span>
                     <span className="text-slate-600">{m.price ? `+${formatPKR(m.price)}` : "Free"}</span>
                   </li>
                 ))}

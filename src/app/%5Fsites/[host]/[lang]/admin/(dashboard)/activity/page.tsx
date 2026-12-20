@@ -223,7 +223,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                     </TD>
                     <TD label="Who">
                       <p className="text-sm font-medium text-slate-900">{r.actorName}</p>
-                      <p className="text-xs text-slate-400">{r.actorKind === "SUPER" ? "Platform support" : r.ip ? `from ${r.ip}` : ""}</p>
+                      <p className="text-xs text-slate-500">{r.actorKind === "SUPER" ? "Platform support" : r.ip ? `from ${r.ip}` : ""}</p>
                     </TD>
                     <TD label="What happened">
                       <p className="text-sm text-slate-800">{humanAction(r.action)}</p>
@@ -232,7 +232,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                           {r.action}
                         </Badge>
                         {r.entityId ? (
-                          <span className="font-mono text-[10px] text-slate-400" title="Item id">
+                          <span className="font-mono text-[10px] text-slate-500" title="Item id">
                             {r.entityId}
                           </span>
                         ) : null}
@@ -240,7 +240,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                     </TD>
                     <TD label="Details" className="text-xs text-slate-600">
                       {entries.length === 0 ? (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-500">—</span>
                       ) : (
                         <dl className="flex max-w-md flex-wrap gap-1.5 max-sm:justify-end">
                           {entries.map(([k, v]) => {
@@ -248,7 +248,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                             const long = text.length > 80;
                             return (
                               <div key={k} className="inline-flex max-w-full items-baseline gap-1 rounded-md bg-slate-100 px-2 py-0.5" title={long ? text : undefined}>
-                                <dt className="shrink-0 font-medium text-slate-500">{k.replace(/[_-]/g, " ")}:</dt>
+                                <dt className="shrink-0 font-medium text-slate-600">{k.replace(/[_-]/g, " ")}:</dt>
                                 <dd className="truncate text-slate-700">{long ? `${text.slice(0, 80)}…` : text}</dd>
                               </div>
                             );

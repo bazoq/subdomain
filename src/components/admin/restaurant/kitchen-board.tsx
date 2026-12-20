@@ -189,7 +189,7 @@ export function KitchenBoard({
                 <span className="rounded-full bg-white/70 px-2 text-xs">{list.length}</span>
               </header>
               <div className="flex-1 space-y-3 p-2">
-                {list.length === 0 ? <p className="px-2 py-6 text-center text-xs text-slate-400">No orders</p> : null}
+                {list.length === 0 ? <p className="px-2 py-6 text-center text-xs text-slate-500">No orders</p> : null}
                 {list.map((o) => {
                   const elapsed = Math.max(0, Math.round((now - new Date(o.createdAt).getTime()) / 60_000));
                   const late = elapsed > prepTimeMins && !["READY", "OUT_FOR_DELIVERY"].includes(o.status);

@@ -114,7 +114,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Sea
                           {pkgTitle}
                         </Link>
                       ) : (
-                        <span className="text-slate-400">{pkgTitle}</span>
+                        <span className="text-slate-500">{pkgTitle}</span>
                       )}
                       {b.package ? <p className="text-xs text-slate-500">{b.package.destination}</p> : null}
                     </TD>
@@ -136,7 +136,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Sea
                             <Phone />
                           </Button>
                         </a>
-                        <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this booking request?" action={deleteBooking.bind(null, b.id)}>
+                        <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete booking request" title="Delete booking request" confirm="Delete this booking request?" action={deleteBooking.bind(null, b.id)}>
                           <Trash2 />
                         </ActionButton>
                       </div>

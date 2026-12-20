@@ -111,7 +111,7 @@ function PickerBody({ onClose, onPick, multiple = false, max = 12, title = "Choo
       <div className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
             <Input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by description or folder…" className="pl-9" aria-label="Search images" aria-controls={listId} />
           </div>
           {folders.length > 1 ? (
@@ -125,9 +125,11 @@ function PickerBody({ onClose, onPick, multiple = false, max = 12, title = "Choo
             </select>
           ) : null}
         </div>
+        {/* results region (grid or empty state), always rendered: the search box's aria-controls always resolves */}
+        <div id={listId}>
         {items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">
-            <FolderOpen className="size-6 text-slate-400" aria-hidden="true" />
+            <FolderOpen className="size-6 text-slate-500" aria-hidden="true" />
             No images in your library yet. Upload one with the button next to this field.
           </div>
         ) : visible.length === 0 ? (
@@ -135,7 +137,7 @@ function PickerBody({ onClose, onPick, multiple = false, max = 12, title = "Choo
             No images match “{q}”.
           </p>
         ) : (
-          <ul id={listId} className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5" aria-label="Images">
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5" aria-label="Images">
             {visible.map((m) => {
               const used = exclude.includes(m.url);
               const on = selected.includes(m.url);
@@ -170,6 +172,7 @@ function PickerBody({ onClose, onPick, multiple = false, max = 12, title = "Choo
             })}
           </ul>
         )}
+        </div>
       </div>
     </Dialog>
   );

@@ -213,7 +213,7 @@ function GatewayCard({ entry, initial, canEdit, encryptionReady }: { entry: Gate
                 );
               }
               return (
-                <Field key={f.key} label={f.label} required={f.required} error={errors[key]} help={stored?.set ? "Type the new value, or cancel to keep the stored one." : "Stored encrypted; it is never shown again."}>
+                <Field key={f.key} label={f.label} required={f.required} error={errors[key]} htmlFor={id(f.key)} help={stored?.set ? "Type the new value, or cancel to keep the stored one." : "Stored encrypted; it is never shown again."}>
                   <div className="flex gap-2">
                     <Input
                       id={id(f.key)}
@@ -224,6 +224,9 @@ function GatewayCard({ entry, initial, canEdit, encryptionReady }: { entry: Gate
                       value={s.action === "set" ? s.value : ""}
                       disabled={locked}
                       aria-invalid={errors[key] ? true : undefined}
+                      // Field wires a single control only; this one sits in a row with Cancel
+                      aria-describedby={errors[key] ? `${id(f.key)}-error` : `${id(f.key)}-help`}
+                      aria-required={f.required || undefined}
                       onChange={(e) => setSecret(f.key, { action: "set", value: e.target.value })}
                     />
                     {stored?.set ? (

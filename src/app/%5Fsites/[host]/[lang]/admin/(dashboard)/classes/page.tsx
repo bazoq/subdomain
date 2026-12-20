@@ -33,10 +33,10 @@ export default async function ClassesAdminPage() {
               <section key={d} className="rounded-xl border border-slate-200 bg-white shadow-sm">
                 <header className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
                   <h2 className="text-sm font-semibold text-slate-900">{WEEKDAYS[d]}</h2>
-                  <span className="text-xs text-slate-400">{list.length}</span>
+                  <span className="text-xs text-slate-500">{list.length}</span>
                 </header>
                 <ul className="divide-y divide-slate-100">
-                  {list.length === 0 ? <li className="px-4 py-6 text-center text-xs text-slate-400">No classes</li> : null}
+                  {list.length === 0 ? <li className="px-4 py-6 text-center text-xs text-slate-500">No classes</li> : null}
                   {list.map((r) => {
                     const initial: ClassInput = { name: asLocalized(r.name), trainerId: r.trainerId ?? "", dayOfWeek: r.dayOfWeek, startTime: r.startTime, endTime: r.endTime, capacity: r.capacity ?? "", level: r.level ?? "", isActive: r.isActive };
                     return (
@@ -60,7 +60,7 @@ export default async function ClassesAdminPage() {
                           <ActionButton size="sm" variant="ghost" action={toggleClass.bind(null, r.id, !r.isActive)}>
                             {r.isActive ? "Hide" : "Show"}
                           </ActionButton>
-                          <ActionButton size="sm" variant="ghost" className="text-red-600" confirm="Delete this class?" action={deleteClass.bind(null, r.id)}>
+                          <ActionButton size="sm" variant="ghost" className="text-red-600" aria-label="Delete class" title="Delete class" confirm="Delete this class?" action={deleteClass.bind(null, r.id)}>
                             <Trash2 />
                           </ActionButton>
                         </div>

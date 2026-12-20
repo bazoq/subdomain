@@ -85,7 +85,7 @@ export function CategoryTree({ rows, tree, urduEnabled, lang = "en" }: { rows: C
           return (
             <li key={c.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:px-4", !c.isActive || c.hiddenByParent ? "bg-slate-50/80" : "")} style={{ paddingInlineStart: `${0.75 + c.depth * 1.5}rem` }}>
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                {c.depth > 0 ? <CornerDownRight className="size-4 shrink-0 text-slate-400 rtl:-scale-x-100" aria-hidden="true" /> : null}
+                {c.depth > 0 ? <CornerDownRight className="size-4 shrink-0 text-slate-500 rtl:-scale-x-100" aria-hidden="true" /> : null}
                 <span className="size-10 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50">
                   {c.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
