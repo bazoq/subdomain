@@ -23,8 +23,7 @@ import { CartDrawer, EcommerceProviders, ProductCard, ProductGrid, type ProductC
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
-import { EditorialHeader } from "./header";
-import { SlideDots } from "./slide-dots";
+import { EditorialHeader, SlideDots } from "./islands";
 
 const SLIDE = ls("Slide", "سلائیڈ");
 const CAROUSEL = ls("Carousel", "سلائیڈ شو");

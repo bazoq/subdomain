@@ -3,7 +3,8 @@ import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getFaqs } from "@/modules/shared/queries";
-import { FaqAccordion, type FaqEntry } from "@/modules/shared/ui/faq-accordion";
+import { FaqAccordion } from "@/modules/shared/ui/islands";
+import type { FaqEntry } from "@/modules/shared/ui/faq-accordion";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
 

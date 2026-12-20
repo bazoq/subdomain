@@ -18,7 +18,7 @@ import { cn, formatPkPhone, normalizePkPhone } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, BrandsMarquee, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
 import { CartButton, CartDrawer, CategoryChips, EcommerceProviders, Money, PriceTag, ProductCard, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
-import { HideOnRoute } from "./route-gate";
+import { HideOnRoute } from "./islands";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Math.floor(Number(count) || 8)));

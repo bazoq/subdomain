@@ -21,7 +21,7 @@ import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getTestimonials } from "@/modules/shared/queries";
-import { NavRow } from "./nav-row";
+import { NavRow } from "./islands";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 
 /* ---------- ecommerce pack section shapes ---------- */

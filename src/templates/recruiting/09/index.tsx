@@ -22,7 +22,7 @@ import { JobSearchBar, isNewJob, jobExperience, jobSalary, recruitingStrings as 
 import { jobPlaceLabel } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
-import { TerminalHeader } from "./header";
+import { TerminalHeader } from "./islands";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
 

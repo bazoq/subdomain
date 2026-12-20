@@ -1,6 +1,6 @@
 /**
  * Product reviews (workstream R): pure rules shared by the server actions, queries, UI and tests. Client-safe: no
- * Next / DB imports.
+ * Next / DB imports and no zod (the review form and list import this file; the input schema lives in ./schema).
  *
  * Trust rules (Google's review-snippet policy and the owner's reputation):
  *  - only signed-in customers review, one review per customer per product (a second submit edits it);
@@ -8,8 +8,6 @@
  *    put into structured data;
  *  - "Verified purchase" only when the review is linked to a DELIVERED order of the reviewer's account.
  */
-import { z } from "zod";
-import { cleanText } from "@/lib/clean-text";
 
 export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 export type ReviewStatusValue = (typeof REVIEW_STATUSES)[number];
@@ -38,28 +36,6 @@ export const REVIEW_RATE_LIMITS = {
   customer: { limit: 6, windowSec: 3600 },
 } as const;
 export const reviewCustomerBucket = (customerId: string) => `review:customer:${customerId}`;
-
-/** Form keys → field error keys; the messages are localized by the action (strings.ts). */
-export const reviewInputSchema = z.object({
-  productId: z.string().trim().min(1).max(40),
-  rating: z.coerce.number().int().min(1).max(5),
-  name: z
-    .string()
-    .transform((s) => cleanText(s))
-    .pipe(z.string().min(REVIEW_LIMITS.nameMin).max(REVIEW_LIMITS.nameMax)),
-  title: z
-    .string()
-    .optional()
-    .transform((s) => cleanText(s ?? ""))
-    .pipe(z.string().max(REVIEW_LIMITS.titleMax)),
-  body: z
-    .string()
-    .transform((s) => cleanText(s, { multiline: true }))
-    .pipe(z.string().min(REVIEW_LIMITS.bodyMin).max(REVIEW_LIMITS.bodyMax)),
-  /** honeypot: must stay empty */
-  website: z.string().max(200).optional(),
-});
-export type ReviewInput = z.infer<typeof reviewInputSchema>;
 
 /** A public (APPROVED) review as the storefront shows it. Plain text only; React escapes it on render. */
 export interface ReviewDTO {

@@ -4,12 +4,12 @@ import { TestimonialsBlock } from "./testimonials-block";
 
 /**
  * The site template's optional section renderers (`TemplateComponents.Cta`, `.Plans`, …) for the shared inner pages.
- * Loaded lazily: the template module is already loaded for the page, and a static import of the registry would be
+ * Loaded lazily: the template module is already loaded for the page, and a static import of the template loaders would be
  * circular (templates import these shared blocks).
  */
 export async function templateSlots(ctx: SiteContext): Promise<Partial<TemplateComponents>> {
   try {
-    const { loadTemplateComponents } = await import("@/templates/registry");
+    const { loadTemplateComponents } = await import("@/templates/load");
     return await loadTemplateComponents(ctx.template.id);
   } catch {
     return {};

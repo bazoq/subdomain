@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { LocalizedString } from "@/lib/i18n";
 import { normalizePkPhone } from "@/lib/utils";
+import { HTTP_URL, isSafeImageUrl } from "@/lib/url-checks";
 
 /**
  * Shared validation primitives for public forms and admin editors.
@@ -44,45 +45,12 @@ export const zEmailOptional = z.string().trim().email("Invalid email").max(120).
 
 /* ───────────────────────── URLs ───────────────────────── */
 
-const HTTP_URL = /^https?:\/\/[^\s]+$/i;
-
-/** True for absolute `http(s)://` URLs only (rejects javascript:, data:, protocol-relative). */
-export function isHttpUrl(v: string | null | undefined): v is string {
-  return !!v && HTTP_URL.test(v.trim());
-}
+// isHttpUrl / googleMapsEmbedUrl / isSafeImageUrl live in @/lib/url-checks (client-safe: no zod)
+export { googleMapsEmbedUrl, isHttpUrl, isSafeImageUrl } from "@/lib/url-checks";
 
 /** `https://…` or `http://…` (no javascript:/data: schemes). Empty string allowed. */
 export const zHttpUrlOrEmpty = z.union([z.literal(""), z.string().trim().max(1000).regex(HTTP_URL, "Enter a full URL starting with https://")]);
 
-/**
- * Google Maps *embed* URL suitable for an iframe `src`, or null.
- * Accepts only https on google.com / maps.google.com (incl. country TLDs such as google.com.pk)
- * with an embed path (`/maps/embed…`) or `output=embed`. Everything else (share links, other hosts,
- * javascript:) renders as a plain "open in maps" link instead.
- */
-export function googleMapsEmbedUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  let u: URL;
-  try {
-    u = new URL(raw.trim());
-  } catch {
-    return null;
-  }
-  if (u.protocol !== "https:") return null;
-  if (!/^(www\.|maps\.)?google\.(com|com\.[a-z]{2}|co\.[a-z]{2}|[a-z]{2})$/.test(u.hostname)) return null;
-  const isMapsPath = u.pathname === "/maps" || u.pathname.startsWith("/maps/");
-  if (!isMapsPath) return null;
-  const embed = u.pathname.startsWith("/maps/embed") || u.searchParams.get("output") === "embed";
-  return embed ? u.toString() : null;
-}
-
-/** Image sources may be absolute http(s) URLs or site-relative paths. Empty allowed. */
-export function isSafeImageUrl(v: string): boolean {
-  const s = v.trim();
-  if (!s) return true;
-  if (s.startsWith("/") && !s.startsWith("//")) return true;
-  return HTTP_URL.test(s);
-}
 export const zImageUrlOrEmpty = z.string().trim().max(1000).refine(isSafeImageUrl, "Image must be an https:// URL").optional().or(z.literal(""));
 export const zImageUrlList = (max: number) => z.array(z.string().trim().max(1000).refine(isSafeImageUrl, "Image must be an https:// URL")).max(max).default([]);
 

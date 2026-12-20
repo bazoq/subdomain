@@ -34,7 +34,7 @@ import {
   servicePriceLabel,
 } from "@/modules/shared/ui";
 import { FeaturedPackages, UmrahHighlights } from "@/modules/travel/ui";
-import { VisaHeader } from "./header";
+import { VisaHeader } from "./islands";
 import { HEADER_CTA } from "./strings";
 
 /* ---------- Strings ---------- */

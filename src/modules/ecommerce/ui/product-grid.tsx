@@ -19,7 +19,7 @@ async function templateCard(ctx: LangCtx): Promise<ProductCardComponent | undefi
   const id = (ctx as { template?: { id?: unknown } }).template?.id;
   if (typeof id !== "string") return undefined;
   try {
-    const { loadTemplateComponents } = await import("@/templates/registry");
+    const { loadTemplateComponents } = await import("@/templates/load");
     return (await loadTemplateComponents(id)).ProductCard;
   } catch {
     return undefined;

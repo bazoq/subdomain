@@ -8,7 +8,7 @@ import { Languages, Menu, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Img } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
 
 export function GlassHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: string; href: string } }) {
   const pathname = usePathname() ?? "/";

@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 import { getFeaturedItems } from "../queries";
 import { rs } from "../strings";
 import { toRestaurantCtx } from "../types";
-import { MenuItemCard, type MenuLayout } from "./menu-item-card";
+import { MenuItemCard } from "./islands";
+import type { MenuLayout } from "./menu-item-card";
 
 /**
  * Server component: featured menu items linking to /menu#item-<slug>. Renders nothing when there are none.

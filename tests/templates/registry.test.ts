@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIES, templateCode } from "@/lib/categories";
 import { fieldsSchema } from "@/templates/fields";
 import { getTemplateByCode, getTemplateMeta, TEMPLATES, templatesForCategory } from "@/templates/registry";
-import { TEMPLATE_LOADERS } from "@/templates/metas";
-import { collectTemplates, generate, renderRegistry } from "../../scripts/gen-registry.mjs";
+import { TEMPLATE_LOADERS } from "@/templates/loaders";
+import { collectTemplates, generate, renderLoaders, renderRegistry } from "../../scripts/gen-registry.mjs";
 
 const ROOT = process.cwd();
 
@@ -127,6 +127,12 @@ describe("scripts/gen-registry.mjs", () => {
     expect(a.source).toBe(renderRegistry(a.entries));
     const committed = readFileSync(join(ROOT, "src", "templates", "metas.ts"), "utf8").replace(/\r\n/g, "\n");
     expect(committed, "src/templates/metas.ts is stale — run `npm run gen:templates`").toBe(a.source);
+    expect(a.loadersSource).toBe(b.loadersSource);
+    expect(a.loadersSource).toBe(renderLoaders(a.entries));
+    const loaders = readFileSync(join(ROOT, "src", "templates", "loaders.ts"), "utf8").replace(/\r\n/g, "\n");
+    expect(loaders, "src/templates/loaders.ts is stale — run `npm run gen:templates`").toBe(a.loadersSource);
+    // metadata consumers (root layout, SEO, admin) must not reach the template implementations
+    expect(committed).not.toMatch(/import\(/);
   });
 
   it("orders entries by category then folder", () => {

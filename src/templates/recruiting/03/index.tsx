@@ -34,7 +34,7 @@ import { jobPlaceLabel } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
 import { jobTypeLabel } from "@/modules/recruiting/helpers";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
-import { GlassHeader } from "./header";
+import { GlassHeader } from "./islands";
 
 type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
 

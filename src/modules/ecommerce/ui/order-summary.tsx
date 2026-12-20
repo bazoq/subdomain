@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Check, Hammer, MapPin, Package } from "lucide-react";
-import { Img } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatDate, formatPkPhone } from "@/lib/utils";
 import { timelineNote } from "../messages";

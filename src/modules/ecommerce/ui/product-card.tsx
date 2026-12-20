@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { effectivePrice, isInStock, minPrice, salePercent } from "../pricing";
 import type { LangCtx, ProductDTO } from "../types";
 import { PriceTag } from "./price-tag";
-import { QuickAddButton } from "./quick-add";
+import { QuickAddButton } from "./islands";
 import { sui } from "./strings";
 
 export type ProductCardLayout = "grid" | "list" | "minimal";

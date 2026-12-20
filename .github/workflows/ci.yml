@@ -54,7 +54,7 @@ jobs:
         run: npm run gen:templates
 
       - name: Registry is committed and up to date
-        run: git diff --exit-code -- src/templates/metas.ts
+        run: git diff --exit-code -- src/templates/metas.ts src/templates/loaders.ts
 
       - name: Lint
         run: npm run lint

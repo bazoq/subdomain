@@ -7,7 +7,7 @@ import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
 import { isJobExpired, jobCountryLabel, jobExperience, jobSalary, jobTypeLabel } from "../helpers";
 import { rs } from "../strings";
-import { ApplyForm } from "./apply-form";
+import { ApplyForm } from "./islands";
 import { JOB_TAG, SalaryRange, jobPlaceLabel } from "./job-card";
 
 export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext; className?: string }) {

@@ -32,7 +32,7 @@ import {
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
-import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
+import { BmiCalculator } from "@/modules/gym/ui/islands";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {

@@ -33,7 +33,7 @@ import {
 } from "@/modules/shared/ui";
 import { kindLabel } from "@/modules/travel/ui";
 import { getFeaturedPackages } from "@/modules/travel/queries";
-import { WanderlyHeader } from "./header";
+import { WanderlyHeader } from "./islands";
 
 /**
  * Rose accent darkened for small text on white/muted: the raw accent (#f43f5e) is only ~3.7:1 on white, below

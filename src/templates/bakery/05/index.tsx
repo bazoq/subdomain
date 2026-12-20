@@ -18,12 +18,9 @@ import { sitePlace } from "@/modules/shared/ui/contact-info";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 import { itemStartingPrice, toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
-import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
-import { CartBar } from "@/modules/restaurant/ui/cart-bar";
-import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
-import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
+import { OrderProvider, CartBar, CartDrawer, CartCountLink } from "@/modules/restaurant/ui/islands";
 import { TagBadges } from "@/modules/restaurant/ui/tag-badges";
-import { CafeStatus } from "./cafe-status";
+import { CafeStatus } from "./islands";
 
 type Lang = TemplatePageProps["ctx"]["lang"];
 

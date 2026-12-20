@@ -2,7 +2,8 @@ import * as React from "react";
 import type { SiteContext } from "@/templates/types";
 import { resolveHref } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { HeaderNav, type HeaderNavItem, type MegaMenu } from "@/modules/shared/ui/header-nav";
+import { HeaderNav } from "@/modules/shared/ui/islands";
+import type { HeaderNavItem, MegaMenu } from "@/modules/shared/ui/header-nav";
 import { hasModule } from "@/modules/shared/module-gate";
 
 /**

@@ -13,7 +13,8 @@ import { Menu, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Img, LangSwitch } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
+import { LangSwitch } from "@/templates/ui/lang-switch";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 
 // The header pill used to read "Packages" right next to the "Packages" nav link; it is now the enquiry action.

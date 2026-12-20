@@ -1,5 +1,5 @@
 import type { SiteContext } from "@/templates/types";
-import { AnnouncementBarClient } from "@/modules/shared/ui/announcement-bar-client";
+import { AnnouncementBarClient } from "@/modules/shared/ui/islands";
 
 /** Dismissible top bar from Settings > Announcement. Renders nothing when disabled. */
 export function AnnouncementBar({ ctx, className, variant = "primary" }: { ctx: SiteContext; className?: string; variant?: "primary" | "accent" | "dark" }) {

@@ -1,7 +1,7 @@
 import type { SiteContext } from "@/templates/types";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
-import { QuoteFormClient } from "@/modules/printing/ui/quote-form-client";
+import { QuoteFormClient } from "@/modules/printing/ui/islands";
 import { servicePerSqFt } from "@/modules/printing/tiers";
 
 /**

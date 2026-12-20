@@ -8,9 +8,7 @@ import { localizedText } from "@/modules/shared/content-types";
 import { Breadcrumbs } from "@/modules/shared/ui/breadcrumbs";
 import { kindLabel, packageDestination, parseDepartures, parseItinerary, parseLocalizedList } from "../helpers";
 import { ts } from "../strings";
-import { PackageGallery } from "./gallery";
-import { ItineraryAccordion } from "./itinerary-accordion";
-import { BookingForm } from "./booking-form";
+import { PackageGallery, ItineraryAccordion, BookingForm } from "./islands";
 import { PILL, formatDeparture } from "./package-card";
 
 export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx: SiteContext; className?: string }) {

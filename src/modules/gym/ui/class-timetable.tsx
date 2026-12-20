@@ -4,7 +4,8 @@ import { t, type LocalizedString } from "@/lib/i18n";
 import { cn, karachiNow } from "@/lib/utils";
 import { getClasses } from "@/modules/gym/queries";
 import { localizedText } from "@/modules/shared/content-types";
-import { ClassTimetableClient, type TimetableClass } from "@/modules/gym/ui/class-timetable-client";
+import { ClassTimetableClient } from "@/modules/gym/ui/islands";
+import type { TimetableClass } from "@/modules/gym/ui/class-timetable-client";
 
 /** Weekly class timetable with a tab per day (today selected by default, Asia/Karachi). */
 export async function ClassTimetable({

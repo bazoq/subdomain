@@ -12,7 +12,8 @@ import { Menu, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Img, LangSwitch } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
+import { LangSwitch } from "@/templates/ui/lang-switch";
 
 const CTA: { label: LocalizedString; href: string } = { label: { en: "Plan my trip", ur: "میرا سفر پلان کریں" }, href: "/contact" };
 

@@ -38,7 +38,7 @@ import { PropertySearch, propertyLocation, propertyPrice, purposeLabel, realesta
 import { foundLabel } from "@/modules/realestate/strings";
 import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modules/realestate/queries";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
-import { PurposeToggle } from "./purpose-toggle";
+import { PurposeToggle } from "./islands";
 
 /**
  * Fallback contact-form subjects (the catalog contact.subjects override wins, on /contact too). Kept in step with

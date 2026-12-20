@@ -22,7 +22,7 @@ import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, type
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { effectivePrice, isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
-import { DropsRow } from "./drops-row";
+import { DropsRow } from "./islands";
 
 const rowLabels = {
   prev: { en: "Previous products", ur: "پچھلی مصنوعات" },

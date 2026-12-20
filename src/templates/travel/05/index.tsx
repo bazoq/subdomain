@@ -34,7 +34,7 @@ import {
 import { durationText, kindLabel, packageDestination, travelStrings } from "@/modules/travel/ui";
 import { localizedText } from "@/modules/shared/content-types";
 import { getFeaturedPackages } from "@/modules/travel/queries";
-import { LuxuryHeader } from "./header";
+import { LuxuryHeader } from "./islands";
 
 /** Contact-form subjects, localized (they were English in Urdu mode). */
 const SUBJECTS = {

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
 const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), main: ls("Main navigation", "مرکزی نیویگیشن"), lang: ls("Switch language", "زبان بدلیں") };
-import { Img } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 
 export function EditorialHeader({ ctx }: { ctx: SiteContext }) {

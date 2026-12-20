@@ -39,7 +39,6 @@ import {
   RESERVATION_TRANSITIONS,
   STATUS_TRANSITIONS,
   canTransitionReservation,
-  menuSizesSchema,
   parseTimeline,
   type FoodOrderDto,
   type FoodOrderStatusKey,
@@ -47,6 +46,7 @@ import {
   type PlacedFoodOrder,
   type TimelineEntry,
 } from "./types";
+import { menuSizesSchema } from "./sizes";
 
 /* ═══════════════════════════════ PUBLIC: ORDERING ═══════════════════════════════ */
 

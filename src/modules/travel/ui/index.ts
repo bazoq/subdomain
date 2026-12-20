@@ -6,11 +6,11 @@
  */
 export { PackageCard } from "./package-card";
 export { PackageGrid, PackagesPagination } from "./package-grid";
-export { PackageTabs } from "./package-tabs";
+export { PackageTabs } from "./islands";
 export { PackageDetail } from "./package-detail";
-export { ItineraryAccordion } from "./itinerary-accordion";
-export { PackageGallery } from "./gallery";
-export { BookingForm } from "./booking-form";
+export { ItineraryAccordion } from "./islands";
+export { PackageGallery } from "./islands";
+export { BookingForm } from "./islands";
 export { PackageSearch } from "./package-search";
 export { FeaturedPackages } from "./featured-packages";
 export { UmrahHighlights } from "./umrah-highlights";

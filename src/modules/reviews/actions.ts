@@ -19,7 +19,8 @@ import { visibleProductWhere } from "@/modules/ecommerce/product-visibility";
 import { revalidateTenantSoon } from "@/server/revalidate";
 import type { TenantContext } from "@/server/tenant";
 import { log, errorFields } from "@/lib/log";
-import { REVIEW_RATE_LIMITS, reviewCustomerBucket, reviewInputSchema, reviewsEnabled, type ReviewDTO, type ReviewStatusValue } from "./rules";
+import { REVIEW_RATE_LIMITS, reviewCustomerBucket, reviewsEnabled, type ReviewDTO, type ReviewStatusValue } from "./rules";
+import { reviewInputSchema } from "./schema";
 import { getApprovedReviews, verifiedOrderFor } from "./queries";
 import { reviewMessages } from "./strings";
 

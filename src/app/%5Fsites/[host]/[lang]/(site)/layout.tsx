@@ -1,6 +1,6 @@
 import { getSiteContext, getSiteTenant, requireTenant, siteContentVisible, siteLang } from "@/server/site";
 import { localBusinessJsonLd, webSiteJsonLd } from "@/server/site-seo";
-import { loadTemplateComponents } from "@/templates/registry";
+import { loadTemplateComponents } from "@/templates/load";
 import { SkipLink } from "@/templates/ui";
 import { SuspendedSite } from "@/components/site/suspended";
 import { ComingSoon } from "@/components/site/coming-soon";

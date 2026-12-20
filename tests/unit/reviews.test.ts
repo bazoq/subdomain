@@ -120,7 +120,8 @@ vi.mock("@/server/db", async () => {
   };
 });
 
-const { ratingSummary, histogramPercent, moderationChangesPublic, reviewInputSchema, reviewsEnabled, scriptLang, EMPTY_SUMMARY } = await import("@/modules/reviews/rules");
+const { ratingSummary, histogramPercent, moderationChangesPublic, reviewsEnabled, scriptLang, EMPTY_SUMMARY } = await import("@/modules/reviews/rules");
+const { reviewInputSchema } = await import("@/modules/reviews/schema");
 const { submitReview } = await import("@/modules/reviews/actions");
 const { moderateReview, deleteReview } = await import("@/modules/reviews/admin-actions");
 const { verifiedOrderFor } = await import("@/modules/reviews/queries");

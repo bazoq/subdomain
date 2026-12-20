@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
 import { customSeoText, describeTenant, tenantPageMetadata } from "@/server/site-seo";
-import { loadTemplateComponents } from "@/templates/registry";
+import { loadTemplateComponents } from "@/templates/load";
 import { aboutSection, heroSection } from "@/templates/shared/sections";
 import { t, type Lang, type LocalizedString } from "@/lib/i18n";
 

@@ -47,7 +47,7 @@ Full setup for production — Supabase, R2, Vercel domains and DNS — is in [`d
 | `npm run lint` / `lint:fix` | ESLint (Next presets + project rules: `no-console`, `prefer-const`, `eqeqeq`, type-only imports). |
 | `npm run typecheck` | `tsc --noEmit` (strict). |
 | `npm test` / `test:watch` / `test:coverage` | Vitest unit tests in `tests/**` (no database needed). |
-| `npm run gen:templates` | Rebuilds `src/templates/metas.ts` from `src/templates/<category>/<nn>/`. Commit the result; CI fails if it is stale. |
+| `npm run gen:templates` | Rebuilds `src/templates/metas.ts` (metadata) and `src/templates/loaders.ts` (implementations) from `src/templates/<category>/<nn>/`. Commit both; CI fails if they are stale. |
 | `npm run build` | `gen:templates` → `prisma generate` → `next build` (what Vercel runs). |
 | `npm run db:migrate` / `db:deploy` / `db:seed` / `db:studio` | Prisma migrations (dev / prod), seed, Studio. |
 
@@ -60,7 +60,7 @@ src/app/api/               shared route handlers: health, cron, lang, media, csp
 src/proxy.ts               host → tenant routing, header hygiene, CSP nonce (Next 16 "middleware")
 src/server/                auth, sessions, tenant resolution, audit, rate limit, storage (R2), notify, super actions
 src/modules/<module>/      business modules (ecommerce, restaurant, recruiting, travel, realestate, gym, shared …)
-src/templates/<cat>/<nn>/  the 84 templates; catalog/ holds the design briefs; metas.ts is generated
+src/templates/<cat>/<nn>/  the 84 templates; catalog/ holds the design briefs; metas.ts + loaders.ts are generated
 src/lib/                   pure helpers (i18n, utils, categories, tenant-settings, log)
 src/config/                env validation (env.ts), brand, site URLs
 prisma/                    schema, migrations, seed (seed/ has demo data per category)

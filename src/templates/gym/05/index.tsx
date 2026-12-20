@@ -33,7 +33,7 @@ import type { ContactData, HeadingData } from "@/modules/shared/ui/section-types
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { TransformationsGallery } from "@/modules/gym/ui/transformations-gallery";
-import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
+import { BmiCalculator } from "@/modules/gym/ui/islands";
 import { TrialForm } from "@/modules/gym/ui/trial-form";
 
 /** Fixed template badge for the women-only positioning. */

@@ -1,6 +1,6 @@
 import type { SiteContext } from "@/templates/types";
 import { toStoreCtx } from "../types";
-import { CartProvider } from "./cart-provider";
+import { CartProvider } from "./islands";
 
 /**
  * Server wrapper that mounts the CartProvider with a serialisable slice of the site context.

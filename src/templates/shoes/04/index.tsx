@@ -21,7 +21,7 @@ import { CartButton, CartDrawer, EcommerceProviders, ProductCard, ProductGrid, t
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
-import { MicroNav } from "./micro-nav";
+import { MicroNav } from "./islands";
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };

@@ -137,4 +137,4 @@ Public pages are cached; nothing in the request path should render per visit unl
 | Weekly | Skim `level:"error"` logs and `/api/csp-report` warnings (admin surfaces only: the strict CSP is report-only until they are quiet — see `src/proxy.ts`). Check Vercel Cron Jobs page is green and the Usage tab is far below the Hobby limits. |
 | Monthly | `npm outdated` / Dependabot PRs; review `/super/audit` for unexpected super-admin actions; confirm Supabase backups exist; check R2 storage vs per-tenant quota. |
 | On every custom domain | Add to Vercel Domains, customer DNS, and R2 CORS `AllowedOrigins`. |
-| After adding templates | `npm run gen:templates`, commit `src/templates/metas.ts`, deploy, `npm run db:seed` for demo sites. |
+| After adding templates | `npm run gen:templates`, commit `src/templates/metas.ts` + `loaders.ts`, deploy, `npm run db:seed` for demo sites. |

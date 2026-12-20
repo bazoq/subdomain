@@ -19,10 +19,7 @@ import { getGallery } from "@/modules/shared/queries";
 import { getDeliveryZones } from "@/modules/restaurant/queries";
 import { toRestaurantCtx } from "@/modules/restaurant/types";
 import { rs } from "@/modules/restaurant/strings";
-import { OrderProvider } from "@/modules/restaurant/ui/order-provider";
-import { CartBar } from "@/modules/restaurant/ui/cart-bar";
-import { CartDrawer } from "@/modules/restaurant/ui/cart-drawer";
-import { CartCountLink } from "@/modules/restaurant/ui/cart-count";
+import { OrderProvider, CartBar, CartDrawer, CartCountLink } from "@/modules/restaurant/ui/islands";
 import { FeaturedItems } from "@/modules/restaurant/ui/featured-items";
 
 // The CTA opens /custom-cake, whose heading here is "Bulk orders for Eid, weddings & events": "Order cake" did not match it

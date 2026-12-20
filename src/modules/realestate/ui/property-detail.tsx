@@ -9,8 +9,7 @@ import { areaText, cityLabel, featureLabel, mapEmbedUrl, propertyPrice, purposeL
 import { getAgent } from "../queries";
 import { localizedText } from "@/modules/shared/content-types";
 import { rs } from "../strings";
-import { PropertyGallery } from "./gallery";
-import { InquiryForm } from "./inquiry-form";
+import { PropertyGallery, InquiryForm } from "./islands";
 import { propertyLocation } from "./property-card";
 
 /**

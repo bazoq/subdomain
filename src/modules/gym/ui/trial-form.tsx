@@ -3,7 +3,8 @@ import { t, type LocalizedString } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
 import { getPlans } from "@/modules/gym/queries";
 import { periodLabel } from "@/modules/gym/ui/plans-grid";
-import { TrialFormClient, type TrialVariant } from "@/modules/gym/ui/trial-form-client";
+import { TrialFormClient } from "@/modules/gym/ui/islands";
+import type { TrialVariant } from "@/modules/gym/ui/trial-form-client";
 
 /** Wording flavour from the template's catalog style tags: yoga/wellness studio, women-only gym, or a regular gym. */
 export function gymVariant(ctx: SiteContext): TrialVariant {

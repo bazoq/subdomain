@@ -33,7 +33,7 @@ import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { getPlans } from "@/modules/gym/queries";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { TransformationsGallery } from "@/modules/gym/ui/transformations-gallery";
-import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
+import { BmiCalculator } from "@/modules/gym/ui/islands";
 
 /* ---------- Layout ---------- */
 /* Red on near-black. The #dc2626 primary keeps white labels on red fills at AA (4.8:1), but as small text it is only

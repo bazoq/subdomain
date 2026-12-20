@@ -27,7 +27,7 @@ import {
   TestimonialsBlock,
 } from "@/modules/shared/ui";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
-import { ClinicHeader } from "./header";
+import { ClinicHeader } from "./islands";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {

@@ -30,7 +30,7 @@ import { getTestimonials } from "@/modules/shared/queries";
 import { localizedText } from "@/modules/shared/content-types";
 import { FeaturedJobs } from "@/modules/recruiting/ui";
 import { formatPhone } from "@/modules/shared/ui/contact-info";
-import { CommunityHeader } from "./header";
+import { CommunityHeader } from "./islands";
 
 /* Large-type sections. The 12px letter-spaced eyebrow was tiny next to the 48px titles (and barely legible
    in Nastaliq), so it is larger here, in line with the large-type brief. */

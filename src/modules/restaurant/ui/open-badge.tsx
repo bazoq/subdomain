@@ -1,6 +1,6 @@
 import type { SiteContext } from "@/templates/types";
 import { karachiNow } from "@/lib/utils";
-import { OpenBadgeView } from "./open-badge-client";
+import { OpenBadgeView } from "./islands";
 
 /**
  * "Open now / Closed" pill with an "orders paused" notice. Renders nothing when hours are not configured and orders are accepted.

@@ -34,7 +34,7 @@ import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
-import { BmiCalculator } from "@/modules/gym/ui/bmi-calculator";
+import { BmiCalculator } from "@/modules/gym/ui/islands";
 
 /* Stencil section titles. Letter-spacing breaks joined Urdu script, so the tracking is LTR-only. */
 const STENCIL = "[&_h2]:uppercase ltr:[&_h2]:tracking-[0.06em]";

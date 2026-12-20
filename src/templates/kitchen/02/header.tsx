@@ -8,8 +8,8 @@ import { Languages, Menu, MessageCircle, Phone, Search, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
-import { contactPlace } from "@/lib/tenant-settings";
-import { Img } from "@/templates/ui";
+import { contactPlace } from "@/lib/contact-place";
+import { Img } from "@/templates/ui/image";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 import { sui } from "@/modules/ecommerce/ui/strings";
 

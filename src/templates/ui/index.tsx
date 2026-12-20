@@ -8,7 +8,8 @@ import { t, ui } from "@/lib/i18n";
 import { cn, normalizePkPhone, safeLinkHref, whatsappLink } from "@/lib/utils";
 import { brand } from "@/config/brand";
 import { rootUrl } from "@/config/site";
-import { FabAvoid, LangSwitchLink } from "./fab-avoid";
+import { FabAvoid } from "./fab-avoid";
+import { opensNewTab } from "./rich-text";
 
 /** Hero trust-badge / deal-badge text in the page language: `{badgeLabel(b.text, lang)}`. */
 export { badgeLabel } from "./badge";
@@ -23,6 +24,10 @@ export { badgeLabel } from "./badge";
  *  - Icon names are looked up with a strict pattern so a stored name cannot resolve to a
  *    non-icon export of lucide-react.
  *  - Rich text is rendered as React elements (never `dangerouslySetInnerHTML`).
+ *
+ * Server Components only: `Icon` / `lookupIcon` resolve lucide icons by name, which needs the whole icon set.
+ * Client Components import the client-safe pieces from their own files (./image, ./rich-text, ./lang-switch,
+ * ./container, ./fab-avoid); tests/unit/client-boundaries.test.ts enforces it.
  *
  * RTL notes: use logical utilities (`start-*`, `end-*`, `ps-*`, `pe-*`, `text-start`) and
  * `rtl:-scale-x-100` (or `<Icon flipRtl>`) for directional icons.
@@ -163,9 +168,7 @@ export function resolveHref(href: string, ctx: SiteContext): { href: string; ext
 }
 
 /** True for links that should open in a new tab (http(s) only — tel:/mailto: must stay in-tab). */
-export function opensNewTab(href: string) {
-  return /^https?:\/\//i.test(href);
-}
+export { opensNewTab } from "./rich-text";
 
 export function SmartLink({
   href,
@@ -265,87 +268,8 @@ export function SectionHeading({
   );
 }
 
-/* ---------- lightweight rich text (plain / simple markdown) ---------- */
-/**
- * Renders a small markdown subset as React elements: paragraphs (blank line), line breaks,
- * `## h2` / `### h3`, `- ` / `* ` bullet lists, `1. ` numbered lists, `**bold**`, `*italic*`
- * and `[label](href)`. Links use the scheme allowlist; unsafe hrefs render as plain text.
- */
-export function RichText({ value, lang, className }: { value: LocalizedString | string | null | undefined; lang: Lang; className?: string }) {
-  const text = t(value, lang).replace(/\r\n?/g, "\n");
-  if (!text.trim()) return null;
-  const blocks = text.split(/\n{2,}/).filter((b) => b.trim());
-  return (
-    <div className={cn("t-prose", className)}>
-      {blocks.map((b, i) => {
-        const lines = b.split("\n").filter((l) => l.trim());
-        if (lines.length && lines.every((l) => /^\s*[-*•] /.test(l))) {
-          return (
-            <ul key={i}>
-              {lines.map((l, j) => (
-                <li key={j}>{inline(l.replace(/^\s*[-*•] /, ""))}</li>
-              ))}
-            </ul>
-          );
-        }
-        if (lines.length && lines.every((l) => /^\s*\d+[.)] /.test(l))) {
-          return (
-            <ol key={i}>
-              {lines.map((l, j) => (
-                <li key={j}>{inline(l.replace(/^\s*\d+[.)] /, ""))}</li>
-              ))}
-            </ol>
-          );
-        }
-        if (/^### /.test(b)) return <h3 key={i}>{inline(b.slice(4))}</h3>;
-        if (/^## /.test(b)) return <h2 key={i}>{inline(b.slice(3))}</h2>;
-        if (/^> /.test(b)) return <blockquote key={i}>{inline(b.replace(/^> ?/gm, ""))}</blockquote>;
-        return (
-          <p key={i}>
-            {lines.map((l, j) => (
-              <React.Fragment key={j}>
-                {inline(l)}
-                {j < lines.length - 1 ? <br /> : null}
-              </React.Fragment>
-            ))}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
-
-const INLINE_RE = /(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\([^)\s]+\))/g;
-
-function inline(s: string): React.ReactNode {
-  const parts: React.ReactNode[] = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let k = 0;
-  INLINE_RE.lastIndex = 0;
-  while ((m = INLINE_RE.exec(s))) {
-    if (m.index > last) parts.push(s.slice(last, m.index));
-    if (m[1]) parts.push(<strong key={k++}>{m[1].slice(2, -2)}</strong>);
-    else if (m[2]) parts.push(<em key={k++}>{m[2].slice(1, -1)}</em>);
-    else if (m[3]) {
-      const mm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(m[3]);
-      const label = mm?.[1] ?? m[3];
-      const safe = mm ? safeLinkHref(mm[2]) : null;
-      if (!safe) parts.push(<React.Fragment key={k++}>{label}</React.Fragment>);
-      else {
-        const blank = safe.external && opensNewTab(safe.href);
-        parts.push(
-          <a key={k++} href={safe.href} target={blank ? "_blank" : undefined} rel={blank ? "noopener noreferrer" : undefined}>
-            {label}
-          </a>,
-        );
-      }
-    }
-    last = m.index + m[0].length;
-  }
-  if (last < s.length) parts.push(s.slice(last));
-  return parts;
-}
+/* ---------- lightweight rich text: ./rich-text (client-safe; Client Components import it from there) ---------- */
+export { RichText } from "./rich-text";
 
 /* ---------- WhatsApp floating button ---------- */
 export function WhatsAppFloat({ ctx, message, className }: { ctx: SiteContext; message?: string; className?: string }) {
@@ -390,33 +314,8 @@ export function WhatsAppFloat({ ctx, message, className }: { ctx: SiteContext; m
   );
 }
 
-/* ---------- language switch ---------- */
-/** Href that switches the language cookie and returns to `back` (same-origin path only). */
-export function langSwitchHref(to: Lang, back = "/") {
-  const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/";
-  return `/api/lang?to=${to}&back=${encodeURIComponent(safeBack)}`;
-}
-
-export function LangSwitch({ ctx, className, currentPath = "/" }: { ctx: SiteContext; className?: string; currentPath?: string }) {
-  if (!ctx.settings.languages.urduEnabled) return null;
-  const other: Lang = ctx.lang === "ur" ? "en" : "ur";
-  const label = other === "ur" ? "اردو" : "English";
-  const title = other === "ur" ? "Switch to Urdu" : "انگریزی میں دیکھیں";
-  return (
-    <LangSwitchLink
-      to={other}
-      href={langSwitchHref(other, currentPath)}
-      hrefLang={other}
-      lang={other}
-      aria-label={title}
-      title={title}
-      className={cn("inline-flex items-center gap-1 text-sm font-medium", className)}
-    >
-      <Icons.Languages className="size-4" aria-hidden="true" focusable="false" />
-      {label}
-    </LangSwitchLink>
-  );
-}
+/* ---------- language switch: ./lang-switch (client-safe; Client Components import it from there) ---------- */
+export { LangSwitch, langSwitchHref } from "./lang-switch";
 
 /* ---------- image with graceful fallback: ./image (client components import it from there) ---------- */
 export { Img } from "./image";
@@ -438,10 +337,8 @@ export function Stars({ n, className, lang = "en" }: { n: number; className?: st
  * pages can recompute "open now" from the browser clock. Re-exported here for existing imports. */
 export { dayName, isOpenNow } from "@/lib/hours";
 
-/* ---------- layout primitives ---------- */
-export function Container({ className, children, as: Tag = "div" }: { className?: string; children: React.ReactNode; as?: "div" | "section" | "nav" | "header" | "footer" }) {
-  return <Tag className={cn("t-container", className)}>{children}</Tag>;
-}
+/* ---------- layout primitives: ./container (client-safe) ---------- */
+export { Container } from "./container";
 
 /** "Skip to content" link. Every template Layout renders `<main id="main">`, which is the default target. */
 export function SkipLink({ lang = "en", target = "main" }: { lang?: Lang; target?: string }) {

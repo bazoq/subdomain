@@ -12,7 +12,9 @@ import { FileCheck2, Menu, Stamp, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Container, Img, LangSwitch } from "@/templates/ui";
+import { Container } from "@/templates/ui/container";
+import { Img } from "@/templates/ui/image";
+import { LangSwitch } from "@/templates/ui/lang-switch";
 import { HEADER_CTA } from "./strings";
 
 export function VisaHeader({ ctx }: { ctx: SiteContext }) {

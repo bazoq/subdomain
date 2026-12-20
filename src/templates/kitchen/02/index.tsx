@@ -21,8 +21,7 @@ import type { HeadingData, LinkData, PromoData } from "@/modules/shared/ui/secti
 import { CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getCategories, getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
-import { RetailHeader } from "./header";
-import { SlideTrack } from "./slider";
+import { RetailHeader, SlideTrack } from "./islands";
 
 const SLIDE = ls("Slide", "سلائیڈ");
 const PROMOS = ls("Promotions", "پروموشنز");

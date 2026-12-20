@@ -13,7 +13,7 @@ import { ActionButton } from "@/components/admin/action-button";
 import { deleteMenuItem, toggleMenuItem } from "@/modules/restaurant/actions";
 import { formatPKR } from "@/lib/utils";
 import { t, type LocalizedString } from "@/lib/i18n";
-import { parseSizes } from "@/modules/restaurant/types";
+import { parseSizes } from "@/modules/restaurant/sizes";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const PAGE = 25;

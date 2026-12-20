@@ -5,7 +5,7 @@ import { Container, PoweredBy, SmartLink } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { cn, karachiNow } from "@/lib/utils";
 import { ContactInfo } from "@/modules/shared/ui/contact-info";
-import { FooterTodayHoursView } from "@/modules/shared/ui/footer-today-hours";
+import { FooterTodayHoursView } from "@/modules/shared/ui/islands";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
 import { sectionData } from "@/modules/shared/ui/section-blocks";
 import type { FooterData } from "@/modules/shared/ui/section-types";

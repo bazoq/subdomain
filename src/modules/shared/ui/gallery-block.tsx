@@ -3,7 +3,8 @@ import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getGallery } from "@/modules/shared/queries";
-import { GalleryGrid, type GalleryImage } from "@/modules/shared/ui/gallery-grid";
+import { GalleryGrid } from "@/modules/shared/ui/islands";
+import type { GalleryImage } from "@/modules/shared/ui/gallery-grid";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; album?: string };
 

@@ -17,7 +17,7 @@ import { Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloa
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
-import { GalleryGrid } from "@/modules/shared/ui/gallery-grid";
+import { GalleryGrid } from "@/modules/shared/ui/islands";
 import type { AboutData, GalleryHeadingData, HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";

@@ -1,7 +1,7 @@
 import type { SiteContext } from "@/templates/types";
 import { t } from "@/lib/i18n";
 import { karachiNow } from "@/lib/utils";
-import { HoursTableView } from "@/modules/shared/ui/hours-table-client";
+import { HoursTableView } from "@/modules/shared/ui/islands";
 import { luminance, themeColor } from "@/modules/shared/ui/section-blocks";
 
 export { formatTime12h, TimeRange } from "@/modules/shared/ui/time-range";

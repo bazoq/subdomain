@@ -2,7 +2,8 @@ import type { SiteContext } from "@/templates/types";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import { asPriceTiers, localizedText } from "@/modules/shared/content-types";
-import { PriceEstimatorClient, type EstimatorService } from "@/modules/printing/ui/price-estimator-client";
+import { PriceEstimatorClient } from "@/modules/printing/ui/islands";
+import type { EstimatorService } from "@/modules/printing/ui/price-estimator-client";
 
 /**
  * Server wrapper: reads `Service.features` as `[{ qty, price }]` tiers when shaped that way,

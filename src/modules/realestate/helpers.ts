@@ -1,7 +1,7 @@
 import type { Property } from "@/generated/prisma/client";
 import { type Lang, t } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
-import { googleMapsEmbedUrl, isHttpUrl } from "@/modules/shared/validation";
+import { googleMapsEmbedUrl, isHttpUrl } from "@/lib/url-checks";
 import {
   AREA_UNIT_LABELS,
   AREA_UNITS,

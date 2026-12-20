@@ -2,7 +2,7 @@ import type { SiteContext } from "@/templates/types";
 import { Container, SectionHeading } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { ContactForm } from "@/modules/leads/ui/contact-form";
+import { ContactForm } from "@/modules/leads/ui/islands";
 import { ContactInfo, sitePlace } from "@/modules/shared/ui/contact-info";
 import { MapEmbed } from "@/modules/shared/ui/map-embed";
 import { HoursTable } from "@/modules/shared/ui/hours-table";

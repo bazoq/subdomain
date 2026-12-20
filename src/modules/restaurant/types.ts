@@ -1,9 +1,8 @@
 /**
  * Client-safe types and constants shared by the restaurant module
  * (storefront UI, admin components, server actions).
- * No server imports here.
+ * No server imports here, and no zod (Client Components import this file; schemas live in ./sizes).
  */
-import { z } from "zod";
 import type { Lang, LocalizedString } from "@/lib/i18n";
 import type { CategoryKey } from "@/lib/categories";
 import type { OpeningHours, TenantSettings } from "@/lib/tenant-settings";
@@ -78,12 +77,11 @@ export function nextStatusFor(status: FoodOrderStatusKey, type: OrderType): Food
 
 /* ---------- JSON column shapes ---------- */
 
-export const menuSizeSchema = z.object({
-  name: z.string().trim().min(1).max(40),
-  price: z.coerce.number().int().min(0),
-});
-export type MenuSize = z.infer<typeof menuSizeSchema>;
-export const menuSizesSchema = z.array(menuSizeSchema).max(8);
+/** One size of a menu item (validated by `menuSizesSchema` in ./sizes). */
+export interface MenuSize {
+  name: string;
+  price: number;
+}
 
 export interface TimelineEntry {
   status: FoodOrderStatusKey;
@@ -267,11 +265,6 @@ export function parseItemModifiers(raw: unknown): OrderItemModifier[] {
   return raw
     .filter((m): m is { name: string; price: number } => !!m && typeof m === "object" && "name" in m)
     .map((m) => ({ name: String(m.name), price: Number(m.price) || 0 }));
-}
-
-export function parseSizes(raw: unknown): MenuSize[] {
-  const r = menuSizesSchema.safeParse(raw ?? []);
-  return r.success ? r.data : [];
 }
 
 export function orderTypeLabel(type: OrderType, lang: Lang): string {

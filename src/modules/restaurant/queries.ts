@@ -3,7 +3,8 @@ import { cache } from "react";
 import { db } from "@/server/db";
 import type { LocalizedString } from "@/lib/i18n";
 import type { Prisma } from "@/generated/prisma/client";
-import { parseSizes, type DeliveryZoneDto, type MenuCategoryDto, type MenuItemDto, type MenuModifierGroupDto } from "./types";
+import { type DeliveryZoneDto, type MenuCategoryDto, type MenuItemDto, type MenuModifierGroupDto } from "./types";
+import { parseSizes } from "./sizes";
 
 /** Public, tenant-scoped reads for the restaurant storefront. All cached per request. */
 

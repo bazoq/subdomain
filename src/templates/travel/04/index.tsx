@@ -38,7 +38,7 @@ import {
 } from "@/modules/shared/ui";
 import { PackageCard, PackageSearch, UmrahHighlights } from "@/modules/travel/ui";
 import { getDestinations, getFeaturedPackages } from "@/modules/travel/queries";
-import { SnapRow } from "./snap-row";
+import { SnapRow } from "./islands";
 
 /**
  * Header overrides (the shared light header is kept):

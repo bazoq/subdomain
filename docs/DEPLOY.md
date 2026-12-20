@@ -176,7 +176,7 @@ Preview deployments (`*.vercel.app`) render the super website only; tenant hosts
 
 ## 8. Ongoing operations
 
-- **Adding templates**: add folders under `src/templates/<category>/<nn>/`, run `npm run gen:templates`, commit `src/templates/metas.ts`, deploy, then run `npx prisma db seed` to create the new demo sites (existing demos are left alone).
+- **Adding templates**: add folders under `src/templates/<category>/<nn>/`, run `npm run gen:templates`, commit `src/templates/metas.ts` and `src/templates/loaders.ts`, deploy, then run `npx prisma db seed` to create the new demo sites (existing demos are left alone).
 - **Schema changes** (Prisma 7 — the datasource URL lives in `prisma.config.ts`, not in `schema.prisma`):
   1. Edit `prisma/schema.prisma`, then `npx prisma migrate dev --name <change>` against a **dev** database; this writes `prisma/migrations/<timestamp>_<change>/migration.sql` and regenerates the client. Read the SQL: prefer additive changes (nullable columns, new indexes); for anything destructive add a data guard/backfill above the generated statements (see `20260927130000_indexes_and_fks/migration.sql`).
   2. Without a reachable database you can still produce and check a migration: `npx prisma migrate diff --from-schema <previous schema.prisma> --to-schema prisma/schema.prisma --script`, and confirm all migrations add up to the schema with `npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --shadow-database-url <dev url>` (empty output = no drift). `npx prisma validate` must stay clean.

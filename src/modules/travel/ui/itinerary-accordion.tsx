@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
-import { RichText } from "@/templates/ui";
+import { RichText } from "@/templates/ui/rich-text";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ItineraryItem } from "../schema";

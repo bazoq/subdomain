@@ -4,7 +4,8 @@ import { t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTestimonials } from "@/modules/shared/queries";
 import { localizedText } from "@/modules/shared/content-types";
-import { TestimonialAvatar, TestimonialCard, TestimonialsCarousel, type TestimonialItem } from "@/modules/shared/ui/testimonials-carousel";
+import { TestimonialAvatar, TestimonialCard, type TestimonialItem } from "@/modules/shared/ui/testimonial-card";
+import { TestimonialsCarousel } from "@/modules/shared/ui/islands";
 
 /**
  * Centres an odd last card at column width where the grid is 2 columns wide (from sm for `columns={2}`, sm–lg

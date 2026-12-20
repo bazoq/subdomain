@@ -32,7 +32,7 @@ import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductCard } from "@/modules/ecommerce/ui";
 import { getCategories, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
-import { PicksRow } from "./picks-row";
+import { PicksRow } from "./islands";
 
 /* ---------- section data shapes (ecommerce pack) ---------- */
 type CollectionsData = HeadingData & { items?: { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string }[] };

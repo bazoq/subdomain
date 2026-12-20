@@ -8,7 +8,7 @@ import { Languages, Menu, Moon, Phone, X } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, ui } from "@/lib/i18n";
 import { cn, formatPkPhone } from "@/lib/utils";
-import { Img } from "@/templates/ui";
+import { Img } from "@/templates/ui/image";
 
 export function CommunityHeader({ ctx, cta }: { ctx: SiteContext; cta: { label: string; href: string } }) {
   const pathname = usePathname() ?? "/";

@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/ui/card";
 import { MenuItemForm } from "@/components/admin/restaurant/menu-item-form";
 import { loadMenuFormOptions } from "@/modules/restaurant/admin-queries";
 import type { MenuItemInput } from "@/modules/restaurant/actions";
-import { MENU_TAGS, parseSizes, type MenuTag } from "@/modules/restaurant/types";
+import { MENU_TAGS, type MenuTag } from "@/modules/restaurant/types";
+import { parseSizes } from "@/modules/restaurant/sizes";
 import type { LocalizedString } from "@/lib/i18n";
 
 export default async function EditMenuItemPage({ params }: { params: Promise<{ id: string }> }) {
