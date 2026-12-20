@@ -1,6 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { db } from "@/server/db";
+import { tenantTag } from "@/server/revalidate";
+import { CACHE_EPOCH, TENANT_CACHE_TTL_SECONDS } from "@/server/cache-policy";
 import { ORDER_LINK_PURPOSES, orderIdFromLinkKey } from "@/server/customer-auth/constants";
 import { REVIEWS_MAX_PAGE, REVIEWS_PAGE_SIZE, ratingSummary, type RatingSummary, type ReviewDTO } from "./rules";
 
@@ -33,6 +36,34 @@ export function toReviewDTO(r: ReviewRow): ReviewDTO {
 export const getReviewSummary = cache(async (tenantId: string, productId: string): Promise<RatingSummary> => {
   const groups = await db.productReview.groupBy({ by: ["rating", "verified"], where: approvedWhere(tenantId, productId), _count: { _all: true } });
   return ratingSummary(groups.map((g) => ({ rating: g.rating, count: g._count._all, verified: g.verified })));
+});
+
+/** Average (one decimal) and count of a product's APPROVED reviews, as shown on a product card. */
+export interface CardRating {
+  average: number;
+  count: number;
+}
+
+async function queryRatingRows(tenantId: string): Promise<[string, number, number][]> {
+  const groups = await db.productReview.groupBy({ by: ["productId", "rating"], where: { tenantId, status: "APPROVED" }, _count: { _all: true } });
+  const byProduct = new Map<string, { rating: number; count: number }[]>();
+  for (const g of groups) byProduct.set(g.productId, [...(byProduct.get(g.productId) ?? []), { rating: g.rating, count: g._count._all }]);
+  return [...byProduct].map(([id, rows]) => {
+    const sum = ratingSummary(rows);
+    return [id, sum.average, sum.count] as [string, number, number];
+  }).filter((r) => r[2] > 0);
+}
+
+/**
+ * The store's product ratings for cards (home rows, /shop, category pages): productId → average + count, the same
+ * figures as the product page (ratingSummary). One grouped read for the whole store, kept in the tagged data cache
+ * (tenant tag: a moderation action that changes what is public expires it, see revalidateTenant), so the dynamic
+ * /shop listing does not pay a database round trip for it. React `cache` shares it between the cards of one render.
+ */
+export const getRatingIndex = cache(async (tenantId: string): Promise<Map<string, CardRating>> => {
+  const cached = unstable_cache(queryRatingRows, ["product-rating-index", CACHE_EPOCH], { tags: [tenantTag(tenantId)], revalidate: TENANT_CACHE_TTL_SECONDS });
+  const rows = await cached(tenantId);
+  return new Map(rows.map(([id, average, count]) => [id, { average, count }]));
 });
 
 /** One page of APPROVED reviews, newest first (optionally verified purchases only). */

@@ -125,13 +125,15 @@ describe("demo seed content", () => {
     for (const p of codOff) expect(Number(p.price), String(p.slug)).toBeGreaterThanOrEqual(30000);
   });
 
-  it("blades-01 sections show every photo once, none of them a product's main photo", async () => {
+  it("blades-01 sections show every photo once; only the hero may show a product (the home links it and leaves it out of its rows)", async () => {
     const tables = await seedTemplate(TEMPLATES.findIndex((t) => t.id === "blades-01"));
     const ids = (tables.siteSection ?? []).flatMap((s) => photoIds(s.data));
     expect(ids.length).toBeGreaterThan(8);
     expect(new Set(ids).size).toBe(ids.length);
     const mains = new Set((tables.product ?? []).flatMap((p) => photoIds((p.images as string[])[0])));
-    expect(ids.filter((id) => mains.has(id))).toEqual([]);
+    const hero = photoIds((tables.siteSection?.find((s) => s.key === "hero")?.data as Record<string, unknown> | undefined)?.image);
+    expect(hero).toHaveLength(1);
+    expect(ids.filter((id) => mains.has(id) && !hero.includes(id))).toEqual([]);
     const cta = tables.siteSection?.find((s) => s.key === "cta");
     expect(photoIds(cta?.data)).toHaveLength(1);
   });

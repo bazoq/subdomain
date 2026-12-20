@@ -3,12 +3,12 @@ import type { SectionDefinition, TemplateMeta } from "@/templates/types";
 import { BLADES_01_SECTIONS } from "./sections";
 
 /**
- * Home order (blades-01 production program, workstream F; reasons in docs/work-log/blades-01-production/design.md):
- * hero → trust bar (features) → shop by category → bestsellers → commission a blade → craft process → knives &
- * accessories shelf → gift band → about (the nav's "/#about") → stats → reviews → FAQ → offer strip → WhatsApp CTA.
- * Footer and SEO keep their places at the end.
+ * Home order (redesign 12-20, owner brief: easy for anyone to follow, shopping first, the brand story after):
+ * hero → trust strip (features) → the three departments (collections) → bestsellers → swords row → made to order →
+ * knives row → gift band → accessories row → how a blade is made → about (the nav's "/#about") → stats → reviews →
+ * FAQ → offer strip → WhatsApp CTA. Footer and SEO keep their places at the end.
  */
-export const BLADES_01_ORDER = ["hero", "features", "collections", "featuredProducts", "commission", "craft", "shelf", "banner", "about", "stats", "testimonials", "faq", "promo", "cta", "footer", "seo"];
+export const BLADES_01_ORDER = ["hero", "features", "collections", "featuredProducts", "shelf", "commission", "shelf2", "banner", "shelf3", "craft", "about", "stats", "testimonials", "faq", "promo", "cta", "footer", "seo"];
 
 const base = buildMeta("blades-01");
 const byKey = new Map<string, SectionDefinition>([...base.sections, ...BLADES_01_SECTIONS].map((s) => [s.key, s]));

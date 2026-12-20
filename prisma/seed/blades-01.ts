@@ -191,7 +191,6 @@ const products: ProductSeed[] = [
     cat: C.talwar,
     imgs: ["1787483901624-3c35879b7145"],
     stock: 5,
-    featured: true,
     cod: false,
     short: ["A curved Indo-Persian sword with a turquoise-inlaid scabbard and engraved fittings.", "فیروزی جڑاؤ والی نیام اور کندہ فٹنگ کے ساتھ خمدار ہند ایرانی تلوار۔"],
     desc: [
@@ -216,6 +215,7 @@ const products: ProductSeed[] = [
     compare: 29500,
     cat: C.talwar,
     imgs: ["1795846029478-0449eb190065"],
+    featured: true,
     tags: ["bestseller", "wedding"],
     variants: [
       { options: { Engraving: "None" }, stock: 8 },
@@ -408,7 +408,7 @@ const products: ProductSeed[] = [
     price: 12500,
     compare: 14500,
     cat: C.kitchen,
-    imgs: ["1717126763826-77696b14d5ca"],
+    imgs: ["1778070798261-0c887a3468e3", "1717126763826-77696b14d5ca"],
     featured: true,
     tags: ["bestseller"],
     variants: [
@@ -914,6 +914,7 @@ const products: ProductSeed[] = [
     compare: 26000,
     cat: C.gifts,
     imgs: ["1778233770164-2c318e80aac8"],
+    featured: true,
     stock: 6,
     short: ["Two Damascus chef knives in a black gift box, ready to give.", "سیاہ گفٹ باکس میں دو دمشقی شیف نائف، تحفے کے لیے تیار۔"],
     desc: [
@@ -939,16 +940,16 @@ const products: ProductSeed[] = [
  */
 export const FORGE_CATALOGUE: EcommerceSeed = {
   categories: [
-    ["Swords|تلواریں", "swords", { img: "1790339591039-4a44d479769f", desc: ["Hand-forged katanas, talwars, shamshirs and longswords, from battle-ready blades to wall pieces.", "ہاتھ سے ڈھلی کٹانا، تلوار، شمشیر اور لانگ سورڈ، مضبوط استعمال کے بلیڈ سے دیواری سجاوٹ تک۔"] }],
-    ["Knives|چاقو", "knives", { img: "1690368675879-73bf1fb404d0", desc: ["Damascus kitchen knives, hunting and pocket knives, khukris and collectible daggers.", "دمشقی کچن نائف، شکاری اور جیبی چاقو، کُکری اور نوادراتی خنجر۔"] }],
-    ["Accessories|لوازمات", "accessories", { img: "1617568598103-8a51e720c7d9", desc: ["Sheaths, display stands, sharpening and gift boxes to look after your blades and show them off.", "غلاف، ڈسپلے اسٹینڈ، دھار کی سروس اور گفٹ باکس، اپنے بلیڈ کی حفاظت اور نمائش کے لیے۔"] }],
+    ["Swords|تلواریں", "swords", { img: "1796580802698-3c7d261051b0", desc: ["Hand-forged katanas, talwars, shamshirs and longswords, from battle-ready blades to wall pieces.", "ہاتھ سے ڈھلی کٹانا، تلوار، شمشیر اور لانگ سورڈ، مضبوط استعمال کے بلیڈ سے دیواری سجاوٹ تک۔"] }],
+    ["Knives|چاقو", "knives", { img: "1793551279506-32db8b15c035", desc: ["Damascus kitchen knives, hunting and pocket knives, khukris and collectible daggers.", "دمشقی کچن نائف، شکاری اور جیبی چاقو، کُکری اور نوادراتی خنجر۔"] }],
+    ["Accessories|لوازمات", "accessories", { img: "1590879401556-5410721f77ef", desc: ["Sheaths, display stands, sharpening and gift boxes to look after your blades and show them off.", "غلاف، ڈسپلے اسٹینڈ، دھار کی سروس اور گفٹ باکس، اپنے بلیڈ کی حفاظت اور نمائش کے لیے۔"] }],
     ["Katana|کٹانا", "katana", { parent: C.swords, img: "1689493720756-af73e2b3ddbd", desc: ["Japanese long swords in clay-tempered 1095 or folded Damascus, with ray-skin handles and lacquered saya.", "مٹی سے ٹیمپر 1095 یا فولڈڈ دمشقی اسٹیل کی جاپانی لمبی تلواریں، رے اسکن دستوں اور لاکھ والی نیام کے ساتھ۔"] }],
     ["Wakizashi & Tanto|واکیزاشی اور ٹانٹو", "wakizashi-tanto", { parent: C.swords, img: "1779167326651-474a62cecc82", desc: ["Short Japanese blades: tanto and matched katana and wakizashi pairs.", "جاپانی چھوٹے بلیڈ: ٹانٹو اور کٹانا و واکیزاشی کی جوڑیاں۔"] }],
     ["Talwar (Mughal & Indo-Persian)|تلوار (مغل اور ہند ایرانی)", "talwar", { parent: C.swords, img: "1787483901624-3c35879b7145", desc: ["Curved swords in the Mughal and Indo-Persian tradition, for collectors, display and weddings.", "مغل اور ہند ایرانی روایت کی خمدار تلواریں، کلیکشن، سجاوٹ اور شادیوں کے لیے۔"] }],
     ["Shamshir & Scimitar|شمشیر اور خمدار تلواریں", "shamshir-scimitar", { parent: C.swords, img: "1787483901771-ea5cca3fe3b4", desc: ["Deeply curved Persian shamshirs and scimitars with calligraphy and engraved blades.", "خطاطی اور کندہ بلیڈ والی گہری خمدار ایرانی شمشیریں۔"] }],
     ["Medieval & Longswords|قرونِ وسطیٰ اور لانگ سورڈ", "medieval-longswords", { parent: C.swords, img: "1578531859022-fb66af8e9d51", desc: ["Double-edged European swords in 5160 spring steel: arming swords and hand-and-a-half longswords.", "5160 اسپرنگ اسٹیل کی دو دھاری یورپی تلواریں: آرمنگ سورڈ اور لانگ سورڈ۔"] }],
     ["Decorative & Wall Swords|آرائشی اور دیواری تلواریں", "decorative-swords", { parent: C.swords, img: "1797322274418-ffd6fef86828", desc: ["Blunt display swords, wall plaques and ceremonial pieces for homes, offices and awards.", "گھروں، دفاتر اور ایوارڈز کے لیے کند دھار ڈسپلے تلواریں، وال پلاک اور رسمی نمونے۔"] }],
-    ["Damascus Kitchen|دمشقی کچن نائف", "damascus-kitchen", { parent: C.knives, img: "1778070798261-0c887a3468e3", desc: ["Layered Damascus chef knives, santokus and sets, sharpened by hand.", "ہاتھ سے تیز کیے گئے تہہ دار دمشقی شیف نائف، سانتوکو اور سیٹ۔"] }],
+    ["Damascus Kitchen|دمشقی کچن نائف", "damascus-kitchen", { parent: C.knives, img: "1778050438966-027fb9e43941", desc: ["Layered Damascus chef knives, santokus and sets, sharpened by hand.", "ہاتھ سے تیز کیے گئے تہہ دار دمشقی شیف نائف، سانتوکو اور سیٹ۔"] }],
     ["Hunting & Outdoor|شکاری اور آؤٹ ڈور", "hunting-outdoor", { parent: C.knives, img: "1613504113118-f2a45ece270e", desc: ["Fixed-blade hunting, tracker and bushcraft knives with leather sheaths.", "چمڑے کے غلاف کے ساتھ فکسڈ بلیڈ شکاری، ٹریکر اور بش کرافٹ چاقو۔"] }],
     ["Folding & Pocket|فولڈنگ اور جیبی چاقو", "folding-pocket", { parent: C.knives, img: "1784897181943-702fb046b999", desc: ["Everyday folding knives that lock open, with wood or G10 handles.", "روزمرہ کے فولڈنگ چاقو جو کھل کر لاک ہوتے ہیں، لکڑی یا G10 دستوں کے ساتھ۔"] }],
     ["Khukri & Machetes|کُکری اور ماچیٹی", "khukri-machetes", { parent: C.knives, img: "1602510904648-cef1a47d92d4", desc: ["Forward-curved khukris and long machetes for chopping, clearing and farm work.", "کاٹنے، صفائی اور کھیت کے کام کے لیے آگے کو خمدار کُکری اور لمبی ماچیٹی۔"] }],
@@ -968,7 +969,6 @@ export const FORGE_POOL = [
   "1775403909624-1d598d64648f",
   "1716469801932-3b1b5494615c",
   "1777621285361-c99fc0b82adc",
-  "1780061815274-510448574d30",
   "1747238748512-a4d0f8fc49f3",
   "1747069700316-ad53a2821247",
   "1783668945884-c6a01d9d10b2",

@@ -1,7 +1,7 @@
 /**
  * blades-01 "Damascus Forge" — home sections of its own (the ecommerce pack has no made-to-order story and no
- * category shelf). Both are ordinary section definitions, so the tenant admin edits them under Content like any
- * other section; meta.ts slots them into the page order.
+ * category product rows). They are ordinary section definitions, so the tenant admin edits them under Content like
+ * any other section; meta.ts slots them into the page order.
  */
 import { f } from "@/templates/fields";
 import { defineSection, type SectionDefinition } from "@/templates/types";
@@ -42,24 +42,52 @@ export const commissionSection = defineSection({
   },
 });
 
-/** A product shelf from one or more categories ("knives, accessories"): the home's second product row. */
-export const shelfSection = defineSection({
-  key: "shelf",
-  label: "Products from categories",
-  fields: [
-    f.localized("eyebrow", "Small label"),
-    f.localized("title", "Title"),
-    f.text("categories", "Category slugs, comma separated (e.g. knives, accessories)"),
-    f.number("count", "How many", { min: 4, max: 12 }),
-    f.link("cta", "Button"),
-  ],
-  defaults: {
-    eyebrow: ls("Knives & accessories", "چاقو اور لوازمات"),
-    title: ls("For the kitchen, the field and the display case", "کچن، میدان اور شوکیس کے لیے"),
-    categories: "knives, accessories",
-    count: 8,
-    cta: { label: ls("All knives", "تمام چاقو"), href: "/shop/c/knives" },
-  },
+/**
+ * A product row from one category ("Swords", "Knives", "Accessories"): its title, the category's sub-categories as
+ * quick links, a few products and a "View all" link. Three rows, so the home reads like the store's shelves; each
+ * can be renamed, pointed at another category, moved or switched off under Content.
+ */
+function shelfRow(key: string, label: string, d: { eyebrow: [string, string]; title: [string, string]; categories: string; cta: [string, string] }) {
+  return defineSection({
+    key,
+    label,
+    fields: [
+      f.localized("eyebrow", "Small label"),
+      f.localized("title", "Title"),
+      f.text("categories", "Category slug (e.g. swords). Several: comma separated"),
+      f.number("count", "How many products", { min: 4, max: 12 }),
+      f.link("cta", "\"View all\" link"),
+    ],
+    defaults: {
+      eyebrow: ls(...d.eyebrow),
+      title: ls(...d.title),
+      categories: d.categories,
+      count: 4,
+      cta: { label: ls(...d.cta), href: `/shop/c/${d.categories.split(",")[0].trim()}` },
+    },
+  });
+}
+
+export const shelfSection = shelfRow("shelf", "Product row 1 (swords)", {
+  eyebrow: ["Swords", "تلواریں"],
+  title: ["Katanas, talwars and longswords", "کٹانا، تلواریں اور لانگ سورڈ"],
+  categories: "swords",
+  cta: ["All swords", "تمام تلواریں"],
+});
+export const shelf2Section = shelfRow("shelf2", "Product row 2 (knives)", {
+  eyebrow: ["Knives", "چاقو"],
+  title: ["For the kitchen and the outdoors", "کچن اور آؤٹ ڈور کے لیے"],
+  categories: "knives",
+  cta: ["All knives", "تمام چاقو"],
+});
+export const shelf3Section = shelfRow("shelf3", "Product row 3 (accessories)", {
+  eyebrow: ["Accessories", "لوازمات"],
+  title: ["Sheaths, stands and gift boxes", "غلاف، اسٹینڈ اور گفٹ باکس"],
+  categories: "accessories",
+  cta: ["All accessories", "تمام لوازمات"],
 });
 
-export const BLADES_01_SECTIONS: SectionDefinition[] = [commissionSection, shelfSection];
+/** The three product rows, in their default page order. */
+export const SHELF_SECTIONS = [shelfSection, shelf2Section, shelf3Section] as const;
+
+export const BLADES_01_SECTIONS: SectionDefinition[] = [commissionSection, shelfSection, shelf2Section, shelf3Section];

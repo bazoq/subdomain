@@ -1387,32 +1387,38 @@ export const ecommerceBlueprints: Blueprint[] = [
     category: "blades",
     name: "Damascus Forge",
     tagline: "Dark, forge-lit craftsmanship",
-    description: "Charcoal and ember palette, steel textures and a craftsmanship story for Damascus knife makers and export sellers.",
+    description: "Warm black and antique gold, large photography and a craftsmanship story for sword and knife makers and export sellers.",
     style: ["dark", "craft", "premium"],
-    theme: theme({ primary: "#f59e0b", primaryFg: "#1a1a1a", secondary: "#e5e5e5", secondaryFg: "#1a1a1a", accent: "#b91c1c", accentFg: "#fff", bg: "#141414", fg: "#ececec", muted: "#1f1f1f", mutedFg: "#a3a3a3", card: "#1b1b1b", border: "#2e2e2e", heading: "Cinzel", body: "Inter", radius: "sm", dark: "#0a0a0a" }),
+    // warm near-black with ivory text and antique gold (the first palette's amber-500 on neutral grey read as a warning colour)
+    theme: theme({ primary: "#d6a54a", primaryFg: "#15120c", secondary: "#f4efe6", secondaryFg: "#15120c", accent: "#b3261e", accentFg: "#fff", bg: "#0f0e0c", fg: "#e9e4db", muted: "#161412", mutedFg: "#a59d90", card: "#1a1815", border: "#2b2722", heading: "Cinzel", body: "Inter", radius: "sm", dark: "#090807", darkFg: "#f4efe6" }),
     brief: {
-      header: "Black header, engraved-style serif logo, amber nav underline, cart.",
-      hero: "Hero with a dark katana photo, ember glow gradient, headline in Cinzel, CTAs to Swords and Knives; trust bar below.",
-      signature: "Craft section as horizontal timeline with numbered steps; product cards show steel type chip (Damascus / 1095).",
-      layout: "Dark, metallic borders, amber accents, specs tables prominent.",
+      header: "Black header, engraved-style serif logo in gold, hairline gold nav underline, cart.",
+      hero: "Copy on the left beside a full-strength dark blade photo; one headline in Cinzel, buttons to Swords and Knives, a short proof row; slim trust strip below.",
+      signature: "Three department photo cards listing their sub-categories; clean product cards (photo, name, key facts, rating, price, one button); one product row per department.",
+      layout: "Dark, quiet hairlines, gold accents; shopping first, the brand story after.",
     },
-    // blades-01 production program (workstream F): a real sword / knife store. Home order and the two own sections
-    // (commission, shelf) are in src/templates/blades/01/meta.ts; section photos are pinned here (none is a product's
-    // main photo), the category tiles show the categories' own photos (images left blank on purpose).
+    // blades-01 production program (workstream F; redesign 12-20): a real sword / knife store. Home order and the own
+    // sections (commission, three product rows) are in src/templates/blades/01/; section photos are pinned here, the
+    // department cards show the categories' own photos (images left blank on purpose).
     overrides: {
       hero: {
         eyebrow: { en: "Hand-forged in Wazirabad", ur: "وزیرآباد میں ہاتھ سے ڈھلے" },
         title: { en: "Swords and knives, forged by hand", ur: "ہاتھ سے ڈھلی تلواریں اور چاقو" },
         subtitle: {
-          en: "Katanas, talwars, Damascus kitchen and hunting knives from master smiths. Cash on delivery on eligible items, or commission a blade of your own.",
-          ur: "ماہر کاریگروں کی کٹانا، تلواریں، دمشقی کچن اور شکاری چاقو۔ اہل اشیاء پر کیش آن ڈیلیوری، یا اپنی پسند کا بلیڈ بنوائیں۔",
+          en: "Katanas, talwars and Damascus knives from the master smiths of Wazirabad, delivered to your door anywhere in Pakistan.",
+          ur: "وزیرآباد کے ماہر کاریگروں کی کٹانا، تلواریں اور دمشقی چاقو، پاکستان بھر میں آپ کے دروازے تک۔",
         },
         primaryCta: { label: { en: "Shop swords", ur: "تلواریں دیکھیں" }, href: "/shop/c/swords" },
         secondaryCta: { label: { en: "Shop knives", ur: "چاقو دیکھیں" }, href: "/shop/c/knives" },
-        // the trust bar under the hero carries the store's promises; no "worldwide shipping" (delivery zones are Pakistan only)
-        badges: [],
-        // dark close-up of a katana hilt: room for the headline on the left, the blade reads at 390px too
-        image: "https://images.unsplash.com/photo-1711725637816-b0755c582c86?w=1600&q=80&auto=format&fit=crop",
+        // a short proof row under the buttons (the same figures as the stats band); the trust strip below carries the
+        // store's promises. No "worldwide shipping": delivery zones are Pakistan only.
+        badges: [
+          { icon: "Star", text: { en: "Rated 4.9 by our buyers", ur: "خریداروں کی ریٹنگ 4.9" } },
+          { icon: "Package", text: { en: "10,000+ blades delivered", ur: "10,000 سے زائد بلیڈ ڈیلیور" } },
+          { icon: "Hammer", text: { en: "Three generations of smiths", ur: "کاریگروں کی تین نسلیں" } },
+        ],
+        // a katana on its stand against black: the photo is shown at full strength beside the copy
+        image: "https://images.unsplash.com/photo-1671015522549-e7aa41ded44f?w=1600&q=80&auto=format&fit=crop",
       },
       // trust bar (rendered as a slim strip under the hero)
       features: {
@@ -1427,25 +1433,20 @@ export const ecommerceBlueprints: Blueprint[] = [
           { icon: "Truck", title: { en: "Nationwide delivery", ur: "ملک بھر میں ڈیلیوری" }, text: { en: "2–4 working days, in rigid boxes", ur: "2 سے 4 ورکنگ دن، مضبوط ڈبوں میں" } },
         ],
       },
-      // sword types first, then the knife and accessory departments (8 tiles: 2 → 4 columns)
+      // the three departments; each card lists its sub-categories from the live category tree
       collections: {
         eyebrow: { en: "Shop by category", ur: "زمرہ کے لحاظ سے" },
-        title: { en: "Find your blade", ur: "اپنا بلیڈ تلاش کریں" },
+        title: { en: "What are you looking for?", ur: "آپ کیا ڈھونڈ رہے ہیں؟" },
         items: [
-          { title: { en: "Katana", ur: "کٹانا" }, subtitle: { en: "Clay-tempered and Damascus", ur: "مٹی سے ٹیمپر اور دمشقی" }, image: "", href: "/shop/c/katana" },
-          { title: { en: "Talwar", ur: "تلوار" }, subtitle: { en: "Mughal and Indo-Persian", ur: "مغل اور ہند ایرانی" }, image: "", href: "/shop/c/talwar" },
-          { title: { en: "Shamshir & scimitar", ur: "شمشیر" }, subtitle: { en: "Curved Persian blades", ur: "خمدار ایرانی بلیڈ" }, image: "", href: "/shop/c/shamshir-scimitar" },
-          { title: { en: "Medieval & longswords", ur: "قرونِ وسطیٰ کی تلواریں" }, subtitle: { en: "Double-edged European swords", ur: "دو دھاری یورپی تلواریں" }, image: "", href: "/shop/c/medieval-longswords" },
-          { title: { en: "Wakizashi & tanto", ur: "واکیزاشی اور ٹانٹو" }, subtitle: { en: "Short Japanese blades", ur: "جاپانی چھوٹے بلیڈ" }, image: "", href: "/shop/c/wakizashi-tanto" },
-          { title: { en: "Decorative & wall", ur: "آرائشی اور دیواری" }, subtitle: { en: "Display swords and plaques", ur: "ڈسپلے تلواریں اور پلاک" }, image: "", href: "/shop/c/decorative-swords" },
-          { title: { en: "Knives", ur: "چاقو" }, subtitle: { en: "Kitchen, hunting, pocket and khukri", ur: "کچن، شکاری، جیبی اور کُکری" }, image: "", href: "/shop/c/knives" },
-          { title: { en: "Accessories", ur: "لوازمات" }, subtitle: { en: "Sheaths, stands, sharpening, gifts", ur: "غلاف، اسٹینڈ، دھار اور تحائف" }, image: "", href: "/shop/c/accessories" },
+          { title: { en: "Swords", ur: "تلواریں" }, subtitle: { en: "Katanas, talwars, shamshirs and longswords", ur: "کٹانا، تلوار، شمشیر اور لانگ سورڈ" }, image: "", href: "/shop/c/swords" },
+          { title: { en: "Knives", ur: "چاقو" }, subtitle: { en: "Damascus kitchen, hunting and pocket knives", ur: "دمشقی کچن، شکاری اور جیبی چاقو" }, image: "", href: "/shop/c/knives" },
+          { title: { en: "Accessories", ur: "لوازمات" }, subtitle: { en: "Sheaths, stands, sharpening and gift boxes", ur: "غلاف، اسٹینڈ، دھار اور گفٹ باکس" }, image: "", href: "/shop/c/accessories" },
         ],
       },
       featuredProducts: {
         eyebrow: { en: "Bestsellers", ur: "بیسٹ سیلرز" },
-        title: { en: "Most loved at the forge", ur: "سب سے زیادہ پسند کیے گئے" },
-        cta: { label: { en: "View all swords & knives", ur: "تمام تلواریں اور چاقو" }, href: "/shop" },
+        title: { en: "Most loved by our buyers", ur: "خریداروں کی سب سے پسندیدہ" },
+        cta: { label: { en: "View all products", ur: "تمام مصنوعات" }, href: "/shop" },
       },
       craft: {
         eyebrow: { en: "From fire to finish", ur: "آگ سے فنشنگ تک" },
@@ -1455,9 +1456,9 @@ export const ecommerceBlueprints: Blueprint[] = [
           ur: "ہر بلیڈ ہماری کوئلے کی بھٹی میں اسٹیل کی ایک سلاخ سے شروع ہوتا ہے۔ اسے ہتھوڑے سے پھیلایا، سخت کیا، ہاتھ سے گھسا اور پالش کیا جاتا ہے، پھر اسے بنانے والا کاریگر ہی فٹنگ کر کے جانچتا ہے۔",
         },
         images: [
-          "https://images.unsplash.com/photo-1766940973188-598a6bd59ad6?w=800&q=80&auto=format&fit=crop",
-          "https://images.unsplash.com/photo-1716469801932-3b1b5494615c?w=800&q=80&auto=format&fit=crop",
-          "https://images.unsplash.com/photo-1777621285361-c99fc0b82adc?w=800&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1766940973188-598a6bd59ad6?w=1000&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1777621285361-c99fc0b82adc?w=1000&q=80&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1758069982992-43c569adac63?w=1000&q=80&auto=format&fit=crop",
         ],
         steps: [
           { title: { en: "Forging", ur: "ڈھلائی" }, text: { en: "Steel is heated in the coal forge and drawn out under the hammer.", ur: "اسٹیل کوئلے کی بھٹی میں گرم کر کے ہتھوڑے سے پھیلایا جاتا ہے۔" } },
@@ -1486,7 +1487,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Our workshop in Wazirabad has forged knives and swords for three generations. Every blade is shaped, heat-treated and finished by hand, then checked for balance and edge before it leaves. Visit the showroom, or talk to the smiths on WhatsApp.",
           ur: "وزیرآباد میں ہماری ورکشاپ تین نسلوں سے چاقو اور تلواریں ڈھال رہی ہے۔ ہر بلیڈ ہاتھ سے بنایا، سخت کیا اور فنش کیا جاتا ہے، پھر روانگی سے پہلے توازن اور دھار جانچی جاتی ہے۔ شوروم آئیں، یا واٹس ایپ پر کاریگروں سے بات کریں۔",
         },
-        image: "https://images.unsplash.com/photo-1780061815274-510448574d30?w=1200&q=80&auto=format&fit=crop",
+        // a hammer on glowing steel (the first photo, a shop display case, also showed firearms)
+        image: "https://images.unsplash.com/photo-1716469801932-3b1b5494615c?w=1200&q=80&auto=format&fit=crop",
         highlights: [
           { text: { en: "Hand-forged in Wazirabad", ur: "وزیرآباد میں ہاتھ سے ڈھلے" }, icon: "Hammer" },
           { text: { en: "Honest specs on every blade", ur: "ہر بلیڈ کی درست تفصیل" }, icon: "Ruler" },
@@ -1544,7 +1546,7 @@ export const ecommerceBlueprints: Blueprint[] = [
         ],
       },
     },
-    features: ["Forge-lit dark theme", "Craft timeline with numbered steps", "Steel-type chip on product cards"],
+    features: ["Dark theme with antique gold", "Department cards with sub-categories", "One product row per department", "Ratings and key facts on product cards"],
     demo: { name: "Damascus Forge Wazirabad", city: "Wazirabad" },
   },
   {

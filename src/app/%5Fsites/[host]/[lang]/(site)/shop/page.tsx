@@ -15,6 +15,7 @@ import { filterListing, loadListing, shopSubtitle, wantsFilterBar } from "./list
 import { productTrackItem } from "@/modules/marketing/items";
 import { ViewItemListTracker } from "@/modules/marketing/ui/trackers";
 import { EcommerceProviders, CategoryChips, PageTitle, ProductGrid, ShopFilters, ShopPagination, sui } from "@/modules/ecommerce/ui";
+import { categoryChildren } from "@/modules/ecommerce/ui/category-menu";
 
 /** Reads `searchParams` (filters, pagination, pre-fill or an order token), so it renders per request; never ISR-cached. */
 export const dynamic = "force-dynamic";
@@ -85,7 +86,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         crumbs={isCollection ? [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang), href: "/shop" }, { label: title }] : [{ label: t(ui.home, ctx.lang), href: "/" }, { label: t(ui.shop, ctx.lang) }]}
       />
       <div className="t-container space-y-6 py-8 sm:py-10">
-        <CategoryChips categories={categories} ctx={ctx} pageLevel />
+        {/* a store with a category tree shows its departments here (their sub-categories are on the department pages);
+            a flat list is shown whole, as before */}
+        <CategoryChips categories={categoryChildren(categories, null)} ctx={ctx} pageLevel />
         <ShopFilters ctx={{ lang: ctx.lang }} categories={categories} current={{ q, sort, category: null, tags, filters }} total={result.total} />
         {options ? <ListingFilterBar ctx={{ lang: ctx.lang }} basePath="/shop" current={{ q, sort, tags, filters }} options={options} /> : null}
         <ProductGrid products={result.items} ctx={ctx} showQuickAdd srHeading emptyText={filtered ? t(sui.noMatches, ctx.lang) : undefined} />
