@@ -37,12 +37,13 @@ export function PropertyCard({ property: p, ctx, className }: { property: Proper
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-lg", className)}>
       <div className="relative aspect-[4/3] overflow-hidden">
         <Img src={p.images[0]} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3">
+        {/* Urdu: 13px (the RTL text-xs step) without caps/tracking; 11px Nastaliq was unreadable and letter-spacing breaks its joins */}
+        <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3 rtl:text-xs rtl:normal-case rtl:tracking-normal">
           <span className={cn("rounded-full px-2 py-0.5", p.purpose === "RENT" ? "bg-t-secondary text-t-secondary-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>
           {p.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg">{t(ui.featured, lang)}</span> : null}
         </div>
         <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur rtl:left-auto rtl:right-3">{typeLabel(p.type, lang)}</span>
-        {p.images.length > 1 ? <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white rtl:left-3 rtl:right-auto"><bdi>{photoCount(p.images.length, lang)}</bdi></span> : null}
+        {p.images.length > 1 ? <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white rtl:left-3 rtl:right-auto rtl:text-xs"><bdi>{photoCount(p.images.length, lang)}</bdi></span> : null}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-4">
         <p className="font-heading text-xl font-bold text-t-primary">
@@ -53,9 +54,11 @@ export function PropertyCard({ property: p, ctx, className }: { property: Proper
             {title}
           </Link>
         </h3>
-        <p className="inline-flex items-center gap-1 text-sm text-t-muted-fg">
-          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{propertyLocation(p, lang)}</span>
+        {/* up to two lines: a one-line `truncate` cut long addresses ("DHA Phase 9 Prism, Block K, La…" at 320 and
+            1024) with no way to read the rest. The pin box is one line tall (h-lh), so it stays on the first line. */}
+        <p className="flex items-start gap-1 text-sm text-t-muted-fg">
+          <MapPin className="h-lh w-3.5 shrink-0" aria-hidden="true" />
+          <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{propertyLocation(p, lang)}</span>
         </p>
         <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-t-border pt-3 text-sm text-t-muted-fg">
           {p.bedrooms != null ? (

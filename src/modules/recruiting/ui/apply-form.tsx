@@ -138,7 +138,8 @@ export function ApplyForm({ jobId, ctx, className }: { jobId: string; ctx: LangC
           <label htmlFor={fid("phone")} className="mb-1 block text-sm font-medium">
             {t(rs.yourPhone, lang)} *
           </label>
-          <input id={fid("phone")} name="phone" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder="03XX-XXXXXXX" value={value.phone} onChange={(e) => set("phone", e.target.value)} className="t-input" {...aria("phone")} />
+          {/* the number runs left-to-right (as in ContactForm), aligned to the form's start like the other fields */}
+          <input id={fid("phone")} name="phone" type="tel" dir="ltr" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder="03XX-XXXXXXX" value={value.phone} onChange={(e) => set("phone", e.target.value)} className="t-input rtl:text-right" {...aria("phone")} />
           {err("phone")}
         </div>
         <div>

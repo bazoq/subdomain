@@ -19,6 +19,14 @@ export type TimetableClass = {
   trainer: { name: string; slug: string; imageUrl: string | null } | null;
 };
 
+/**
+ * The day's class list: two columns from md up only when the day has two or more classes. A lone class in the
+ * first half of a 2-column row left the other half as an empty slot; it gets one column at a readable width.
+ */
+export function timetableGridClass(count: number): string {
+  return count >= 2 ? "grid gap-3 md:grid-cols-2" : "grid max-w-xl gap-3";
+}
+
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAYS_UR = ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"];
 
@@ -164,7 +172,7 @@ export function ClassTimetableClient({
         {list.length === 0 ? (
           <p className={cn("t-card px-5 py-10 text-center text-sm", light ? "border-white/10 bg-white/5 text-t-dark-fg/70" : "text-t-muted-fg")}>{lang === "ur" ? "اس دن کوئی کلاس نہیں ہے۔" : "No classes scheduled for this day."}</p>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className={timetableGridClass(list.length)}>
             {list.map((c) => (
               <li key={c.id} className={cn("t-card flex items-center gap-4 p-4", light && "border-white/10 bg-white/5 text-t-dark-fg")}>
                 <div className={cn("flex w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-[var(--t-radius)] py-2 text-center rtl:w-20 rtl:gap-0.5", light ? "bg-white/10" : "bg-t-primary/10 text-t-primary")}>

@@ -4,7 +4,7 @@ import type { Job } from "@/generated/prisma/client";
 import type { SiteContext } from "@/templates/types";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
-import { isJobExpired, isNewJob, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel } from "../helpers";
+import { isJobExpired, isNewJob, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel, keepNumbersWithUnits } from "../helpers";
 import { rs } from "../strings";
 
 /**
@@ -67,14 +67,16 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
   const lang = ctx.lang;
   const title = t(job.title as LocalizedString, lang);
   const salary = jobSalary(job, lang);
-  const experience = jobExperience(job, lang);
+  // a number stays with its unit: the half-width Urdu value "CA / ACCA + 12 سال" broke between "12" and "سال" at 390
+  const experience = keepNumbersWithUnits(jobExperience(job, lang));
   const expired = isJobExpired(job.deadline);
   const fresh = isNewJob(job.createdAt);
   const href = `/jobs/${job.slug}`;
 
   return (
     <article className={cn("t-card group relative flex flex-col gap-3 p-5 transition hover:shadow-lg", className)}>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
+      {/* Urdu: 13px (the RTL text-xs step) without caps; 11px Nastaliq was unreadable */}
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:text-xs rtl:normal-case rtl:tracking-normal">
         {job.isFeatured ? <span className={cn(JOB_TAG, "bg-t-accent text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
         {fresh && !expired ? <span className={cn(JOB_TAG, "bg-t-primary text-t-primary-fg")}>{t(ui.new, lang)}</span> : null}
         <span className={cn(JOB_TAG, "bg-t-muted text-t-muted-fg")}>{jobTypeLabel(job.type, lang)}</span>

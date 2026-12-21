@@ -40,7 +40,8 @@ export default async function QuotePage({ searchParams }: Props) {
           <div className="space-y-6 lg:col-span-2">
             <PriceEstimator ctx={ctx} />
             <div className="t-card p-6">
-              <h3 className="font-heading mb-4 text-lg font-bold">{ur ? "یا براہ راست رابطہ کریں" : "Or talk to us directly"}</h3>
+              {/* h2 like the estimator card above it: the page goes h1 → h2 (an h3 here skipped a level) */}
+              <h2 className="font-heading mb-4 text-lg font-bold">{ur ? "یا براہ راست رابطہ کریں" : "Or talk to us directly"}</h2>
               <ContactInfo ctx={ctx} />
             </div>
           </div>

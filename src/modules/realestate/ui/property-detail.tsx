@@ -52,7 +52,8 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
         </Link>
         <header className="mt-4 mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
+            {/* Urdu: 13px (the RTL text-xs step) without caps/tracking; 11px Nastaliq was unreadable */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:text-xs rtl:normal-case rtl:tracking-normal">
               <span className={cn("rounded-full px-2 py-0.5", p.purpose === "RENT" ? "bg-t-secondary text-t-secondary-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>
               <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-muted-fg">{typeLabel(p.type, lang)}</span>
               {p.isFeatured ? <span className="rounded-full bg-t-accent px-2 py-0.5 text-t-accent-fg">{t(ui.featured, lang)}</span> : null}
@@ -143,7 +144,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         {resolvedAgent ? (
           <div className="t-card @container p-5">
-            <p className="text-[11px] uppercase tracking-wide text-t-muted-fg">{t(rs.agent, lang)}</p>
+            <p className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:normal-case rtl:tracking-normal">{t(rs.agent, lang)}</p>
             <div className="mt-2 flex items-center gap-3">
               <Img src={resolvedAgent.imageUrl ?? undefined} alt={localizedText(resolvedAgent.name, lang)} className="size-14 shrink-0 rounded-full object-cover" />
               <div className="min-w-0">
@@ -191,7 +192,8 @@ function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; va
         {icon}
       </span>
       <div className="min-w-0">
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg">{label}</dt>
+        {/* Urdu: 13px Nastaliq on its own line box (the RTL text-xs step), without caps/tracking */}
+        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:normal-case rtl:tracking-normal">{label}</dt>
         {/* wraps instead of truncating: an Urdu date ("01 اکتوبر 2026") or a long type is never clipped */}
         <dd className="text-sm font-semibold break-words">{value}</dd>
       </div>

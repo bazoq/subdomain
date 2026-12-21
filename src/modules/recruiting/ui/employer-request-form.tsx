@@ -102,10 +102,11 @@ export function EmployerRequestForm({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @lg:grid-cols-2">
         {field("company", `${t(rs.companyName, lang)} *`, <input id={fid("company")} name="x_company" required maxLength={120} autoComplete="organization" className="t-input" {...aria("company")} />, "company")}
         {field("name", `${t(rs.contactPerson, lang)} *`, <input id={fid("name")} name="name" required autoComplete="name" maxLength={80} className="t-input" {...aria("name")} />, "name")}
-        {field("phone", `${t(rs.yourPhone, lang)} *`, <input id={fid("phone")} name="phone" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder="03XX-XXXXXXX" className="t-input" {...aria("phone")} />, "phone")}
+        {/* the number runs left-to-right (as in ContactForm), aligned to the form's start like the other fields */}
+        {field("phone", `${t(rs.yourPhone, lang)} *`, <input id={fid("phone")} name="phone" type="tel" dir="ltr" required inputMode="tel" autoComplete="tel" maxLength={20} placeholder="03XX-XXXXXXX" className="t-input rtl:text-right" {...aria("phone")} />, "phone")}
         {field("email", t(rs.yourEmail, lang), <input id={fid("email")} name="email" type="email" autoComplete="email" maxLength={120} className="t-input" {...aria("email")} />, "email")}
         {field("positions", `${t(rs.positionsNeeded, lang)} *`, <input id={fid("positions")} name="x_positions" required maxLength={200} placeholder={positionsExample || t(rs.positionsExample, lang)} className="t-input" {...aria("positions")} />, "positions")}
-        {field("count", t(rs.headcount, lang), <input id={fid("count")} name="x_count" type="number" min={1} max={10000} defaultValue={1} inputMode="numeric" className="t-input" />)}
+        {field("count", t(rs.headcount, lang), <input id={fid("count")} name="x_count" type="number" min={1} max={10000} defaultValue={1} inputMode="numeric" className="t-input rtl:text-right" />)}
         {field("location", t(rs.workLocation, lang), <input id={fid("location")} name="x_location" maxLength={120} placeholder={locationExample || t(rs.locationExample, lang)} className="t-input" />)}
       </div>
       {field("message", t(rs.employerMessage, lang), <textarea id={fid("message")} name="message" rows={4} maxLength={3000} className="t-input" {...aria("message")} />, "message")}

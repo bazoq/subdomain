@@ -71,6 +71,15 @@ export function jobExperience(job: { experience?: unknown }, lang: Lang = "en"):
   return experienceLabel(v.en, lang);
 }
 
+/**
+ * Display form of an experience (or any short fact) value: a number stays on one line with the word after it, and a
+ * "+" with the number after it ("+ 12 سال", "2 years"), joined by no-break spaces. At 390 the Urdu job card value
+ * "CA / ACCA + 12 سال" wrapped between "12" and "سال". For rendering only: JSON-LD and the admin form keep plain spaces.
+ */
+export function keepNumbersWithUnits(text: string): string {
+  return text.replace(/(\p{Nd}\+?)[ \t]+(?=\S)/gu, "$1\u00A0").replace(/\+[ \t]+(?=\p{Nd})/gu, "+\u00A0");
+}
+
 /* ---------- job type / country labels ---------- */
 
 const JOB_TYPE_LABELS: Record<string, { en: string; ur: string }> = {

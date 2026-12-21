@@ -27,6 +27,8 @@ export const rs = {
   experience: ls("Experience", "تجربہ"),
   vacancies: ls("Vacancies", "آسامیاں"),
   deadline: ls("Apply by", "آخری تاریخ"),
+  /** the "Apply by" value of a job without a deadline (a bare "—" read as missing data) */
+  openUntilFilled: ls("Open until filled", "آسامی پُر ہونے تک"),
   closed: ls("Applications closed", "درخواستیں بند"),
   posted: ls("Posted", "شائع ہوا"),
   department: ls("Department", "شعبہ"),
@@ -69,7 +71,8 @@ export const rs = {
   /** neutral placeholders (blue- and white-collar, local and overseas); a template overrides them on its employersCta section */
   positionsExample: ls("e.g. Drivers, Electricians, Accountants", "مثلاً ڈرائیور، الیکٹریشن، اکاؤنٹنٹ"),
   locationExample: ls("e.g. Lahore, Dubai or remote", "مثلاً لاہور، دبئی یا ریموٹ"),
-  headcount: ls("Number of staff", "عملے کی تعداد"),
+  /** "positions", not "staff": "Number of staff" read as volume staffing on executive-search and hospital brands */
+  headcount: ls("Number of positions", "آسامیوں کی تعداد"),
   workLocation: ls("Work location (city / country)", "کام کا مقام (شہر / ملک)"),
   employerMessage: ls("Tell us about the roles, salary range and timeline", "کردار، تنخواہ اور مدت کے بارے میں بتائیں"),
   sendRequest: ls("Send request", "درخواست بھیجیں"),
