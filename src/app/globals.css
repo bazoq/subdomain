@@ -7,12 +7,15 @@
 @theme inline {
   --color-t-primary: var(--t-primary);
   --color-t-primary-fg: var(--t-primary-fg);
-  /* primary as small text on the page: AA-safe shade (see `primaryInk()`), the raw primary on dark bands */
+  /* primary as small text: the AA-safe shade for the page, muted bands and cards (see `primaryInk()`), a lighter AA
+     shade on dark bands, the raw primary on brand bands (`--t-ink`, set further down) */
   --color-t-primary-ink: var(--t-ink, var(--t-primary-ink, var(--t-primary)));
   --color-t-secondary: var(--t-secondary);
   --color-t-secondary-fg: var(--t-secondary-fg);
   --color-t-accent: var(--t-accent);
   --color-t-accent-fg: var(--t-accent-fg);
+  /* accent as small text, the same way (`--t-accent-ink` from theme.ts; `--t-ink-accent` per surface) */
+  --color-t-accent-ink: var(--t-ink-accent, var(--t-accent-ink, var(--t-accent)));
   --color-t-bg: var(--t-bg);
   --color-t-fg: var(--t-fg);
   --color-t-muted: var(--t-muted);
@@ -218,6 +221,9 @@ body {
     font-weight: var(--t-btn-weight, 600);
     text-transform: var(--t-btn-case);
     letter-spacing: var(--t-btn-tracking);
+    /* `[--t-btn-size:0.875rem]` (often `ltr:`-only: Urdu wants the body size) sizes the shared cart, drawer and
+       checkout buttons too; unset, the button inherits its size as before */
+    font-size: var(--t-btn-size);
     transition:
       background-color 0.2s,
       color 0.2s,
@@ -414,6 +420,13 @@ body {
     --t-pop: var(--t-secondary-fg);
     --t-pop-fg: var(--t-secondary);
   }
+  /* accent bands (PromoStrip, WhatsApp strip): a primary ring was 1.9–2.7:1 there (teal on orange, green on amber) */
+  :where(.bg-t-accent, .bg-t-accent\/80, .bg-t-accent\/90, [data-surface="accent"]) {
+    --t-focus: var(--t-accent-fg);
+    --t-focus-strong: var(--t-accent-fg);
+    --t-pop: var(--t-accent-fg);
+    --t-pop-fg: var(--t-accent);
+  }
   :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white, [data-surface="light"]) {
     --t-focus: initial;
     --t-focus-strong: initial;
@@ -440,6 +453,9 @@ body {
       .bg-t-secondary\/95,
       .from-t-secondary,
       .from-t-secondary\/90,
+      .bg-t-accent,
+      .bg-t-accent\/80,
+      .bg-t-accent\/90,
       .bg-t-bg,
       .bg-t-card,
       .bg-t-muted,
@@ -455,23 +471,35 @@ body {
 
   /*
    * Small primary text and outline buttons: `--t-primary-ink` (theme.ts) is the primary shade that reaches AA
-   * on the page background. Solid dark/brand bands and light-text containers switch back to what they showed
-   * before (raw primary text, outline buttons in the surrounding text colour); light surfaces inside them
-   * switch back to the page values.
+   * on the page background, the muted bands and the cards. Dark bands and light-text containers use
+   * `--t-primary-ink-dark`, the primary lightened until it reaches AA on `--t-dark` (the raw primary when it already
+   * does: bakery-03 #e0007a was 4.0:1 on #111). Brand bands (primary/secondary/accent/fg) keep the raw primary they
+   * showed before. All of them draw outline buttons in the surrounding text colour; light surfaces inside them
+   * switch back to the page values. The brand rule comes second, so a brand band with light text keeps its old ink.
+   * `--t-ink-accent` does the same for `text-t-accent-ink`.
    */
   :where(
       .bg-t-dark, .bg-t-dark\/80, .bg-t-dark\/90, .bg-t-dark\/95, .from-t-dark, .from-t-dark\/90, .from-t-dark\/95,
+      .bg-black, .text-white, .text-t-dark-fg, [data-surface="dark"]
+    ) {
+    --t-ink: var(--t-primary-ink-dark, var(--t-primary));
+    --t-ink-accent: var(--t-accent-ink-dark, var(--t-accent));
+    --t-outline: currentColor;
+  }
+  :where(
       .bg-t-primary, .bg-t-primary\/80, .bg-t-primary\/85, .bg-t-primary\/90, .bg-t-primary\/95, .from-t-primary,
       .bg-t-secondary, .bg-t-secondary\/80, .bg-t-secondary\/90, .bg-t-secondary\/95, .from-t-secondary, .from-t-secondary\/90,
-      .bg-t-accent, .bg-t-fg, .bg-black,
-      .text-white, .text-t-dark-fg, .text-t-primary-fg, .text-t-secondary-fg, .text-t-accent-fg,
-      [data-surface="dark"], [data-surface="primary"], [data-surface="secondary"]
+      .bg-t-accent, .bg-t-fg,
+      .text-t-primary-fg, .text-t-secondary-fg, .text-t-accent-fg,
+      [data-surface="primary"], [data-surface="secondary"], [data-surface="accent"]
     ) {
     --t-ink: var(--t-primary);
+    --t-ink-accent: var(--t-accent);
     --t-outline: currentColor;
   }
   :where(.bg-t-bg, .bg-t-card, .bg-t-muted, .t-card, .bg-white, [data-surface="light"]) {
     --t-ink: initial;
+    --t-ink-accent: initial;
     --t-outline: initial;
   }
 }
@@ -558,21 +586,25 @@ body {
     text-transform: none;
     font-size: 0.875rem;
   }
-  /* Nastaliq ascenders stick out of 1.25-leading pill buttons: more leading, less block padding (46px vs 44px
-     in English). The label reads high (tall keheh/alef strokes, shallow body), so the 16px of block padding is
-     split 9/7. No `--t-btn-tracking` in Urdu: letter-spacing breaks the joins. `py-*`/`h-*`/`leading-*`/
-     `tracking-*` utilities still win. */
+  /* Nastaliq ascenders stick out of 1.25-leading pill buttons: more leading, and block padding weighted to the top
+     (51px vs 44px in English at 16px). The ink sits high in the Nastaliq line box: with the old 9/7 split plain
+     labels had 1–3px above and 10–11px below, and words with a long joined run ("کسٹم کیک", "مکمل مینیو") rose
+     4–9px above the pill (bakery-02, pizza-02, electronics-01). 16/5 centres plain labels (8–9px each side) and
+     keeps those runs within ~2px of the edge; fixed-height (`h-*`) buttons move their label down 4–5px, which
+     centres it too. `--t-btn-ur-pt` / `--t-btn-ur-pb` tune it per template (theme.ts pins blades-01 to 9/7).
+     No `--t-btn-tracking` in Urdu: letter-spacing breaks the joins. `py-*`/`h-*`/`leading-*`/`tracking-*`
+     utilities still win. */
   [dir="rtl"] .t-btn {
     line-height: 1.9;
     --tw-leading: 1.9;
-    padding-top: 0.5625rem;
-    padding-bottom: 0.4375rem;
+    padding-top: var(--t-btn-ur-pt, 1rem);
+    padding-bottom: var(--t-btn-ur-pb, 0.3125rem);
     letter-spacing: normal;
   }
-  /* same 9/7 split minus the outline's 2px border (see .t-btn-outline) */
+  /* the same split minus the outline's 2px border (see .t-btn-outline) */
   [dir="rtl"] .t-btn-outline {
-    padding-top: calc(0.5625rem - 2px);
-    padding-bottom: calc(0.4375rem - 2px);
+    padding-top: calc(var(--t-btn-ur-pt, 1rem) - 2px);
+    padding-bottom: calc(var(--t-btn-ur-pb, 0.3125rem) - 2px);
   }
   /* Native <select> and fixed-height inputs clip Nastaliq and break its joins ("موضوع منتخب کریں"), so Urdu
      form controls use the Latin body face, then a Naskh face. Naskh needs no Nastaliq leading: 1.5 (also under

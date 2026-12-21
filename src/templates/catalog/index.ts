@@ -113,8 +113,21 @@ export function buildMeta(id: string): TemplateMeta {
 }
 
 /* ---------- theme helpers used by catalog files ---------- */
+/**
+ * `headingWeights` / `bodyWeights` replace the Google Fonts weights requested for that family (default
+ * DEFAULT_FONT_WEIGHTS in theme.ts, 300–800): add 900 for `font-black`, or name a single-weight face's one weight.
+ */
 export function theme(
-  t: Partial<TemplateTheme["colors"]> & { heading: string; body: string; radius?: TemplateTheme["radius"]; dark?: string; darkFg?: string; urdu?: string },
+  t: Partial<TemplateTheme["colors"]> & {
+    heading: string;
+    body: string;
+    radius?: TemplateTheme["radius"];
+    dark?: string;
+    darkFg?: string;
+    urdu?: string;
+    headingWeights?: number[];
+    bodyWeights?: number[];
+  },
 ): TemplateTheme {
   const c = {
     primary: "#4f46e5",
@@ -146,7 +159,13 @@ export function theme(
       card: c.card,
       border: c.border,
     },
-    fonts: { heading: t.heading, body: t.body, urdu: t.urdu },
+    fonts: {
+      heading: t.heading,
+      body: t.body,
+      urdu: t.urdu,
+      ...(t.headingWeights ? { headingWeights: t.headingWeights } : {}),
+      ...(t.bodyWeights ? { bodyWeights: t.bodyWeights } : {}),
+    },
     radius: t.radius ?? "md",
     dark: t.dark,
     darkFg: t.darkFg,

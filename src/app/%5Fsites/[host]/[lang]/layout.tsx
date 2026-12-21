@@ -28,7 +28,9 @@ export function generateStaticParams() {
 /**
  * Urdu is self-hosted through next/font (no Google Fonts request, no layout shift). `preload: false`
  * because most tenants are English-only; the browser fetches the file only when Urdu text renders.
- * The variable is placed first in `--t-font-urdu` by `themeVars()`.
+ * The variable is placed first in `--t-font-urdu` by `themeVars()`. Latin text in Urdu pages does not use this
+ * face's metric fallback (local Times New Roman): themeVars() puts the template's Latin family and a Latin-only
+ * system sans before the Urdu stack, so brand names and prices do not flash serif while the template font loads.
  */
 const nastaliq = Noto_Nastaliq_Urdu({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-nastaliq", display: "swap", preload: false });
 const URDU_FONT_VAR = "--font-nastaliq";
@@ -64,7 +66,7 @@ export default async function TenantRootLayout({ children }: { children: React.R
   }
 
   const theme = getTemplateMeta(tc.tenant.templateId)?.theme ?? DEFAULT_THEME;
-  const vars = themeVars(theme, tc.settings.branding, { urduFontVar: URDU_FONT_VAR });
+  const vars = themeVars(theme, tc.settings.branding, { urduFontVar: URDU_FONT_VAR, templateId: tc.tenant.templateId });
   // Only a template-specific (non-default) Urdu family still comes from Google Fonts.
   const customUrdu = safeFontName(theme.fonts.urdu);
   const fontsHref = googleFontsHref(theme, Boolean(tc.settings.languages.urduEnabled && customUrdu && customUrdu !== DEFAULT_URDU_FONT));

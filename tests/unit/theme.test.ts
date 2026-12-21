@@ -135,8 +135,19 @@ describe("themePrimary", () => {
 });
 
 describe("googleFontsHref", () => {
-  it("builds a css2 URL with encoded family names and default weights", () => {
-    expect(googleFontsHref(theme)).toBe("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap");
+  it("builds a css2 URL with encoded family names and default weights (light to extrabold)", () => {
+    expect(googleFontsHref(theme)).toBe(
+      "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap",
+    );
+  });
+
+  it("requests the weights of both roles when heading and body are one family", () => {
+    // kitchen-03: font-light / font-medium rendered at 400 because a single family only got the heading weights
+    expect(googleFontsHref({ ...theme, fonts: { heading: "DM Sans", body: "DM Sans" } })).toContain("family=DM+Sans:wght@300;400;500;600;700;800&");
+    expect(googleFontsHref({ ...theme, fonts: { heading: "Inter", body: "Inter", headingWeights: [400, 900], bodyWeights: [500] } })).toContain(
+      "family=Inter:wght@400;500;900&",
+    );
+    expect(googleFontsHref({ ...theme, fonts: { heading: "Anton", body: "Inter", headingWeights: [400] } })).toContain("family=Anton:wght@400&");
   });
 
   it("lists a shared heading/body family once and appends Urdu only on request", () => {
@@ -147,8 +158,8 @@ describe("googleFontsHref", () => {
   });
 
   it("filters, dedupes and sorts weights", () => {
-    expect(googleFontsHref({ ...theme, fonts: { heading: "Inter", body: "Inter", headingWeights: [700, 400, 400, 950, 50, 4.5] } })).toContain("family=Inter:wght@400;700");
-    expect(googleFontsHref({ ...theme, fonts: { heading: "Inter", body: "Inter", headingWeights: [0] } })).toContain("family=Inter:wght@400;700");
+    expect(googleFontsHref({ ...theme, fonts: { heading: "Inter", body: "Lato", headingWeights: [700, 400, 400, 950, 50, 4.5] } })).toContain("family=Inter:wght@400;700&");
+    expect(googleFontsHref({ ...theme, fonts: { heading: "Inter", body: "Lato", headingWeights: [0] } })).toContain("family=Inter:wght@400;700&");
   });
 
   it("returns null when no valid family is configured", () => {

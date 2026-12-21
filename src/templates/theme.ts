@@ -118,11 +118,16 @@ const LATIN_SANS_ALIAS = `"Baxoq Latin Sans"`;
 /**
  * `"Family"` for use before the Urdu stack in RTL; for an Arabic-script family, the Latin-only sans alias
  * (sans families) or null (the stack is then the Urdu stack alone).
+ *
+ * A Latin sans family is followed by the same alias: while the web font loads (`display=swap`), Latin text (brand
+ * names, prices, stats) otherwise fell through to the Nastaliq font's metric fallback face, which is local Times New
+ * Roman with no unicode-range, so it flashed serif (sports-03). English pages fall back to the system sans as well.
+ * Serif families keep that serif fallback.
  */
 function latinOnly(name: string | null): string | null {
   if (!name) return null;
   const key = name.toLowerCase();
-  if (!ARABIC_SCRIPT_FONTS.has(key)) return `"${name}"`;
+  if (!ARABIC_SCRIPT_FONTS.has(key)) return isSerifFont(name) ? `"${name}"` : `"${name}", ${LATIN_SANS_ALIAS}`;
   return ARABIC_SCRIPT_SANS.has(key) ? LATIN_SANS_ALIAS : null;
 }
 
@@ -147,19 +152,21 @@ function contrast(a: [number, number, number], b: [number, number, number]): num
 }
 
 /**
- * The primary colour as small text on the page background: the primary itself when it already reaches
- * WCAG AA (4.5:1), else the primary mixed with black (light pages) or white (dark pages) in 5% steps until
- * it does. Bright primaries (orange, yellow, lime) get a deeper shade of the same hue; others are unchanged.
+ * The primary colour as small text on the page: the primary itself when it already reaches WCAG AA (4.5:1) on the
+ * page background, the muted bands and the cards, else the primary mixed with black (light pages) or white (dark
+ * pages) in 5% steps until it does. Bright primaries (orange, yellow, lime) get a deeper shade of the same hue;
+ * others are unchanged. The muted band counts because eyebrows and `text-t-primary-ink` sit on it too (a primary
+ * that just passed on the page was 4.2–4.4:1 there on gifts-01, kitchen-04 and bakery-03).
  */
-export function primaryInk(primary: string, bg: string): string {
-  return aaOn(primary, [bg]);
+export function primaryInk(primary: string, bg: string, muted: string = bg, card: string = bg): string {
+  return aaOn(primary, [bg, muted, card]);
 }
 
 /**
  * `color` mixed with black (light page) or white (dark page) in 5% steps until it reaches 4.5:1 on every surface
  * on the same side as the first one (the page background); unchanged when it already does.
  */
-function aaOn(color: string, surfaces: string[]): string {
+export function aaOn(color: string, surfaces: string[]): string {
   const p = hexRgb(color);
   const page = hexRgb(surfaces[0]);
   const lightPage = luminance(page) > 0.18;
@@ -188,17 +195,27 @@ const SERIF = "Georgia, 'Times New Roman', serif";
 const URDU_FALLBACK = `"${DEFAULT_URDU_FONT}", "Noto Naskh Arabic", "Jameel Noori Nastaleeq", serif`;
 
 /**
+ * Tokens a finished template keeps after a shared default changed under it, by template id. blades-01 was signed
+ * off (and is live) with the old 9/7 Urdu button padding; the shared default is now 16/5 (globals.css
+ * `[dir="rtl"] .t-btn`). Remove an entry once the template itself opts in or out.
+ */
+const TEMPLATE_TOKEN_PINS: Record<string, Record<string, string>> = {
+  "blades-01": { "--t-btn-ur-pt": "0.5625rem", "--t-btn-ur-pb": "0.4375rem" },
+};
+
+/**
  * CSS custom properties for a template theme with tenant branding overrides applied.
  * Invalid branding colours are ignored (template colour wins); invalid template colours fall back
  * to the neutral default so the page never renders with a broken variable.
  *
  * `urduFontVar` is the CSS variable name of a self-hosted Urdu font (next/font) — when given, it is
- * placed first in `--t-font-urdu` so no Google Fonts request is needed for Urdu.
+ * placed first in `--t-font-urdu` so no Google Fonts request is needed for Urdu. `templateId` adds the
+ * template's pinned tokens (TEMPLATE_TOKEN_PINS).
  */
 export function themeVars(
   theme: TemplateTheme | null | undefined,
   branding?: TenantSettings["branding"],
-  opts: { urduFontVar?: string } = {},
+  opts: { urduFontVar?: string; templateId?: string } = {},
 ): Record<string, string> {
   const base = theme ?? DEFAULT_THEME;
   const pick = (v: string | undefined, fallback: string) => safeHex(v) ?? fallback;
@@ -228,15 +245,21 @@ export function themeVars(
   // A template-specific Urdu family (loaded from Google Fonts by the layout) stays first; the self-hosted
   // Nastaliq variable follows so the default case never needs a network font.
   const urduStack = `${customUrdu}${opts.urduFontVar ? `var(${opts.urduFontVar}), ` : ""}${URDU_FALLBACK}`;
+  const pins = opts.templateId && Object.hasOwn(TEMPLATE_TOKEN_PINS, opts.templateId) ? TEMPLATE_TOKEN_PINS[opts.templateId] : {};
   return {
     "--t-primary": c.primary,
     "--t-primary-fg": c.primaryFg,
-    // small primary text (eyebrows, outline buttons, prose links): AA on the page background
-    "--t-primary-ink": primaryInk(c.primary, c.bg),
+    // small primary text (eyebrows, outline buttons, prose links): AA on the page background, muted bands and cards
+    "--t-primary-ink": primaryInk(c.primary, c.bg, c.muted, c.card),
+    // the same on dark bands (globals.css switches `--t-ink` to it there): bakery-03 #e0007a was 4.0:1 on #111
+    "--t-primary-ink-dark": aaOn(c.primary, [c.dark]),
     "--t-secondary": c.secondary,
     "--t-secondary-fg": c.secondaryFg,
     "--t-accent": c.accent,
     "--t-accent-fg": c.accentFg,
+    // the accent as small text (`text-t-accent-ink`): light accents (gold, pastel) were 2.2:1 on white (clothing-01)
+    "--t-accent-ink": aaOn(c.accent, [c.bg, c.muted, c.card]),
+    "--t-accent-ink-dark": aaOn(c.accent, [c.dark]),
     "--t-bg": c.bg,
     "--t-fg": c.fg,
     "--t-muted": c.muted,
@@ -253,6 +276,7 @@ export function themeVars(
     // RTL puts these before the Urdu stack (globals.css); omitted for Arabic-script families.
     ...(headingLatin ? { "--t-font-heading-latin": headingLatin } : {}),
     ...(bodyLatin ? { "--t-font-body-latin": bodyLatin } : {}),
+    ...pins,
   };
 }
 
@@ -260,6 +284,15 @@ export function themeVars(
 export function themePrimary(theme: TemplateTheme | null | undefined, branding?: TenantSettings["branding"]): string {
   return safeHex(branding?.primaryColor) ?? safeHex(theme?.colors.primary) ?? DEFAULT_THEME.colors.primary;
 }
+
+/**
+ * Weights requested for a family that names none: Tailwind's `font-light` to `font-extrabold`. Templates use
+ * `font-light` / `font-medium` (and `--t-btn-weight: 500`) on both heading and body text; with the old 400;600;700;800
+ * heading default (also the only request when heading and body are one family) those rendered at 400 (kitchen-03).
+ * Google answers with the weights a family has (Anton: 400 only), and a variable family serves every weight from the
+ * same file; for a static family the browser downloads a weight's file only when text uses it.
+ */
+export const DEFAULT_FONT_WEIGHTS = [300, 400, 500, 600, 700, 800];
 
 /**
  * Google Fonts stylesheet URL for the template's heading/body families. The Urdu family is only
@@ -273,9 +306,12 @@ export function googleFontsHref(theme: TemplateTheme, includeUrdu = false): stri
   };
   const heading = safeFontName(theme.fonts.heading);
   const body = safeFontName(theme.fonts.body);
+  const headingWeights = theme.fonts.headingWeights ?? DEFAULT_FONT_WEIGHTS;
+  const bodyWeights = theme.fonts.bodyWeights ?? DEFAULT_FONT_WEIGHTS;
   const parts: string[] = [];
-  if (heading) parts.push(fam(heading, theme.fonts.headingWeights ?? [400, 600, 700, 800]));
-  if (body && body !== heading) parts.push(fam(body, theme.fonts.bodyWeights ?? [400, 500, 600, 700]));
+  // one family for both: one request with the weights of both roles
+  if (heading) parts.push(fam(heading, body === heading ? [...headingWeights, ...bodyWeights] : headingWeights));
+  if (body && body !== heading) parts.push(fam(body, bodyWeights));
   if (includeUrdu) {
     const urdu = safeFontName(theme.fonts.urdu) ?? DEFAULT_URDU_FONT;
     parts.push(fam(urdu, [400, 700]));
