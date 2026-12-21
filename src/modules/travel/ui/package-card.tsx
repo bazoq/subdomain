@@ -33,7 +33,8 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-lg", className)}>
       <div className="relative aspect-[4/3] overflow-hidden">
         <Img src={pkg.images[0]} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3">
+        {/* Urdu: the 13px `text-xs` step, no letter-spacing (uppercase and tracking mean nothing in Nastaliq; 11px was hard to read) */}
+        <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3 rtl:text-xs rtl:tracking-normal rtl:normal-case">
           <span className={cn(PILL, "bg-t-primary px-2 py-0.5 text-t-primary-fg")}>{kindLabel(pkg.kind, lang)}</span>
           {pkg.isFeatured ? <span className={cn(PILL, "bg-t-accent px-2 py-0.5 text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
         </div>
@@ -77,7 +78,7 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
           </div>
           {/* Full-width line under the price row, so a long note never pushes "View package" around */}
           {priceNote ? (
-            <p className="mt-0.5 line-clamp-2 text-[11px] text-t-muted-fg" title={priceNote}>
+            <p className="mt-0.5 line-clamp-2 text-[11px] text-t-muted-fg rtl:text-xs" title={priceNote}>
               <bdi>{priceNote}</bdi>
             </p>
           ) : null}

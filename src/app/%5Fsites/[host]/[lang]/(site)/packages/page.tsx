@@ -54,6 +54,8 @@ export default async function PackagesPage({ searchParams }: { searchParams: Sea
       <Container className="py-10 sm:py-14">
         <PackageSearch ctx={ctx} destinations={destinations} className="mb-6 max-w-none" />
         <PackageTabs ctx={{ lang: ctx.lang }} current={filters.kind} counts={result.kinds} params={{ destination: filters.destination, q: filters.q }} className="mb-8" />
+        {/* The cards' titles are h3: an h2 between them and the page h1 keeps the outline whole (as on /properties) */}
+        {result.items.length ? <h2 className="sr-only">{packages}</h2> : null}
         <PackageGrid result={result} ctx={ctx} params={filters} />
       </Container>
     </>

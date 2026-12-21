@@ -28,7 +28,8 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
         {/* Home › Packages › title, like the product and blog pages (the listing above it is a PageHero with crumbs) */}
         <Breadcrumbs items={[{ label: t(ts.packages, lang), href: "/packages" }, { label: title }]} lang={lang} />
         <header className="mt-4 mb-6">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
+          {/* Urdu: 12px, no letter-spacing (uppercase and tracking mean nothing in Nastaliq; 11px was hard to read) */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:text-xs rtl:tracking-normal rtl:normal-case">
             <span className={cn(PILL, "bg-t-primary px-2 py-0.5 text-t-primary-fg")}>{kindLabel(pkg.kind, lang)}</span>
             {pkg.isFeatured ? <span className={cn(PILL, "bg-t-accent px-2 py-0.5 text-t-accent-fg")}>{t(ui.featured, lang)}</span> : null}
           </div>
@@ -50,7 +51,7 @@ export function PackageDetail({ pkg, ctx, className }: { pkg: TravelPackage; ctx
         </header>
 
         {/* The gallery's "1 / 2" counter (the only span in its image region) must read left to right in Urdu too, else it shows "2 / 1". */}
-        <PackageGallery images={pkg.images} alt={title} className="[&_[role=region]>span]:[direction:ltr]" />
+        <PackageGallery images={pkg.images} alt={title} lang={lang} className="[&_[role=region]>span]:[direction:ltr]" />
 
         {t(summary, lang) ? (
           <section className="mt-8">

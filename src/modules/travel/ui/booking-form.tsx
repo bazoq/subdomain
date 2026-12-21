@@ -53,7 +53,28 @@ export function BookingForm({
   const [message, setMessage] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
   const [done, setDone] = React.useState(false);
+  /** bumped on every server answer, so the focus effect below runs once per answer */
+  const [answer, setAnswer] = React.useState(0);
   const websiteRef = React.useRef<HTMLInputElement>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const bannerRef = React.useRef<HTMLDivElement>(null);
+  const doneRef = React.useRef<HTMLDivElement>(null);
+
+  // The submit button is disabled while pending, so focus dropped to <body>. After each answer it goes to the first
+  // flagged field, else to the error banner, or to the confirmation box (the ContactForm / ApplyForm pattern); focus()
+  // also scrolls it into view. Not when the visitor has moved focus elsewhere in the meantime.
+  React.useEffect(() => {
+    if (!answer) return;
+    const active = document.activeElement;
+    const form = formRef.current;
+    if (active && active !== document.body && !form?.contains(active)) return;
+    if (done) {
+      doneRef.current?.focus();
+      return;
+    }
+    const field = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    (field ?? bannerRef.current)?.focus();
+  }, [answer, done]);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setValue((s) => ({ ...s, [k]: v }));
   const fid = (k: string) => `${uid}-${k}`;
   const err = (k: string) =>
@@ -80,11 +101,12 @@ export function BookingForm({
       setErrors(res.fieldErrors ?? {});
       setMessage(res.message || t(ui.somethingWrong, lang));
     }
+    setAnswer((n) => n + 1);
   }
 
   if (done) {
     return (
-      <div className={cn("rounded-[var(--t-radius)] border border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg", className)} role="status">
+      <div ref={doneRef} tabIndex={-1} className={cn("rounded-[var(--t-radius)] border border-emerald-500/40 bg-emerald-500/10 p-6 text-center text-t-fg outline-none", className)} role="status">
         <CheckCircle2 className="mx-auto size-10 text-emerald-500" aria-hidden="true" />
         <p className="mt-3 font-semibold">{message}</p>
         <Link href="/packages" className="t-btn t-btn-outline mt-5 text-sm">
@@ -95,10 +117,10 @@ export function BookingForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className={cn("space-y-3", className)} noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className={cn("space-y-3", className)} noValidate>
       <input ref={websiteRef} type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {message ? (
-        <div className="rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-t-fg" role="alert">
+        <div ref={bannerRef} tabIndex={-1} className="rounded-[var(--t-radius)] border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-t-fg outline-none" role="alert">
           {message}
         </div>
       ) : null}
@@ -106,7 +128,7 @@ export function BookingForm({
         <label htmlFor={fid("name")} className="sr-only">
           {t(ts.yourName, lang)}
         </label>
-        <input id={fid("name")} required autoComplete="name" placeholder={`${t(ts.yourName, lang)} *`} value={value.name} onChange={(e) => set("name", e.target.value)} className="t-input" {...aria("name")} />
+        <input id={fid("name")} name="name" required autoComplete="name" placeholder={`${t(ts.yourName, lang)} *`} value={value.name} onChange={(e) => set("name", e.target.value)} className="t-input" {...aria("name")} />
         {err("name")}
       </div>
       <div>
@@ -114,14 +136,14 @@ export function BookingForm({
           {t(ts.yourPhone, lang)}
         </label>
         {/* type="tel" (not only inputMode): the global `[dir=rtl] input[type=tel]` rule keeps the number LTR in Urdu */}
-        <input id={fid("phone")} required type="tel" inputMode="tel" autoComplete="tel" placeholder={`${t(ts.yourPhone, lang)} * (03XX-XXXXXXX)`} value={value.phone} onChange={(e) => set("phone", e.target.value)} className="t-input" {...aria("phone")} />
+        <input id={fid("phone")} name="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder={`${t(ts.yourPhone, lang)} * (03XX-XXXXXXX)`} value={value.phone} onChange={(e) => set("phone", e.target.value)} className="t-input" {...aria("phone")} />
         {err("phone")}
       </div>
       <div>
         <label htmlFor={fid("email")} className="sr-only">
           {t(ts.yourEmail, lang)}
         </label>
-        <input id={fid("email")} type="email" autoComplete="email" placeholder={t(ts.yourEmail, lang)} value={value.email} onChange={(e) => set("email", e.target.value)} className="t-input" {...aria("email")} />
+        <input id={fid("email")} name="email" type="email" autoComplete="email" placeholder={t(ts.yourEmail, lang)} value={value.email} onChange={(e) => set("email", e.target.value)} className="t-input" {...aria("email")} />
         {err("email")}
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -131,6 +153,7 @@ export function BookingForm({
           </label>
           <input
             id={fid("trav")}
+            name="travellers"
             type="number"
             min={1}
             max={200}
@@ -147,7 +170,7 @@ export function BookingForm({
             {t(ts.preferredDate, lang)}
           </label>
           {departures.length ? (
-            <select id={fid("date")} value={value.date} onChange={(e) => set("date", e.target.value)} className="t-input" {...aria("date")}>
+            <select id={fid("date")} name="date" value={value.date} onChange={(e) => set("date", e.target.value)} className="t-input" {...aria("date")}>
               <option value="">{t(ts.flexible, lang)}</option>
               {departures.map((d) => (
                 <option key={d} value={d}>
@@ -156,7 +179,7 @@ export function BookingForm({
               ))}
             </select>
           ) : (
-            <input id={fid("date")} type="date" min={todayIso()} value={value.date} onChange={(e) => set("date", e.target.value)} className="t-input" {...aria("date")} />
+            <input id={fid("date")} name="date" type="date" min={todayIso()} value={value.date} onChange={(e) => set("date", e.target.value)} className="t-input" {...aria("date")} />
           )}
           {err("date")}
         </div>
@@ -173,7 +196,7 @@ export function BookingForm({
         <label htmlFor={fid("msg")} className="sr-only">
           {t(ts.message, lang)}
         </label>
-        <textarea id={fid("msg")} rows={3} maxLength={2000} placeholder={t(ts.message, lang)} value={value.message} onChange={(e) => set("message", e.target.value)} className="t-input" {...aria("message")} />
+        <textarea id={fid("msg")} name="message" rows={3} maxLength={2000} placeholder={t(ts.message, lang)} value={value.message} onChange={(e) => set("message", e.target.value)} className="t-input" {...aria("message")} />
         {err("message")}
       </div>
       <button type="submit" disabled={pending} className="t-btn t-btn-primary w-full disabled:opacity-60">

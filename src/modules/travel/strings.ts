@@ -57,6 +57,11 @@ export const ts = {
   estimatedTotal: ls("Estimated total", "تخمینی کل"),
   forTravellers: ls("travellers", "مسافروں کے لیے"),
   priceOnRequest: ls("Price on request", "قیمت درخواست پر"),
+  // package photo gallery (screen-reader labels); {title} / {n} are replaced
+  galleryOf: ls("{title} gallery", "{title} کی تصاویر"),
+  prevImage: ls("Previous image", "پچھلی تصویر"),
+  nextImage: ls("Next image", "اگلی تصویر"),
+  showImage: ls("Show image {n}", "تصویر {n} دکھائیں"),
   // umrah highlights
   umrah: ls("Umrah", "عمرہ"),
   umrahTitle: ls("Umrah with peace of mind", "اطمینان کے ساتھ عمرہ"),

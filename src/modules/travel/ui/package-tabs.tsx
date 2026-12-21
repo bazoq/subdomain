@@ -10,6 +10,15 @@ import { kindLabel, packagesHref } from "../helpers";
 import { ts } from "../strings";
 
 /**
+ * Count chip of a kind tab. The active one is inverted (primary-fg ground, primary text): the same colour pair as the
+ * tab label, so it is as readable as the label. A `primary-fg/20` tint over the primary dropped white 11px to 3.75:1
+ * on emerald. Urdu uses the 13px `text-xs` step.
+ */
+export function tabCountClass(active: boolean): string {
+  return cn("rounded-[var(--t-radius)] px-1.5 text-[11px] rtl:text-xs", active ? "bg-t-primary-fg text-t-primary" : "bg-t-muted text-t-muted-fg");
+}
+
+/**
  * Kind tabs (All / Tours / Umrah / Hajj …) that drive the `kind` URL param on /packages.
  * Pass `counts` from getPackages().kinds to hide empty kinds and show counts.
  */
@@ -77,7 +86,7 @@ export function PackageTabs({
             )}
           >
             {tab.label}
-            {tab.count != null ? <span className={cn("rounded-[var(--t-radius)] px-1.5 text-[11px]", active ? "bg-t-primary-fg/20" : "bg-t-muted text-t-muted-fg")}>{tab.count}</span> : null}
+            {tab.count != null ? <span className={tabCountClass(active)}>{tab.count}</span> : null}
           </Link>
         );
       })}
