@@ -35,11 +35,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = consultationTitle(ctx);
   const name = ctx.tenant.name;
   // the site's own call-to-action wording ("Book advisory call" on a corporate practice) and the page promise, not
-  // a fixed "legal consultation" line
+  // a fixed "legal consultation" line. "One working day", as the law FAQ and contact copy promise (not 24 hours).
   const description =
     ctx.lang === "ur"
-      ? `${name}: ${title}۔ اپنے معاملے کی تفصیل بتائیں، ہم 24 گھنٹوں میں آپ سے رابطہ کریں گے۔`
-      : `${title} with ${name}: tell us about your matter and we will call you back within 24 hours.`;
+      ? `${name}: ${title}۔ اپنے معاملے کی تفصیل بتائیں، ہم ایک ورکنگ دن کے اندر آپ سے رابطہ کریں گے۔`
+      : `${title} with ${name}: tell us about your matter and we will call you back within one working day.`;
   return tenantPageMetadata(tc, ctx.lang, { title, description, path: "/consultation" });
 }
 
@@ -54,7 +54,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
   const whyColumns = featureCount % 4 === 0 ? 4 : featureCount % 3 === 0 ? 3 : featureCount === 2 ? 2 : 3;
   return (
     <>
-      <PageHero ctx={ctx} title={title} subtitle={ur ? "اپنے معاملے کی تفصیل بتائیں – ہم 24 گھنٹوں میں آپ سے رابطہ کریں گے۔" : "Tell us about your matter – we will call you back within 24 hours."} breadcrumbs={[{ label: title }]} variant="gradient" />
+      <PageHero ctx={ctx} title={title} subtitle={ur ? "اپنے معاملے کی تفصیل بتائیں – ہم ایک ورکنگ دن کے اندر آپ سے رابطہ کریں گے۔" : "Tell us about your matter – we will call you back within one working day."} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-5">
           <div className="t-card p-6 sm:p-8 lg:col-span-3">
@@ -66,7 +66,8 @@ export default async function ConsultationPage({ searchParams }: Props) {
           </div>
           <div className="space-y-6 lg:col-span-2">
             <div className="t-card p-6">
-              <h3 className="font-heading mb-4 text-lg font-bold">{ur ? "دفتر" : "Our office"}</h3>
+              {/* h2: the first heading after the hero h1 (an h3 here skipped a level) */}
+              <h2 className="font-heading mb-4 text-lg font-bold">{ur ? "دفتر" : "Our office"}</h2>
               <ContactInfo ctx={ctx} />
               {ctx.settings.hours.length ? <HoursTable ctx={ctx} compact className="mt-6" title={ur ? "اوقات کار" : "Office hours"} /> : null}
             </div>

@@ -8,7 +8,18 @@ const CASE_TYPES: Record<"en" | "ur", string[]> = {
   ur: ["دیوانی", "فوجداری", "خاندانی / طلاق / خلع", "جائیداد / زمین", "کارپوریٹ / کاروبار", "ٹیکس", "امیگریشن / ویزا", "لیبر / ملازمت", "بینکنگ / ریکوری", "دیگر"],
 };
 
-/** Consultation request → Lead(formKey "consultation") with extra { practiceArea, preferredDate, caseType, urgent }. */
+/**
+ * The generic "Case type" select, or null when the firm lists its own practice areas: that select already says what
+ * the matter is about, and this fixed litigation list (Criminal, Immigration…) overlapped it and did not fit family or
+ * corporate practices. The placeholder asks for a choice instead of repeating the label.
+ */
+export function consultationCaseTypes(lang: "en" | "ur", practiceAreas: readonly string[]): { label: string; placeholder: string; options: string[] } | null {
+  if (practiceAreas.length) return null;
+  const ur = lang === "ur";
+  return { label: ur ? "کیس کی قسم" : "Case type", placeholder: ur ? "کیس کی قسم منتخب کریں" : "Select case type", options: CASE_TYPES[lang] };
+}
+
+/** Consultation request → Lead(formKey "consultation") with extra { practiceArea, preferredDate, caseType?, urgent }. */
 export function ConsultationFormClient({ lang, practiceAreas, defaultPracticeArea, className, compact }: { lang: "en" | "ur"; practiceAreas: string[]; defaultPracticeArea?: string; className?: string; compact?: boolean }) {
   const ur = lang === "ur";
   const today = new Date().toISOString().slice(0, 10);
@@ -16,6 +27,7 @@ export function ConsultationFormClient({ lang, practiceAreas, defaultPracticeAre
   const fid = (k: string) => `${uid}-${k}`;
   // ContactForm renders its own labels visually hidden (placeholder-led design); match that here.
   const lbl = "sr-only";
+  const caseTypes = consultationCaseTypes(lang, practiceAreas);
   return (
     <ContactForm
       lang={lang}
@@ -27,7 +39,8 @@ export function ConsultationFormClient({ lang, practiceAreas, defaultPracticeAre
       submitLabel={ur ? "مشاورت کی درخواست بھیجیں" : "Request consultation"}
       extraFields={
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
+          {/* without a case-type select beside it, the practice area takes the whole row (date and urgent stay paired) */}
+          <div className={caseTypes ? undefined : "sm:col-span-2"}>
             <label htmlFor={fid("area")} className={lbl}>
               {ur ? "قانونی شعبہ" : "Practice area"}
             </label>
@@ -44,19 +57,21 @@ export function ConsultationFormClient({ lang, practiceAreas, defaultPracticeAre
               <input id={fid("area")} name="x_practiceArea" maxLength={120} className="t-input" placeholder={ur ? "قانونی شعبہ" : "Legal area (e.g. property dispute)"} />
             )}
           </div>
-          <div>
-            <label htmlFor={fid("case")} className={lbl}>
-              {ur ? "کیس کی قسم" : "Case type"}
-            </label>
-            <select id={fid("case")} name="x_caseType" className="t-input" defaultValue="">
-              <option value="">{ur ? "کیس کی قسم" : "Case type"}</option>
-              {CASE_TYPES[lang].map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+          {caseTypes ? (
+            <div>
+              <label htmlFor={fid("case")} className={lbl}>
+                {caseTypes.label}
+              </label>
+              <select id={fid("case")} name="x_caseType" className="t-input" defaultValue="">
+                <option value="">{caseTypes.placeholder}</option>
+                {caseTypes.options.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div>
             <label htmlFor={fid("date")} className="mb-1 block text-sm text-t-muted-fg">
               {ur ? "پسندیدہ تاریخ" : "Preferred date"}

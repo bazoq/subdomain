@@ -17,6 +17,7 @@ import { TEAM_CARD_COMPACT, TEAM_GRID_ORPHAN, TeamCard, teamPageTitle } from "@/
 import { TimeRange } from "@/modules/shared/ui/hours-table";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 import { db } from "@/server/db";
+import { memberWhatsappText, otherMembersHeading } from "./member-copy";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -90,9 +91,11 @@ export default async function TeamMemberPage({ params }: Props) {
       <section className="py-14 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-3">
           <aside className="space-y-6">
-            <div className="t-card overflow-hidden">
+            {/* sm–lg: the aside is full width there, so the card turns sideways (13rem portrait beside the contact
+                links) instead of a ~720×900px photo at 768 */}
+            <div className="t-card overflow-hidden sm:max-lg:grid sm:max-lg:grid-cols-[13rem_1fr] sm:max-lg:items-center">
               <Img src={m.imageUrl ?? ""} alt={name} className="aspect-[4/5] w-full object-cover" />
-              <div className="space-y-3 p-5 text-sm">
+              <div className="space-y-3 p-5 text-sm sm:max-lg:p-6">
                 {m.phone ? (
                   <a href={`tel:${m.phone}`} className="flex items-center gap-2 hover:text-t-primary" dir="ltr">
                     <Phone className="size-4 text-t-primary" /> {m.phone}
@@ -105,7 +108,7 @@ export default async function TeamMemberPage({ params }: Props) {
                 ) : null}
                 <SocialLinks social={asSocials(m.socials)} size="sm" variant="outline" lang={ctx.lang} />
                 {wa ? (
-                  <a href={whatsappLink(wa, `Hi ${localizedText(m.name, "en")}, I found you on ${ctx.tenant.name}'s website.`)} target="_blank" rel="noreferrer" className="t-btn t-btn-primary w-full">
+                  <a href={whatsappLink(wa, memberWhatsappText(name, ctx.tenant.name, ctx.lang))} target="_blank" rel="noreferrer" className="t-btn t-btn-primary w-full sm:max-lg:w-auto">
                     <MessageCircle className="size-4" /> {t(ui.whatsapp, ctx.lang)}
                   </a>
                 ) : null}
@@ -154,7 +157,7 @@ export default async function TeamMemberPage({ params }: Props) {
       {others.length ? (
         <section className="border-t border-t-border py-14">
           <Container>
-            <h2 className="font-heading mb-6 text-2xl font-bold">{ctx.lang === "ur" ? "ٹیم کے دیگر افراد" : `More from our ${listLabel.replace(/^our\s+/i, "").toLowerCase()}`}</h2>
+            <h2 className="font-heading mb-6 text-2xl font-bold">{otherMembersHeading(listLabel, ctx.lang)}</h2>
             <div className={othersGridClass(others.length)}>
               {others.map((o) => (
                 <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} className={TEAM_CARD_COMPACT} />
