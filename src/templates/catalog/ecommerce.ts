@@ -1855,6 +1855,8 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Chef knives, cleavers and kitchen sets forged in Wazirabad, sharpened by hand and delivered across Pakistan with cash on delivery.",
           ur: "وزیرآباد میں ڈھالی گئی شیف چھریاں، قصائی چھرے اور کچن سیٹ، ہاتھ سے تیز کیے گئے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
         },
+        // the section default "Learn more" said nothing about where it goes (the About block)
+        secondaryCta: { label: { en: "Our story", ur: "ہماری کہانی" }, href: "/#about" },
         // the brief's feature chips ("Full tang, Hand sharpened") under the headline
         badges: [
           { text: { en: "Full tang", ur: "فل ٹینگ" }, icon: "Layers" },
@@ -1876,11 +1878,14 @@ export const ecommerceBlueprints: Blueprint[] = [
       banner: {
         eyebrow: { en: "For real kitchens", ur: "اصل کچن کے لیے" },
         title: { en: "Cleavers and sets that stay sharp", ur: "دیر تک تیز رہنے والے چھرے اور سیٹ" },
+        // only what the store sells (Damascus cleaver, slicing knife, 3/5-piece sets); it promised boning knives and
+        // sharpening steels, which are not in the catalogue
         text: {
-          en: "Heavy cleavers, boning knives and sharpening steels, hand-honed in Wazirabad for home cooks and busy restaurant kitchens.",
-          ur: "بھاری چھرے، ہڈی سے گوشت الگ کرنے والی چھریاں اور تیز کرنے والے اسٹیل، وزیرآباد میں ہاتھ سے تیار، گھریلو اور ریسٹورنٹ کچن دونوں کے لیے۔",
+          en: "Heavy Damascus cleavers, long slicing knives and complete chef sets, hand-honed in Wazirabad for home cooks and busy restaurant kitchens.",
+          ur: "بھاری دمشقی چھرے، لمبی سلائسنگ چھریاں اور مکمل شیف سیٹ، وزیرآباد میں ہاتھ سے تیز کیے گئے، گھریلو اور ریسٹورنٹ کچن دونوں کے لیے۔",
         },
-        cta: { label: { en: "Shop cleavers", ur: "چھرے دیکھیں" }, href: "/shop" },
+        // the shop search lands on the cleaver and the set with a cleaver (it opened the whole shop before)
+        cta: { label: { en: "Shop cleavers", ur: "چھرے دیکھیں" }, href: "/shop?q=cleaver" },
         // the filler repeated the first product card's marble photo here
         image: "https://images.unsplash.com/photo-1778050035291-b5c7cd519a13?w=1600&q=80&auto=format&fit=crop",
       },

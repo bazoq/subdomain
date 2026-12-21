@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChefHat, Ruler, Utensils } from "lucide-react";
+import { ArrowRight, Check, ChefHat, Hourglass, Ruler, Utensils } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { ctaSection, featuresSection, heroSection } from "@/templates/shared/sections";
@@ -14,9 +14,10 @@ import { bannerSection, collectionsSection, craftSection, featuredProductsSectio
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, badgeLabel, RichText, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type Lang } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, attributeValue, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, ProductCard, QuickAddButton, attributeValue, effectivePrice, isInStock, minPrice, sui, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
@@ -104,10 +105,12 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative">
           {/* soft steel "floor" shadow under the knife (a full blurred disc showed as a grey box around the white image) */}
           <div className="absolute inset-x-12 -bottom-3 h-8 rounded-[50%] bg-t-accent/30 blur-xl" aria-hidden="true" />
+          {/* full container width until the two columns (lg), then the 0.95fr column (~560px in the 1280px container) */}
           <Img
             src={h.image}
             alt=""
             priority
+            sizes="(min-width: 1280px) 560px, (min-width: 1024px) 45vw, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
             className="relative aspect-[16/10] w-full rounded-[var(--t-radius)] border border-t-border bg-t-bg object-cover lg:aspect-[4/3]"
             fallback={<Utensils className="size-16 text-t-accent" />}
           />
@@ -118,27 +121,68 @@ function Hero({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Collections: quiet bordered tiles ---------- */
+/**
+ * `sizes` of a tile photo in a list whose columns follow the item count (Collections, CraftCards): 4+ items 1 → 2 → 4
+ * columns, 3 items 1 → 3 (at md), otherwise 1 → 2. `gap` is the grid gap in px; tiles have a 1px border.
+ */
+function tileSizes(count: number, gap: number): string {
+  if (count >= 4) return gridSizes({ base: 1, sm: 2, lg: 4, gap, gapSm: gap, inset: 2 });
+  if (count === 3) return gridSizes({ base: 1, md: 3, gap, gapSm: gap, inset: 2 });
+  return gridSizes({ base: 1, sm: 2, gap, gapSm: gap, inset: 2 });
+}
+
+/**
+ * `sizes` of a collection photo: the grid cell once the tiles stand side by side (sm; md for 3 tiles), before that the
+ * fixed-width photo at the start of a row card (112px on phones, 240px at 640-767px for 3 tiles).
+ */
+function collectionSizes(count: number): string {
+  const from = count === 3 ? 768 : 640;
+  const grid = tileSizes(count, 20)
+    .split(", ")
+    .filter((s) => Number(/^\(min-width: (\d+)px\)/.exec(s)?.[1] ?? 0) >= from);
+  return [...grid, ...(count === 3 ? ["(min-width: 640px) 240px"] : []), "112px"].join(", ");
+}
+
+/* ---------- Collections: quiet bordered tiles (row cards on phones) ---------- */
 function Collections({ ctx }: TemplatePageProps) {
   const d = section(ctx, collectionsSection);
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
+  const three = d.items.length === 3;
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} align="left" />
         {/* column count follows the tile count so tablets never show a lone orphan tile (3 tiles: 1 column, then 3) */}
-        <ul className={cn("grid gap-5", d.items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : d.items.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
+        <ul className={cn("grid gap-3 sm:gap-5", d.items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : three ? "md:grid-cols-3" : "sm:grid-cols-2")}>
           {d.items.map((it, i) => {
             const sub = t(it.subtitle, lang);
             return (
               <li key={i}>
-                <SmartLink href={it.href || "/shop"} ctx={ctx} className="group flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:border-t-primary">
-                  <Img src={it.image} alt="" className="aspect-[16/10] w-full bg-t-muted object-cover sm:aspect-[5/4]" fallback={<ChefHat className="size-10 text-t-accent" />} />
-                  <div className="flex flex-1 flex-col p-5">
+                {/* while the tiles stack in one column they are compact rows (photo at the start, text beside it): three
+                    full-width photo tiles were ~1,100px of scrolling on a phone before the first product */}
+                <SmartLink
+                  href={it.href || "/shop"}
+                  ctx={ctx}
+                  className={cn(
+                    "group flex h-full overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card transition hover:border-t-primary",
+                    three ? "md:flex-col" : "sm:flex-col",
+                  )}
+                >
+                  <Img
+                    src={it.image}
+                    alt=""
+                    sizes={collectionSizes(d.items.length)}
+                    className={cn(
+                      "aspect-square w-28 shrink-0 self-stretch bg-t-muted object-cover",
+                      three ? "sm:aspect-[16/10] sm:w-60 md:aspect-[5/4] md:w-full" : "sm:aspect-[5/4] sm:w-full",
+                    )}
+                    fallback={<ChefHat className="size-10 text-t-accent" />}
+                  />
+                  <div className={cn("flex min-w-0 flex-1 flex-col justify-center p-4", three ? "md:justify-start md:p-5" : "sm:justify-start sm:p-5")}>
                     <h3 className="font-heading text-lg font-bold group-hover:text-t-primary">{t(it.title, lang)}</h3>
                     {sub ? <p className="mt-1 text-sm text-t-muted-fg">{sub}</p> : null}
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary">
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-t-primary sm:mt-4">
                       {t(ui.shop, lang)} <ArrowRight className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
                   </div>
@@ -153,45 +197,84 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Product card: minimal, quick-add on the image edge ---------- */
-function SteelCard({ product, ctx, quickAdd = true, className }: { product: ProductDTO; ctx: ProductCardProps["ctx"]; quickAdd?: boolean; className?: string }) {
+/** Photo width in the home grid (2 columns, 4 from md, gap-x-5, 1px border); listing grids pass their own via `imageSizes`. */
+const HOME_CARD_SIZES = gridSizes({ base: 2, md: 4, gap: 20, inset: 2 });
+
+function SteelCard({
+  product,
+  ctx,
+  quickAdd = true,
+  imageSizes = HOME_CARD_SIZES,
+  className,
+}: {
+  product: ProductDTO;
+  ctx: ProductCardProps["ctx"];
+  quickAdd?: boolean;
+  imageSizes?: string;
+  className?: string;
+}) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
+  const mto = product.madeToOrder;
+  // one-click add only where nothing has to be chosen first: options, and the advance / lead time of a made-to-order
+  // piece, are picked on the product page (the card itself is the link there)
+  const direct = inStock && !hasVariants && !mto;
   const lowest = minPrice(product);
+  // a variant with its own price makes the product-level compare price meaningless (same rule as the shared card)
+  const compare = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
   const size = lengthOf(product, lang);
   return (
     // subgrid rows (image / name / price): prices line up across a row even when one name or one sale badge wraps
     <article className={cn("group relative row-span-3 grid grid-rows-subgrid gap-0", className)}>
-      {/* image link duplicates the title link: kept out of the tab order so keyboard users get one stop per product */}
-      <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">
-        <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-[1.04]" fallback={<Utensils className="size-10 text-t-accent" />} />
+      <div className="relative overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-muted transition group-hover:border-t-primary">
+        <Img
+          src={product.images[0]}
+          alt=""
+          sizes={imageSizes}
+          crop={1}
+          className="aspect-square w-full object-cover motion-safe:transition motion-safe:duration-500 motion-safe:group-hover:scale-[1.04]"
+          fallback={<Utensils className="size-10 text-t-accent" />}
+        />
+        {mto ? (
+          // prepared after the order (lead time, advance): never shown as ready stock
+          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-t-dark/85 px-2.5 py-0.5 text-[11px] font-semibold text-t-dark-fg rtl:text-[13px] rtl:leading-6">
+            <Hourglass className="size-3" aria-hidden="true" />
+            {t(sui.madeToOrder, lang)}
+          </span>
+        ) : null}
         {!inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-t-bg/70">
-            <span className="rounded-full bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg">{t(ui.outOfStock, lang)}</span>
+            <span className="rounded-full bg-t-dark px-3 py-1 text-xs font-semibold uppercase tracking-wide text-t-dark-fg rtl:text-[13px] rtl:tracking-normal">{t(ui.outOfStock, lang)}</span>
           </span>
         ) : null}
         {size ? (
-          <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-bg/90 px-2 py-0.5 text-[11px] font-semibold text-t-fg">
+          <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-t-bg/90 px-2 py-0.5 text-[11px] font-semibold text-t-fg rtl:text-xs">
             <Ruler className="size-3 text-t-primary" aria-hidden="true" /> {/* bdi = dir auto: "103 cm" stays LTR, "103 سینٹی میٹر" reads RTL */}
             <bdi>{size}</bdi>
           </span>
         ) : null}
-      </Link>
-      {quickAdd && inStock && !hasVariants ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 transition max-lg:p-2! max-lg:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
+      </div>
+      {/* z-10: above the stretched title link, so a tap on "+" adds instead of opening the product */}
+      {quickAdd && direct ? <QuickAddButton product={product} lang={lang} className="absolute end-2 top-2 z-10 transition max-lg:p-2! max-lg:[&>span]:sr-only lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" /> : null}
       <div className="pt-3">
         {product.category ? <span className="text-xs text-t-muted-fg rtl:text-sm rtl:leading-loose">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug rtl:text-base rtl:leading-loose">
-          <Link href={href} className="hover:text-t-primary">
+          {/* one link for the whole card (stretched over it): one tab stop and one name per product */}
+          <Link
+            href={href}
+            className="outline-none after:absolute after:inset-0 after:content-[''] hover:text-t-primary focus-visible:after:rounded-[var(--t-radius)] focus-visible:after:ring-2 focus-visible:after:ring-t-primary focus-visible:after:ring-offset-2"
+          >
             {name}
-            {/* the image overlay is aria-hidden, so screen readers get the stock state here */}
+            {/* the photo overlay is visual only, so screen readers get the stock state here */}
             {!inStock ? <span className="sr-only"> ({t(ui.outOfStock, lang)})</span> : null}
           </Link>
         </h3>
       </div>
       <div className="pt-2">
-        <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} size="sm" />
+        <PriceTag price={lowest} comparePrice={compare} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} size="sm" lang={lang} />
       </div>
     </article>
   );
@@ -238,9 +321,19 @@ function CraftCards({ ctx }: TemplatePageProps) {
           <ol className={cn("mt-12 grid gap-6", steps.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : steps.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
             {steps.map((s, i) => (
               <li key={i} className="flex h-full flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card">
-                <Img src={images[i] ?? images[0]} alt="" className="aspect-[16/10] w-full bg-t-muted object-cover sm:aspect-[4/3]" fallback={<Utensils className="size-10 text-t-accent" />} />
+                {/* 4:3 only once the cards sit side by side (3 steps: one column up to md, see Collections) */}
+                <Img
+                  src={images[i] ?? images[0]}
+                  alt=""
+                  sizes={tileSizes(steps.length, 24)}
+                  className={cn("aspect-[16/10] w-full bg-t-muted object-cover", steps.length === 3 ? "sm:aspect-[2/1] md:aspect-[4/3]" : "sm:aspect-[4/3]")}
+                  fallback={<Utensils className="size-10 text-t-accent" />}
+                />
                 <div className="flex flex-1 flex-col p-6">
-                  <span className="font-heading text-sm font-bold tracking-[0.2em] text-t-muted-fg">{String(i + 1).padStart(2, "0")}</span>
+                  {/* the <ol> already announces the step number, so the visual "01" is hidden from screen readers */}
+                  <span className="font-heading text-sm font-bold tracking-[0.2em] text-t-muted-fg" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <h3 className="font-heading mt-2 text-lg font-bold">{t(s.title, lang)}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-t-muted-fg">{t(s.text, lang)}</p>
                 </div>
@@ -301,7 +394,13 @@ function Banner({ ctx }: TemplatePageProps) {
         </div>
         <div className={cn("relative", d.align === "left" && "lg:order-1")}>
           <div className="absolute -inset-2 rounded-[var(--t-radius)] border border-t-accent/60" aria-hidden="true" />
-          <Img src={d.image} alt="" className="relative aspect-[16/10] w-full rounded-[var(--t-radius)] bg-t-muted object-cover lg:aspect-[4/3]" fallback={<ChefHat className="size-14 text-t-accent" />} />
+          <Img
+            src={d.image}
+            alt=""
+            sizes={gridSizes({ base: 1, lg: 2, gap: 40, gapSm: 40 })}
+            className="relative aspect-[16/10] w-full rounded-[var(--t-radius)] bg-t-muted object-cover lg:aspect-[4/3]"
+            fallback={<ChefHat className="size-14 text-t-accent" />}
+          />
         </div>
       </Container>
     </section>
@@ -346,7 +445,7 @@ function Home({ ctx }: TemplatePageProps) {
  */
 function ShopCard(props: ProductCardProps) {
   if (props.layout === "list") return <ProductCard {...props} />;
-  return <SteelCard product={props.product} ctx={props.ctx} quickAdd={props.showQuickAdd ?? false} className={cn("pb-4 sm:pb-3", props.className)} />;
+  return <SteelCard product={props.product} ctx={props.ctx} quickAdd={props.showQuickAdd ?? false} imageSizes={props.imageSizes} className={cn("pb-4 sm:pb-3", props.className)} />;
 }
 
 export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };
