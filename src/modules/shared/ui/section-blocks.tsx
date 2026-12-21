@@ -18,13 +18,13 @@ export function sectionData<T extends object>(ctx: SiteContext, def: SectionDefi
 }
 
 /* ---------------- theme contrast helpers ---------------- */
-type ThemeColor = "primary" | "secondary" | "accent" | "dark" | "primaryFg" | "bg";
+type ThemeColor = "primary" | "secondary" | "accent" | "dark" | "primaryFg" | "accentFg" | "bg";
 
 /** Effective theme colour (tenant branding override > template theme > default), as a validated hex. */
 export function themeColor(ctx: SiteContext, key: ThemeColor): string {
   const theme = ctx.template?.theme ?? DEFAULT_THEME;
   if (key === "dark") return safeHex(theme.dark) ?? DEFAULT_THEME.dark!;
-  if (key === "primaryFg" || key === "bg") return safeHex(theme.colors[key]) ?? DEFAULT_THEME.colors[key];
+  if (key === "primaryFg" || key === "accentFg" || key === "bg") return safeHex(theme.colors[key]) ?? DEFAULT_THEME.colors[key];
   const brand = ctx.settings?.branding;
   const override = key === "primary" ? brand?.primaryColor : key === "secondary" ? brand?.secondaryColor : brand?.accentColor;
   return safeHex(override) ?? safeHex(theme.colors[key]) ?? DEFAULT_THEME.colors[key];
@@ -47,14 +47,27 @@ export function contrast(a: string, b: string): number {
 }
 
 /**
- * Hover colour for text links on the page background: the primary, or (for light primaries such as yellow or lime,
- * under 3:1 on the background) the primary half-mixed with the text colour so the hovered text stays readable.
+ * Hover colour for text links on the page background: the primary's AA ink (`text-t-primary-ink`: the primary
+ * itself when it reaches 4.5:1, a deeper or lighter shade otherwise, and the dark-band ink on dark surfaces; the
+ * raw primary was 4.3:1 for gym-01's #dc2626 on #121212), or (for light primaries such as yellow or lime, under 3:1
+ * on the background) the primary half-mixed with the text colour so the hovered text stays readable.
  * Pass the `group-hover:` form with `group`.
  */
 export function primaryHoverText(ctx: SiteContext, group = false): string {
   const readable = contrast(themeColor(ctx, "primary"), themeColor(ctx, "bg")) >= 3;
-  if (group) return readable ? "group-hover:text-t-primary" : "group-hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]";
-  return readable ? "hover:text-t-primary" : "hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]";
+  if (group) return readable ? "group-hover:text-t-primary-ink" : "group-hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]";
+  return readable ? "hover:text-t-primary-ink" : "hover:text-[color-mix(in_srgb,var(--t-primary),var(--t-fg))]";
+}
+
+/**
+ * Wash under the PromoStrip coupon code. On the strip's own accent band it moves *away* from the band's text colour
+ * (black under light text, white under dark text), so the code keeps at least the contrast of the band text: the old
+ * white wash under white text was 3.42:1 on blades-02's ochre (#a16207, 4.9:1 bare). A caller that restyles the band
+ * (`bg-…` in its className: a dark, muted or secondary band) keeps the old white wash its own colours were checked with.
+ */
+export function promoChipWash(ctx: SiteContext, className?: string): string {
+  if (/(?:^|\s)(?:[\w-]+:)*bg-/.test(className ?? "")) return "bg-white/20";
+  return luminance(themeColor(ctx, "accentFg")) > 0.18 ? "bg-black/20" : "bg-white/30";
 }
 
 type Common = { ctx: SiteContext; className?: string; light?: boolean; id?: string; bare?: boolean };
@@ -546,7 +559,7 @@ export function PromoStrip({ ctx, className, id = "promo", data }: Omit<Common, 
       <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-3 text-center sm:flex-nowrap sm:gap-x-5">
         <p className="text-sm font-semibold [unicode-bidi:plaintext] sm:text-base">{text}</p>
         {d.code ? (
-          <span className="rounded-[var(--t-radius)] border border-current/30 bg-white/20 px-3 py-1 font-mono text-sm font-bold tracking-wider">
+          <span className={cn("rounded-[var(--t-radius)] border border-current/30 px-3 py-1 font-mono text-sm font-bold tracking-wider", promoChipWash(ctx, className))}>
             {/* aria-label is ignored on a generic span; a localized visually-hidden prefix is announced reliably */}
             <span className="sr-only">{t(ui.couponCode, ctx.lang)}: </span>
             {d.code}

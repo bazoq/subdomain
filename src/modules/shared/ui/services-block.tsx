@@ -46,7 +46,7 @@ export function ServicePrice({
   className?: string;
   /** Put the note on its own smaller line under the amount (large price displays). */
   stacked?: boolean;
-  /** With `stacked`: classes of the note line under an amount (default: smaller, 75% opacity). */
+  /** With `stacked`: classes of the note line under an amount (default: smaller, muted text). */
   noteClassName?: string;
 }) {
   const note = localizedText(s.priceNote, lang);
@@ -57,7 +57,9 @@ export function ServicePrice({
       {amount ? lang === "ur" ? <>{amount} سے</> : <>From {amount}</> : null}
       {stacked ? (
         note ? (
-          <span className={cn("block", amount && (noteClassName ?? "mt-1 text-sm font-medium opacity-75"))}>
+          // the muted AA text colour, not the amount's colour at 75% opacity (primary/75 was 3.25:1 on the white
+          // sidebar card of /services/<slug>, travel-06)
+          <span className={cn("block", amount && (noteClassName ?? "mt-1 text-sm font-medium text-t-muted-fg"))}>
             <bdi>{note}</bdi>
           </span>
         ) : null
@@ -120,7 +122,7 @@ export function ServiceCard({
           <Icon name={service.icon ?? undefined} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn("font-heading block font-bold group-hover:text-t-primary", compact ? "text-base leading-snug" : "text-lg", light && "text-t-dark-fg")}>{name}</span>
+          <span className={cn("font-heading block font-bold group-hover:text-t-primary-ink", compact ? "text-base leading-snug" : "text-lg", light && "text-t-dark-fg")}>{name}</span>
           {summary && !compact ? (
             <span dir={summaryDir} className={cn("mt-1 line-clamp-2 block text-sm rtl:py-[0.2em] rtl:leading-7", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
               {summary}
@@ -130,7 +132,7 @@ export function ServiceCard({
         </span>
         <span className="flex shrink-0 items-center gap-3 self-center">
           {price && !compact ? <span className={cn("hidden text-sm font-semibold sm:inline rtl:leading-7", ink)}>{price}</span> : null}
-          <ArrowRight aria-hidden className={cn("size-5 text-t-muted-fg group-hover:text-t-primary", ARROW_MOTION)} />
+          <ArrowRight aria-hidden className={cn("size-5 text-t-muted-fg group-hover:text-t-primary-ink", ARROW_MOTION)} />
         </span>
       </Link>
     );
@@ -138,14 +140,17 @@ export function ServiceCard({
   // Without a photo the 4:3 placeholder box looks broken, so such services fall back to the icon card.
   if (variant === "image" && service.imageUrl) {
     return (
-      <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
-        <Link href={href} className="relative block overflow-hidden">
-          <Img src={service.imageUrl} alt={name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
-          {service.isFeatured && !hideFeaturedBadge ? <span className="absolute start-3 top-3 rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg">{t(ui.featured, ctx.lang)}</span> : null}
+      <article className={cn("t-card group relative flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
+        {/* The title link and "View details" go to the same page: the photo link stays clickable but out of the tab
+            order and hidden from AT (3 tab stops per card before). The "Featured" pill sits beside it, not inside,
+            so it is still announced; Urdu gets the 13px RTL `text-xs` instead of 11px Nastaliq. */}
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden">
+          <Img src={service.imageUrl} alt="" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
         </Link>
+        {service.isFeatured && !hideFeaturedBadge ? <span className="absolute start-3 top-3 rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg rtl:text-xs rtl:tracking-normal rtl:normal-case">{t(ui.featured, ctx.lang)}</span> : null}
         <div className="flex flex-1 flex-col p-5">
           <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
-            <Link href={href} className="hover:text-t-primary">
+            <Link href={href} className="hover:text-t-primary-ink">
               {name}
             </Link>
           </h3>
@@ -179,7 +184,7 @@ export function ServiceCard({
       <span className={cn("flex size-12 items-center justify-center rounded-[var(--t-radius)] [&_svg]:size-6", light ? "bg-white/10 text-t-accent" : "bg-t-primary/10 text-t-primary")}>
         <Icon name={service.icon ?? undefined} />
       </span>
-      <h3 className={cn("font-heading mt-4 text-lg font-bold group-hover:text-t-primary", light ? "text-t-dark-fg" : "text-t-fg")}>{name}</h3>
+      <h3 className={cn("font-heading mt-4 text-lg font-bold group-hover:text-t-primary-ink", light ? "text-t-dark-fg" : "text-t-fg")}>{name}</h3>
       {summary ? (
         <p dir={summaryDir} className={cn("mt-2 line-clamp-3 text-sm rtl:py-[0.2em] rtl:leading-7", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>
           {summary}

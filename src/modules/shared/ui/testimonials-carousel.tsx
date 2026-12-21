@@ -145,7 +145,11 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
           <button type="button" onClick={() => goTo(index - 1)} className={arrow} aria-label={t(cs.previous, lang)}>
             <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
           </button>
-          <div className="flex items-center gap-1.5" role="tablist" aria-label={t(ui.testimonials, lang)}>
+          {/* each dot is a 24×24 target (WCAG 2.5.8) with the small visual dot centred inside; no gap needed.
+              Inactive dots reach 3:1 (WCAG 1.4.11; `bg-t-border` was ~1.2:1 on the muted band): muted text at 80% is
+              ≥3.1:1 on every catalogue page, muted band and card, white at 50% ≥3.2:1 on every `--t-dark` band
+              (tests/unit/shared-blocks-c3.test.ts). */}
+          <div className="flex items-center" role="tablist" aria-label={t(ui.testimonials, lang)}>
             {items.map((_, i) => (
               <button
                 key={i}
@@ -154,7 +158,7 @@ export function TestimonialsCarousel({ items, light, lang = "en", autoMs = 6000 
                 aria-selected={i === index}
                 aria-label={`${t(cs.goTo, lang)} ${i + 1}`}
                 onClick={() => goTo(i)}
-                className={cn("flex h-6 items-center", "before:block before:h-2 before:rounded-full before:transition-all", i === index ? cn("before:w-6", light ? "before:bg-t-accent" : "before:bg-t-primary") : cn("before:w-2", light ? "before:bg-white/30" : "before:bg-t-border"))}
+                className={cn("flex h-6 min-w-6 items-center justify-center", "before:block before:h-2 before:rounded-full before:transition-all", i === index ? cn("before:w-6", light ? "before:bg-t-accent" : "before:bg-t-primary") : cn("before:w-2", light ? "before:bg-white/50" : "before:bg-t-muted-fg/80"))}
               />
             ))}
           </div>

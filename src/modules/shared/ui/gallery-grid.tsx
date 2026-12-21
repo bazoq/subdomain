@@ -10,6 +10,7 @@ export type GalleryImage = { id: string; src: string; caption: string };
 
 const gs = {
   openImage: ls("Open image", "تصویر کھولیں"),
+  photo: ls("photo", "تصویر"),
   viewer: ls("Image viewer", "تصویر دیکھیں"),
   close: ls("Close", "بند کریں"),
   previous: ls("Previous image", "پچھلی تصویر"),
@@ -17,6 +18,16 @@ const gs = {
   ofN: ls("of", "از"),
   photos: ls("Photos", "تصاویر"),
 } as const;
+
+/**
+ * Name of a gallery photo: its caption, else "<gallery title> – photo N" / "<title> – تصویر N" when the caller passes
+ * the section title, else "Open image N" / "تصویر کھولیں N" (uncaptioned portfolio photos were all "Open image 1…8").
+ */
+export function galleryPhotoName(caption: string, index: number, lang: Lang, label?: string): string {
+  if (caption) return caption;
+  const title = label?.trim();
+  return title ? `${title} – ${t(gs.photo, lang)} ${index + 1}` : `${t(gs.openImage, lang)} ${index + 1}`;
+}
 
 /**
  * Image grid with a dependency-free lightbox (keyboard: Esc / arrows).
@@ -31,6 +42,7 @@ export function GalleryGrid({
   className,
   rounded = true,
   legacyMasonry = false,
+  label,
 }: {
   items: GalleryImage[];
   variant?: "grid" | "masonry" | "strip";
@@ -40,6 +52,8 @@ export function GalleryGrid({
   rounded?: boolean;
   /** masonry: keep the old CSS-columns layout with natural photo heights (callers that restyle its columns or images) */
   legacyMasonry?: boolean;
+  /** the gallery's title (section heading): names uncaptioned photos "<label> – photo N" (see galleryPhotoName) */
+  label?: string;
 }) {
   const [active, setActive] = React.useState<number | null>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -87,7 +101,7 @@ export function GalleryGrid({
           setActive(i);
         }}
         className={cn("group relative block w-full overflow-hidden bg-t-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-t-primary", r, extra)}
-        aria-label={img.caption || `${t(gs.openImage, lang)} ${i + 1}`}
+        aria-label={galleryPhotoName(img.caption, i, lang, label)}
         aria-haspopup="dialog"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -189,8 +203,9 @@ export function GalleryGrid({
               </button>
             ) : null}
             <figure className="flex max-h-full max-w-5xl flex-col items-center">
+              {/* the photo is the dialog's content: an uncaptioned one is named like its tile (with a title) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={items[active].src} alt={items[active].caption} className="max-h-[75vh] w-auto max-w-full object-contain" />
+              <img src={items[active].src} alt={items[active].caption || (label?.trim() ? galleryPhotoName("", active, lang, label) : "")} className="max-h-[75vh] w-auto max-w-full object-contain" />
               {items[active].caption ? <figcaption className="mt-3 text-center text-sm opacity-90">{items[active].caption}</figcaption> : null}
             </figure>
             {items.length > 1 ? (

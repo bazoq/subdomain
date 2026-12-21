@@ -74,7 +74,8 @@ export function TeamCard({
   const chips = specialties.length ? (
     <ul className="mt-3 flex flex-wrap gap-1.5">
       {specialties.slice(0, 4).map((s) => (
-        <li key={s} className={cn(PILL, "px-2 py-0.5 text-[11px] font-medium", light ? "bg-white/10 text-t-dark-fg/80" : "bg-t-muted text-t-muted-fg")}>
+        // Urdu: 11px Nastaliq is unreadable; the RTL `text-xs` token is 13px with room for the descenders
+        <li key={s} className={cn(PILL, "px-2 py-0.5 text-[11px] font-medium rtl:text-xs rtl:tracking-normal rtl:normal-case", light ? "bg-white/10 text-t-dark-fg/80" : "bg-t-muted text-t-muted-fg")}>
           {s}
         </li>
       ))}
@@ -103,17 +104,19 @@ export function TeamCard({
   }
   if (variant === "wide") {
     return (
-      <article className={cn("t-card flex flex-col gap-5 overflow-hidden sm:flex-row", light && "border-white/10 bg-white/5", className)}>
+      // phones: no gap under the photo (the text block's own p-5 is the spacing; gap + padding made a 40px gap)
+      <article className={cn("t-card flex flex-col overflow-hidden sm:flex-row sm:gap-5", light && "border-white/10 bg-white/5", className)}>
         {/* The name link below goes to the same page: the photo link stays clickable but out of the tab order and
             hidden from AT, so each member is one tab stop with one announced name. */}
         <Link href={href} tabIndex={-1} aria-hidden="true" className="block sm:w-56 sm:shrink-0">
-          {/* phones: a full-width 4:5 portrait made each card ~575px tall; a top-anchored square keeps the face in frame */}
-          <Img src={member.imageUrl ?? ""} alt="" sizes="(min-width: 640px) 224px, calc(100vw - 34px)" className="aspect-[4/5] h-full w-full object-cover max-sm:aspect-square max-sm:object-top" />
+          {/* phones: a full-width 4:5 portrait made each card ~575px tall, a square still ~360px (/team ~3,800px long at
+              390); a 4:3 crop anchored near the top keeps the face in frame */}
+          <Img src={member.imageUrl ?? ""} alt="" sizes="(min-width: 640px) 224px, calc(100vw - 34px)" className="aspect-[4/5] h-full w-full object-cover max-sm:aspect-[4/3] max-sm:object-[center_20%]" />
         </Link>
         {/* sm+: short content sits centred beside the photo instead of hugging its top edge. */}
         <div className="flex flex-1 flex-col p-5 sm:justify-center sm:ps-0">
           <h3 className={cn("font-heading text-xl font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
-            <Link href={href} className={light ? "hover:text-t-primary" : hover}>
+            <Link href={href} className={light ? "hover:text-t-primary-ink" : hover}>
               {name}
             </Link>
           </h3>
@@ -131,14 +134,16 @@ export function TeamCard({
           ) : null}
           {chips}
           {member.phone || member.email || hasSocials ? (
-            <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-sm">
+            // light: `text-t-dark-fg` (the band's own text colour) switches `--t-ink` back to the dark-band shade for the
+            // hover ink; the `.t-card` around it resets it to the page shade
+            <div className={cn("mt-auto flex flex-wrap items-center gap-3 pt-4 text-sm", light && "text-t-dark-fg")}>
               {member.phone ? (
-                <a href={`tel:${member.phone}`} className={cn("inline-flex items-center gap-1.5", light ? "hover:text-t-primary" : hover)} dir="ltr">
+                <a href={`tel:${member.phone}`} className={cn("inline-flex items-center gap-1.5", light ? "hover:text-t-primary-ink" : hover)} dir="ltr">
                   <Phone className="size-4" /> {member.phone}
                 </a>
               ) : null}
               {member.email ? (
-                <a href={`mailto:${member.email}`} className={cn("inline-flex items-center gap-1.5", light ? "hover:text-t-primary" : hover)}>
+                <a href={`mailto:${member.email}`} className={cn("inline-flex items-center gap-1.5", light ? "hover:text-t-primary-ink" : hover)}>
                   <Mail className="size-4" /> {member.email}
                 </a>
               ) : null}
@@ -157,7 +162,7 @@ export function TeamCard({
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
-          <Link href={href} className={light ? "hover:text-t-primary" : hover}>
+          <Link href={href} className={light ? "hover:text-t-primary-ink" : hover}>
             {name}
           </Link>
         </h3>

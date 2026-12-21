@@ -24,6 +24,15 @@ export function sectionSubjects(ctx: SiteContext): string[] | undefined {
   return list.length ? list : undefined;
 }
 
+/**
+ * Default submit text of the ContactBlock form: the consultation form says what /consultation says (law
+ * ConsultationForm), every other form keeps ContactForm's own "Send" (undefined).
+ */
+export function contactSubmitLabel(formKey: string, lang: "en" | "ur"): string | undefined {
+  if (formKey !== "consultation") return undefined;
+  return lang === "ur" ? "مشاورت کی درخواست بھیجیں" : "Request consultation";
+}
+
 /** Heading from the `contact` section + ContactInfo + ContactForm + MapEmbed. */
 export function ContactBlock({
   ctx,
@@ -38,6 +47,8 @@ export function ContactBlock({
   heading,
   bare,
   defaultSubject,
+  submitLabel,
+  showLabels,
 }: {
   ctx: SiteContext;
   layout?: "split" | "stacked";
@@ -52,6 +63,13 @@ export function ContactBlock({
   bare?: boolean;
   /** preselected form subject (see ContactForm; without it the form reads `?subject=` from the page URL) */
   defaultSubject?: string;
+  /**
+   * Submit button text. Default: "Send" / "بھیجیں", or for `formKey="consultation"` the /consultation page's own
+   * "Request consultation" (a law home form said "Send" while /consultation said "Request consultation").
+   */
+  submitLabel?: string;
+  /** visible labels above the fields instead of placeholders only (see ContactForm) */
+  showLabels?: boolean;
 }) {
   const d = heading ?? ((ctx.sections.contact?.data as ContactData | undefined) ?? {});
   const showForm = d.showForm !== false;
@@ -68,7 +86,15 @@ export function ContactBlock({
   const form = showForm ? (
     <div className={cn("t-card p-6 sm:p-8", layout === "stacked" && "md:self-start", light && "border-white/10 bg-white/5")}>
       {/* stacked: from md the card is half the row, so the fields pair by the card's own width, not the viewport's */}
-      <ContactForm lang={ctx.lang} formKey={formKey} subjectOptions={subjects} defaultSubject={defaultSubject} fluid={layout === "stacked"} />
+      <ContactForm
+        lang={ctx.lang}
+        formKey={formKey}
+        subjectOptions={subjects}
+        defaultSubject={defaultSubject}
+        fluid={layout === "stacked"}
+        submitLabel={submitLabel ?? contactSubmitLabel(formKey, ctx.lang)}
+        showLabels={showLabels}
+      />
     </div>
   ) : null;
   const place = sitePlace(ctx);

@@ -26,12 +26,14 @@ export function PostCard({ ctx, post, variant = "card", light, className }: { ct
           </time>
         ) : null}
         <h3 className={cn("font-heading mt-2 text-lg font-bold leading-snug", light ? "text-t-dark-fg" : "text-t-fg")}>
-          <Link href={href} className="hover:text-t-primary">
+          {/* the AA ink, not the raw primary (4.3:1 for a deep red on a near-black card); the dark-band shade when `light` */}
+          <Link href={href} className="hover:text-t-primary-ink">
             {title}
           </Link>
         </h3>
         {excerpt ? <p className={cn("mt-2 line-clamp-3 text-sm", light ? "text-t-dark-fg/70" : "text-t-muted-fg")}>{excerpt}</p> : null}
-        <Link href={href} className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-t-primary hover:underline">
+        {/* small primary text: the AA ink on light cards; the raw primary on dark bands (as ServiceCard) */}
+        <Link href={href} className={cn("mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold hover:underline", light ? "text-t-primary" : "text-t-primary-ink")}>
           {t(ui.readMore, ctx.lang)} <ArrowRight className="size-4 rtl:rotate-180" />
         </Link>
       </div>
