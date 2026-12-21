@@ -86,7 +86,8 @@ export function formatDate(d: Date | string | number | null | undefined, withTim
     // wrapped in an RTL isolate (U+2067 … U+2069) so it stays one right-to-left run even inside an LTR <bdi>.
     return `${out}، ⁧${urduDayPart(h)} ${h % 12 || 12}:${get("minute")}⁩`;
   }
-  return `${out}, ${String(h % 12 || 12).padStart(2, "0")}:${get("minute")} ${h < 12 ? "am" : "pm"}`;
+  // "07 Dec 2026, 03:44 PM": upper-case AM/PM like the opening-hours tables ("10:00 AM – 10:00 PM", time-range.tsx)
+  return `${out}, ${String(h % 12 || 12).padStart(2, "0")}:${get("minute")} ${h < 12 ? "AM" : "PM"}`;
 }
 
 /** Urdu day-part for a 0-23 hour: صبح (4-11), دوپہر (12-15), شام (16-19), رات (20-3). Matches hours-table. */

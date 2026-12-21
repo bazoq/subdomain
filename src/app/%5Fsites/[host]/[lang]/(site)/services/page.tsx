@@ -13,7 +13,9 @@ import { sitePlace } from "@/modules/shared/ui/contact-info";
 function pageTitle(ctx: Awaited<ReturnType<typeof getSiteContext>>) {
   const k = ctx.category.key;
   if (k === "law") return t(ui.practiceAreas, ctx.lang);
-  if (k === "printing") return ctx.lang === "ur" ? "پرنٹنگ خدمات" : "Printing services";
+  // a niche printer names its trade (printing-04 "Flex & Signboard Printing", the template's `businessType`, which the
+  // home title uses too): "Printing services" read oddly for a signage house
+  if (k === "printing") return t(ctx.template?.businessType, ctx.lang).trim() || (ctx.lang === "ur" ? "پرنٹنگ خدمات" : "Printing services");
   if (k === "travel") return ctx.lang === "ur" ? "ویزا اور دیگر خدمات" : "Visa & other services";
   return t(ui.services, ctx.lang);
 }

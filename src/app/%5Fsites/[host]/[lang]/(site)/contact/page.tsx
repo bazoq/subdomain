@@ -9,6 +9,7 @@ import { ContactBlock } from "@/modules/shared/ui/contact-block";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { hasModule } from "@/modules/shared/module-gate";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
+import { contactMetaDescription } from "./contact-meta";
 
 /**
  * Subject choices for the /contact form (rendered as a select by ContactForm). Always starts with a general
@@ -29,7 +30,8 @@ const VERTICAL_SUBJECTS: Record<CategoryKey, LocalizedString[]> = {
   pizza: [orderDelivery, ls("Party / bulk order", "پارٹی / بلک آرڈر")],
   bakery: [orderDelivery, ls("Custom cake", "کسٹم کیک")],
   printing: [ls("Printing quote", "پرنٹنگ کی قیمت"), ls("Order status", "آرڈر کی صورتحال")],
-  recruiting: [ls("Job application", "نوکری کی درخواست"), ls("Hire staff (employers)", "عملہ درکار ہے (آجر)")],
+  // "Hire staff" read as volume staffing on executive-search templates
+  recruiting: [ls("Job application", "نوکری کی درخواست"), ls("Hiring enquiry (employers)", "بھرتی کی درخواست (آجر)")],
   travel: [ls("Umrah / Hajj package", "عمرہ / حج پیکج"), ls("Tour booking", "ٹور بکنگ"), ls("Visa / tickets", "ویزا / ٹکٹ")],
   gym: [ls("Membership", "ممبرشپ"), ls("Personal training", "پرسنل ٹریننگ")],
   law: [ls("Legal consultation", "قانونی مشاورت"), ls("Case update", "کیس کی تازہ صورتحال")],
@@ -44,14 +46,15 @@ function contactSubjects(category: CategoryKey, lang: Lang): string[] {
 export async function generateMetadata(): Promise<Metadata> {
   const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const c = ctx.settings.contact;
-  const name = ctx.tenant.name;
-  const phone = formatPhone(c.phone || c.whatsapp);
-  const address = sitePlace(ctx).full;
-  // A sentence with the display phone ("0321 1234567"), not the raw E.164 value joined to the address.
-  const description =
-    ctx.lang === "ur"
-      ? [`${name} سے رابطہ کریں`, phone && `فون / واٹس ایپ: ${phone}`, address && `پتہ: ${address}`].filter(Boolean).join("۔ ") + "۔"
-      : `Contact ${name}${phone ? `: call or WhatsApp ${phone}` : ""}${address ? `${phone ? " or visit us at" : ": visit us at"} ${address}` : ""}.`;
+  // A sentence with the display numbers ("0321 1234567"), not the raw E.164 values joined to the address. A separate
+  // WhatsApp number is named on its own (bakery-02 calls 0321…, WhatsApps 0312…).
+  const description = contactMetaDescription({
+    name: ctx.tenant.name,
+    phone: formatPhone(c.phone),
+    whatsapp: formatPhone(c.whatsapp),
+    address: sitePlace(ctx).full,
+    lang: ctx.lang,
+  });
   return tenantPageMetadata(tc, ctx.lang, {
     title: t(ui.contactUs, ctx.lang),
     description,

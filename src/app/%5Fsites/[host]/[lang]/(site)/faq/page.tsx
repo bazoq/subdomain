@@ -29,6 +29,8 @@ export default async function FaqPage() {
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: t(ui.faq, ctx.lang) }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container className="max-w-3xl">
+          {/* the questions are h3 (faq-accordion): keep the outline h1 → h2 → h3 without a visible heading */}
+          {faqs.length > 0 && <h2 className="sr-only">{ctx.lang === "ur" ? "سوالات و جوابات" : "Questions and answers"}</h2>}
           <FaqBlock ctx={ctx} bare />
         </Container>
       </section>

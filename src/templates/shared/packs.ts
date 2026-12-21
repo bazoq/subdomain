@@ -35,12 +35,6 @@ function fromPrice(en: string, ur: string, amount: number): LocalizedString {
   return ls(`${en} from ${formatPKR(amount)}`, `${ur}، ${formatPKR(amount, { lang: "ur" })} سے`);
 }
 
-/**
- * "30–45": an en dash between word joiners (U+2060), so a phone never wraps it as "30–" / "45 minutes"
- * (an ASCII hyphen or a bare en dash both allow a line break after them).
- */
-const MINUTES_30_45 = "30⁠–⁠45";
-
 /* ---------- category-specific sections ---------- */
 
 export const featuredProductsSection = defineSection({
@@ -169,18 +163,31 @@ export const deliveryAreasSection = defineSection({
   label: "Delivery areas",
   description: "Fees and minimums come from Delivery zones. This controls the heading and text.",
   fields: [f.localized("title", "Title"), f.localized("text", "Text", { multiline: true })],
-  // no "Free delivery above Rs 2,000": restaurant checkout always charges the zone fee (there is no threshold)
+  // no "Free delivery above Rs 2,000": restaurant checkout always charges the zone fee (there is no threshold).
+  // No minutes either: "Average delivery time 30–45 minutes" contradicted the zone ETAs beside it and the checkout
+  // estimate (prep + zone time, ~65–75 min); each zone and the checkout carry the real times.
   defaults: {
     title: ls("We deliver to", "ہم یہاں ڈیلیور کرتے ہیں"),
-    text: ls(`Delivery fee and minimum order depend on your area. Average delivery time ${MINUTES_30_45} minutes.`, "ڈیلیوری فیس اور کم از کم آرڈر آپ کے علاقے کے مطابق ہیں۔ اوسط وقت 30 سے 45 منٹ۔"),
+    text: ls("Delivery fee, minimum order and delivery time depend on your area.", "ڈیلیوری فیس، کم از کم آرڈر اور ڈیلیوری کا وقت آپ کے علاقے کے مطابق ہیں۔"),
   },
 });
 
 export const customCakeSection = defineSection({
   key: "customCake",
   label: "Custom cake orders",
-  fields: [f.localized("title", "Title"), f.localized("text", "Text", { multiline: true }), f.image("image", "Image"), f.link("cta", "Button")],
+  fields: [
+    f.localized("title", "Title"),
+    f.localized("text", "Text", { multiline: true }),
+    f.image("image", "Image"),
+    f.link("cta", "Button"),
+    // the request form on /custom-cake: one cake (date, flavour, tiers) or a bulk / event order (guest count, boxes)
+    f.select("form", "Request form", [
+      { value: "cake", label: "Custom cake (one cake)" },
+      { value: "bulk", label: "Bulk / event order (guests, boxes)" },
+    ]),
+  ],
   defaults: {
+    form: "cake",
     title: ls("Custom cakes for every celebration", "ہر تقریب کے لیے کسٹم کیک"),
     // notice period matches the /custom-cake page ("at least 24 hours in advance")
     text: ls("Birthdays, weddings, anniversaries or baby showers, tell us your idea and we will bake it. Order at least 24 hours in advance.", "سالگرہ، شادی، اینیورسری یا بے بی شاور — اپنا آئیڈیا بتائیں، ہم بیک کر دیں گے۔ کم از کم 24 گھنٹے پہلے آرڈر کریں۔"),
@@ -312,7 +319,7 @@ export const plansSection = defineSection({
   label: "Membership plans heading",
   description: "Plans are managed under Membership plans. This controls the heading.",
   fields: [f.localized("eyebrow", "Small label"), f.localized("title", "Title"), f.localized("subtitle", "Subtitle")],
-  // not "Cancel anytime": that contradicts prepaid quarterly/annual plans; /plans says "Upgrade or pause any time"
+  // not "Cancel anytime": that contradicts prepaid quarterly/annual plans. /plans shows this subtitle under its h1 too.
   defaults: { eyebrow: ls("Pricing", "قیمتیں"), title: ls("Membership plans", "ممبرشپ پلانز"), subtitle: ls("No hidden fees. Upgrade or pause any time.", "کوئی پوشیدہ فیس نہیں۔ کسی بھی وقت اپ گریڈ یا روکیں۔") },
 });
 
@@ -356,8 +363,9 @@ export const transformationsSection = defineSection({
 });
 
 /**
- * Contact section that also stores the contact-form subjects (travel, printing, real-estate and gym templates offer niche
- * ones: "Visit visa", "Signboards", "Pilates" …). ContactBlock's `sectionSubjects` reads `data.subjects`, so the home contact block and
+ * Contact section that also stores the contact-form subjects (travel, printing, real-estate, gym, law and recruiting
+ * templates offer niche ones: "Visit visa", "Signboards", "Pilates", "Corporate advisory" …). Every pack with a contact
+ * section uses it (the storefront and restaurant packs have none). ContactBlock's `sectionSubjects` reads `data.subjects`, so the home contact block and
  * the shared /contact page offer the same list. Each item is `{ en, ur }`, the LocalizedString shape that reader takes
  * (a repeater of `{ label }` would not match it). Empty means the template's / category's standard list. Saved rows
  * without the key get the catalog default through the defaults merge, so no re-seed is needed.
@@ -553,9 +561,11 @@ export function ecommercePack(category: CategoryKey): Pack {
 }
 
 export function restaurantPack(category: "pizza" | "bakery"): Pack {
+  // Pizza copy names no minutes ("in 30 minutes", "30-min delivery", "Delivery in 30–45 minutes"): checkout estimates
+  // prep time + the zone's ride time (~65–75 min on the seeded zones), and each zone shows its own time.
   const hero =
     category === "pizza"
-      ? { eyebrow: ls("Hot & fresh", "گرم اور تازہ"), title: ls("Pizza the way you love it", "پیزا ویسا جیسا آپ کو پسند ہے"), subtitle: ls("Hand-tossed dough, premium cheese and fresh toppings. Order online for delivery or pickup in 30 minutes.", "ہاتھ سے بنا آٹا، پریمیم چیز اور تازہ ٹاپنگز۔ 30 منٹ میں ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔"), primaryCta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("View deals", "ڈیلز دیکھیں"), href: "#deals" }, badges: [{ text: ls("30-min delivery", "30 منٹ میں ڈیلیوری"), icon: "Timer" }, { text: ls("Cash on delivery", "کیش آن ڈیلیوری"), icon: "Banknote" }] }
+      ? { eyebrow: ls("Hot & fresh", "گرم اور تازہ"), title: ls("Pizza the way you love it", "پیزا ویسا جیسا آپ کو پسند ہے"), subtitle: ls("Hand-tossed dough, premium cheese and fresh toppings. Order online for delivery or pickup.", "ہاتھ سے بنا آٹا، پریمیم چیز اور تازہ ٹاپنگز۔ ڈیلیوری یا پک اپ کے لیے آن لائن آرڈر کریں۔"), primaryCta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("View deals", "ڈیلز دیکھیں"), href: "#deals" }, badges: [{ text: ls("Hot & fast delivery", "گرم اور تیز ڈیلیوری"), icon: "Bike" }, { text: ls("Cash on delivery", "کیش آن ڈیلیوری"), icon: "Banknote" }] }
       : { eyebrow: ls("Baked fresh daily", "روزانہ تازہ بیک"), title: ls("Cakes, breads and sweet moments", "کیک، بریڈ اور میٹھے لمحات"), subtitle: ls("Freshly baked every morning. Order cakes for birthdays and weddings, or pick up your daily bread.", "ہر صبح تازہ بیک۔ سالگرہ اور شادی کے کیک آرڈر کریں یا روزانہ کی بریڈ لے جائیں۔"), primaryCta: { label: ls("Order online", "آن لائن آرڈر کریں"), href: "/menu" }, secondaryCta: { label: ls("Custom cakes", "کسٹم کیک"), href: "/custom-cake" }, badges: [{ text: ls("Same-day delivery", "اسی دن ڈیلیوری"), icon: "Timer" }, { text: ls("Halal certified", "حلال سرٹیفائیڈ"), icon: "BadgeCheck" }] };
   const pizza = category === "pizza";
   const sections: SectionDefinition[] = [
@@ -598,7 +608,7 @@ export function restaurantPack(category: "pizza" | "bakery"): Pack {
     testimonialsSection,
     faqSection,
     pizza
-      ? withDefaults(ctaSection, { title: ls("Hungry? Order now.", "بھوک لگی ہے؟ ابھی آرڈر کریں۔"), text: ls(`Order online or WhatsApp us your order. Delivery in ${MINUTES_30_45} minutes.`, "آن لائن آرڈر کریں یا واٹس ایپ پر بھیجیں۔ 30 سے 45 منٹ میں ڈیلیوری۔"), cta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" } })
+      ? withDefaults(ctaSection, { title: ls("Hungry? Order now.", "بھوک لگی ہے؟ ابھی آرڈر کریں۔"), text: ls("Order online or WhatsApp us your order. Hot, fresh and delivered fast.", "آن لائن آرڈر کریں یا واٹس ایپ پر بھیجیں۔ گرم، تازہ اور تیز ڈیلیوری۔"), cta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" } })
       : withDefaults(ctaSection, { title: ls("Craving something sweet?", "کچھ میٹھا کھانے کا دل ہے؟"), text: ls("Order online or WhatsApp us. Same-day delivery on bakery items; custom cakes need 24 hours' notice.", "آن لائن آرڈر کریں یا واٹس ایپ کریں۔ بیکری آئٹمز کی اسی دن ڈیلیوری؛ کسٹم کیک کے لیے 24 گھنٹے پہلے آرڈر کریں۔"), cta: { label: ls("Order now", "ابھی آرڈر کریں"), href: "/menu" } }),
     // a city kitchen: not the generic "across Pakistan" footer tagline
     pizza
@@ -634,7 +644,8 @@ export function recruitingPack(): Pack {
       withDefaults(testimonialsSection, { title: ls("What our candidates say", "ہمارے امیدوار کیا کہتے ہیں") }),
       faqSection,
       withDefaults(ctaSection, { title: ls("Ready to work abroad?", "بیرونِ ملک کام کے لیے تیار ہیں؟"), text: ls("WhatsApp us your CV and target country. We reply the same day.", "اپنا سی وی اور مطلوبہ ملک واٹس ایپ کریں۔ ہم اسی دن جواب دیتے ہیں۔"), cta: { label: ls("WhatsApp us", "واٹس ایپ کریں"), href: "whatsapp" } }),
-      contactSection,
+      // with subjects: an executive-search or local-staffing template sets its own /contact subjects (empty = the category list)
+      contactWithSubjectsSection,
       footerWith([HOME, ["Jobs", "/jobs", "نوکریاں"], ["Services", "/services", "خدمات"], ["Employers", "/employers", "آجر"], ABOUT, CONTACT], ls("Licensed overseas and local recruitment, trusted by candidates and employers across Pakistan.", "لائسنس یافتہ بیرونِ ملک اور مقامی بھرتی، پاکستان بھر کے امیدواروں اور آجروں کا اعتماد۔")),
       seoSection,
     ],
@@ -757,7 +768,8 @@ export function lawPack(): Pack {
       withDefaults(testimonialsSection, { eyebrow: ls("Testimonials", "تاثرات"), title: ls("What our clients say", "ہمارے کلائنٹس کیا کہتے ہیں") }),
       faqSection,
       withDefaults(ctaSection, { title: ls("Need legal advice today?", "آج قانونی مشورہ درکار ہے؟"), text: ls("Book a consultation online or call our office.", "آن لائن مشاورت بک کریں یا ہمارے دفتر کال کریں۔"), cta: { label: ls("Book a consultation", "مشاورت بک کریں"), href: "/consultation" } }),
-      withDefaults(contactSection, { title: ls("Speak to an advocate", "کسی وکیل سے بات کریں"), subtitle: ls("Tell us briefly about your matter.", "اپنے معاملے کے بارے میں مختصراً بتائیں۔") }),
+      // with subjects: a family or corporate firm sets its own /contact subjects (empty = the category list)
+      withDefaults(contactWithSubjectsSection, { title: ls("Speak to an advocate", "کسی وکیل سے بات کریں"), subtitle: ls("Tell us briefly about your matter.", "اپنے معاملے کے بارے میں مختصراً بتائیں۔") }),
       // what the firm offers, city- and practice-neutral (the old "Proudly serving clients across Pakistan." said nothing)
       footerWith([HOME, ["Practice areas", "/services", "شعبہ جات"], ["Attorneys", "/team", "وکلاء"], ["Book a consultation", "/consultation", "مشاورت بک کریں"], ABOUT, CONTACT], ls("Experienced advocates, clear advice and fees agreed in writing.", "تجربہ کار وکلاء، واضح مشورہ اور تحریری طور پر طے شدہ فیس۔")),
       seoSection,

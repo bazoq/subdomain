@@ -62,7 +62,7 @@ export default async function CustomCakePage() {
       <div className="mx-auto max-w-2xl">
         <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-t-muted-fg">{intro(ctx)}</p>
-        <CustomCakeForm ctx={toRestaurantCtx(ctx)} className="mt-8" />
+        <CustomCakeForm ctx={toRestaurantCtx(ctx)} variant={section(ctx, customCakeSection)?.form === "bulk" ? "bulk" : "cake"} className="mt-8" />
       </div>
     </div>
   );
