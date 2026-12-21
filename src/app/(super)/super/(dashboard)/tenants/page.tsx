@@ -13,8 +13,13 @@ import { getTemplateMeta } from "@/templates/registry";
 import { hostUrl } from "@/config/site";
 import { formatDate } from "@/lib/utils";
 import type { Prisma } from "@/generated/prisma/client";
+import { RefreshAllDemos } from "@/components/admin/super/demo-refresh";
+import { demoIsOutdated } from "@/server/super/demo-refresh-rules";
+import { DEMO_DATA_VERSION } from "../../../../../../prisma/seed/demo-data";
 
 export const metadata = { title: "Websites" };
+// "Refresh demo content" runs here (one demo per request): allow the longest function time of the plan
+export const maxDuration = 60;
 
 const PAGE = 25;
 
@@ -38,10 +43,13 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
     ...(status === "DRAFT" || status === "ACTIVE" || status === "SUSPENDED" ? { status } : {}),
     ...(demo === "1" ? { isDemo: true } : demo === "0" ? { isDemo: false } : {}),
   };
-  const [rows, total] = await Promise.all([
+  const [rows, total, demoRows] = await Promise.all([
     db.tenant.findMany({ where, orderBy: { createdAt: "desc" }, take: PAGE, skip: (page - 1) * PAGE, include: { domains: true } }),
     db.tenant.count({ where }),
+    db.tenant.findMany({ where: { isDemo: true }, select: { id: true, slug: true, templateId: true, settings: true }, orderBy: { slug: "asc" } }),
   ]);
+  // the platform's own demos (demo-<template>) seeded with older demo data than this deployment ships
+  const outdated = demoRows.filter((d) => d.slug === `demo-${d.templateId}` && getTemplateMeta(d.templateId) && demoIsOutdated(d.settings, DEMO_DATA_VERSION)).map((d) => ({ id: d.id, label: d.templateId }));
   const pageCount = Math.max(1, Math.ceil(total / PAGE));
   const hrefFor = (p: number) => {
     const u = new URLSearchParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), ...(status ? { status } : {}), ...(demo ? { demo } : {}), page: String(p) });
@@ -59,6 +67,14 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
           </Link>
         }
       />
+      {outdated.length ? (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            {outdated.length} demo website{outdated.length === 1 ? " has" : "s have"} older sample content than this version of the platform (demo data v{DEMO_DATA_VERSION}).
+          </p>
+          <RefreshAllDemos demos={outdated} />
+        </div>
+      ) : null}
       <form method="get" className="mb-4 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[1fr_auto_auto_auto_auto]">
         <Input name="q" defaultValue={q} placeholder="Search name, slug or hostname" aria-label="Search name, slug or hostname" type="search" />
         <Select name="category" defaultValue={category} className="sm:w-48" aria-label="Category">

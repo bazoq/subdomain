@@ -14,6 +14,12 @@ import { parseSettings } from "@/lib/tenant-settings";
 import { getTemplateMeta, templatesForCategory } from "@/templates/registry";
 import { hostUrl, ROOT_DOMAIN } from "@/config/site";
 import { formatDate } from "@/lib/utils";
+import { DemoRefreshButton } from "@/components/admin/super/demo-refresh";
+import { demoIsOutdated, demoRefreshTarget } from "@/server/super/demo-refresh-rules";
+import { DEMO_DATA_VERSION } from "../../../../../../../prisma/seed/demo-data";
+
+// "Refresh demo content" runs here: allow the longest function time of the plan
+export const maxDuration = 60;
 
 function bytes(n: bigint) {
   const v = Number(n);
@@ -44,6 +50,8 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   const adminUrl = primary ? hostUrl(primary.hostname, "/admin") : null;
   const templateOptions: TemplateOption[] = templatesForCategory(tenant.category).map((t) => ({ id: t.id, code: t.code, category: t.category, name: t.name, tagline: t.tagline, style: t.style, sectionCount: t.sections.length }));
   const hostUrlFor = Object.fromEntries(tenant.domains.map((d) => [d.hostname, hostUrl(d.hostname)]));
+  const demoTarget = demoRefreshTarget(tenant, (tid) => Boolean(getTemplateMeta(tid)));
+  const demoVersion = (tenant.settings as { demoDataVersion?: unknown } | null)?.demoDataVersion;
   const storagePct = tenant.storageQuota > BigInt(0) ? Math.min(100, Math.round((Number(tenant.storageUsed) / Number(tenant.storageQuota)) * 100)) : 0;
 
   return (
@@ -185,6 +193,21 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           </CardContent>
         </Card>
       </div>
+
+      {demoTarget.ok ? (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Demo content</CardTitle>
+            <CardDescription>
+              Sample content version {typeof demoVersion === "number" ? demoVersion : "unknown"} · this platform version ships demo data v{DEMO_DATA_VERSION}
+              {demoIsOutdated(tenant.settings, DEMO_DATA_VERSION) ? " (outdated)" : " (current)"}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DemoRefreshButton tenantId={tenant.id} outdated={demoIsOutdated(tenant.settings, DEMO_DATA_VERSION)} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="mt-6">
         <CardHeader>
