@@ -2569,13 +2569,16 @@ export const ecommerceBlueprints: Blueprint[] = [
         eyebrow: { en: "Gaming & gadgets", ur: "گیمنگ اور گیجٹس" },
         // ("سیٹ اپ اپ گریڈ" read as a stutter; "next level" is the idiom gamers use in Urdu too)
         title: { en: "Level up your setup", ur: "اپنا گیمنگ سیٹ اپ اگلے لیول پر لے جائیں" },
-        subtitle: { en: "Consoles, gaming laptops, headsets and controllers with official warranty and cash on delivery nationwide.", ur: "کنسولز، گیمنگ لیپ ٹاپس، ہیڈسیٹس اور کنٹرولرز، آفیشل وارنٹی اور ملک بھر میں کیش آن ڈیلیوری کے ساتھ۔" },
+        // the store's own range (consoles, PCs, monitors, accessories): it sells no gaming laptops
+        subtitle: { en: "Consoles, gaming PCs, monitors, headsets and controllers with official warranty and cash on delivery nationwide.", ur: "کنسولز، گیمنگ پی سیز، مانیٹرز، ہیڈسیٹس اور کنٹرولرز، آفیشل وارنٹی اور ملک بھر میں کیش آن ڈیلیوری کے ساتھ۔" },
         primaryCta: { label: { en: "Shop gaming gear", ur: "گیمنگ گیئر دیکھیں" }, href: "/shop" },
       },
-      banner: { eyebrow: { en: "Build your rig", ur: "اپنا سیٹ اپ بنائیں" }, title: { en: "Gaming gear, tested and ready", ur: "گیمنگ گیئر، چیک شدہ اور تیار" }, text: { en: "Controllers, headsets, keyboards and gaming laptops with official warranty. Tell us your budget and we will suggest the right setup.", ur: "آفیشل وارنٹی کے ساتھ کنٹرولرز، ہیڈسیٹس، کی بورڈز اور گیمنگ لیپ ٹاپس۔ اپنا بجٹ بتائیں، ہم صحیح سیٹ اپ تجویز کریں گے۔" }, cta: { label: { en: "Shop gaming gear", ur: "گیمنگ گیئر دیکھیں" }, href: "/shop" } },
+      // spotlight on the ready-built PCs: the banner repeated the hero button ("Shop gaming gear" → /shop) and the
+      // closing CTA's "tell us your budget" offer
+      banner: { eyebrow: { en: "Build your rig", ur: "اپنا سیٹ اپ بنائیں" }, title: { en: "Ready-built gaming PCs", ur: "تیار گیمنگ پی سیز" }, text: { en: "RTX gaming PCs and high-refresh monitors, assembled, cable-managed and stress-tested before dispatch, with official warranty.", ur: "آر ٹی ایکس گیمنگ پی سیز اور ہائی ریفریش مانیٹرز، بھیجنے سے پہلے اسمبل، کیبل مینجمنٹ اور اسٹریس ٹیسٹ شدہ، آفیشل وارنٹی کے ساتھ۔" }, cta: { label: { en: "Shop gaming PCs", ur: "گیمنگ پی سیز دیکھیں" }, href: "/shop/c/pcs" } },
       about: {
         title: { en: "Built by gamers, for gamers", ur: "گیمرز کا اسٹور، گیمرز کے لیے" },
-        body: { en: "Gamers ourselves, we stock genuine consoles, laptops and accessories with official warranty. Every item is tested before dispatch and delivered with cash on delivery across Pakistan.", ur: "ہم خود گیمرز ہیں، اس لیے آفیشل وارنٹی کے ساتھ اصلی کنسولز، لیپ ٹاپس اور ایکسیسریز رکھتے ہیں۔ ہر آئٹم بھیجنے سے پہلے ٹیسٹ کیا جاتا ہے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ پہنچایا جاتا ہے۔" },
+        body: { en: "Gamers ourselves, we stock genuine consoles, gaming PCs and accessories with official warranty. Every item is tested before dispatch and delivered with cash on delivery across Pakistan.", ur: "ہم خود گیمرز ہیں، اس لیے آفیشل وارنٹی کے ساتھ اصلی کنسولز، گیمنگ پی سیز اور ایکسیسریز رکھتے ہیں۔ ہر آئٹم بھیجنے سے پہلے ٹیسٹ کیا جاتا ہے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ پہنچایا جاتا ہے۔" },
         // gaming highlights instead of the category's "PTA-approved phones"
         highlights: [
           { text: { en: "Official warranty", ur: "آفیشل وارنٹی" }, icon: "ShieldCheck" },
@@ -2596,8 +2599,9 @@ export const ecommerceBlueprints: Blueprint[] = [
           { title: { en: "Gaming accessories", ur: "گیمنگ لوازمات" }, subtitle: { en: "Headsets, keyboards, RGB", ur: "ہیڈسیٹس، کی بورڈز، آر جی بی" }, image: "https://images.unsplash.com/photo-1626218174358-7769486c4b79?w=1200&q=80&auto=format&fit=crop", href: "/shop/c/accessories" },
         ],
       },
-      // gaming brands instead of the category strip (Samsung, Haier, Dawlance…)
-      brands: { logos: ["PlayStation", "Xbox", "Nintendo", "ASUS ROG", "MSI", "Logitech G", "Razer", "HyperX"].map((name) => ({ name, image: "" })) },
+      // gaming brands instead of the category strip (Samsung, Haier, Dawlance…); "Brands we stock" (as the sports
+      // stores say) instead of the default "Trusted by leading brands", which claims these brands vouch for the shop
+      brands: { title: { en: "Brands we stock", ur: "ہمارے برانڈز" }, logos: ["PlayStation", "Xbox", "Nintendo", "ASUS ROG", "MSI", "Logitech G", "Razer", "HyperX"].map((name) => ({ name, image: "" })) },
       cta: { title: { en: "Planning a new gaming setup?", ur: "نیا گیمنگ سیٹ اپ بنانا ہے؟" }, text: { en: "Send us your budget on WhatsApp and we will suggest the right console, PC and accessories in stock.", ur: "واٹس ایپ پر اپنا بجٹ بتائیں، ہم اسٹاک میں موجود صحیح کنسول، پی سی اور ایکسیسریز تجویز کریں گے۔" }, cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
         // pinned: the fill used the "Streamer Desk Bundle" product photo here
         image: "https://images.unsplash.com/photo-1603481588273-2f908a9a7a1b?w=1600&q=80&auto=format&fit=crop" },
