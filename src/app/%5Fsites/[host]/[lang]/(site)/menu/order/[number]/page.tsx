@@ -8,7 +8,7 @@ import { db } from "@/server/db";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { formatDate, formatPKR, formatPkPhone, whatsappLink } from "@/lib/utils";
 import { firstParam, verifyOrderToken } from "@/modules/ecommerce/order-token";
-import { rs } from "@/modules/restaurant/strings";
+import { orderPayment, rs } from "@/modules/restaurant/strings";
 import { toFoodOrderDto } from "@/modules/restaurant/serialize";
 import { orderTypeLabel, toRestaurantCtx } from "@/modules/restaurant/types";
 import { OrderLookup } from "@/modules/restaurant/ui/order-lookup";
@@ -136,6 +136,7 @@ export default async function OrderStatusPage({ params, searchParams }: { params
           initialTimeline={order.timeline}
           estimatedMins={order.estimatedMins}
           createdAt={order.createdAt}
+          scheduledFor={order.scheduledFor}
           etaParts={etaParts}
         />
 
@@ -194,7 +195,8 @@ export default async function OrderStatusPage({ params, searchParams }: { params
             </div>
           </dl>
           <p className="mt-3 text-xs text-t-muted-fg">
-            {t(ui.cashOnDelivery, lang)} · <bdi>{order.customerName}</bdi> · <bdi dir="ltr">{formatPkPhone(order.customerPhone)}</bdi>
+            {/* pickup / dine-in: "Pay at the counter" (there is no delivery to pay on) */}
+            {t(orderPayment(order.type).label, lang)} · <bdi>{order.customerName}</bdi> · <bdi dir="ltr">{formatPkPhone(order.customerPhone)}</bdi>
             {order.address ? (
               <>
                 {" · "}

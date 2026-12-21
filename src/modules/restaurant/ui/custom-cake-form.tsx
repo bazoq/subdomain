@@ -44,6 +44,18 @@ const FLAVOURS: LocalizedString[] = [
 const WEIGHTS = ["1 lb", "2 lb", "3 lb", "4 lb", "5 lb", "6 lb", "8 lb", "10 lb"];
 const MULTI_TIER = ls("Multi-tier", "کئی منزلہ");
 
+/** Bulk orders (Eid, weddings, events): the event occasions first, and what is wanted instead of flavour / weight / message. */
+const BULK_OCCASIONS = ["Eid", "Wedding", "Engagement", "Corporate", "Birthday", "Anniversary", "Other"].map((en) => OCCASIONS.find((o) => o.en === en)!);
+const BULK_ITEMS: LocalizedString[] = [
+  ls("Mithai boxes", "مٹھائی کے ڈبے"),
+  ls("Cakes", "کیک"),
+  ls("Mithai and cakes", "مٹھائی اور کیک"),
+  ls("Dessert table", "ڈیزرٹ ٹیبل"),
+  ls("Other", "دیگر"),
+];
+/** "for 50 to 5,000 guests": the servings cap of a single cake (500) is far too low for a bulk order. */
+const BULK_MAX = 5000;
+
 const copy = {
   servingsPh: ls("e.g. 12", "مثلاً 12"),
   // no "!" in Urdu: the input is dir=auto, so the empty field (and its placeholder) resolves to LTR and the mark jumped to the wrong side
@@ -51,10 +63,20 @@ const copy = {
   send: ls("Send request", "درخواست بھیجیں"),
   chooseImage: ls("Choose an image", "تصویر منتخب کریں"),
   detailsPh: ls("Design, colours, theme, allergies, pickup or delivery…", "ڈیزائن، رنگ، تھیم، الرجی، پک اپ یا ڈیلیوری…"),
+  items: ls("What do you need?", "آپ کو کیا چاہیے؟"),
+  quantity: ls("Guests or boxes (approx.)", "مہمان یا ڈبے (تقریباً)"),
+  quantityPh: ls("e.g. 200", "مثلاً 200"),
+  bulkDetailsPh: ls("Items and box sizes, packing, delivery address, budget…", "آئٹمز اور ڈبوں کا سائز، پیکنگ، ڈیلیوری کا پتہ، بجٹ…"),
 };
 
-export function CustomCakeForm({ ctx, className }: { ctx: RestaurantCtx; className?: string }) {
+/**
+ * `variant="bulk"`: the same lead form for bulk / event orders (a bakery that frames /custom-cake as "Bulk orders for Eid,
+ * weddings & events"): occasion starts on Eid, an items choice (mithai boxes / cakes / dessert table), "Guests or boxes"
+ * up to 5,000, and no flavour, weight or cake-message fields. The default ("cake") is the custom cake request.
+ */
+export function CustomCakeForm({ ctx, className, variant = "cake" }: { ctx: RestaurantCtx; className?: string; variant?: "cake" | "bulk" }) {
   const lang = ctx.lang;
+  const bulk = variant === "bulk";
   const [state, action, pending] = useActionState(submitLead, idle);
   const [fileId, setFileId] = React.useState("");
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -107,7 +129,7 @@ export function CustomCakeForm({ ctx, className }: { ctx: RestaurantCtx; classNa
     <form ref={formRef} action={action} onSubmit={onSubmit} className={cn("space-y-5", className)} dir={ctx.dir} {...localizedValidityProps(lang)}>
       <input type="hidden" name="formKey" value="custom_cake" />
       <input type="hidden" name="extra" value="" />
-      <input type="hidden" name="subject" value="Custom cake request" />
+      <input type="hidden" name="subject" value={bulk ? "Bulk order request" : "Custom cake request"} />
       <input type="hidden" name="fileIds" value={fileId} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
@@ -117,53 +139,86 @@ export function CustomCakeForm({ ctx, className }: { ctx: RestaurantCtx; classNa
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          {label("occasion", t(rs.occasion, lang))}
-          <select id={fid("occasion")} name="x_occasion" className="t-input" defaultValue="Birthday">
-            {OCCASIONS.map((o) => (
-              <option key={o.en} value={o.en}>
-                {t(o, lang)}
-              </option>
-            ))}
-          </select>
+      {bulk ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            {label("occasion", t(rs.occasion, lang))}
+            <select id={fid("occasion")} name="x_occasion" className="t-input" defaultValue="Eid">
+              {BULK_OCCASIONS.map((o) => (
+                <option key={o.en} value={o.en}>
+                  {t(o, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            {label("items", t(copy.items, lang))}
+            <select id={fid("items")} name="x_items" className="t-input" defaultValue={BULK_ITEMS[0].en}>
+              {BULK_ITEMS.map((o) => (
+                <option key={o.en} value={o.en}>
+                  {t(o, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            {label("quantity", t(copy.quantity, lang))}
+            <input id={fid("quantity")} name="x_quantity" type="number" min={1} max={BULK_MAX} className="t-input" placeholder={t(copy.quantityPh, lang)} />
+          </div>
+          <div>
+            {label("dateNeeded", t(rs.dateNeeded, lang))}
+            <input id={fid("dateNeeded")} name="x_dateNeeded" type="date" min={minDate} required className="t-input" />
+          </div>
         </div>
-        <div>
-          {label("flavour", t(rs.flavour, lang))}
-          <select id={fid("flavour")} name="x_flavour" className="t-input" defaultValue="Chocolate fudge">
-            {FLAVOURS.map((o) => (
-              <option key={o.en} value={o.en}>
-                {t(o, lang)}
-              </option>
-            ))}
-          </select>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            {label("occasion", t(rs.occasion, lang))}
+            <select id={fid("occasion")} name="x_occasion" className="t-input" defaultValue="Birthday">
+              {OCCASIONS.map((o) => (
+                <option key={o.en} value={o.en}>
+                  {t(o, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            {label("flavour", t(rs.flavour, lang))}
+            <select id={fid("flavour")} name="x_flavour" className="t-input" defaultValue="Chocolate fudge">
+              {FLAVOURS.map((o) => (
+                <option key={o.en} value={o.en}>
+                  {t(o, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            {label("weight", t(rs.weight, lang))}
+            {/* "2 lb" is shown as "2 پاؤنڈ" in Urdu (a plain "2 lb" run bidi-flipped to "lb 2" inside the RTL select) */}
+            <select id={fid("weight")} name="x_weight" className="t-input" defaultValue="2 lb">
+              {WEIGHTS.map((o) => (
+                <option key={o} value={o}>
+                  {sizeLabel(o, lang)}
+                </option>
+              ))}
+              <option value={MULTI_TIER.en}>{t(MULTI_TIER, lang)}</option>
+            </select>
+          </div>
+          <div>
+            {label("servings", t(rs.servings, lang))}
+            <input id={fid("servings")} name="x_servings" type="number" min={1} max={500} className="t-input" placeholder={t(copy.servingsPh, lang)} />
+          </div>
+          <div>
+            {label("dateNeeded", t(rs.dateNeeded, lang))}
+            <input id={fid("dateNeeded")} name="x_dateNeeded" type="date" min={minDate} required className="t-input" />
+          </div>
+          <div>
+            {label("messageOnCake", t(rs.messageOnCake, lang))}
+            {/* dir=auto: the message takes the direction of what is typed (an English message in an Urdu page no longer shows "!Happy…") */}
+            <input id={fid("messageOnCake")} name="x_messageOnCake" maxLength={80} dir="auto" className="t-input" placeholder={t(copy.messagePh, lang)} />
+          </div>
         </div>
-        <div>
-          {label("weight", t(rs.weight, lang))}
-          {/* "2 lb" is shown as "2 پاؤنڈ" in Urdu (a plain "2 lb" run bidi-flipped to "lb 2" inside the RTL select) */}
-          <select id={fid("weight")} name="x_weight" className="t-input" defaultValue="2 lb">
-            {WEIGHTS.map((o) => (
-              <option key={o} value={o}>
-                {sizeLabel(o, lang)}
-              </option>
-            ))}
-            <option value={MULTI_TIER.en}>{t(MULTI_TIER, lang)}</option>
-          </select>
-        </div>
-        <div>
-          {label("servings", t(rs.servings, lang))}
-          <input id={fid("servings")} name="x_servings" type="number" min={1} max={500} className="t-input" placeholder={t(copy.servingsPh, lang)} />
-        </div>
-        <div>
-          {label("dateNeeded", t(rs.dateNeeded, lang))}
-          <input id={fid("dateNeeded")} name="x_dateNeeded" type="date" min={minDate} required className="t-input" />
-        </div>
-        <div>
-          {label("messageOnCake", t(rs.messageOnCake, lang))}
-          {/* dir=auto: the message takes the direction of what is typed (an English message in an Urdu page no longer shows "!Happy…") */}
-          <input id={fid("messageOnCake")} name="x_messageOnCake" maxLength={80} dir="auto" className="t-input" placeholder={t(copy.messagePh, lang)} />
-        </div>
-      </div>
+      )}
 
       <div>
         <p className="mb-1 block text-sm font-medium">{t(rs.referenceImage, lang)}</p>
@@ -184,7 +239,7 @@ export function CustomCakeForm({ ctx, className }: { ctx: RestaurantCtx; classNa
       </div>
       <div>
         {label("message", t(rs.details, lang))}
-        <textarea {...aria("message")} name="message" rows={4} maxLength={3000} className="t-input" placeholder={t(copy.detailsPh, lang)} />
+        <textarea {...aria("message")} name="message" rows={4} maxLength={3000} className="t-input" placeholder={t(bulk ? copy.bulkDetailsPh : copy.detailsPh, lang)} />
         {err("message")}
       </div>
       <button type="submit" disabled={pending} className="t-btn t-btn-primary w-full sm:w-auto disabled:opacity-60">

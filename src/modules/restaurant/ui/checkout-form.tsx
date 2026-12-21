@@ -14,7 +14,7 @@ import { cn, formatPKR } from "@/lib/utils";
 import { localizedValidityProps } from "@/lib/form-validity";
 import { joinList } from "@/modules/shared/i18n-format";
 import { placeFoodOrder } from "../actions";
-import { rs } from "../strings";
+import { orderPayment, rs } from "../strings";
 import { orderTypeLabel, type DeliveryZoneDto, type OrderType, type RestaurantCtx } from "../types";
 import { useOrder, useOrderTypeFromUrl } from "./order-provider";
 import { sizeLabel } from "./item-customizer";
@@ -126,6 +126,7 @@ export function CheckoutForm({
     </>
   );
   const blocked = !rest.acceptingOrders || (isOpen === false && !schedule);
+  const payment = orderPayment(type);
 
   const err = (k: string) =>
     fieldErrors[k] ? (
@@ -219,6 +220,7 @@ export function CheckoutForm({
               <button
                 key={ty}
                 type="button"
+                aria-pressed={type === ty}
                 onClick={() => order.setOrderType(ty)}
                 className={cn(
                   "flex flex-col items-center gap-1 rounded-[var(--t-radius)] border px-3 py-3 text-sm font-medium transition",
@@ -397,8 +399,9 @@ export function CheckoutForm({
               ) : null}
             </div>
           ) : null}
+          {/* pickup / dine-in pay at the counter: "Cash on Delivery" only for delivery orders */}
           <p className="mt-3 rounded-[var(--t-radius)] bg-t-muted px-3 py-2 text-xs text-t-muted-fg">
-            <strong>{t(ui.cashOnDelivery, lang)}{lang === "ur" ? "۔" : "."}</strong> {t(rs.codNotice, lang)}
+            <strong>{t(payment.label, lang)}{lang === "ur" ? "۔" : "."}</strong> {t(payment.notice, lang)}
           </p>
           {!schedule ? (
             <p className="mt-2 text-xs text-t-muted-fg">

@@ -35,6 +35,7 @@ export function OrderTracker({
   initialTimeline,
   estimatedMins,
   createdAt,
+  scheduledFor,
   etaParts,
   className,
 }: {
@@ -47,6 +48,11 @@ export function OrderTracker({
   initialTimeline: TimelineEntry[];
   estimatedMins: number | null;
   createdAt: string;
+  /**
+   * Set for "schedule for later" orders. The page shows that time ("Scheduled for: …"); the prep + travel estimate from
+   * the order time is then hidden (a 13:00 order placed at 06:30 read "~65 min · 07:35 am", before opening time).
+   */
+  scheduledFor?: string | null;
   /** Delivery orders: estimatedMins = kitchen prep + the zone's delivery time; shown so "~65 min" next to a "35 min" zone makes sense. */
   etaParts?: { prep: number; delivery: number } | null;
   className?: string;
@@ -76,7 +82,7 @@ export function OrderTracker({
   const steps: FoodOrderStatusKey[] = type === "DELIVERY" ? ["NEW", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"] : ["NEW", "ACCEPTED", "PREPARING", "READY", "COMPLETED"];
   const idx = steps.indexOf(status);
   const cancelled = status === "CANCELLED";
-  const etaAt = estimatedMins ? new Date(new Date(createdAt).getTime() + estimatedMins * 60_000) : null;
+  const etaAt = estimatedMins && !scheduledFor ? new Date(new Date(createdAt).getTime() + estimatedMins * 60_000) : null;
 
   return (
     <div className={cn("t-card p-5", className)} dir={ctx.dir}>

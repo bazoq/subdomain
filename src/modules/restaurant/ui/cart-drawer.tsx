@@ -59,7 +59,7 @@ export function CartDrawer({ ctx, fallback = false }: { ctx: RestaurantCtx; fall
             {t(rs.yourOrder, lang)}
             {count ? <span className="rounded-full bg-t-muted px-2 py-0.5 text-xs font-semibold text-t-muted-fg">{count}</span> : null}
           </h2>
-          <button ref={closeRef} type="button" onClick={closeDrawer} aria-label={t(labels.close, lang)} className="rounded-full p-1.5 hover:bg-t-muted">
+          <button ref={closeRef} type="button" onClick={closeDrawer} aria-label={t(labels.close, lang)} className="rounded-[calc(var(--t-radius,9999px)*1000)] p-1.5 hover:bg-t-muted">
             <X className="size-5" />
           </button>
         </header>

@@ -1,4 +1,4 @@
-import { ls } from "@/lib/i18n";
+import { ls, ui, type LocalizedString } from "@/lib/i18n";
 
 /** Restaurant-specific UI strings (EN + UR). Use with `t(rs.key, lang)`. */
 export const rs = {
@@ -33,7 +33,11 @@ export const rs = {
   mins: ls("min", "منٹ"),
   scheduleLater: ls("Schedule for later", "بعد کے لیے شیڈول کریں"),
   scheduleTime: ls("Deliver / pickup at", "ڈیلیوری / پک اپ کا وقت"),
-  codNotice: ls("Payment is cash on delivery / at the counter. No advance payment needed.", "ادائیگی ڈیلیوری پر یا کاؤنٹر پر نقد ہو گی۔ پیشگی ادائیگی کی ضرورت نہیں۔"),
+  /** Delivery orders (after the "Cash on Delivery." label). */
+  codNotice: ls("Pay the rider in cash when your order arrives. No advance payment needed.", "آرڈر ملنے پر رائیڈر کو نقد ادائیگی کریں۔ پیشگی ادائیگی کی ضرورت نہیں۔"),
+  /** Pickup and dine-in orders: there is no delivery, so "Cash on Delivery" was wrong information. */
+  payAtCounter: ls("Pay at the counter", "کاؤنٹر پر ادائیگی"),
+  counterNotice: ls("Pay in cash at the counter. No advance payment needed.", "ادائیگی کاؤنٹر پر نقد ہو گی۔ پیشگی ادائیگی کی ضرورت نہیں۔"),
   pausedNotice: ls("We are not accepting online orders right now. Please call us.", "ہم اس وقت آن لائن آرڈر قبول نہیں کر رہے۔ براہ کرم کال کریں۔"),
   closedNotice: ls("We are closed right now. You can schedule your order for later.", "ہم اس وقت بند ہیں۔ آپ اپنا آرڈر بعد کے لیے شیڈول کر سکتے ہیں۔"),
   placeOrder: ls("Place order", "آرڈر کریں"),
@@ -76,3 +80,11 @@ export const rs = {
   scheduledFor: ls("Scheduled for", "شیڈول"),
   tooFewSelected: ls("Please make the required selections.", "براہ کرم لازمی انتخاب کریں۔"),
 } as const;
+
+/**
+ * How a food order is paid, by order type: delivery is cash on delivery, pickup and dine-in pay at the counter.
+ * Used by the checkout payment note and the order page, so both say the same thing.
+ */
+export function orderPayment(type: "DELIVERY" | "PICKUP" | "DINE_IN"): { label: LocalizedString; notice: LocalizedString } {
+  return type === "DELIVERY" ? { label: ui.cashOnDelivery, notice: rs.codNotice } : { label: rs.payAtCounter, notice: rs.counterNotice };
+}

@@ -187,7 +187,8 @@ export function ItemCustomizer({
             <fieldset className="mt-5">
               <legend className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 {t(rs.size, lang)}
-                <span className={cn("bg-t-muted px-2 py-0.5 text-[10px] font-medium uppercase text-t-muted-fg", DISC)}>{t(rs.required, lang)}</span>
+                {/* Urdu: 10px Nastaliq is unreadable and has no case; the Urdu text-xs step instead */}
+                <span className={cn("bg-t-muted px-2 py-0.5 text-[10px] font-medium uppercase text-t-muted-fg rtl:text-xs rtl:normal-case", DISC)}>{t(rs.required, lang)}</span>
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {item.sizes.map((s) => {
@@ -219,7 +220,7 @@ export function ItemCustomizer({
               <fieldset key={g.id} data-group={g.id} className="mt-5 scroll-mt-4">
                 <legend className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
                   {t(g.name, lang)}
-                  <span className={cn("px-2 py-0.5 text-[10px] font-medium uppercase", DISC, min > 0 ? "bg-t-primary/10 text-t-primary" : "bg-t-muted text-t-muted-fg")}>
+                  <span className={cn("px-2 py-0.5 text-[10px] font-medium uppercase rtl:text-xs rtl:normal-case", DISC, min > 0 ? "bg-t-primary/10 text-t-primary" : "bg-t-muted text-t-muted-fg")}>
                     {min > 0 ? t(rs.required, lang) : t(rs.optional, lang)}
                   </span>
                   <span className="text-xs font-normal text-t-muted-fg">
