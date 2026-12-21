@@ -142,16 +142,24 @@ export function whatsappNumber(ctx: Pick<SiteContext, "settings">): string | nul
   return digits.length >= 8 ? normalised : null;
 }
 
+/** The WhatsApp chat's prefilled first message in the page language (WhatsAppFloat and "whatsapp" link values). */
+export function whatsappGreeting(ctx: Pick<SiteContext, "lang" | "tenant">): string {
+  return ctx.lang === "ur" ? `السلام علیکم ${ctx.tenant.name}، مجھے کچھ معلومات چاہئیں۔` : `Hi ${ctx.tenant.name}, I have a question.`;
+}
+
 /**
  * Resolve a link field value. Special values: "whatsapp" | "tel" | "email" use the tenant's
- * contact settings. Anything else is validated by `safeLinkHref` (unknown schemes → "#").
+ * contact settings. "whatsapp" opens the chat with the localized greeting of the WhatsApp float;
+ * "whatsapp?text=…" (URL-encoded) prefills a template's own message instead.
+ * Anything else is validated by `safeLinkHref` (unknown schemes → "#").
  */
 export function resolveHref(href: string, ctx: SiteContext): { href: string; external: boolean } {
   const v = (href ?? "").trim();
   if (!v) return { href: "#", external: false };
-  if (v === "whatsapp") {
+  if (v === "whatsapp" || v.startsWith("whatsapp?")) {
     const num = whatsappNumber(ctx);
-    return num ? { href: whatsappLink(num), external: true } : { href: "/contact", external: false };
+    const text = new URLSearchParams(v.slice("whatsapp".length)).get("text")?.trim() || whatsappGreeting(ctx);
+    return num ? { href: whatsappLink(num, text), external: true } : { href: "/contact", external: false };
   }
   if (v === "tel") {
     const phone = normalizePkPhone(ctx.settings.contact.phone) ?? ctx.settings.contact.phone.replace(/[^\d+]/g, "");
@@ -277,7 +285,7 @@ export function WhatsAppFloat({ ctx, message, className }: { ctx: SiteContext; m
   if (!num) return null;
   const ur = ctx.lang === "ur";
   const label = ur ? "واٹس ایپ پر بات کریں" : "Chat on WhatsApp";
-  const text = message ?? (ur ? `السلام علیکم ${ctx.tenant.name}، مجھے کچھ معلومات چاہئیں۔` : `Hi ${ctx.tenant.name}, I have a question.`);
+  const text = message ?? whatsappGreeting(ctx);
   // A labelled complementary landmark, so the float is not page content outside every landmark (axe "region"). Every
   // template renders it at the top level, beside header / main / footer. `display: contents` gives the wrapper no box:
   // the fixed link keeps its position, and flex / gap / space-y rules of the template wrapper are unchanged.

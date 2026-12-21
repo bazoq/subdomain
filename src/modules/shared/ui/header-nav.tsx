@@ -33,6 +33,37 @@ const noSubscribe = () => () => undefined;
 const readAccountHint = () => document.cookie.split(";").some((c) => c.trim() === `${ACCOUNT_HINT_COOKIE}=1`);
 const serverAccountHint = () => false;
 
+/** WCAG contrast ratio of two sRGB colours (0–255 channels). */
+function contrastRatio(a: readonly number[], b: readonly number[]): number {
+  const lum = ([r, g, bl]: readonly number[]) =>
+    [r, g, bl].reduce((sum, c, i) => {
+      const s = c / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Hover tint of the items on a dark bar. A white tint shows on near-black bars, but on a mid-tone bar (white text on a
+ * primary green or teal, ~5:1) it took the text under AA (~4.2:1); there a black tint keeps it. `text` / `bar` are
+ * sRGB channels. Exported for tests.
+ */
+export function darkBarHoverTint(text: readonly number[], bar: readonly number[]): "light" | "dark" {
+  const light = contrastRatio(text, bar.slice(0, 3).map((c) => c + (255 - c) * 0.1));
+  return light >= 4.5 || light >= contrastRatio(text, bar.slice(0, 3).map((c) => c * 0.9)) ? "light" : "dark";
+}
+
+/** sRGB channels + alpha (0–1) of a computed CSS colour, whatever its syntax (rgb(), oklab(), color-mix results). */
+function paintedRgba(css: string): number[] | null {
+  const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  g.fillStyle = css;
+  g.fillRect(0, 0, 1, 1);
+  const [r, gr, b, a] = g.getImageData(0, 0, 1, 1).data;
+  return [r, gr, b, a / 255];
+}
+
 export function HeaderNav({
   items,
   brand,
@@ -84,6 +115,31 @@ export function HeaderNav({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [variant]);
+  // Dark bar: the hover tint (white/10) turns black/10 when white would drop the bar text under AA (darkBarHoverTint).
+  // The bar colour is known only here: templates repaint `--t-dark` with their primary or give the bar their own bg.
+  // Measured once, after paint; set as a CSS variable, so a template's own `hover:bg-*` (merged by cn) still wins.
+  const headerRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const el = headerRef.current;
+    if (variant !== "dark" || !el) return;
+    const cs = getComputedStyle(el);
+    const bar = paintedRgba(cs.backgroundColor);
+    const text = paintedRgba(cs.color);
+    if (!bar || !text || bar[3] < 0.5) return;
+    if (darkBarHoverTint(text, bar) === "dark") el.style.setProperty("--t-bar-tint", "rgb(0 0 0 / 0.1)");
+    else el.style.removeProperty("--t-bar-tint");
+  }, [variant]);
+  // Drawer title below 360px: a name cut at 18px that fits at 16px is set at 16px ("Corporate Counsel LLP" was cut by
+  // 4px on 320 phones). Names that fit at 18px, or are cut at 16px too, keep 18px. Checked on open, before paint.
+  const drawerBrandRef = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const el = drawerBrandRef.current;
+    if (!open || !el) return;
+    el.style.removeProperty("font-size");
+    if (window.innerWidth >= 360 || el.scrollWidth <= el.clientWidth) return;
+    el.style.fontSize = "1rem";
+    if (el.scrollWidth > el.clientWidth) el.style.removeProperty("font-size");
+  }, [open]);
   const toggleRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -205,16 +261,23 @@ export function HeaderNav({
   // Transparent header: absolute over the hero; once scrolled it is pinned with `fixed` (not in-flow `sticky`,
   // which inserted the bar into the flow and made the page jump by its height).
   const transparentPos = sticky && scrolled ? "fixed inset-x-0 top-0" : "absolute inset-x-0 top-0";
+  // hover tint of the bar items: white/10 on dark bars unless the measured bar needs black/10 (see headerRef above)
+  const barHover = dark ? "hover:bg-[var(--t-bar-tint,rgb(255_255_255/0.1))]" : "hover:bg-t-muted";
 
   return (
     <header
+      ref={headerRef}
       className={cn(
         "z-50 w-full transition-colors",
         sticky ? "sticky top-0" : "relative",
         variant === "light" && cn("border-b border-t-border bg-t-bg/95 text-t-fg", blurCls),
         variant === "dark" && "bg-t-dark text-t-dark-fg",
         variant === "transparent" && transparentPos,
-        variant === "transparent" && (scrolled ? cn("border-b border-t-border bg-t-bg/95 text-t-fg shadow-sm", blurCls) : "bg-transparent text-white"),
+        // Unscrolled, the transparent bar sits on a photo or a dark band: the default primary focus ring was 2.4:1 there
+        // (sage on #1f2937), so it takes the dark-surface ring. Only the ring: `data-surface="dark"` would also recolour
+        // the cart-count badge (--t-pop) between the two states. The drawer and mega panels are `bg-t-bg` and reset it.
+        variant === "transparent" &&
+          (scrolled ? cn("border-b border-t-border bg-t-bg/95 text-t-fg shadow-sm", blurCls) : "bg-transparent text-white [--t-focus:var(--t-dark-fg)] [--t-focus-strong:var(--t-dark-fg)]"),
         className,
       )}
     >
@@ -244,7 +307,7 @@ export function HeaderNav({
                 onPointerEnter={megaEnter}
                 onPointerLeave={megaLeave}
                 onBlur={megaBlur}
-                className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && activeCls)}
+                className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", barHover, isActive(it.href) && activeCls)}
               >
                 {it.label} <ChevronDown className={cn("size-3.5 motion-safe:transition-transform", megaOpen && "rotate-180")} aria-hidden="true" />
               </button>
@@ -253,7 +316,7 @@ export function HeaderNav({
                 <Link
                   href={it.href}
                   aria-current={isActive(it.href) ? "page" : undefined}
-                  className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && activeCls)}
+                  className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", barHover, isActive(it.href) && activeCls)}
                 >
                   {it.label} <ChevronDown className="size-3.5" aria-hidden="true" />
                 </Link>
@@ -274,7 +337,7 @@ export function HeaderNav({
                 key={it.href}
                 href={it.href}
                 aria-current={isActive(it.href) ? "page" : undefined}
-                className={cn("rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", dark ? "hover:bg-white/10" : "hover:bg-t-muted", isActive(it.href) && activeCls)}
+                className={cn("rounded-[var(--t-radius)] px-3 py-2 text-sm font-medium transition", barHover, isActive(it.href) && activeCls)}
               >
                 {it.label}
               </Link>
@@ -309,7 +372,7 @@ export function HeaderNav({
               aria-label={accountLabel}
               title={accountLabel}
               aria-current={isActive(account.href) ? "page" : undefined}
-              className={cn("relative inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)]", dark ? "hover:bg-white/10" : "hover:bg-t-muted", account.className)}
+              className={cn("relative inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--t-radius)]", barHover, account.className)}
             >
               <User className="size-5" aria-hidden="true" />
               {signedIn ? <span aria-hidden="true" className="absolute end-1.5 top-1.5 size-2 rounded-full bg-emerald-500" /> : null}
@@ -330,9 +393,10 @@ export function HeaderNav({
           <button
             ref={toggleRef}
             type="button"
-            onClick={() => setOpen(true)}
-            className={cn("inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] lg:hidden", dark ? "hover:bg-white/10" : "hover:bg-t-muted")}
-            aria-label={t(ui.openMenu, lang)}
+            // a toggle: its name follows the state ("Close menu" while expanded; it sits under the drawer's backdrop then)
+            onClick={() => (open ? dismiss() : setOpen(true))}
+            className={cn("inline-flex size-10 items-center justify-center rounded-[var(--t-radius)] lg:hidden", barHover)}
+            aria-label={t(open ? ui.closeMenu : ui.openMenu, lang)}
             aria-expanded={open}
             aria-controls="mobile-nav"
           >
@@ -411,8 +475,8 @@ export function HeaderNav({
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={dismiss} />
         <div ref={panelRef} className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, lang)}>
           <div className="flex items-center justify-between gap-3 border-b border-t-border px-4 py-3">
-            {/* no letter-spacing in Urdu: it breaks the Nastaliq joins */}
-            <span dir="auto" className="font-heading min-w-0 truncate text-lg font-bold rtl:tracking-normal">
+            {/* no letter-spacing in Urdu: it breaks the Nastaliq joins. Font size: see drawerBrandRef */}
+            <span ref={drawerBrandRef} dir="auto" className="font-heading min-w-0 truncate text-lg font-bold rtl:tracking-normal">
               {brand.name}
             </span>
             <button ref={closeRef} type="button" onClick={dismiss} className="shrink-0 rounded-[var(--t-radius)] p-2 hover:bg-t-muted" aria-label={t(ui.closeMenu, lang)}>
