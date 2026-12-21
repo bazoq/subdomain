@@ -15,6 +15,7 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData } from "@/modules/shared/ui/section-types";
@@ -51,9 +52,6 @@ const INDIGO = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary
 /** every section eyebrow becomes a small mustard chip */
 /** (the unlayered .t-eyebrow colour beat the chip text colour, hence the `!`) */
 const CHIP = "rtl:[&_.t-eyebrow]:mb-3.5 [&_.t-eyebrow]:inline-block [&_.t-eyebrow]:bg-t-accent [&_.t-eyebrow]:px-2.5 [&_.t-eyebrow]:py-1 [&_.t-eyebrow]:text-t-accent-fg!";
-/** shared product cards on phones: the 2-column grid leaves ~150px for the action, so "Choose options" wrapped to two
-    lines and stood taller than "+ Add" in the same row; drop the icon and keep the label on one line */
-const CARD_BTN = "max-sm:[&_article.t-card_.t-btn>svg]:hidden max-sm:[&_article.t-card_.t-btn]:whitespace-nowrap max-sm:[&_article.t-card_.t-btn]:px-2";
 /** the template's own chips (hero, collections, products, banner): like the shared .t-eyebrow, Urdu drops the
     letter-spacing (it breaks Nastaliq joining) and the uppercase, and gets a readable size */
 const LOCAL_CHIP = "inline-block bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-t-accent-fg rtl:text-sm rtl:normal-case rtl:tracking-normal";
@@ -64,6 +62,14 @@ const PATTERN: React.CSSProperties = {
     "repeating-linear-gradient(-45deg, color-mix(in srgb, var(--t-accent) 18%, transparent) 0 6px, transparent 6px 14px)",
   ].join(","),
 };
+/* responsive photo widths (`sizes`): without them phones downloaded the 1200–1600px desktop files (11–85x the pixels
+   of the box) */
+/** hero lead photo: one of the 3 bento columns from lg, full width below */
+const HERO_SIZES = gridSizes({ base: 1, lg: 3, gap: 12, gapSm: 12 });
+/** hero second photo: half a bento column from lg, half the width below */
+const HERO_SMALL_SIZES = gridSizes({ base: 2, lg: 6, gap: 12, gapSm: 12 });
+/** banner photo: one half of the split from lg, full width below */
+const BANNER_SIZES = gridSizes({ base: 1, lg: 2, gap: 0, gapSm: 0 });
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -83,7 +89,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             className="lg:[&_nav_a]:rounded-none lg:[&_nav_a]:border-b-2 lg:[&_nav_a]:border-transparent lg:[&_nav_a]:text-sm lg:[&_nav_a]:uppercase lg:[&_nav_a]:tracking-[0.12em] lg:[&_nav_a:hover]:bg-transparent lg:[&_nav_a:hover]:border-t-accent/50 lg:[&_nav_a[aria-current=page]]:border-t-accent lg:[&_nav_a[aria-current=page]]:text-t-dark-fg lg:[&_nav_a[aria-current=page]]:bg-transparent lg:[&_nav_a[aria-current=page]]:no-underline"
             rightSlot={
               <>
-                <form action="/shop" method="get" role="search" className="relative hidden items-center md:flex">
+                {/* named landmark: /shop has its own (unnamed) search form, and two unnamed search landmarks on one
+                    page are indistinguishable for screen-reader users (axe landmark-unique) */}
+                <form action="/shop" method="get" role="search" aria-label={t(ui.search, ctx.lang)} className="relative hidden items-center md:flex">
                   <label htmlFor="khaadi-q" className="sr-only">
                     {t(ui.search, ctx.lang)}
                   </label>
@@ -102,7 +110,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         </div>
         {/* the brand carries onto inner pages too: indigo page titles and mustard eyebrow chips (contact FAQ, PDP
             category), like the home sections */}
-        <main id="main" className={cn("flex-1 [&_h1]:text-t-primary", CHIP, CARD_BTN)}>
+        <main id="main" className={cn("flex-1 [&_h1]:text-t-primary", CHIP)}>
           {children}
         </main>
         <div className="contents" style={INDIGO}>
@@ -129,16 +137,18 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container>
         {/* images sit absolutely inside their tiles, so their natural height cannot stretch the bento rows */}
         <div className="grid gap-3 lg:min-h-[36rem] lg:grid-cols-3 lg:grid-rows-2">
-          <div className="t-fade-up flex flex-col justify-center bg-t-muted p-8 sm:p-12 lg:col-span-2 lg:row-span-2">
+          {/* phones: tighter spacing, so the first screen shows the headline, both buttons and the lead photo (the
+              card alone filled it before) */}
+          <div className="t-fade-up flex flex-col justify-center bg-t-muted p-6 sm:p-12 lg:col-span-2 lg:row-span-2">
             {t(h.eyebrow, lang) ? <span className={cn(LOCAL_CHIP, "self-start")}>{t(h.eyebrow, lang)}</span> : null}
-            <h1 className="font-heading mt-6 text-balance text-4xl leading-[1.08] tracking-tight rtl:tracking-normal text-t-primary sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-t-muted-fg sm:text-lg">{t(h.subtitle, lang)}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <h1 className="font-heading mt-4 text-balance text-4xl leading-[1.08] tracking-tight rtl:tracking-normal text-t-primary sm:mt-6 sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+            <p className="mt-4 max-w-xl text-base leading-7 text-t-muted-fg rtl:leading-8 sm:mt-5 sm:text-lg sm:leading-8">{t(h.subtitle, lang)}</p>
+            <div className="mt-6 flex flex-wrap gap-3 sm:mt-8">
               <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline px-7 text-t-primary" />
             </div>
             {badges.length ? (
-              <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-2 border-t border-t-border pt-5">
+              <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-2 border-t border-t-border pt-4 sm:mt-10 sm:pt-5">
                 {badges.map((b, i) => (
                   <li key={i} className="flex items-center gap-2 text-sm text-t-muted-fg">
                     <Icon name={b.icon} className="size-4 text-t-accent" aria-hidden="true" /> <bdi>{b.label}</bdi>
@@ -148,11 +158,11 @@ function Hero({ ctx }: TemplatePageProps) {
             ) : null}
           </div>
           <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/9] lg:aspect-auto">
-            <Img src={pics[0]} alt="" priority className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-12 text-t-primary/30" />} />
+            <Img src={pics[0]} alt="" priority sizes={HERO_SIZES} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-12 text-t-primary/30" />} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="relative aspect-square overflow-hidden sm:aspect-[4/3] lg:aspect-auto">
-              <Img src={pics[1] ?? pics[0]} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-10 text-t-primary/30" />} />
+              <Img src={pics[1] ?? pics[0]} alt="" sizes={HERO_SMALL_SIZES} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-10 text-t-primary/30" />} />
             </div>
             <div className="relative aspect-square w-full bg-t-muted sm:aspect-[4/3] lg:aspect-auto" aria-hidden="true">
               <div className="absolute inset-0" style={PATTERN} />
@@ -165,12 +175,24 @@ function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Collections: 4-tile bento ---------- */
-/** bento spans per tile count: 3 tiles no longer leave a hole, and phones get no orphan tile */
-function tileSpan(i: number, n: number) {
-  if (n === 4) return ["col-span-2 sm:row-span-2", "", "", "col-span-2"][i];
-  if (n === 3) return ["col-span-2 sm:row-span-2", "sm:col-span-2", "sm:col-span-2"][i];
+/** bento spans per tile count (columns taken in the 2-column phone grid and in the 4-column grid from sm): 3 tiles
+    no longer leave a hole, and phones get no orphan tile */
+function tileSpans(i: number, n: number): { phone: 1 | 2; sm: 1 | 2 } {
+  if (n === 4) return i === 0 || i === 3 ? { phone: 2, sm: 2 } : { phone: 1, sm: 1 };
+  if (n === 3) return i === 0 ? { phone: 2, sm: 2 } : { phone: 1, sm: 2 };
   // other counts: a big lead tile, and an odd trailing tile spans the phone row
-  return cn(i === 0 && "col-span-2 sm:row-span-2", i > 0 && i === n - 1 && i % 2 === 1 && "col-span-2");
+  return i === 0 || (i === n - 1 && i % 2 === 1) ? { phone: 2, sm: 2 } : { phone: 1, sm: 1 };
+}
+
+function tileSpan(i: number, n: number) {
+  const s = tileSpans(i, n);
+  return cn(s.phone === 2 && "col-span-2", s.phone === 1 && s.sm === 2 && "sm:col-span-2", i === 0 && "sm:row-span-2");
+}
+
+/** the tile photo's rendered width (gap-3 in both grids) */
+function tileSizes(i: number, n: number) {
+  const s = tileSpans(i, n);
+  return gridSizes({ base: s.phone === 2 ? 1 : 2, sm: s.sm === 2 ? 2 : 4, gap: 12, gapSm: 12 });
 }
 
 function Collections({ ctx }: TemplatePageProps) {
@@ -188,7 +210,7 @@ function Collections({ ctx }: TemplatePageProps) {
           {items.map((c, i) => (
             <li key={i} className={tileSpan(i, items.length)}>
               <Link href={c.href || "/shop"} className="group relative flex h-full items-end overflow-hidden bg-t-primary p-4">
-                <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-90" fallback={<span />} />
+                <Img src={c.image} alt="" sizes={tileSizes(i, items.length)} className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-90" fallback={<span />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-t-secondary/90 via-t-secondary/35 to-transparent" aria-hidden="true" />
                 <span className="relative text-t-secondary-fg">
                   {t(c.subtitle, ctx.lang) ? <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--t-accent)_65%,white)] [text-shadow:0_1px_2px_rgb(0_0_0/0.6)] rtl:text-xs rtl:normal-case rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
@@ -246,7 +268,7 @@ function Banner({ ctx }: TemplatePageProps) {
           </div>
           {/* absolute image: its natural height stretched the banner to ~700px with the copy stuck at the top */}
           <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto">
-            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-14 text-t-primary/30" />} />
+            <Img src={d.image} alt="" sizes={BANNER_SIZES} className="absolute inset-0 h-full w-full object-cover" fallback={<Shirt className="size-14 text-t-primary/30" />} />
           </div>
         </div>
       </Container>

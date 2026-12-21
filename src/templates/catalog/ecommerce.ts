@@ -567,7 +567,8 @@ export const ecommerceBlueprints: Blueprint[] = [
     description: "Indigo and mustard palette with pattern accents, grid-based layout that suits unstitched fabric, kurtas and heritage brands.",
     style: ["heritage", "modern", "pattern"],
     // accentFg is ink, not white: white 11px chip text on mustard was only 3.2:1 (ink is 5.6:1)
-    theme: theme({ primary: "#1e3a8a", primaryFg: "#fff", secondary: "#0f172a", accent: "#d97706", accentFg: "#0f172a", bg: "#fbfaf7", fg: "#1f2937", muted: "#f1efe9", mutedFg: "#6b7280", border: "#e5e1d8", heading: "Marcellus", body: "Work Sans", radius: "sm", dark: "#0f172a" }),
+    // mutedFg #666c7a (was #6b7280): the value theme.ts's mutedInk() already renders for AA on the cream muted band
+    theme: theme({ primary: "#1e3a8a", primaryFg: "#fff", secondary: "#0f172a", accent: "#d97706", accentFg: "#0f172a", bg: "#fbfaf7", fg: "#1f2937", muted: "#f1efe9", mutedFg: "#666c7a", border: "#e5e1d8", heading: "Marcellus", body: "Work Sans", radius: "sm", dark: "#0f172a" }),
     brief: {
       header: "Indigo header band with mustard underline on active nav; logo left, search center.",
       hero: "Asymmetric grid hero: headline card on cream, two stacked product images, a small pattern block.",
@@ -575,6 +576,15 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Bento grids, subtle geometric pattern backgrounds (CSS), indigo footer.",
     },
     overrides: {
+      hero: {
+        // the generic "Learn more" said nothing about where it goes (the About section)
+        secondaryCta: { label: { en: "Our story", ur: "ہماری کہانی" }, href: "/#about" },
+        // sentence case like every other label on the page (the defaults read "Cash on Delivery")
+        badges: [
+          { text: { en: "Cash on delivery", ur: "کیش آن ڈیلیوری" }, icon: "BadgeCheck" },
+          { text: { en: "Delivery across Pakistan", ur: "پورے پاکستان میں ڈیلیوری" }, icon: "Truck" },
+        ],
+      },
       // four real tiles for the 4-tile bento: /shop ignores ?tags=, so the pack's "Sale / Up to 40% off" tile
       // showed the whole catalogue, and "Best sellers" was just the featured sort
       collections: {
@@ -591,7 +601,17 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Khaadi Lane started in a Lahore workshop where block printers still carve every stamp by hand. We turn those prints into lawn, kurtas and unstitched suits in small runs, and check every piece before it is packed.",
           ur: "کھادی لین کا آغاز لاہور کی ایک ورکشاپ سے ہوا جہاں بلاک پرنٹر آج بھی ہر ٹھپہ ہاتھ سے تراشتے ہیں۔ ہم انہی پرنٹس سے لان، کرتے اور ان سلے سوٹ کم تعداد میں تیار کرتے ہیں، اور ہر پیس پیک کرنے سے پہلے جانچتے ہیں۔",
         },
+        // the workshop story instead of the pack's "Premium fabrics / Cash on delivery nationwide", which repeated the
+        // Why-us cards on the same page; four items fill the 2-column list evenly (3 left a lone item)
+        highlights: [
+          { icon: "Stamp", text: { en: "Stamps carved by hand", ur: "ہاتھ سے تراشے گئے ٹھپے" } },
+          { icon: "Layers", text: { en: "Printed in small runs", ur: "کم تعداد میں چھپائی" } },
+          { icon: "MapPin", text: { en: "Made in Lahore", ur: "لاہور میں تیار" } },
+          { icon: "RefreshCw", text: { en: "7-day size exchange", ur: "7 دن میں سائز کی تبدیلی" } },
+        ],
       },
+      // the lookbook shows styled model shots, not customer photos ("As seen on our customers")
+      gallery: { title: { en: "Styled for Eid, weddings and every day", ur: "عید، شادی اور روزمرہ کے لیے انداز" } },
       // unstitched/stitched help instead of the generic "Ready to get started?" closing banner
       cta: {
         title: { en: "Unstitched or ready to wear?", ur: "ان سلا یا سلا ہوا؟" },
