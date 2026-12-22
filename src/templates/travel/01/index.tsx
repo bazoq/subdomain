@@ -14,6 +14,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -47,6 +48,10 @@ const TOP_BAR_BADGES = 2;
 
 /* Literal class map so Tailwind sees every class it has to generate. */
 const LG_SPAN = { 1: "lg:col-span-1", 2: "lg:col-span-2", 4: "lg:col-span-4" } as const;
+
+const DEST_SIZES = gridSizes({ base: 1, sm: 2, lg: 4 });
+const DEST_BIG_SIZES = gridSizes({ base: 1, lg: 2 });
+const UMRAH_SIZES = gridSizes({ base: 1, lg: 2, gap: 40, gapSm: 40 });
 
 /**
  * Destination tile spans. The old mosaic (first tile 2x2 on a 4-column grid) left holes for most counts
@@ -83,8 +88,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     // Urdu form controls get their Naskh stack from globals.css (`[dir=rtl] :where(select, .t-input)`).
     <div className="flex min-h-screen flex-col overflow-x-clip bg-t-bg">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      {/* blue top bar: trust badges + phone */}
-      <div className="bg-t-primary text-t-primary-fg">
+      {/* blue top bar: trust badges + phone — <nav> landmark keeps axe region clean */}
+      <nav aria-label={ctx.lang === "ur" ? "فوری رابطہ" : "Quick contact"} className="bg-t-primary text-t-primary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
           <ul className="flex min-w-0 items-center gap-4">
             {hero?.badges?.slice(0, TOP_BAR_BADGES).map((b, i) => (
@@ -106,7 +111,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
             ) : null}
           </div>
         </Container>
-      </div>
+      </nav>
       <SiteHeader
         ctx={ctx}
         variant="light"
@@ -194,7 +199,7 @@ function Destinations({ ctx }: TemplatePageProps) {
             <li key={i} className={destinationTile(i, n)}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block h-full min-h-56 overflow-hidden rounded-[var(--t-radius)] bg-t-dark shadow-md">
                 {/* alt="": the tile's visible name already labels the link (the name was read out twice) */}
-                <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" aria-hidden="true" />} />
+                <Img src={it.image} alt="" sizes={i === 0 && n >= 3 ? DEST_BIG_SIZES : DEST_SIZES} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<MapPin className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark/85 via-t-dark/20 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-5 text-t-dark-fg">
                   <span className="font-heading text-xl font-bold leading-tight rtl:leading-loose">{t(it.name, ctx.lang)}</span>
@@ -218,7 +223,7 @@ function Umrah({ ctx }: TemplatePageProps) {
     <section id="umrah" className="py-16 sm:py-20">
       <Container className="grid items-center gap-10 lg:grid-cols-2">
         <div className="relative">
-          <Img src={u.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
+          <Img src={u.image} alt="" sizes={UMRAH_SIZES} crop={4 / 3} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
           <div className="absolute -bottom-4 -end-2 rounded-[var(--t-radius)] bg-t-accent px-4 py-2 text-sm font-bold text-t-accent-fg shadow-lg sm:-end-6">{t(UMRAH_HAJJ, lang)}</div>
         </div>
         <div>
