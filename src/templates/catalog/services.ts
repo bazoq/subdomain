@@ -123,7 +123,9 @@ export const serviceBlueprints: Blueprint[] = [
     style: ["investment", "earthy", "plots"],
     // AA contrast: white on the amber accent was 3.2:1 (WhatsApp button, "Featured" badges, CTA button);
     // stone-900 text on the same amber is 5.4:1 and keeps the green/amber look.
-    theme: theme({ primary: "#15803d", primaryFg: "#fff", secondary: "#14532d", accent: "#d97706", accentFg: "#1c1917", bg: "#fbfaf6", fg: "#1c1917", muted: "#f0f4ee", mutedFg: "#5f6b5a", border: "#e2e6dc", heading: "Sora", body: "Inter", radius: "sm", dark: "#14532d" }),
+    // primary one step deeper than green-700 (#15803d): green text on its own 10% tint (agent specialty chips) was
+    // 4.22:1 and on the muted bands 4.51:1; #15763a gives 4.76 / 5.12 (white on the green header 5.0 -> 5.7).
+    theme: theme({ primary: "#15763a", primaryFg: "#fff", secondary: "#14532d", accent: "#d97706", accentFg: "#1c1917", bg: "#fbfaf6", fg: "#1c1917", muted: "#f0f4ee", mutedFg: "#5f6b5a", border: "#e2e6dc", heading: "Sora", body: "Inter", radius: "sm", dark: "#14532d" }),
     brief: {
       header: "Green header, logo, nav, WhatsApp button.",
       hero: "Map-style background (CSS grid lines), headline about investment, society chips.",

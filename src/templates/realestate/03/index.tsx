@@ -16,6 +16,7 @@ import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFlo
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -44,6 +45,22 @@ const chipsLabel: LocalizedString = { en: "Popular societies", ur: "مقبول �
 
 /** Map-style grid lines (theme border colour) used behind the hero and stats. */
 const GRID_BG = "bg-[linear-gradient(to_right,var(--t-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--t-border)_1px,transparent_1px)] bg-[size:2.5rem_2.5rem]";
+
+/**
+ * Hero photo width: from lg the 0.9fr column of `lg:grid-cols-[1.1fr_0.9fr]` (gap-12) minus the survey-frame padding
+ * (p-3), one full-width column below lg (p-2.5 on phones). 502px once the container stops growing at 1280.
+ */
+const HERO_SIZES = "(min-width: 1280px) 502px, (min-width: 1024px) calc((100vw - 112px) * 0.45 - 24px), (min-width: 640px) calc(100vw - 72px), calc(100vw - 52px)";
+
+/**
+ * Society cards (bordered `.t-card`): from sm the `gap-5 sm:grid-cols-2 lg:grid-cols-4` cells (what
+ * `gridSizes({ base: 1, sm: 2, lg: 4, gap: 20, inset: 2 })` gives); on phones a row card whose photo column is 38%
+ * of the card's inner width.
+ */
+const SOCIETY_SIZES = "(min-width: 1280px) 287px, (min-width: 1024px) calc((100vw - 132px) / 4), (min-width: 640px) calc((100vw - 72px) / 2), calc((100vw - 34px) * 0.38)";
+
+/** The society card opens the listing filtered to that society, not a details page. */
+const viewProperties: LocalizedString = { en: "View properties", ur: "پراپرٹیز دیکھیں" };
 
 /**
  * Green header. The unlayered `.t-btn*` rules in globals.css beat plain utilities, so the
@@ -120,7 +137,9 @@ function Hero({ ctx }: TemplatePageProps) {
             the container gutter at 320-1024. Below lg the photo is wider (16:10) so it does not fill a whole tablet screen. */}
         <div className="relative p-2.5 sm:p-3">
           <div className="absolute inset-0 border border-t-primary/20" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[16/10] w-full object-cover lg:aspect-[4/3]" fallback={<MapPinned aria-hidden="true" className="size-16 opacity-30" />} />
+          {/* Responsive candidates: every phone and desktop loaded the 1600×2000 original (10x the 502×376 box at 1440).
+              crop 4:3 = the lg box; below lg the 16:10 box trims the same centred band a little more (object-cover). */}
+          <Img src={h.image} priority sizes={HERO_SIZES} crop={4 / 3} alt="" className="relative aspect-[16/10] w-full object-cover lg:aspect-[4/3]" fallback={<MapPinned aria-hidden="true" className="size-16 opacity-30" />} />
           {h.badges?.length ? (
             <ul className="relative -mt-6 ms-2 me-2 grid grid-cols-2 gap-2 sm:ms-4 sm:me-4">
               {h.badges.map((b, i) => (
@@ -148,23 +167,27 @@ function SocietyCards({ ctx }: TemplatePageProps) {
     <section id="areas" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} subtitle={d.subtitle} align="left" lang={ctx.lang} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Phones: row cards (photo column beside the name, note and action). Four full-width 3:2 tiles made this one
+            section ~1,650px tall at 390 for four links. */}
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {d.items.map((a, i) => (
             <li key={i}>
-              <SmartLink href={a.href || "/properties"} ctx={ctx} className="t-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
-                <div className={cn("relative", !a.image && GRID_BG)}>
-                  <Img src={a.image} alt="" className="aspect-[3/2] w-full object-cover" fallback={<LandPlot aria-hidden="true" className="size-10 text-t-primary/40" />} />
+              <SmartLink href={a.href || "/properties"} ctx={ctx} className="t-card group flex h-full overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg sm:flex-col">
+                <div className={cn("relative w-[38%] shrink-0 sm:w-auto", !a.image && GRID_BG)}>
+                  {/* width/height: the 3:2 intrinsic ratio before the file arrives (the phone box has no aspect class) */}
+                  <Img src={a.image} alt="" sizes={SOCIETY_SIZES} crop={3 / 2} width={480} height={320} className="h-full min-h-32 w-full object-cover sm:aspect-[3/2] sm:h-auto sm:min-h-0" fallback={<LandPlot aria-hidden="true" className="size-10 text-t-primary/40" />} />
                   <span aria-hidden="true" className="absolute start-3 top-3 flex size-8 items-center justify-center bg-t-dark text-xs font-bold text-t-dark-fg">{String(i + 1).padStart(2, "0")}</span>
                 </div>
-                <div className="flex flex-1 flex-col p-5">
+                <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
                   <h3 className="font-heading text-lg font-bold text-t-fg group-hover:text-t-primary">{t(a.name, ctx.lang)}</h3>
                   {t(a.note, ctx.lang) ? (
-                    <p className="mt-2 inline-flex w-fit items-center gap-1.5 bg-t-accent/15 px-2 py-1 text-xs font-bold text-[color-mix(in_srgb,var(--t-accent)_65%,black)]">
+                    // balanced: in the narrow phone row card the Urdu note left "سے" alone on a second line at 320
+                    <p className="mt-2 inline-flex w-fit items-center gap-1.5 text-balance bg-t-accent/15 px-2 py-1 text-xs font-bold text-[color-mix(in_srgb,var(--t-accent)_65%,black)]">
                       <TrendingUp className="size-3.5" aria-hidden="true" /> {t(a.note, ctx.lang)}
                     </p>
                   ) : null}
-                  <span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-t-primary">
-                    {t(ui.viewDetails, ctx.lang)} <ArrowRight aria-hidden="true" className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                  <span className="mt-auto flex items-center gap-1 pt-3 text-sm font-semibold text-t-primary sm:pt-4">
+                    {t(viewProperties, ctx.lang)} <ArrowRight aria-hidden="true" className="size-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
                   </span>
                 </div>
               </SmartLink>
@@ -210,7 +233,11 @@ async function Agents({ ctx }: TemplatePageProps) {
   // whole rows only: 5 → 4 across, 7 → 6 in rows of 3 (the full list stays on /team)
   const n = found === 5 ? 4 : found === 7 ? 6 : found;
   const columns = n <= 2 ? 2 : n % 4 === 0 ? 4 : 3;
-  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={n} showSpecialties className={cn(n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
+  // photo `sizes` for the grid actually drawn (gap-6, bordered cards): three agents sit in one row from sm
+  const g = { base: 1, gap: 24, gapSm: 24, inset: 2 };
+  const cardSizes =
+    n === 3 ? gridSizes({ ...g, sm: 3 }) : columns === 2 ? gridSizes({ ...g, sm: 2 }) : gridSizes({ ...g, sm: 2, lg: columns });
+  return <TeamBlock ctx={ctx} variant="card" columns={columns} take={n} showSpecialties cardSizes={cardSizes} className={cn(n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
 }
 
 /* ---------- Services: whole rows only (4 services in a 3-column grid left a lone card) ---------- */
