@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { splitLangPrefix } from "@/lib/lang-url";
 import { ArrowRight, ChevronDown, Languages, Menu, User, X } from "lucide-react";
 import { t, ui } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -239,7 +240,14 @@ export function HeaderNav({
     };
   }, [megaOpen, showMega, inMega]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  // Urdu pages live under /ur (language in the URL): compare paths without the language prefix, or no nav link was
+  // marked current on /ur/... pages
+  const bare = (p: string) => splitLangPrefix(p)?.rest ?? p;
+  const here = bare(pathname);
+  const isActive = (href: string) => {
+    const h = bare(href);
+    return h === "/" ? here === "/" : here === h || here.startsWith(`${h}/`);
+  };
   const dark = variant === "dark" || (variant === "transparent" && !scrolled);
   const other = lang === "ur" ? "en" : "ur";
   const otherLabel = other === "ur" ? "اردو" : "English";
@@ -437,7 +445,7 @@ export function HeaderNav({
                   <ul className="mt-3 space-y-1.5 text-sm">
                     {col.links.map((l) => (
                       <li key={l.href}>
-                        <Link href={l.href} onClick={() => showMega(false)} aria-current={pathname === l.href ? "page" : undefined} className="text-t-muted-fg hover:text-t-fg aria-[current=page]:text-t-primary">
+                        <Link href={l.href} onClick={() => showMega(false)} aria-current={here === bare(l.href) ? "page" : undefined} className="text-t-muted-fg hover:text-t-fg aria-[current=page]:text-t-primary">
                           {l.label}
                         </Link>
                       </li>

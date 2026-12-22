@@ -92,7 +92,11 @@ async function poll(fn, timeout = 8000, every = 250) {
 }
 
 async function open(page, url) {
-  const r = await gotoPage(page, url);
+  // Flows click right after loading: lazy client islands download their code after the load event, which on a busy
+  // `next dev` took longer than the 10 s idle wait, so clicks landed before hydration (false flow errors). Wait for the
+  // load event and up to 30 s of network idle here; production pages are idle long before that.
+  const r = await gotoPage(page, url, { idle: 30_000 });
+  await page.waitForLoadState("load", { timeout: 30_000 }).catch(() => undefined);
   if (r.error) throw new Error(`navigation failed: ${r.error}`);
   if (r.status >= 400) throw new Error(`HTTP ${r.status} for ${new URL(url).pathname}`);
   return r;
