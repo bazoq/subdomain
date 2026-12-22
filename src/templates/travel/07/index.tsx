@@ -15,6 +15,7 @@ import { destinationsSection, featuredPackagesSection, umrahSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn, formatPKR } from "@/lib/utils";
 import {
   AboutBlock,
@@ -56,6 +57,15 @@ const SUBJECTS = {
 
 const UMRAH_EYEBROW: LocalizedString = { en: "Umrah", ur: "عمرہ" };
 
+/* Image `sizes` (the rendered width at each breakpoint) so the Unsplash photos get right-sized candidates: the
+   fixed 800–1600px files were 4–9× the pixels of their boxes on phones and in the 4-up strip. */
+// postcards: 1 / 2 / 3 per row, gap-6, inside the card's 12px padding + 1px border
+const POSTCARD_SIZES = gridSizes({ base: 1, sm: 2, lg: 3, gap: 24, gapSm: 24, inset: 26 });
+// destination tiles: 2 per row, 4 from lg (gap-3 / sm:gap-4)
+const DESTINATION_SIZES = gridSizes({ base: 2, lg: 4, gap: 12, gapSm: 16 });
+// Umrah photo: full width while stacked, half of the 2-column row from lg (gap-10), inside the 12px framed card
+const UMRAH_SIZES = gridSizes({ base: 1, lg: 2, gap: 40, gapSm: 40, inset: 26 });
+
 /* ---------- Layout: sand header ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
@@ -89,8 +99,10 @@ async function Hero({ ctx }: TemplatePageProps) {
   // opened "No packages match your search" with showEmpty).
   const { kinds } = await getPackages(ctx.tenant.id, { take: 1 });
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-t-accent via-t-primary to-t-secondary text-t-primary-fg">
-      {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply" /> : null}
+    // The amber glow is a band at the top (terracotta from 25% down): with the terracotta stop at 50%, the white
+    // headline sat on amber-orange (2.9–3.2:1 measured at 390) and the 85% white subtitle under 4.5:1.
+    <section className="relative overflow-hidden bg-gradient-to-b from-t-accent via-t-primary via-25% to-t-secondary text-t-primary-fg">
+      {h.image ? <Img src={h.image} priority sizes="100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply" /> : null}
       {/* The setting sun sits on the skyline; it used to hang behind the eyebrow and headline, putting white
           text on bright yellow. */}
       <div className="pointer-events-none absolute -bottom-10 start-1/2 size-40 -translate-x-1/2 rounded-full bg-t-accent shadow-[0_0_120px_40px_rgba(251,191,36,0.35)] rtl:translate-x-1/2 sm:-bottom-16 sm:size-56" aria-hidden="true" />
@@ -101,18 +113,21 @@ async function Hero({ ctx }: TemplatePageProps) {
           </span>
         ) : null}
         <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl leading-[1.1] sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-balance text-t-primary-fg/85 rtl:leading-10">{t(h.subtitle, lang)}</p>
+        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-balance text-t-primary-fg rtl:leading-10">{t(h.subtitle, lang)}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-primary-fg" />
         </div>
         <div className="mt-10 flex justify-center">
           {/* Hero chips wrap and stay centred: the shared phone scroll mask faded "Honeymoon" at 390 although
-              nothing overflowed, and with the blurred chips the masked row sometimes painted without "All" in Urdu. */}
+              nothing overflowed, and with the blurred chips the masked row sometimes painted without "All" in Urdu.
+              The "All" chip is hidden here: it repeated the "Explore packages" button right above it (both open
+              /packages), and as the active tab it told screen readers the home page was the packages page
+              (aria-current="page"). The row now reads as quick links to the package types. */}
           <PackageTabs
             ctx={{ lang: ctx.lang }}
             counts={kinds}
-            className="mx-0! flex-wrap! justify-center overflow-visible! px-0! [mask-image:none]! [&_a>span]:hidden [&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg [&_a[aria-current=page]]:bg-t-secondary [&_a[aria-current=page]]:border-t-secondary"
+            className="mx-0! flex-wrap! justify-center overflow-visible! px-0! [mask-image:none]! [&_a>span]:hidden [&>a:first-child]:hidden! [&_a]:border-t-primary-fg/30 [&_a]:bg-t-primary-fg/10 [&_a]:text-t-primary-fg [&_a]:backdrop-blur [&_a:hover]:bg-t-primary-fg/25 [&_a:hover]:text-t-primary-fg"
           />
         </div>
       </Container>
@@ -132,7 +147,7 @@ function Postcard({ pkg, ctx }: { pkg: TravelPackage; ctx: TemplatePageProps["ct
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative overflow-hidden rounded-[calc(var(--t-radius)-4px)]">
-        <Img src={pkg.images[0]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
+        <Img src={pkg.images[0]} alt={title} sizes={POSTCARD_SIZES} crop={4 / 3} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
         <div className="absolute inset-0 bg-gradient-to-t from-t-primary/60 to-transparent" aria-hidden="true" />
         <span className={cn("absolute end-3 top-3 flex min-h-14 min-w-14 rotate-6 flex-col items-center justify-center rounded-sm border-2 border-dashed border-t-accent-fg/80 bg-t-accent/90 px-1.5 font-extrabold text-t-accent-fg", lang === "ur" ? "text-xs leading-normal" : "text-[10px] uppercase leading-tight")} aria-hidden="true">
           <span>{stamp[0]}</span>
@@ -202,7 +217,7 @@ function Destinations({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group relative block aspect-[3/4] overflow-hidden sm:aspect-[4/3] lg:aspect-[3/4] rounded-[var(--t-radius)] bg-t-secondary">
-                <Img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
+                <Img src={it.image} alt="" sizes={DESTINATION_SIZES} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sunset className="size-10 opacity-30" aria-hidden="true" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-secondary via-t-primary/50 to-t-accent/10 opacity-90 transition group-hover:opacity-75" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 p-3 text-t-primary-fg sm:p-5">
                   <p className="font-heading text-lg leading-snug sm:text-2xl rtl:leading-relaxed">{t(it.name, ctx.lang)}</p>
@@ -245,7 +260,7 @@ function Umrah({ ctx }: TemplatePageProps) {
         </div>
         <div className="order-1 rotate-1 rounded-[var(--t-radius)] border border-t-border bg-t-card p-3 shadow-lg lg:order-2">
           {/* 16:9 while stacked: a full-width 4:3 photo was about 540px tall at 768 */}
-          <Img src={u.image} alt="" className="aspect-video w-full lg:aspect-[4/3] rounded-[calc(var(--t-radius)-4px)] object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
+          <Img src={u.image} alt="" sizes={UMRAH_SIZES} className="aspect-video w-full lg:aspect-[4/3] rounded-[calc(var(--t-radius)-4px)] object-cover" fallback={<Icon name="Moon" className="size-14 opacity-30" />} />
         </div>
       </Container>
     </section>
@@ -267,9 +282,9 @@ async function Home({ ctx }: TemplatePageProps) {
         umrah: () => <Umrah ctx={ctx} />,
         // (the Urdu summary leading is now handled by ServicesBlock itself)
         services: () => <ServicesBlock ctx={ctx} variant="icon" columns={serviceColumns} className="bg-t-muted" />,
-        // the alternating rows ran the full 1,216px container with the text hugging one side and the rest of
-        // the card empty; a narrower column keeps the zig-zag readable
-        features: () => <FeaturesBlock ctx={ctx} variant="alternating" className="[&_ol]:mx-auto [&_ol]:max-w-3xl" />,
+        // Icon + text list, 2 per row from md: the zig-zag cards set every other reason right-aligned in English and
+        // stacked four one-line reasons into an ~800px band; the list reads straight down at about half the height.
+        features: () => <FeaturesBlock ctx={ctx} variant="list" />,
         process: () => <ProcessBlock ctx={ctx} variant="steps" className="bg-t-muted" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" light className="bg-gradient-to-r from-t-secondary to-t-primary" />,
         about: () => <AboutBlock ctx={ctx} variant="split" />,
