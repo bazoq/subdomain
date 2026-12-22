@@ -91,6 +91,11 @@ export const restaurantBlueprints: Blueprint[] = [
       layout: "Dark rustic, ember accents, serif headings, subtle grain.",
     },
     overrides: {
+      // brand line over the oven photo: the pack's "Hot & fresh" eyebrow repeated the "Hot & fast delivery" badge below
+      // it and said nothing about the brick oven (section defaults are seeded: live after a re-seed)
+      hero: {
+        eyebrow: { en: "Wood-fired brick oven", ur: "لکڑی کی آگ، اینٹوں کا تندور" },
+      },
       // wood-fired story instead of the generic "Tell your story…" placeholder
       about: {
         title: { en: "Wood-fired since day one", ur: "پہلے دن سے لکڑی کے تندور میں" },

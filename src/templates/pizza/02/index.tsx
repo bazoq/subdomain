@@ -7,15 +7,16 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, Flame, MapPin, Phone, Pizza, Plus, Timer, Utensils } from "lucide-react";
+import { ArrowRight, Clock, Flame, MapPin, MessageCircle, Phone, Pizza, Plus, Timer, Utensils } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { aboutSection, heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { badgeLabel, Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, RichText, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import { AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
@@ -32,23 +33,38 @@ const L = {
   ourStory: ls("Our story", "ہماری کہانی"),
   visitUs: ls("Visit us", "ہم سے ملیں"),
   deliveryZones: ls("Delivery zones", "ڈیلیوری زونز"),
+  // deals are section copy, not menu items: they are ordered over WhatsApp with a prefilled message
+  dealOrder: ls("Order on WhatsApp", "واٹس ایپ پر آرڈر کریں"),
+  dealMsg: ls("Hi {shop}! I would like to order the {deal} ({price}).", "السلام علیکم {shop}! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
+  newTab: ls("(opens in a new tab)", "(نئے ٹیب میں کھلے گا)"),
 };
 
+/* "Family Feast" → "Family Feast deal"; titles that already say deal / ڈیل are kept as they are. */
+function dealPhrase(title: string, lang: TemplatePageProps["ctx"]["lang"]) {
+  return /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
+}
+
 /*
- * Header fixes (the shared header is used as-is):
- * - the brand, nav links, cart and CTA never shrink or wrap ("Brick Oven Pi…", "Order / Now" on two lines);
- * - the desktop CTA is hidden below md again (the unlayered `.t-btn` beats `hidden md:inline-flex`); the
- *   mobile drawer keeps its own full-width CTA;
- * - once scrolled (the header then carries `shadow-sm`) it is `fixed` instead of `sticky`. As `sticky` it
- *   re-entered the flow and pushed the page down 64/80px on the first scroll, because <main> already
- *   reserves that room for the absolute header;
+ * Header fixes (the shared header is used as-is): the brand, nav links, cart and CTA never shrink or wrap
+ * ("Brick Oven Pi…", "Order / Now" on two lines). The shared header itself now hides the CTA below md (`.t-btn`
+ * is layered) and pins the scrolled transparent bar with `fixed`, so the old template workarounds are gone.
  */
 const HEADER_CLS = cn(
-  "[&.shadow-sm]:fixed [&.shadow-sm]:inset-x-0 [&.shadow-sm]:top-0",
   "[&>div>a:first-child]:shrink-0 [&>div>nav]:shrink-0 [&>div>nav_a]:whitespace-nowrap",
-  "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap max-md:[&>div>div>.t-btn]:hidden!",
+  "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "[&_nav_a]:font-heading [&_nav_a]:text-base [&_nav_a]:tracking-wide [&_.t-btn]:rounded-none",
 );
+
+/* `sizes` for the template's photos (with an Unsplash URL `Img` then offers right-sized candidates) */
+// hero: `object-cover` in a 90svh box, so on portrait screens the photo is scaled to the height, not the width
+const HERO_SIZES = "(max-width: 639px) 200vw, (max-width: 1023px) 125vw, 100vw";
+// featured cards: 1 / 2 columns, gap-6, 1px border on each side
+const CARD_SIZES = gridSizes({ base: 1, sm: 2, gap: 24, gapSm: 24, inset: 2 });
+// the wide first card (odd count): full row below lg, then the 1.5fr photo column of a 1.5fr / 1fr card
+const WIDE_CARD_SIZES = "(min-width: 1280px) 729px, (min-width: 1024px) calc((100vw - 66px) * 0.6), (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)";
+// about photo: one column below lg, then half of the gap-12 grid
+const ABOUT_SIZES = gridSizes({ base: 1, lg: 2, gap: 48, gapSm: 48 });
 
 /** Isolates a Latin run (an English badge or description without Urdu) inside Urdu text, so "30-min delivery"
  * does not render as "min delivery-30" and the full stop stays at the end of the sentence. */
@@ -125,11 +141,13 @@ function Hero({ ctx }: TemplatePageProps) {
   const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
   return (
     <section className="relative -mt-16 flex min-h-[90svh] items-end overflow-hidden lg:-mt-20">
-      <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-24 opacity-20" />} />
+      <Img src={h.image} priority sizes={HERO_SIZES} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-24 opacity-20" />} />
       {/* top was t-bg/30: the taller Urdu (Nastaliq) h1 reached the bright cheese and dropped to ~2.5:1. A deeper top plus a
-          scrim on the text side (mirrored in RTL) keeps the copy readable over any photo */}
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/80 to-t-bg/55" />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-t-bg/80 via-t-bg/35 to-transparent rtl:bg-gradient-to-l" />
+          scrim on the text side (mirrored in RTL) keeps the copy readable over any photo. Phones: the copy spans the
+          whole photo, so it stays dim everywhere. From lg the copy sits on one side only: a lighter wash elsewhere and a
+          stronger side scrim, so the oven photo reads clearly instead of disappearing into murk */}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/80 to-t-bg/55 lg:via-t-bg/45 lg:to-t-bg/25" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-t-bg/80 via-t-bg/35 to-transparent rtl:bg-gradient-to-l lg:from-t-bg/90 lg:via-t-bg/65" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-t-bg to-transparent" />
       <Container className="relative py-20 lg:py-28">
         <div className="t-fade-up max-w-3xl">
@@ -169,6 +187,7 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="deals" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container>
@@ -179,7 +198,7 @@ function Deals({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i} className="group grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-4 py-7 sm:grid-cols-[3rem_8rem_1fr_auto] sm:items-center sm:gap-5">
               <span className="font-heading text-2xl leading-none text-t-primary/70 lining-nums sm:leading-normal">{String(i + 1).padStart(2, "0")}</span>
-              <Img src={it.image} alt="" className="hidden aspect-square w-32 object-cover sm:block" fallback={<Pizza className="size-8 opacity-30" />} />
+              <Img src={it.image} alt="" sizes="128px" crop={1} className="hidden aspect-square w-32 object-cover sm:block" fallback={<Pizza className="size-8 opacity-30" />} />
               <div>
                 {badgeLabel(it.badge, lang) ? (
                   // no uppercase: it turned "Save Rs 600" into "SAVE RS 600"
@@ -192,13 +211,27 @@ function Deals({ ctx }: TemplatePageProps) {
                   <Iso>{t(it.description, lang)}</Iso>
                 </p>
               </div>
-              <div className="col-start-2 flex items-center gap-4 sm:col-start-auto sm:flex-col sm:items-end">
+              <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-3 sm:col-start-auto sm:flex-col sm:flex-nowrap sm:items-end">
                 {/* Urdu pages read "2,999 روپے" like the cart, menu and checkout; lining figures, because the serif's
                     old-style digits made "01" and "2,999" look uneven */}
                 <bdi className="whitespace-nowrap bg-t-primary px-3 py-1.5 font-heading text-xl text-t-primary-fg lining-nums">{formatPKR(it.price, { lang })}</bdi>
-                <Link href="/menu" className="inline-flex items-center gap-1 text-sm font-semibold uppercase tracking-wider text-t-primary hover:underline">
-                  {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-                </Link>
+                {/* deals are not menu items, so /menu was a dead end for them: the deal is ordered over WhatsApp with a
+                    prefilled message (no WhatsApp/phone set → the menu) */}
+                {wa ? (
+                  <a
+                    href={whatsappLink(wa, t(L.dealMsg, lang).replace("{shop}", ctx.tenant.name).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", formatPKR(it.price, { lang })))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold uppercase tracking-wider text-t-primary hover:underline rtl:tracking-normal rtl:hover:no-underline rtl:hover:opacity-80"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" /> {t(L.dealOrder, lang)}
+                    <span className="sr-only"> {t(L.newTab, lang)}</span>
+                  </a>
+                ) : (
+                  <Link href="/menu" className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold uppercase tracking-wider text-t-primary hover:underline rtl:tracking-normal rtl:hover:no-underline rtl:hover:opacity-80">
+                    {t(ui.orderNow, lang)} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </li>
           ))}
@@ -232,13 +265,21 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
               <li key={item.id} className={cn("group relative overflow-hidden border border-t-border bg-t-card", wide && "sm:col-span-2 lg:grid lg:grid-cols-[1.5fr_1fr]")}>
                 {/* the photo repeats the "Add" link: keep it out of the tab order and name it once */}
                 <Link href={`/menu#item-${item.slug}`} className={cn("block aspect-[16/10] overflow-hidden", wide && "sm:aspect-[21/9] lg:aspect-auto lg:h-full lg:min-h-96")} tabIndex={-1} aria-hidden="true">
-                  <Img src={item.imageUrl ?? ""} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Utensils className="size-10 opacity-30" />} />
+                  <Img
+                    src={item.imageUrl ?? ""}
+                    alt=""
+                    sizes={wide ? WIDE_CARD_SIZES : CARD_SIZES}
+                    crop={wide ? undefined : 16 / 10}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    fallback={<Utensils className="size-10 opacity-30" />}
+                  />
                 </Link>
                 <span className={cn("absolute end-0 top-6 flex items-baseline gap-1 bg-t-primary px-4 py-2 font-heading text-xl text-t-primary-fg lining-nums", wide && "lg:end-auto lg:start-0")}>
-                  {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there) */}
-                  {item.sizes.length > 1 && lang !== "ur" ? <span className="text-[10px] font-normal uppercase tracking-wider opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
+                  {/* "From Rs 850" in English, "Rs 850 سے شروع" in Urdu (rs.fromSuffix follows the amount there). Full ink, 12px:
+                      the dimmed 10px "FROM" was 4.47:1 on the ember badge (5.2:1 now) */}
+                  {item.sizes.length > 1 && lang !== "ur" ? <span className="text-xs font-normal uppercase tracking-wider">{t(rs.fromSuffix, lang)}</span> : null}
                   <bdi>{formatPKR(itemStartingPrice(item), { lang })}</bdi>
-                  {item.sizes.length > 1 && lang === "ur" ? <span className="text-xs font-normal opacity-80">{t(rs.fromSuffix, lang)}</span> : null}
+                  {item.sizes.length > 1 && lang === "ur" ? <span className="text-xs font-normal">{t(rs.fromSuffix, lang)}</span> : null}
                 </span>
                 <div className={cn("p-6", wide && "lg:flex lg:flex-col lg:items-start lg:justify-center lg:p-10")}>
                   <TagBadges tags={item.tags} lang={lang} className="mb-3" />
@@ -270,7 +311,7 @@ function About({ ctx }: TemplatePageProps) {
     <section id="about" className="border-y border-t-border bg-t-muted py-16 sm:py-20">
       <Container className="grid gap-12 lg:grid-cols-2 lg:items-center">
         <div className="relative">
-          <Img src={a.image} alt="" className="aspect-[4/5] w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
+          <Img src={a.image} alt="" sizes={ABOUT_SIZES} crop={4 / 5} className="aspect-[4/5] w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
           <span className="absolute -bottom-4 -end-4 hidden bg-t-primary px-5 py-3 font-heading text-lg text-t-primary-fg lg:block">{t(L.woodFired, lang)}</span>
         </div>
         <div>
