@@ -85,10 +85,19 @@ const EMBOSS = "border border-t-border bg-t-bg outline outline-1 outline-offset-
 const STATS_RULES =
   "[&_dl>div]:border-0 [&_dl>div]:border-t-border [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div]:border-e lg:[&_dl>div:last-child]:border-e-0 [&_dd]:[direction:ltr]";
 
+/**
+ * The hero flat-lay: full container width below lg (phones load a ~480px file instead of the 1600px one). From lg it
+ * is one column (456–584px) but as tall as the plate (600–700px), and `object-cover` scales it by that height, so the
+ * column width would pick a file too small (blurry at 1024): ask for 720px there. No `crop`: the box is 3:2, then
+ * 21:9, then the plate's height.
+ */
+const HERO_IMG_SIZES = "(min-width: 1024px) 720px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+
 function quoteLink(ctx: SiteContext): LinkData {
   const hero = ctx.sections.hero?.data as { primaryCta?: LinkData } | undefined;
   const label = t(hero?.primaryCta?.label, ctx.lang);
-  return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.getQuote, href: "/quote" };
+  // printing wording ("کوٹ حاصل کریں"), the same as the nav, CTA band and quote form submit
+  return { label: label && hero?.primaryCta ? hero.primaryCta.label : ui.printQuote, href: "/quote" };
 }
 
 /* ---------- Layout: kraft header, serif wordmark, thin nav ---------- */
@@ -128,24 +137,29 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
   );
 }
 
-/* ---------- Hero: pressed plate frame, serif headline, flat-lay beneath ---------- */
+/* ---------- Hero: pressed plate frame, serif headline, flat-lay beside it (lg+) or beneath ---------- */
 function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.getQuote, href: h.primaryCta?.href || "/quote" };
+  const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.printQuote, href: h.primaryCta?.href || "/quote" };
+  const split = !!h.image;
   return (
     <section className="bg-t-muted">
-      <Container className="py-14 sm:py-20">
-        <div className={cn("t-fade-up mx-auto max-w-3xl px-6 py-12 text-center sm:px-12 sm:py-16", EMBOSS)}>
+      {/* lg+: the plate and the flat-lay side by side. Stacked, the photo started below the fold (y≈830 at 1440×900),
+          so a laptop visitor saw only a text box. Phones and tablets keep the plate above a wide crop, tightened so
+          the photo starts inside the first screen. RTL flips the columns with the grid. */}
+      <Container className={cn("py-10 sm:py-16", split && "lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-12")}>
+        <div className={cn("t-fade-up mx-auto w-full max-w-3xl px-6 py-10 text-center sm:px-12 sm:py-14", split && "lg:flex lg:max-w-none lg:flex-col lg:justify-center lg:px-10", EMBOSS)}>
           {t(h.eyebrow, lang) ? <span className={cn("block text-balance text-[0.7rem] font-bold uppercase tracking-[0.3em] text-t-accent", RTL_PLAIN, "rtl:text-sm")}>{t(h.eyebrow, lang)}</span> : null}
-          <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.1] text-t-fg sm:text-5xl lg:text-6xl">{t(h.title, lang)}</h1>
+          {/* balanced: "care" / "ہوا" were left alone on the last line */}
+          <h1 className={cn("font-heading mt-5 text-balance text-4xl font-bold leading-[1.1] text-t-fg sm:text-5xl", split ? "xl:text-6xl" : "lg:text-6xl")}>{t(h.title, lang)}</h1>
           <span className="mx-auto mt-6 flex items-center justify-center gap-3 text-t-accent" aria-hidden="true">
             <span className="h-px w-12 bg-t-border" />
             <Stamp className="size-4" />
             <span className="h-px w-12 bg-t-border" />
           </span>
-          <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-7 text-t-muted-fg sm:leading-8">{t(h.subtitle, lang)}</p>
           {/* phones: the buttons stack; a shared minimum width stops them reading as two mismatched blocks */}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary uppercase tracking-[0.15em] max-sm:min-w-56", RTL_PLAIN)} />
@@ -165,8 +179,14 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        {/* a 21:9 band is only ~150px tall on a phone: use a taller crop there */}
-        {h.image ? <Img src={h.image} alt="" priority className="mx-auto mt-12 aspect-[3/2] w-full max-w-5xl border border-t-border object-cover sm:aspect-[21/9]" /> : null}
+        {/* a 21:9 band is only ~150px tall on a phone: use a taller crop there. lg+: the photo fills the column
+            beside the plate (absolute, so a portrait file cannot make the row taller than the plate) */}
+        {split ? (
+          // w-full: auto margins make a grid item shrink to its content, and the absolute photo has none
+          <div className="relative mx-auto mt-8 w-full max-w-5xl sm:mt-12 lg:mt-0 lg:max-w-none">
+            <Img src={h.image} alt="" priority sizes={HERO_IMG_SIZES} className="aspect-[3/2] w-full border border-t-border object-cover sm:aspect-[21/9] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:outline lg:outline-1 lg:outline-offset-4 lg:outline-t-border" />
+          </div>
+        ) : null}
       </Container>
     </section>
   );
@@ -232,7 +252,7 @@ async function FramedPortfolio({ ctx }: TemplatePageProps) {
       <Container>
         <div className={cn("p-6 sm:p-10", EMBOSS)}>
           <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
-          <GalleryBlock ctx={ctx} album={album} variant="grid" columns={3} take={take} bare className="[&_img]:rounded-none" />
+          <GalleryBlock ctx={ctx} album={album} variant="grid" columns={3} take={take} bare square />
         </div>
       </Container>
     </section>
@@ -264,8 +284,9 @@ function Home({ ctx }: TemplatePageProps) {
         portfolio: () => <FramedPortfolio ctx={ctx} />,
         features: () => <FeaturesBlock ctx={ctx} variant="list" />,
         stats: () => <StatsBlock ctx={ctx} variant="row" className={cn("border-y border-t-border bg-t-bg [&_dd]:font-heading", STATS_RULES)} />,
-        /* flat print, not a floating photo: the shared shadow-lg gives way to the same hairline frame as the hero image */
-        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_img]:border [&_img]:border-t-border [&_img]:shadow-none" />,
+        /* flat print, not a floating photo: the same hairline frame as the hero image (the shared shadow is already
+           none on this radius-none theme) */
+        about: () => <AboutBlock ctx={ctx} variant="image-left" className="bg-t-muted [&_img]:border [&_img]:border-t-border" />,
         brands: () => <BrandsMarquee ctx={ctx} speed="slow" className="bg-t-bg" />,
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="single" className="border-y border-t-border bg-t-muted" />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" />,
@@ -273,8 +294,8 @@ function Home({ ctx }: TemplatePageProps) {
         contact: () => (
           <>
             {/* hours are already listed in the footer on every page: do not repeat the table here */}
-            {/* the stacked layout splits into two columns from md: at tablet width the form got ~340px and its
-                placeholders were cut off, so info and form stay stacked until lg */}
+            {/* design choice: the stacked layout splits into two columns from md; on this press the details read
+                as one calm column above a full-width form until lg */}
             <ContactBlock
               ctx={ctx}
               layout="stacked"

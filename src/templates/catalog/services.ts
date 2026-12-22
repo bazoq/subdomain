@@ -1118,6 +1118,16 @@ export const serviceBlueprints: Blueprint[] = [
           { text: { en: "Delivery across Pakistan", ur: "پاکستان بھر میں ڈیلیوری" }, icon: "Truck" },
         ],
       },
+      // the pack list promised "Most jobs ready in 24-48 hours" (the FAQ says 5–7 days for wedding cards and boxes, this
+      // press's main trade) and repeated the hero's "Free design check" and finishes: reasons that fit a stationery press
+      features: {
+        items: [
+          { icon: "CalendarCheck", title: { en: "Dates you can plan on", ur: "طے شدہ تاریخ" }, text: { en: "Business cards in 1–2 days; wedding cards and boxes in 5–7. The date is fixed before we print.", ur: "بزنس کارڈ 1 سے 2 دن میں؛ شادی کارڈ اور ڈبے 5 سے 7 دن میں۔ تاریخ پرنٹ سے پہلے طے ہوتی ہے۔" } },
+          { icon: "Languages", title: { en: "English & Urdu typesetting", ur: "انگریزی اور اردو کمپوزنگ" }, text: { en: "Our own designers set your cards in English, Urdu or both.", ur: "ہمارے اپنے ڈیزائنر آپ کے کارڈ انگریزی، اردو یا دونوں میں تیار کرتے ہیں۔" } },
+          { icon: "Layers", title: { en: "Samples to touch", ur: "نمونے خود دیکھیں" }, text: { en: "Feel the papers, foils and box styles at the studio before you choose.", ur: "انتخاب سے پہلے اسٹوڈیو میں کاغذ، فوائل اور ڈبوں کے نمونے دیکھیں۔" } },
+          { icon: "Wallet", title: { en: "Better rates in bulk", ur: "زیادہ مقدار پر بہتر ریٹ" }, text: { en: "Larger runs of cards, labels and boxes cost less per piece.", ur: "کارڈ، لیبل اور ڈبوں کی زیادہ تعداد پر فی پیس قیمت کم۔" } },
+        ],
+      },
       // "15 yrs" / "24 hr" rendered as "yrs 15" / "hr 24" in Urdu (RTL): numeric values + localized labels
       stats: {
         items: [
