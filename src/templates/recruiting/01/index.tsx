@@ -43,11 +43,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     ? { label: { en: "WhatsApp your CV", ur: "سی وی واٹس ایپ کریں" }, href: "whatsapp" }
     : { label: { en: "Browse jobs", ur: "نوکریاں دیکھیں" }, href: "/jobs" };
   return (
-    // overflow-x-clip: the closed mobile drawer sits translated off-canvas inside the header, which otherwise
-    // widens the page so phones (Urdu/RTL especially) can scroll sideways. `clip` keeps sticky working.
-    // Hours "Open now / Closed" pill (home contact block, /contact): HoursTable's light-panel -600 text on its /15
-    // tint is 3.3:1 (emerald) and 4.0:1 (red) for 12px text; the -700 tones give 4.8:1 and 5.3:1.
-    <div className="flex min-h-screen flex-col overflow-x-clip [&_main_span.rounded-full.text-emerald-600]:text-emerald-700 [&_main_span.rounded-full.text-red-600]:text-red-700">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
       <div className="bg-t-secondary text-t-secondary-fg">
         <Container className="flex h-9 items-center justify-between gap-4 text-xs">
@@ -114,7 +110,7 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
         </div>
         <div className="relative hidden lg:block">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-1 ring-t-primary-fg/10" fallback={<Briefcase className="size-16 opacity-30" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" sizes="(min-width:1280px) 543px, (min-width:1024px) 46vw, 0px" crop={4 / 3} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-1 ring-t-primary-fg/10" fallback={<Briefcase className="size-16 opacity-30" />} />
           {badges.length ? (
             <ul className="absolute -bottom-6 start-6 flex gap-3">
               {badges.slice(0, 2).map((b, i) => (
@@ -180,7 +176,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
           {/* Stacked below lg the photo took its natural 3:2 height (720x481 at 768, growing from 224px as it loaded).
               A fixed 21:9 band (min 224px on phones) keeps the card compact and reserves the space up front;
               center_30% keeps the workers' helmets in frame. */}
-          <Img src={d.image} alt="" className="min-h-56 w-full object-cover object-[center_30%] max-lg:aspect-[21/9] lg:h-full" fallback={<Building2 className="size-14 opacity-30" />} />
+          <Img src={d.image} alt="" sizes="(min-width:1024px) 50vw, 100vw" className="min-h-56 w-full object-cover object-[center_30%] max-lg:aspect-[21/9] lg:h-full" fallback={<Building2 className="size-14 opacity-30" />} />
         </div>
       </Container>
     </section>
