@@ -1234,6 +1234,9 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "Name mugs, photo frames, engraved necklaces and tiny keepsakes, personalised by hand and gift-wrapped. Same-day delivery in the city, nationwide with cash on delivery.",
           ur: "نام والے مگ، فوٹو فریم، کندہ ہار اور چھوٹی یادگاریں، ہاتھ سے پرسنلائز اور گفٹ پیک۔ شہر میں اسی دن ڈیلیوری، پورے پاکستان میں کیش آن ڈیلیوری۔",
         },
+        // a first-time visitor's question is how personalising works: point the second button at the 4-step strip
+        // instead of the generic "Learn more" → About
+        secondaryCta: { label: { en: "How it works", ur: "یہ کیسے کام کرتا ہے" }, href: "/#features" },
       },
       // four tidy tiles for the 4-col grid, linked to the real gift categories (the pack's "Sale" tile used ?tags=, which the shop ignores)
       collections: {

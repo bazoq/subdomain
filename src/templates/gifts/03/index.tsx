@@ -8,7 +8,7 @@ import * as React from "react";
 import { ArrowRight, Heart, Sparkles } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { featuresSection, heroSection } from "@/templates/shared/sections";
+import { aboutSection, featuresSection, gallerySection, heroSection } from "@/templates/shared/sections";
 import { bannerSection, collectionsSection, featuredProductsSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
@@ -18,6 +18,8 @@ import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, PromoStr
 import type { FeaturesData } from "@/modules/shared/ui/section-types";
 import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
+import { getGallery } from "@/modules/shared/queries";
+import { gridSizes } from "@/lib/responsive-image";
 
 /* hand-drawn underline for headings (applied to h1/h2 via arbitrary variants) */
 const WAVY = "underline decoration-wavy decoration-t-accent decoration-[3px] underline-offset-8";
@@ -46,6 +48,42 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
 /* the same photo often comes back with different size params (?w=800 / ?w=1600): compare without the query */
 const imgKey = (src: string) => src.replace(/[?#].*$/, "");
 
+/** one hero mosaic tile: a product photo links to the product (its name is the alt text); the hero photo does not */
+type HeroTile = { src: string; href?: string; name?: string };
+
+/** Photos the collection tiles, About and gallery further down show, so the hero mosaic does not repeat one. */
+async function photosShownBelow(ctx: SiteContext): Promise<string[]> {
+  const out: string[] = [];
+  for (const it of section(ctx, collectionsSection)?.items ?? []) if (it.image) out.push(it.image);
+  const about = section(ctx, aboutSection);
+  if (about?.image) out.push(about.image);
+  const gallery = section(ctx, gallerySection);
+  if (gallery) {
+    // the same album fallback and arguments as GalleryBlock (take 12), so React cache() serves its query
+    const album = gallery.album ?? "general";
+    let rows = await getGallery(ctx.tenant.id, album, 12);
+    if (!rows.length && album !== "all") rows = await getGallery(ctx.tenant.id, "all", 12);
+    for (const r of rows) out.push(r.imageUrl);
+  }
+  return out;
+}
+
+/* `sizes` for the CDN srcset (the Unsplash photos are stored 800–1600px wide; the hero tiles render at ~200px) */
+// hero mosaic: 3 columns (gap-3), 6 from sm (gap-4); the dashed 2px border takes 4px of each tile
+const HERO_TILE_SIZES = gridSizes({ base: 3, sm: 6, gap: 12, gapSm: 16, inset: 4 });
+// banner photo: one column, two from lg (gap-8) inside the dashed card (2px border + p-4 / lg:p-6)
+const BANNER_SIZES = gridSizes({ base: 1, lg: 2, gap: 32, gapSm: 32, inset: 26 });
+// collection cards: p-3 + 2px border = 28px of each cell is not photo; gap-4 / sm:gap-6. The wide odd last card
+// spans both phone columns. Mirrors the column logic in Collections.
+function collectionSizes(n: number, wide: boolean): string {
+  const g = { gap: 16, gapSm: 24, inset: 28 };
+  const base = wide ? 1 : 2;
+  if (n === 3 || n === 6) return gridSizes({ base, sm: 3, ...g, maxWidth: n === 3 ? 1088 : undefined }); // lg:max-w-5xl
+  if (n === 2) return "(min-width: 1024px) 344px, calc(50vw - 52px)"; // lg:max-w-3xl
+  if (n === 1) return "(min-width: 1024px) 356px, calc(100vw - 60px)"; // lg:max-w-sm
+  return gridSizes({ base, lg: 4, ...g });
+}
+
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
@@ -59,7 +97,9 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
           cta={null}
           // Opaque muted bar. Bar/logo overrides target only .t-container so they never reach the #mobile-nav drawer; nav-link
           // styling is lg-only (the drawer is lg:hidden) and keeps the active page highlighted.
-          className="border-b-0 bg-t-muted [&>.t-container]:h-14 lg:[&>.t-container]:h-16 [&>.t-container>a]:rounded-full [&>.t-container>a]:bg-t-primary/10 [&>.t-container>a]:px-4 [&>.t-container>a]:py-1.5 [&>.t-container>a>span]:text-lg [&>.t-container>a>span]:text-t-primary lg:[&_nav_a]:rounded-full lg:[&_nav_a]:text-t-muted-fg lg:[&_nav_a:hover]:bg-t-primary/10 lg:[&_nav_a:hover]:text-t-primary lg:[&_nav_a[aria-current=page]]:bg-t-primary/10 lg:[&_nav_a[aria-current=page]]:text-t-primary"
+          // The logo mark and the active/hover nav pills are white (card) pills with the AA primary ink: primary text on a
+          // primary/10 tint over the lilac bar was 4.38:1 (axe color-contrast on every page).
+          className="border-b-0 bg-t-muted [&>.t-container]:h-14 lg:[&>.t-container]:h-16 [&>.t-container>a]:rounded-full [&>.t-container>a]:bg-t-card [&>.t-container>a]:px-4 [&>.t-container>a]:py-1.5 [&>.t-container>a]:shadow-sm [&>.t-container>a>span]:text-lg [&>.t-container>a>span]:text-t-primary-ink lg:[&_nav_a]:rounded-full lg:[&_nav_a]:text-t-muted-fg lg:[&_nav_a:hover]:bg-t-card lg:[&_nav_a:hover]:text-t-primary-ink lg:[&_nav_a[aria-current=page]]:bg-t-card lg:[&_nav_a[aria-current=page]]:text-t-primary-ink lg:[&_nav_a[aria-current=page]]:shadow-sm"
           rightSlot={
             <span className="relative inline-flex">
               <CartButton ctx={lc} mode="drawer" className="hover:bg-t-primary/10 [&>svg]:opacity-0" />
@@ -81,20 +121,49 @@ async function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
-  const tiles: string[] = [];
-  const seen = new Set<string>();
-  const add = (src?: string) => {
-    if (!src || tiles.length >= 6 || seen.has(imgKey(src))) return;
+  // The brief's "product mosaic": the hero photo, then one photo per product, each tile linking to its product.
+  // Products of the lead collection come first (the first collection tile links to /shop/c/<slug>; on the demo that is
+  // "Personalised", the mugs, frames and necklaces the headline names), then the rest of the catalogue. Products the
+  // featured grid below shows (both card photos are in its markup) and photos of the collection tiles, About and gallery
+  // are skipped, so nothing appears twice on the page; the hero slides and then the grid's products only fill a small
+  // catalogue.
+  // Before, the pack's four flower/gift-box slides filled the mosaic, a chocolate box repeated the grid's card and
+  // nothing in it was clickable.
+  const tiles: HeroTile[] = [];
+  const collections = section(ctx, collectionsSection);
+  const seen = new Set<string>((await photosShownBelow(ctx)).map(imgKey));
+  const fresh = (src?: string): src is string => !!src && !seen.has(imgKey(src));
+  const add = (src: string | undefined, product?: ProductDTO) => {
+    if (!fresh(src) || tiles.length >= 6) return;
     seen.add(imgKey(src));
-    tiles.push(src);
+    tiles.push(product ? { src, href: `/shop/${product.slug}`, name: t(product.name, lang) } : { src });
   };
-  for (const src of [h.image, ...(h.slides ?? [])]) add(src);
-  if (tiles.length < 6) {
-    const { items } = await getProducts(ctx.tenant.id, { sort: "featured", take: 12 });
-    for (const p of items) for (const src of p.images) add(src);
-  }
-  while (tiles.length < 6) tiles.push("");
+  // the owner's hero photo always leads (it is the LCP image), even when the gallery also has it
+  if (h.image) seen.delete(imgKey(h.image));
+  add(h.image);
+  const leadMatch = /^\/shop\/c\/([^/?#]+)/.exec(collections?.items[0]?.href ?? "");
+  const lead = leadMatch ? decodeURIComponent(leadMatch[1]) : null;
+  const grid = section(ctx, featuredProductsSection);
+  const [catalogue, gridItems] = await Promise.all([
+    getProducts(ctx.tenant.id, { sort: "featured", take: 24 }).then((r) => r.items),
+    grid ? loadProducts(ctx, grid.mode, grid.count) : [],
+  ]);
+  const leadItems = lead ? catalogue.filter((p) => p.category?.slug === lead) : [];
+  const inGrid = new Set(gridItems.map((p) => p.id));
+  const used = new Set<string>();
+  const addProducts = (list: ProductDTO[]) => {
+    for (const p of list) {
+      if (used.has(p.id)) continue;
+      used.add(p.id);
+      add(p.images.find(fresh), p);
+    }
+  };
+  addProducts([...leadItems, ...catalogue].filter((p) => !inGrid.has(p.id)));
+  for (const src of h.slides ?? []) add(src);
+  addProducts(gridItems);
+  while (tiles.length < 6) tiles.push({ src: "" });
   const tilt = ["rotate-1", "-rotate-2", "rotate-2", "-rotate-1", "rotate-1", "-rotate-2"];
+  const tileImg = "aspect-square w-full rounded-[var(--t-radius)] border-2 border-dashed border-t-border object-cover";
   return (
     <section className="bg-t-bg py-14 sm:py-20">
       <Container className="text-center">
@@ -110,11 +179,22 @@ async function Hero({ ctx }: TemplatePageProps) {
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary" />
         </div>
         <ul className="mt-14 grid grid-cols-3 gap-3 sm:grid-cols-6 sm:gap-4">
-          {tiles.map((src, i) => (
-            <li key={i} className={cn("transition hover:rotate-0 hover:scale-105", tilt[i])}>
-              <Img src={src} alt="" priority={i === 0} className="aspect-square w-full rounded-[var(--t-radius)] border-2 border-dashed border-t-border object-cover" fallback={<Heart className="size-8 text-t-primary/40" />} />
-            </li>
-          ))}
+          {tiles.map((tile, i) => {
+            const img = (
+              <Img src={tile.src} alt={tile.name ?? ""} priority={i === 0} sizes={HERO_TILE_SIZES} crop={1} className={cn(tileImg, tile.href && "group-hover:border-t-primary")} fallback={<Heart className="size-8 text-t-primary/40" />} />
+            );
+            return (
+              <li key={i} className={cn("transition", tile.href && "hover:rotate-0 hover:scale-105 focus-within:rotate-0", tilt[i])}>
+                {tile.href ? (
+                  <SmartLink href={tile.href} ctx={ctx} title={tile.name} className="group block rounded-[var(--t-radius)]">
+                    {img}
+                  </SmartLink>
+                ) : (
+                  img
+                )}
+              </li>
+            );
+          })}
         </ul>
         {h.badges?.length ? (
           <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2">
@@ -155,7 +235,7 @@ function Collections({ ctx }: TemplatePageProps) {
             return (
               <li key={i} className={cn(wide && (threes ? "col-span-2 sm:col-span-1" : "col-span-2 lg:col-span-1"))}>
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group block rounded-[var(--t-radius)] border-2 border-dashed border-t-border bg-t-card p-3 transition hover:border-t-primary">
-                  <Img src={it.image} alt="" className={cn("w-full rounded-[var(--t-radius)] object-cover", wide ? (threes ? "aspect-[2/1] sm:aspect-square" : "aspect-[2/1] lg:aspect-square") : "aspect-square")} fallback={<Sparkles className="size-10 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" sizes={collectionSizes(n, wide)} crop={wide ? undefined : 1} className={cn("w-full rounded-[var(--t-radius)] object-cover", wide ? (threes ? "aspect-[2/1] sm:aspect-square" : "aspect-[2/1] lg:aspect-square") : "aspect-square")} fallback={<Sparkles className="size-10 text-t-primary/40" />} />
                   <h3 className="font-heading mt-3 text-lg font-semibold text-t-fg group-hover:text-t-primary">{t(it.title, lang)}</h3>
                   {sub ? <p className="text-sm text-t-muted-fg">{sub}</p> : null}
                 </SmartLink>
@@ -178,8 +258,10 @@ async function Products({ ctx }: TemplatePageProps) {
     <section id="products" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} className={WAVY_H2} />
-        {/* sm:grid-cols-2 overrides the grid's 3-col tablet step: the loader returns whole rows of 4, which left 3 + 3 + 2 */}
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-2 [&_article]:transition [&_article:hover]:border-dashed [&_article:hover]:border-t-primary [&_article:hover]:shadow-none" />
+        {/* No column classes here: the shared grid already picks whole rows for the 4/8/12/16 products the loader returns
+            (8 → 2 columns on tablets, 4 on desktop) and sizes the card photos from the same counts; a local
+            sm:grid-cols-2 made it size them for 3 columns. The "Featured" badge would only repeat the section title. */}
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} hideFeaturedBadge className="[&_article]:border-2 [&_article]:transition [&_article:hover]:border-dashed [&_article:hover]:border-t-primary [&_article:hover]:shadow-none" />
         <div className="mt-10 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -240,7 +322,7 @@ function Banner({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary rounded-full" />
             </div>
           </div>
-          <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<Heart className="size-16 text-t-primary/30" />} />
+          <Img src={d.image} alt="" sizes={BANNER_SIZES} crop={4 / 3} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<Heart className="size-16 text-t-primary/30" />} />
         </div>
       </Container>
     </section>
