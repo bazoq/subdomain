@@ -146,7 +146,7 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
           <div className="t-card @container p-5">
             <p className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:normal-case rtl:tracking-normal">{t(rs.agent, lang)}</p>
             <div className="mt-2 flex items-center gap-3">
-              <Img src={resolvedAgent.imageUrl ?? undefined} alt={localizedText(resolvedAgent.name, lang)} className="size-14 shrink-0 rounded-full object-cover" />
+              <Img src={resolvedAgent.imageUrl ?? undefined} alt={localizedText(resolvedAgent.name, lang)} sizes="56px" crop={1} width={56} height={56} className="size-14 shrink-0 rounded-full object-cover" />
               <div className="min-w-0">
                 <p className="font-heading font-semibold">{localizedText(resolvedAgent.name, lang)}</p>
                 <p className="truncate text-sm text-t-muted-fg">{t(resolvedAgent.role as LocalizedString, lang)}</p>

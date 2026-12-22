@@ -3,6 +3,7 @@ import { SearchX } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import type { PropertyListResult } from "../queries";
 import { propertiesHref } from "../helpers";
 import { foundLabel, rs } from "../strings";
@@ -42,6 +43,8 @@ export function PropertyGrid({
     { key: "price_asc", label: t(rs.priceLow, lang) },
     { key: "price_desc", label: t(rs.priceHigh, lang) },
   ];
+  // card photo width: `columns` per row from lg, 2 from sm (gap-5)
+  const imageSizes = gridSizes({ base: 1, sm: 2, lg: columns, gap: 20, gapSm: 20 });
   return (
     <div className={className}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -66,7 +69,7 @@ export function PropertyGrid({
       </div>
       <div className={cn("grid gap-5 sm:grid-cols-2", columns === 3 && "lg:grid-cols-3", columns === 4 && "lg:grid-cols-4")}>
         {result.items.map((p) => (
-          <PropertyCard key={p.id} property={p} ctx={ctx} />
+          <PropertyCard key={p.id} property={p} ctx={ctx} imageSizes={imageSizes} />
         ))}
       </div>
       <PropertiesPagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => propertiesHref({ ...params, page: p })} lang={lang} />

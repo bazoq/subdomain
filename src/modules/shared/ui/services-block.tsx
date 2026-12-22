@@ -5,10 +5,14 @@ import type { SiteContext } from "@/templates/types";
 import { Container, Icon, Img, SectionHeading } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { gridSizes, restylesImageBox } from "@/lib/responsive-image";
 import { getServices } from "@/modules/shared/queries";
 import { asLocalizedList, localizedText } from "@/modules/shared/content-types";
 
 type HeadingData = { eyebrow?: LocalizedString | string; title?: LocalizedString; subtitle?: LocalizedString };
+
+/** Image-card photo width in a 1 → 2 (sm) → 3 (lg) column grid with gap-6: the default of `ServiceCard`. */
+const SERVICE_CARD_SIZES = gridSizes({ base: 1, sm: 2, lg: 3, gap: 24, gapSm: 24 });
 
 /**
  * Plain-text "From Rs 2,500 · per 100" label. Urdu reads "2,500 روپے سے" (amount formatted in Urdu so no
@@ -85,6 +89,8 @@ export function ServiceCard({
   showPrice = true,
   compact = false,
   hideFeaturedBadge = false,
+  imageSizes = SERVICE_CARD_SIZES,
+  cropImage = true,
 }: {
   ctx: SiteContext;
   service: Service;
@@ -97,6 +103,10 @@ export function ServiceCard({
   compact?: boolean;
   /** image variant: no "Featured" pill (pass it when every listed service is featured, where it tells nothing). */
   hideFeaturedBadge?: boolean;
+  /** image variant: the photo's `sizes` in the grid it sits in (default: 1 → 2 → 3 columns, gap-6) */
+  imageSizes?: string;
+  /** image variant: crop the CDN photo to the 4:3 box; pass false when the caller restyles that box */
+  cropImage?: boolean;
 }) {
   const href = `/services/${service.slug}`;
   const name = t(service.name as LocalizedString, ctx.lang);
@@ -145,7 +155,7 @@ export function ServiceCard({
             order and hidden from AT (3 tab stops per card before). The "Featured" pill sits beside it, not inside,
             so it is still announced; Urdu gets the 13px RTL `text-xs` instead of 11px Nastaliq. */}
         <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden">
-          <Img src={service.imageUrl} alt="" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
+          <Img src={service.imageUrl} alt="" sizes={imageSizes} crop={cropImage ? 4 / 3 : undefined} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Icon name={service.icon ?? undefined} className="size-10 opacity-40" />} />
         </Link>
         {service.isFeatured && !hideFeaturedBadge ? <span className="absolute start-3 top-3 rounded-[var(--t-radius)] bg-t-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-t-accent-fg rtl:text-xs rtl:tracking-normal rtl:normal-case">{t(ui.featured, ctx.lang)}</span> : null}
         <div className="flex flex-1 flex-col p-5">
@@ -225,6 +235,20 @@ export function serviceGridItemClass(count: number): string | undefined {
   if (count % 2) return "h-auto w-full max-w-md md:max-w-none md:w-[calc((100%-3rem)/3)]";
   return "h-auto w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 }
+/**
+ * Image-card photo `sizes` for the `serviceGridClass` / `serviceGridItemClass` layout of `count` cards (pass it to
+ * `ServiceCard imageSizes`): one card is max-w-md (448px); 2 and 4 sit 2 per row in a max-w-4xl grid; odd counts are
+ * one max-w-md column below md, then 3 per row; 6, 12 … and other even counts go 1 → 2 (sm) → 3 (lg). Gap-6 throughout.
+ */
+export function serviceGridImageSizes(count: number): string {
+  if (count === 1) return "(min-width: 480px) 448px, calc(100vw - 32px)";
+  // (896 - 24) / 2 once the container is 896px wide (from 944px, sm padding)
+  if (count === 2 || count === 4) return "(min-width: 944px) 436px, (min-width: 640px) calc((100vw - 72px) / 2), calc(100vw - 32px)";
+  if (count % 6 !== 0 && count % 2) {
+    return "(min-width: 1280px) 390px, (min-width: 1024px) calc((100vw - 112px) / 3), (min-width: 768px) calc((100vw - 96px) / 3), (min-width: 480px) 448px, calc(100vw - 32px)";
+  }
+  return SERVICE_CARD_SIZES;
+}
 
 /**
  * Centres an odd last card at column width where a block's card grid is 2 columns wide: from sm up for a
@@ -275,6 +299,10 @@ export async function ServicesBlock({
   const cols = columns === 2 ? "sm:grid-cols-2" : columns === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3";
   // A "Featured" pill on every card (all listed services featured, or a featured-only list) carries no information.
   const hideFeaturedBadge = rows.every((s) => s.isFeatured);
+  // image cards: photo width per column step (gap-6); no 4:3 CDN crop when the template restyles the photo box
+  // (printing-04 `[&_article_img]:aspect-[2/1]`)
+  const imageSizes = gridSizes({ base: 1, sm: 2, lg: columns, gap: 24, gapSm: 24 });
+  const cropImage = !restylesImageBox(className);
   const body =
     variant === "list" ? (
       <div className="mx-auto max-w-4xl">
@@ -285,7 +313,7 @@ export async function ServicesBlock({
     ) : (
       <div className={cn("grid gap-6", cols, orphanFreeGrid(columns, className))}>
         {rows.map((s) => (
-          <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} light={light} showFeatures={showFeatures} showPrice={showPrice} hideFeaturedBadge={hideFeaturedBadge} />
+          <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} light={light} showFeatures={showFeatures} showPrice={showPrice} hideFeaturedBadge={hideFeaturedBadge} imageSizes={imageSizes} cropImage={cropImage} />
         ))}
       </div>
     );

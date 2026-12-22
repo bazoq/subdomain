@@ -5,6 +5,7 @@ import type { SiteContext } from "@/templates/types";
 import { Img } from "@/templates/ui";
 import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { gridSizes, restylesImageBox } from "@/lib/responsive-image";
 import { localizedText } from "@/modules/shared/content-types";
 import { durationText, kindLabel, packageDestination, parseDepartures } from "../helpers";
 import { ts } from "../strings";
@@ -23,7 +24,21 @@ export function formatDeparture(iso: string, lang: Lang, weekday = false): strin
   });
 }
 
-export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: SiteContext; className?: string }) {
+/** Photo width of a card in the 1 → 2 (sm) → 3 (lg) column grids (gap-5) of /packages, `FeaturedPackages` and Umrah. */
+export const PACKAGE_CARD_SIZES = gridSizes({ base: 1, sm: 2, lg: 3, gap: 20, gapSm: 20 });
+
+export function PackageCard({
+  pkg,
+  ctx,
+  className,
+  imageSizes = PACKAGE_CARD_SIZES,
+}: {
+  pkg: TravelPackage;
+  ctx: SiteContext;
+  className?: string;
+  /** photo `sizes` for the grid the card sits in (default: 1 → 2 → 3 columns, gap-5) */
+  imageSizes?: string;
+}) {
   const lang = ctx.lang;
   const title = t(pkg.title as LocalizedString, lang);
   const href = `/packages/${pkg.slug}`;
@@ -32,7 +47,9 @@ export function PackageCard({ pkg, ctx, className }: { pkg: TravelPackage; ctx: 
   return (
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-lg", className)}>
       <div className="relative aspect-[4/3] overflow-hidden">
-        <Img src={pkg.images[0]} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+        {/* the photo box is 4:3 at every width, so the CDN photo is cropped to it, unless the caller restyles the box
+            (the wide 16:9 tail cards of /packages) */}
+        <Img src={pkg.images[0]} alt={title} sizes={imageSizes} crop={restylesImageBox(className) ? undefined : 4 / 3} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         {/* Urdu: the 13px `text-xs` step, no letter-spacing (uppercase and tracking mean nothing in Nastaliq; 11px was hard to read) */}
         <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3 rtl:text-xs rtl:tracking-normal rtl:normal-case">
           <span className={cn(PILL, "bg-t-primary px-2 py-0.5 text-t-primary-fg")}>{kindLabel(pkg.kind, lang)}</span>

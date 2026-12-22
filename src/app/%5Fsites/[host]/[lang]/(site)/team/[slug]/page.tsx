@@ -107,7 +107,14 @@ export default async function TeamMemberPage({ params }: Props) {
             {/* sm–lg: the aside is full width there, so the card turns sideways (13rem portrait beside the contact
                 links) instead of a ~720×900px photo at 768 */}
             <div className="t-card overflow-hidden sm:max-lg:grid sm:max-lg:grid-cols-[13rem_1fr] sm:max-lg:items-center">
-              <Img src={m.imageUrl ?? ""} alt={name} className="aspect-[4/5] w-full object-cover" />
+              {/* a third of the lg grid (gap-10), the 13rem column at sm–lg, full width on phones; 4:5 throughout */}
+              <Img
+                src={m.imageUrl ?? ""}
+                alt={name}
+                sizes="(min-width: 1280px) 379px, (min-width: 1024px) calc((100vw - 144px) / 3), (min-width: 640px) 208px, calc(100vw - 32px)"
+                crop={4 / 5}
+                className="aspect-[4/5] w-full object-cover"
+              />
               <div className="space-y-3 p-5 text-sm sm:max-lg:p-6">
                 {m.phone ? (
                   <a href={`tel:${m.phone}`} className="flex items-center gap-2 hover:text-t-primary" dir="ltr">

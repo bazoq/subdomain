@@ -4,7 +4,24 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight, ImageIcon, X } from "lucide-react";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
 import { rs } from "../strings";
+
+/*
+ * Photo widths on the property page: the gallery fills the main column of `lg:grid-cols-[1fr_360px]` (gap-8) in
+ * `.t-container` — 100vw - 32px / - 48px from sm, 100vw - 456px from lg, 824px from 1280. From md the cover takes 2/3
+ * of it (`md:grid-cols-[2fr_1fr]`, gap-2) and the thumbnails the last third.
+ */
+const COVER_SIZES =
+  "(min-width: 1280px) 544px, (min-width: 1024px) calc((100vw - 464px) * 2 / 3), (min-width: 768px) calc((100vw - 56px) * 2 / 3), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+/**
+ * Thumbnails: 4 per row (4:3) below md; from md their boxes follow the cover's height, mostly portrait-ish, so a
+ * landscape photo needs about the column's width (a lone thumbnail spans both rows: about 5/8 of the gallery).
+ */
+function thumbSizes(m: number): string {
+  const md = (minus: number) => (m === 1 ? `calc((100vw - ${minus}px) * 5 / 8)` : `calc((100vw - ${minus}px) / 3)`);
+  return `(min-width: 1280px) ${m === 1 ? 510 : 272}px, (min-width: 1024px) ${md(464)}, (min-width: 768px) ${md(56)}, (min-width: 640px) calc((100vw - 72px) / 4), calc((100vw - 56px) / 4)`;
+}
 
 /**
  * Cover photo + up to 4 thumbnails of the other photos, with a full-screen lightbox. Handles 0..n images.
@@ -56,7 +73,7 @@ export function PropertyGallery({ images, alt, lang = "en", className }: { image
       <div className="grid gap-2 md:grid-cols-[2fr_1fr]">
         <button type="button" onClick={() => show(0)} className="group relative aspect-[16/10] overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label={t(rs.openGallery, lang)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[0]} alt={`${alt} — 1 / ${n}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
+          <img src={images[0]} srcSet={responsiveSrcSet(images[0], { ratio: 16 / 10 })} sizes={COVER_SIZES} alt={`${alt} — 1 / ${n}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
           <span dir="ltr" className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
             1 / {n}
           </span>
@@ -76,7 +93,7 @@ export function PropertyGallery({ images, alt, lang = "en", className }: { image
                     className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] bg-t-muted md:aspect-auto", m === 1 && "md:row-span-2", m === 3 && j === 0 && "md:col-span-2")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={src} srcSet={responsiveSrcSet(src)} sizes={thumbSizes(m)} alt="" className="absolute inset-0 h-full w-full object-cover" />
                     {last ? <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-semibold text-white">+{more}</span> : null}
                   </button>
                 );
@@ -114,7 +131,7 @@ export function PropertyGallery({ images, alt, lang = "en", className }: { image
             {images.map((src, k) => (
               <button key={src + k} type="button" onClick={() => setI(k)} aria-label={showLabel(k)} className={cn("h-14 w-20 shrink-0 overflow-hidden rounded border-2", k === i ? "border-white" : "border-transparent opacity-60 hover:opacity-100")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="h-full w-full object-cover" />
+                <img src={src} srcSet={responsiveSrcSet(src, { ratio: 80 / 56 })} sizes="80px" alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>

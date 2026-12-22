@@ -10,6 +10,7 @@ import { db } from "@/server/db";
 import { Container, RichText } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { formatDate } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
 import { getPost, publicPostsWhere } from "@/modules/shared/queries";
 import { Breadcrumbs } from "@/modules/shared/ui/breadcrumbs";
 import { PostCard } from "@/modules/shared/ui/posts-block";
@@ -73,8 +74,15 @@ export default async function BlogPostPage({ params }: Props) {
         </header>
         <Container className="max-w-3xl py-10 sm:py-14">
           {p.coverUrl ? (
+            // 16:9 across the max-w-3xl column (48rem less the container padding)
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.coverUrl} alt={title} className="mb-10 aspect-[16/9] w-full rounded-[var(--t-radius)] object-cover" />
+            <img
+              src={p.coverUrl}
+              srcSet={responsiveSrcSet(p.coverUrl, { ratio: 16 / 9 })}
+              sizes="(min-width: 1024px) 704px, (min-width: 768px) 720px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+              alt={title}
+              className="mb-10 aspect-[16/9] w-full rounded-[var(--t-radius)] object-cover"
+            />
           ) : null}
           <RichText value={p.content as LocalizedString} lang={ctx.lang} className="text-base leading-relaxed sm:text-lg" />
           <Link href="/blog" className="mt-10 inline-flex items-center gap-2 text-sm font-semibold text-t-primary hover:underline">

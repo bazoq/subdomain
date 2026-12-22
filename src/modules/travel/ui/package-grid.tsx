@@ -3,6 +3,7 @@ import { SearchX } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import type { PackageListResult } from "../queries";
 import { packagesHref } from "../helpers";
 import { ts } from "../strings";
@@ -43,6 +44,9 @@ export function PackageGrid({
   // tail span 3 so 10 packages read 3/3/2/2 and 8 read 3/3/2) instead of leaving a lone or off-centre card.
   const rem = n % 3;
   const wide = columns === 3 && n > 3 ? (rem === 1 ? 4 : rem === 2 ? 2 : 0) : 0;
+  // card photo widths: `columns` per row from lg (gap-5); the wide tail cards are 2 per row there
+  const imageSizes = gridSizes({ base: 1, sm: 2, lg: columns, gap: 20, gapSm: 20 });
+  const wideSizes = gridSizes({ base: 1, sm: 2, gap: 20, gapSm: 20 });
   return (
     <div className={className}>
       <p className="mb-4 text-sm text-t-muted-fg" aria-live="polite">
@@ -61,6 +65,7 @@ export function PackageGrid({
               // wider tail cards get a wider photo so their rows stay about as tall as the 3-up rows
               i >= n - wide && "lg:col-span-3 lg:[&>div:first-child]:aspect-[16/9]",
             )}
+            imageSizes={i >= n - wide ? wideSizes : imageSizes}
           />
         ))}
       </div>

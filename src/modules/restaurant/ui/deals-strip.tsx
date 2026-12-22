@@ -2,6 +2,7 @@ import { ImageIcon } from "lucide-react";
 import type { SiteContext } from "@/templates/types";
 import { t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { responsiveSrcSet, restylesImageBox } from "@/lib/responsive-image";
 import { getFeaturedItems } from "../queries";
 import { rs } from "../strings";
 import { itemStartingPrice } from "../types";
@@ -12,6 +13,8 @@ export async function DealsStrip({ ctx, take = 8, title, className }: { ctx: Sit
   const items = await getFeaturedItems(ctx.tenant.id, take);
   if (!items.length) return null;
   const lang = ctx.lang;
+  // photos fill a 4:3 box on a w-56 / sm:w-64 card: cropped to it on the CDN unless the caller restyles the box
+  const ratio = restylesImageBox(className) ? undefined : 4 / 3;
   return (
     <section className={cn("py-10", className)}>
       <div className="t-container">
@@ -29,7 +32,14 @@ export async function DealsStrip({ ctx, take = 8, title, className }: { ctx: Sit
               <div className="relative aspect-[4/3] overflow-hidden">
                 {item.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.imageUrl} alt={t(item.name, lang)} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
+                  <img
+                    src={item.imageUrl}
+                    srcSet={responsiveSrcSet(item.imageUrl, { ratio })}
+                    sizes="(min-width: 640px) 256px, 224px"
+                    alt={t(item.name, lang)}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition group-hover:scale-105"
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center bg-t-muted text-t-muted-fg">
                     <ImageIcon className="size-8 opacity-40" />

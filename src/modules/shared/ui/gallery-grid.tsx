@@ -4,7 +4,7 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { cn, safeImageSrc } from "@/lib/utils";
-import { gridSizes, responsiveSrcSet } from "@/lib/responsive-image";
+import { gridClassOverrides, gridSizes, responsiveSrcSet, restylesImageBox } from "@/lib/responsive-image";
 
 export type GalleryImage = { id: string; src: string; caption: string };
 
@@ -30,6 +30,16 @@ export function galleryPhotoName(caption: string, index: number, lang: Lang, lab
 }
 
 /**
+ * Tile photo `sizes`: a strip slide (w-64 sm:w-80), else one of 2 columns on phones and `columns` from md (gap-3),
+ * with the columns, gaps and max width the caller's own `className` sets on the grid (`grid-cols-3`, `max-w-md` …).
+ */
+export function galleryTileSizes(variant: "grid" | "masonry" | "strip", columns: 2 | 3 | 4, className?: string): string {
+  if (variant === "strip") return "(min-width: 640px) 320px, 256px";
+  // `columns` 2 is a plain grid-cols-2 (no md step), so a caller's `grid-cols-1` holds at every width
+  return gridSizes({ base: 2, md: columns === 2 ? undefined : columns, gap: 12, gapSm: 12, ...(variant === "grid" ? gridClassOverrides(className) : {}) });
+}
+
+/**
  * Image grid with a dependency-free lightbox (keyboard: Esc / arrows).
  * a11y: every tile is a labelled button, the lightbox is a modal dialog that takes focus on open and gives it
  * back on close, the "n of N" counter is `aria-live="polite"`, and the `strip` variant is announced as a carousel.
@@ -43,6 +53,8 @@ export function GalleryGrid({
   rounded = true,
   legacyMasonry = false,
   label,
+  sizes,
+  cropTiles = true,
 }: {
   items: GalleryImage[];
   variant?: "grid" | "masonry" | "strip";
@@ -54,6 +66,13 @@ export function GalleryGrid({
   legacyMasonry?: boolean;
   /** the gallery's title (section heading): names uncaptioned photos "<label> – photo N" (see galleryPhotoName) */
   label?: string;
+  /** tile photo `sizes`, for callers whose styles change the columns where `className` cannot show it (default: `galleryTileSizes`) */
+  sizes?: string;
+  /**
+   * Crop CDN photos to their tile box (grid squares, 4:3 strip slides, the masonry tile ratios). Pass false when the
+   * caller restyles the tiles' aspect from outside; classes in `className` that do are detected (`restylesImageBox`).
+   */
+  cropTiles?: boolean;
 }) {
   const [active, setActive] = React.useState<number | null>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -85,12 +104,12 @@ export function GalleryGrid({
   if (!items.length) return null;
   const r = rounded ? "rounded-[var(--t-radius)]" : "";
   const colCls = columns === 2 ? "grid-cols-2" : columns === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-3";
-  // photo width: a strip slide (w-64 sm:w-80), else one of 2 columns on phones / `columns` from md (gap-3);
-  // CDN photos (Unsplash) then load a right-sized candidate
-  const tileSizes = variant === "strip" ? "(min-width: 640px) 320px, 256px" : gridSizes({ base: 2, md: columns, gap: 12, gapSm: 12 });
-  const tile = (img: GalleryImage, i: number, extra?: string, style?: React.CSSProperties) => {
+  // CDN photos (Unsplash) load a right-sized candidate, cropped to the tile box where it has a fixed ratio
+  const tileSizes = sizes ?? galleryTileSizes(variant, columns, className);
+  const crop = cropTiles && !restylesImageBox(className);
+  const tile = (img: GalleryImage, i: number, extra?: string, style?: React.CSSProperties, ratio?: number) => {
     const src = safeImageSrc(img.src) ?? undefined;
-    const srcSet = responsiveSrcSet(src);
+    const srcSet = responsiveSrcSet(src, { ratio: crop ? ratio : undefined });
     return (
       <button
         key={img.id}
@@ -143,6 +162,8 @@ export function GalleryGrid({
                   i,
                   cn(scale === 1 && (h === 1 ? "aspect-square" : "aspect-[4/5]"), k === col.length - 1 && "flex-1"),
                   scale === 1 ? undefined : { aspectRatio: `1 / ${+(h * scale).toFixed(3)}` },
+                  // the last tile grows (flex-1) to level the columns: its box has no fixed ratio, so no crop
+                  k === col.length - 1 ? undefined : 1 / +(h * scale).toFixed(3),
                 ),
               )}
             </div>
@@ -172,12 +193,12 @@ export function GalleryGrid({
         <div className={cn("flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]", className)} role="region" aria-roledescription="carousel" aria-label={t(ui.gallery, lang)}>
           {items.map((img, i) => (
             <div key={img.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} ${t(gs.ofN, lang)} ${items.length}`} className="shrink-0 snap-start">
-              {tile(img, i, "aspect-[4/3] w-64 sm:w-80")}
+              {tile(img, i, "aspect-[4/3] w-64 sm:w-80", undefined, 4 / 3)}
             </div>
           ))}
         </div>
       ) : (
-        <div className={cn("grid gap-3", colCls, className)}>{items.map((img, i) => tile(img, i, "aspect-square"))}</div>
+        <div className={cn("grid gap-3", colCls, className)}>{items.map((img, i) => tile(img, i, "aspect-square", undefined, 1))}</div>
       )}
 
       {active != null ? (

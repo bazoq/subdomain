@@ -5,6 +5,7 @@ import * as React from "react";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
 import { joinList } from "@/modules/shared/i18n-format";
 import { useDialogFocus } from "@/modules/shared/ui/use-dialog-focus";
 import { rs } from "../strings";
@@ -79,7 +80,7 @@ export function CartDrawer({ ctx, fallback = false }: { ctx: RestaurantCtx; fall
                 <li key={l.key} className="flex gap-3 py-3">
                   {l.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={l.imageUrl} alt="" className="size-16 shrink-0 rounded-[var(--t-radius)] object-cover" />
+                    <img src={l.imageUrl} srcSet={responsiveSrcSet(l.imageUrl, { ratio: 1 })} sizes="64px" alt="" width={64} height={64} className="size-16 shrink-0 rounded-[var(--t-radius)] object-cover" />
                   ) : null}
                   <div className="min-w-0 flex-1">
                     <p className="font-medium leading-snug">

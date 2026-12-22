@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { SiteContext } from "@/templates/types";
-import { Container } from "@/templates/ui";
+import { Container, Img } from "@/templates/ui";
 import { cn } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/modules/shared/ui/breadcrumbs";
 import { contrast, luminance, themeColor } from "@/modules/shared/ui/section-blocks";
@@ -102,9 +102,10 @@ export function PageHero({
       {v === "image" && image ? (
         <>
           {/* The band is short and wide, so a centred crop of a portrait or people photo showed only a chin: the
-              crop sits a quarter of the way down, where faces and the subject usually are. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover object-[center_25%]" />
+              crop sits a quarter of the way down, where faces and the subject usually are. Full-bleed, so the CDN
+              candidate follows the viewport width (no box-ratio crop: the band's height follows its text); it is the
+              page's LCP image. A photo that fails to load leaves the dark band (transparent box, no broken glyph). */}
+          <Img src={image} alt="" sizes="100vw" priority fallback={false} className="absolute inset-0 h-full w-full bg-transparent object-cover object-[center_25%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30" />
         </>
       ) : null}

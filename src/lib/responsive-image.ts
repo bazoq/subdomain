@@ -104,6 +104,16 @@ export function responsiveSrcSet(src: string | null | undefined, opts: ResizeOpt
   return parts.every(Boolean) ? parts.join(", ") : undefined;
 }
 
+/**
+ * True when classes restyle an image box from outside (any `aspect-*`, including the `aspect-auto` of a spanned
+ * tile, or an object position such as `object-top` / `object-[center_20%]`). A shared component then leaves its CDN
+ * photo uncropped (no `crop` / `ratio`), so the template's own box and focal point still show what they did. A
+ * `col-span` alone keeps the box ratio (a wider card or a bigger square), so it does not count.
+ */
+export function restylesImageBox(className: string | null | undefined): boolean {
+  return /aspect-|object-(?:top|bottom|left|right|center|\[)/.test(className ?? "");
+}
+
 /* ---------- `sizes` for grid layouts ---------- */
 
 /** Tailwind breakpoints (px) the templates use. */
@@ -123,6 +133,55 @@ export interface GridSizesInput {
   inset?: number;
   /** max width of the container in px (`.t-container`: 1280) */
   maxWidth?: number;
+}
+
+/** Tailwind spacing step (`gap-3`, `gap-x-2.5`) in px; `gap-px` is 1px. */
+function spacingPx(step: string): number | null {
+  if (step === "px") return 1;
+  const n = Number(step);
+  return Number.isFinite(n) && n >= 0 ? n * 4 : null;
+}
+
+/** Tailwind `max-w-*` container sizes (px). */
+const MAX_W: Record<string, number> = { xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896, "5xl": 1024, "6xl": 1152, "7xl": 1280 };
+
+/**
+ * Column counts and gaps that a caller's `className` sets on a grid, for `gridSizes`: `grid-cols-3` → base,
+ * `sm:` / `md:` / `lg:` / `xl:grid-cols-N` → that breakpoint, `gap-N` / `gap-x-N` → `gap`, `sm:gap(-x)-N` → `gapSm`
+ * (a column gap wins over a plain gap), and a plain `max-w-md` … `max-w-7xl` cap → `maxWidth` (the cap plus the
+ * 64px container padding `gridSizes` takes off at that width). Only plain and single-breakpoint utilities count
+ * (`max-sm:`, `rtl:`, `[&>…]:` rules restyle children, not the grid's columns). Merge the result over the component's
+ * own defaults: tailwind-merge drops the component's utility of the same breakpoint, so the caller's value is the one
+ * in effect.
+ */
+export function gridClassOverrides(className: string | null | undefined): Partial<GridSizesInput> {
+  const out: Partial<GridSizesInput> = {};
+  const gapX: { base?: number; sm?: number } = {};
+  for (const token of (className ?? "").split(/\s+/)) {
+    const cols = /^(?:(sm|md|lg|xl):)?grid-cols-(\d{1,2})$/.exec(token);
+    if (cols) {
+      const n = Number(cols[2]);
+      if (n > 0) out[(cols[1] as "sm" | "md" | "lg" | "xl" | undefined) ?? "base"] = n;
+      continue;
+    }
+    const cap = /^max-w-(\w+)$/.exec(token);
+    if (cap && MAX_W[cap[1]]) {
+      out.maxWidth = Math.min(MAX_W[cap[1]] + 64, 1280);
+      continue;
+    }
+    const gap = /^(?:(sm):)?gap(-x)?-(px|\d{1,2}(?:\.5)?)!?$/.exec(token);
+    if (gap) {
+      const px = spacingPx(gap[3]);
+      if (px == null) continue;
+      const key = gap[1] ? "sm" : "base";
+      if (gap[2]) gapX[key] = px;
+      else if (key === "sm") out.gapSm = px;
+      else out.gap = px;
+    }
+  }
+  if (gapX.base != null) out.gap = gapX.base;
+  if (gapX.sm != null) out.gapSm = gapX.sm;
+  return out;
 }
 
 /**

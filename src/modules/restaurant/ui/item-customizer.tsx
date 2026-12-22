@@ -5,6 +5,7 @@ import * as React from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { ls, t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
 import { rs } from "../strings";
 import type { CartLineInput, MenuItemDto, MenuModifierGroupDto, RestaurantCtx } from "../types";
 import { TagBadges } from "./tag-badges";
@@ -169,8 +170,9 @@ export function ItemCustomizer({
       <div className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[min(var(--t-radius),1rem)] bg-t-card text-t-fg shadow-2xl sm:rounded-[min(var(--t-radius),1.25rem)]">
         {item.imageUrl ? (
           <div className="relative h-44 w-full shrink-0 sm:h-52">
+            {/* full width of the sheet on phones, the max-w-lg (512px) dialog from sm; the box ratio follows the width */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.imageUrl} alt={name} className="h-full w-full object-cover" />
+            <img src={item.imageUrl} srcSet={responsiveSrcSet(item.imageUrl)} sizes="(min-width: 512px) 512px, 100vw" alt={name} className="h-full w-full object-cover" />
             <TagBadges tags={item.tags} lang={lang} className="absolute start-3 top-3" />
           </div>
         ) : null}

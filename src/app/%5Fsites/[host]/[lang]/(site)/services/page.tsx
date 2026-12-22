@@ -6,7 +6,7 @@ import { Container } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { ServiceCard, serviceGridClass, serviceGridItemClass } from "@/modules/shared/ui/services-block";
+import { ServiceCard, serviceGridClass, serviceGridImageSizes, serviceGridItemClass } from "@/modules/shared/ui/services-block";
 import { PageCta } from "@/modules/shared/ui/template-slots";
 import { FaqBlock } from "@/modules/shared/ui/faq-block";
 import { sitePlace } from "@/modules/shared/ui/contact-info";
@@ -55,7 +55,7 @@ export default async function ServicesPage() {
           ) : (
             <div className={serviceGridClass(rows.length)}>
               {rows.map((s) => (
-                <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} showFeatures showPrice={ctx.category.key !== "law"} className={serviceGridItemClass(rows.length)} />
+                <ServiceCard key={s.id} ctx={ctx} service={s} variant={variant} showFeatures showPrice={ctx.category.key !== "law"} className={serviceGridItemClass(rows.length)} imageSizes={serviceGridImageSizes(rows.length)} />
               ))}
             </div>
           )}

@@ -5,6 +5,7 @@ import type { SiteContext } from "@/templates/types";
 import { Img } from "@/templates/ui";
 import { ls, t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes, restylesImageBox } from "@/lib/responsive-image";
 import { asLocalized } from "@/modules/shared/content-types";
 import { areaText, cityLabel, propertyPrice, purposeLabel, typeLabel } from "../helpers";
 import { rs } from "../strings";
@@ -28,7 +29,21 @@ function photoCount(n: number, lang: Lang): string {
   return `${n} ${t(photos, lang)}`;
 }
 
-export function PropertyCard({ property: p, ctx, className }: { property: Property; ctx: SiteContext; className?: string }) {
+/** Photo width of a card in the 1 → 2 (sm) → 3 (lg) column grids (gap-5) of /properties and `FeaturedProperties`. */
+export const PROPERTY_CARD_SIZES = gridSizes({ base: 1, sm: 2, lg: 3, gap: 20, gapSm: 20 });
+
+export function PropertyCard({
+  property: p,
+  ctx,
+  className,
+  imageSizes = PROPERTY_CARD_SIZES,
+}: {
+  property: Property;
+  ctx: SiteContext;
+  className?: string;
+  /** photo `sizes` for the grid the card sits in (default: 1 → 2 → 3 columns, gap-5) */
+  imageSizes?: string;
+}) {
   const lang = ctx.lang;
   const title = t(p.title as LocalizedString, lang);
   const href = `/properties/${p.slug}`;
@@ -36,7 +51,8 @@ export function PropertyCard({ property: p, ctx, className }: { property: Proper
   return (
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-lg", className)}>
       <div className="relative aspect-[4/3] overflow-hidden">
-        <Img src={p.images[0]} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+        {/* the photo box is 4:3 at every width, so the CDN photo is cropped to it (unless the caller restyles the box) */}
+        <Img src={p.images[0]} alt={title} sizes={imageSizes} crop={restylesImageBox(className) ? undefined : 4 / 3} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         {/* Urdu: 13px (the RTL text-xs step) without caps/tracking; 11px Nastaliq was unreadable and letter-spacing breaks its joins */}
         <div className="absolute left-3 top-3 flex gap-1.5 text-[11px] font-semibold uppercase tracking-wide rtl:left-auto rtl:right-3 rtl:text-xs rtl:normal-case rtl:tracking-normal">
           <span className={cn("rounded-full px-2 py-0.5", p.purpose === "RENT" ? "bg-t-secondary text-t-secondary-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>

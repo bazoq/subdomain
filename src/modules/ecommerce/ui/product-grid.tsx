@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PackageSearch } from "lucide-react";
 import { ls, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { gridSizes } from "@/lib/responsive-image";
+import { gridClassOverrides, gridSizes } from "@/lib/responsive-image";
 import type { LangCtx, ProductDTO } from "../types";
 import { ProductCard, type ProductCardLayout, type ProductCardProps } from "./product-card";
 import { sui } from "./strings";
@@ -43,6 +43,15 @@ const DEFAULT_COUNTS = { 2: [2, 2], 3: [2, 3], 4: [3, 4], 5: [3, 5] } as const;
 
 /** Card photo width in a list row: `w-28 sm:w-36` (see ProductCard). */
 const LIST_SIZES = "(min-width: 640px) 144px, 112px";
+
+/**
+ * Card photo `sizes` of a grid: 2 columns on phones, `sm` / `lg` from `gridColumns` (gap-3 sm:gap-5), with the
+ * columns and gaps a caller's own `className` sets (`sm:grid-cols-2 md:grid-cols-4`, `gap-2 sm:gap-3`), since those
+ * win over the grid's classes (kitchen-02 drew 4 columns from md while the photos were sized for 3).
+ */
+export function productGridImageSizes(cols: { sm: number; lg: number }, callerClassName?: string): string {
+  return gridSizes({ base: 2, sm: cols.sm, lg: cols.lg, ...gridClassOverrides(callerClassName) });
+}
 
 /**
  * Column classes that avoid a lone card in the last row (e.g. 9 products in 4 columns → 3 × 3, 8 products at tablet
@@ -105,8 +114,9 @@ export async function ProductGrid({
   const Card: ProductCardComponent = (card === undefined ? await templateCard(ctx) : card) ?? ProductCard;
   const hideFeatured = hideFeaturedBadge ?? (products.length > 1 && products.every((p) => p.isFeatured));
   const cols = gridColumns(columns, products.length, className);
-  // photo width per breakpoint (2 columns on phones, gap-3 sm:gap-5), so cards load a right-sized candidate
-  const imageSizes = layout === "list" ? LIST_SIZES : gridSizes({ base: 2, sm: cols.sm, lg: cols.lg });
+  // photo width per breakpoint (2 columns on phones, gap-3 sm:gap-5, or the caller's columns), so cards load a
+  // right-sized candidate
+  const imageSizes = layout === "list" ? LIST_SIZES : productGridImageSizes(cols, className);
   const grid = (
     <div className={cn(layout === "list" ? "flex flex-col gap-3" : cn("grid grid-cols-2 gap-3 sm:gap-5", cols.className), className)}>
       {products.map((p) => (
