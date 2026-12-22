@@ -4,6 +4,11 @@
  * category mega-strip below); full-width promo slider built from hero.slides with side deal tiles; yellow
  * coupon ribbon; dense product grid with red price tags and an always-visible Add button; compact retail
  * rhythm, thick section dividers, dark footer band with COD/payment badges.
+ *
+ * Round 5 (owner design bar: a first-time shopper on a phone): the phone hero shows its photo as a clear strip above
+ * the copy (it was dimmed to a murk behind it); the collections slot lists the store's departments ("Shop by
+ * category") instead of repeating the hero's deal tiles; the deal tiles sit side by side on phones; and the trust band
+ * steps aside on a page whose "Why us" section already makes the same promises.
  */
 import * as React from "react";
 import Link from "next/link";
@@ -16,9 +21,11 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, SiteFooter, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, PromoData } from "@/modules/shared/ui/section-types";
 import { CartDrawer, EcommerceProviders, ProductGrid } from "@/modules/ecommerce/ui";
+import { fmt } from "@/modules/ecommerce/ui/strings";
 import { getCategories, getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { RetailHeader, SlideTrack } from "./islands";
@@ -30,6 +37,7 @@ const SHOP_NOW = ls("Shop now", "ابھی خریدیں");
 /** trust band above the footer: store-wide promises (the ui dictionary's "In Stock" / "Track Order" read as
  *  product states and a dead action here — there is no order-tracking page) */
 const TRUST = {
+  label: ls("Our promises", "ہمارے وعدے"),
   delivery: ls("Nationwide delivery", "ملک بھر میں ڈیلیوری"),
   genuine: ls("Genuine products", "اصلی مصنوعات"),
   support: ls("Fast WhatsApp support", "فوری واٹس ایپ سپورٹ"),
@@ -85,6 +93,17 @@ const MUTED_INK = "[&_.bg-t-muted]:[--t-ink:color-mix(in_srgb,var(--t-primary-in
 /** desktop column class for a short list: as many columns as items (max 4), so a row is never half empty */
 const COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
+/*
+ * Image `sizes` (Img turns them into an Unsplash srcSet). The hero is a 1.9fr / 1fr grid with a 16px gap from lg:
+ * the slide is 0.655 and a deal tile 0.345 of the container minus the gap (787 / 414px once the container stops at
+ * 1280px); below lg the slide is full width and the tiles are two columns (gap 12px on phones, 16px from sm).
+ */
+const SLIDE_SIZES = "(min-width: 1280px) 787px, (min-width: 1024px) calc((100vw - 80px) * 0.66), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+const TILE_SIZES = "(min-width: 1280px) 414px, (min-width: 1024px) calc((100vw - 80px) * 0.35), (min-width: 640px) calc(50vw - 32px), calc(50vw - 22px)";
+const FULL_SIZES = gridSizes({ base: 1 });
+/** the deal banner photo: half of the block from lg, full width when stacked */
+const BANNER_SIZES = gridSizes({ base: 1, lg: 2, gap: 0, gapSm: 0 });
+
 /* ---------- Layout ---------- */
 async function Layout({ ctx, children }: TemplateLayoutProps) {
   const cats = await getCategories(ctx.tenant.id);
@@ -98,10 +117,12 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
         <AnnouncementBar ctx={ctx} variant="accent" />
         <RetailHeader ctx={headerCtx(ctx)} categories={categories} />
         <main id="main" className={cn("flex-1", CARDS, TITLES, MUTED_INK)}>{children}</main>
-        {/* trust band above the dark footer */}
-        {/* the divider sits on the full-width band (on the padded container it overshot the content edges);
-            phones get a 2 x 2 grid instead of three ragged centred lines; wrapped Urdu labels get Nastaliq leading */}
-        <div className="border-b border-t-dark-fg/10 bg-t-dark text-t-dark-fg">
+        {/* trust band above the dark footer, a named region (it sat outside every landmark).
+            The divider sits on the full-width band (on the padded container it overshot the content edges);
+            phones get a 2 x 2 grid instead of three ragged centred lines; wrapped Urdu labels get Nastaliq leading.
+            A page that has the "Why us" features section (the home page) makes the same four promises there, so the
+            band is hidden on it instead of repeating them a second time */}
+        <section aria-label={t(TRUST.label, ctx.lang)} className="border-b border-t-dark-fg/10 bg-t-dark text-t-dark-fg [body:has(main_#features)_&]:hidden">
           <Container className={cn("items-center gap-x-8 gap-y-3 py-5 text-xs font-bold uppercase tracking-wide sm:flex sm:flex-wrap sm:justify-center rtl:text-sm rtl:leading-loose rtl:tracking-normal", ctx.settings.commerce.codEnabled ? "grid grid-cols-2" : "flex flex-wrap justify-center")}>
             {ctx.settings.commerce.codEnabled ? (
               <span className="inline-flex items-center gap-2">
@@ -118,7 +139,7 @@ async function Layout({ ctx, children }: TemplateLayoutProps) {
               <Zap className="size-4 shrink-0 text-t-accent" /> {t(TRUST.support, ctx.lang)}
             </span>
           </Container>
-        </div>
+        </section>
         <SiteFooter ctx={ctx} variant="dark" />
         <CartDrawer ctx={{ lang: ctx.lang }} />
         <WhatsAppFloat ctx={ctx} />
@@ -151,12 +172,20 @@ function Hero({ ctx }: TemplatePageProps) {
               const promo = i > 0 ? extras[i - 1] : undefined;
               const eyebrow = promo ? t(promo.subtitle, lang) : t(h.eyebrow, lang);
               return (
-                <div key={i} className="relative flex w-full shrink-0 snap-center items-center bg-t-dark text-t-dark-fg" role="group" aria-roledescription="slide" aria-label={`${t(SLIDE, lang)} ${i + 1} / ${frames.length}`}>
-                  <Img src={src} alt="" priority={i === 0} className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
-                  {/* phones: the copy spans the whole slide, so the far end of the gradient stays dark enough to read on */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 max-sm:via-t-dark/85 max-sm:to-t-dark/60 rtl:bg-gradient-to-l" aria-hidden="true" />
-                  <div className="relative w-full px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
-                    {eyebrow ? <span className="inline-block bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg rtl:text-xs rtl:tracking-normal">{eyebrow}</span> : null}
+                <div key={i} className="relative flex w-full shrink-0 snap-center flex-col bg-t-dark text-t-dark-fg sm:flex-row sm:items-center" role="group" aria-roledescription="slide" aria-label={`${t(SLIDE, lang)} ${i + 1} / ${frames.length}`}>
+                  {/* phones: the photo is a clear 2:1 strip above the copy. Behind the full-width phone copy it had to be
+                      dimmed to a murk (85-60% dark wash). From sm it fills the slide behind a side gradient whose far
+                      half stays clear */}
+                  {src ? (
+                    <div className="relative aspect-[2/1] w-full shrink-0 sm:absolute sm:inset-0 sm:aspect-auto">
+                      <Img src={src} alt="" priority={i === 0} sizes={tiles.length ? SLIDE_SIZES : FULL_SIZES} className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-16 opacity-25" />} />
+                    </div>
+                  ) : null}
+                  <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/80 to-t-dark/20 max-sm:hidden rtl:bg-gradient-to-l" aria-hidden="true" />
+                  {/* phones: the copy panel fills the rest of the slide (slides share the tallest height) and centres
+                      its copy; the eyebrow keeps its chip width there (self-start) */}
+                  <div className="relative w-full px-5 py-6 max-sm:flex max-sm:flex-1 max-sm:flex-col max-sm:justify-center sm:px-10 sm:py-16 lg:py-20">
+                    {eyebrow ? <span className="inline-block self-start bg-t-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-t-accent-fg rtl:text-xs rtl:tracking-normal">{eyebrow}</span> : null}
                     {i === 0 ? (
                       <>
                         <h1 className="font-heading mt-4 max-w-xl text-3xl font-extrabold uppercase leading-[1.05] sm:text-5xl rtl:leading-[1.6]">{t(h.title, lang)}</h1>
@@ -193,17 +222,17 @@ function Hero({ ctx }: TemplatePageProps) {
             </ul>
           ) : null}
         </div>
-        {/* side deal tiles */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        {/* side deal tiles; phones show them side by side (two stacked 144px tiles pushed the shop further down) */}
+        <div className={cn("grid gap-3 sm:gap-4 lg:grid-cols-1", tiles.length > 1 && "grid-cols-2")}>
           {tiles.map((c, i) => (
-            <Link key={i} href={c.href || "/shop"} className={cn("group relative flex min-h-36 flex-1 items-end overflow-hidden rounded-[var(--t-radius)] p-4", i === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-accent text-t-accent-fg")}>
+            <Link key={i} href={c.href || "/shop"} className={cn("group relative flex min-h-28 flex-1 items-end overflow-hidden rounded-[var(--t-radius)] p-3 sm:min-h-36 sm:p-4", i === 0 ? "bg-t-primary text-t-primary-fg" : "bg-t-accent text-t-accent-fg")}>
               {/* multiply: the photo only darkens the tile colour. A plain 30% overlay of a bright kitchen photo washed the
                   red tile out to ~#e06262, where its white 11-12px copy fell to 3.4:1 (now above 4.5:1). Grayscale: a colour photo
                   multiplied into the yellow tile turned it lime-green; a grey one only darkens the brand colour */}
-              <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply grayscale transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
+              <Img src={c.image} alt="" sizes={TILE_SIZES} className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply grayscale transition group-hover:scale-105 group-hover:opacity-40" fallback={<span />} />
               <div className="relative rtl:leading-loose">
                 {t(c.subtitle, lang) ? <span className="text-[11px] font-bold uppercase tracking-widest rtl:text-xs rtl:tracking-normal">{t(c.subtitle, lang)}</span> : null}
-                <p className="font-heading text-xl font-extrabold uppercase leading-tight rtl:leading-[1.7]">{t(c.title, lang)}</p>
+                <p className="font-heading text-lg font-extrabold uppercase leading-tight sm:text-xl rtl:leading-[1.7]">{t(c.title, lang)}</p>
                 <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold uppercase underline">
                   {t(ui.shop, lang)} <ChevronRight className="size-3.5 rtl:rotate-180" />
                 </span>
@@ -245,31 +274,55 @@ function CouponRibbon({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Collections: dense category grid ---------- */
-function Collections({ ctx }: TemplatePageProps) {
+/* ---------- Collections: shop by category ---------- */
+const BY_CATEGORY = ls("Shop by category", "زمرہ کے لحاظ سے خریداری");
+const ONE_PRODUCT = ls("1 product", "1 پروڈکٹ");
+const N_PRODUCTS = ls("{n} products", "{n} مصنوعات");
+
+/**
+ * The collections section's items (New arrivals / Best sellers / Sale) already show in the hero, as the two deal tiles
+ * and the extra slides, so this grid listed the same three links a second time. Its place on the home page now lists
+ * the store's departments instead: the top-level categories that have products (photo, name, product count). Phones
+ * had no category structure on the home page (the category strip is desktop only). The heading is the template's own,
+ * as the section's title describes its promo items. Without categories, and with no hero showing the items, the items
+ * are listed under the section heading as before.
+ */
+async function Collections({ ctx }: TemplatePageProps) {
   const d = sectionData<CollectionsData>(ctx, collectionsSection);
-  if (!d?.items?.length) return null;
+  if (!d) return null;
+  const lang = ctx.lang;
+  const cats = (await getCategories(ctx.tenant.id)).filter((c) => !c.parentId && c.productCount > 0).slice(0, 8);
+  const items = cats.length
+    ? cats.map((c) => ({ title: t(c.name, lang), subtitle: fmt(t(c.productCount === 1 ? ONE_PRODUCT : N_PRODUCTS, lang), { n: c.productCount }), image: c.imageUrl ?? undefined, href: `/shop/c/${c.slug}` }))
+    : section(ctx, heroSection)
+      ? []
+      : (d.items ?? []).map((c) => ({ title: t(c.title, lang), subtitle: t(c.subtitle, lang), image: c.image, href: c.href || "/shop" }));
+  if (!items.length) return null;
+  const eyebrow = cats.length ? "" : t(d.eyebrow, lang);
+  const title = cats.length ? t(BY_CATEGORY, lang) : t(d.title, lang);
   return (
     <section id="collections" className="border-y-4 border-t-muted py-12 sm:py-14">
       <Container>
         {/* same retail heading bar as the featured grid below (uppercase title over a thick red rule): the shared
             centred sentence-case heading read as a different site next to it */}
-        {t(d.title, ctx.lang) ? (
+        {title ? (
           <div className="mb-6 border-b-4 border-t-primary pb-3">
-            {t(d.eyebrow, ctx.lang) ? <span className="t-eyebrow rtl:text-sm rtl:leading-8 rtl:tracking-normal">{t(d.eyebrow, ctx.lang)}</span> : null}
-            <h2 className="font-heading text-2xl font-extrabold uppercase sm:text-3xl rtl:mt-1 rtl:leading-[1.6]">{t(d.title, ctx.lang)}</h2>
+            {eyebrow ? <span className="t-eyebrow rtl:text-sm rtl:leading-8 rtl:tracking-normal">{eyebrow}</span> : null}
+            <h2 className={cn("font-heading text-2xl font-extrabold uppercase sm:text-3xl rtl:leading-[1.6]", eyebrow && "rtl:mt-1")}>{title}</h2>
           </div>
         ) : null}
         {/* 3 tiles: one column until they fit three across (2 columns at sm left an orphan tile) */}
-        <ul className={cn("grid grid-cols-1 gap-3", d.items.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2", COLS[Math.min(4, d.items.length)])}>
-          {d.items.map((c, i) => (
+        <ul className={cn("grid grid-cols-1 gap-3", items.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2", COLS[Math.min(4, items.length)])}>
+          {items.map((c, i) => (
             <li key={i}>
-              <Link href={c.href || "/shop"} className="group flex items-center gap-3 border-2 border-t-muted bg-t-card p-3 transition hover:border-t-primary">
-                <Img src={c.image} alt="" className="size-16 shrink-0 object-cover" fallback={<Flame className="size-6 text-t-primary/40" />} />
-                <span className="min-w-0">
-                  <span className="font-heading block truncate text-sm font-extrabold uppercase group-hover:text-t-primary">{t(c.title, ctx.lang)}</span>
-                  {t(c.subtitle, ctx.lang) ? <span className="block truncate text-xs text-t-muted-fg">{t(c.subtitle, ctx.lang)}</span> : null}
+              <Link href={c.href} className="group flex items-center gap-3 border-2 border-t-muted bg-t-card p-3 transition hover:border-t-primary">
+                <Img src={c.image} alt="" sizes="64px" crop={1} width={64} height={64} className="size-16 shrink-0 object-cover" fallback={<Flame className="size-6 text-t-primary/40" />} />
+                <span className="min-w-0 flex-1">
+                  {/* two lines, not an ellipsis: "KITCHEN TOOLS" was cut to "KITCHEN TO…" in the 3-across tiles at 768px */}
+                  <span className="font-heading line-clamp-2 text-sm font-extrabold uppercase group-hover:text-t-primary-ink">{c.title}</span>
+                  {c.subtitle ? <span className="block truncate text-xs text-t-muted-fg">{c.subtitle}</span> : null}
                 </span>
+                <ChevronRight className="size-4 shrink-0 text-t-muted-fg transition group-hover:text-t-primary-ink rtl:rotate-180" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -295,12 +348,15 @@ async function Products({ ctx }: TemplatePageProps) {
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-4 py-2 text-sm font-extrabold uppercase" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
         {/* card look comes from CARDS on <main>. 8 cards: 2 columns on phones, 4 from md (3 columns left a 3+3+2
-            orphan row at tablet width); the shared card stacks price over a full-width button when the card is narrow. */}
+            orphan row at tablet width); the shared card stacks price over a full-width button when the card is narrow.
+            Under the "Featured products" bar a "Featured" chip on most cards (beside the discount chip) said nothing
+            new, so it is hidden unless the section lists the newest products. */}
         <ProductGrid
           products={products}
           ctx={ctx}
           columns={4}
           showQuickAdd
+          hideFeaturedBadge={d.mode !== "newest"}
           className="gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-4"
         />
       </Container>
@@ -330,7 +386,7 @@ function Banner({ ctx }: TemplatePageProps) {
               leave a tall empty dark panel under the copy. Stacked (below lg) it is a wide strip: 4:3 at tablet width
               was a ~540px photo under the copy */}
           <div className="relative aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto lg:min-h-80">
-            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-14 opacity-25" />} />
+            <Img src={d.image} alt="" sizes={BANNER_SIZES} className="absolute inset-0 h-full w-full object-cover" fallback={<Flame className="size-14 opacity-25" />} />
           </div>
         </div>
       </Container>

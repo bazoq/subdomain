@@ -3,7 +3,7 @@
 /**
  * kitchen-02 hero slider track + dots. The slides stay server-rendered (passed as children); this only adds
  * dot buttons that scroll the track horizontally (a plain `#slide` anchor also scrolled the whole page down
- * under the sticky header) and marks the visible slide.
+ * under the sticky header), marks the visible slide and makes the slides out of view inert.
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,14 @@ export function SlideTrack({ count, labels, label, children }: { count: number; 
     // scrollLeft is negative in RTL; the magnitude is what matters
     setActive(Math.min(count - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
   };
+
+  // Slides out of view are inert: their links are clipped by the track, so they are taken out of the Tab order and
+  // the accessibility tree (the dots bring a slide into view first), as in the APG carousel pattern
+  React.useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    Array.from(el.children).forEach((slide, i) => slide.toggleAttribute("inert", i !== active));
+  }, [active, count]);
 
   const go = (i: number) => {
     const el = track.current;

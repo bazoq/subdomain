@@ -80,8 +80,9 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Compact, retail energy, thick section dividers, dark footer with payment/COD badges.",
     },
     overrides: {
-      // the tiles are New arrivals / Best sellers / Sale (the first two also feed the hero deal tiles), not
-      // categories, so "Shop by category" did not describe them; the real categories sit in the header strip
+      // the items are New arrivals / Best sellers / Sale: the hero shows them (two deal tiles, extra slides) and the
+      // home grid lists the store's departments under its own "Shop by category" heading; this heading only shows when
+      // the store has no categories and no hero, where the items are listed instead
       collections: {
         eyebrow: { en: "Quick picks", ur: "فوری انتخاب" },
         title: { en: "New, popular and on sale", ur: "نئی، مقبول اور رعایتی اشیاء" },

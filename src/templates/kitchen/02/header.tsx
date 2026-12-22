@@ -9,22 +9,36 @@ import type { HeaderCtx } from "@/templates/client-ctx";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPkPhone, whatsappLink } from "@/lib/utils";
 import { contactPlace } from "@/lib/contact-place";
+import { splitLangPrefix } from "@/lib/lang-url";
 import { Img } from "@/templates/ui/image";
 import { CartButton } from "@/modules/ecommerce/ui/cart-button";
 import { sui } from "@/modules/ecommerce/ui/strings";
 
 /** chrome labels for assistive tech (the platform ui dictionary has no menu strings) */
-const A11Y = { open: ls("Open menu", "مینیو کھولیں"), close: ls("Close menu", "مینیو بند کریں"), menu: ls("Menu", "مینیو"), lang: ls("Switch language", "زبان بدلیں") };
+const A11Y = {
+  open: ls("Open menu", "مینیو کھولیں"),
+  close: ls("Close menu", "مینیو بند کریں"),
+  menu: ls("Menu", "مینیو"),
+  lang: ls("Switch language", "زبان بدلیں"),
+  // names the header search landmark: the listing pages have a second search form, named "Search products" by the
+  // shared filters, and two search landmarks with one name fail axe landmark-unique
+  search: ls("Search the store", "اسٹور میں تلاش کریں"),
+};
 
 export function RetailHeader({ ctx, categories }: { ctx: HeaderCtx; categories: { label: string; href: string }[] }) {
-  const pathname = usePathname() ?? "/";
+  const rawPath = usePathname() ?? "/";
+  // the address bar path carries the language prefix on the non-default language (/ur/shop); nav hrefs, the active
+  // state and the listing check use the page path without it
+  const pathname = splitLangPrefix(rawPath)?.rest ?? rawPath;
   // drawer state is keyed by pathname so navigating closes it without an effect
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
+  // A layout effect: focus moves into the dialog in the same commit that shows it. A passive effect can run after the
+  // next paint (late on a busy phone), so a quick Tab could still leave from the toggle into the page behind.
+  React.useLayoutEffect(() => {
     if (!open) return;
     const panel = panelRef.current;
     const trigger = triggerRef.current;
@@ -36,7 +50,11 @@ export function RetailHeader({ ctx, categories }: { ctx: HeaderCtx; categories: 
       const items = Array.from(panel.querySelectorAll<HTMLElement>("a[href], button"));
       const first = items[0];
       const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      if (!panel.contains(document.activeElement)) {
+        // focus is still outside (e.g. on the toggle): Tab enters the dialog instead of the page behind it
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last?.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -58,7 +76,7 @@ export function RetailHeader({ ctx, categories }: { ctx: HeaderCtx; categories: 
   const listing = pathname === "/shop" || pathname.startsWith("/shop/c/");
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const other = lang === "ur" ? "en" : "ur";
-  const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(pathname)}`;
+  const langHref = `/api/lang?to=${other}&back=${encodeURIComponent(rawPath)}`;
   // keep the query and hash (e.g. /shop?q=kettle&sort=newest) when switching language; the server href is the no-JS fallback
   const keepQuery = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const back = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -74,7 +92,7 @@ export function RetailHeader({ ctx, categories }: { ctx: HeaderCtx; categories: 
   const place = contactPlace(ctx.settings.contact, lang).city || ctx.tenant.name;
 
   const searchForm = (id: string, cls?: string) => (
-    <form action="/shop" method="get" role="search" className={cn("relative flex items-center", cls)}>
+    <form action="/shop" method="get" role="search" aria-label={t(A11Y.search, lang)} className={cn("relative flex items-center", cls)}>
       <label htmlFor={id} className="sr-only">
         {t(ui.search, lang)}
       </label>
@@ -167,8 +185,10 @@ export function RetailHeader({ ctx, categories }: { ctx: HeaderCtx; categories: 
         </div>
       </div>
 
-      {/* mobile drawer */}
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
+      {/* mobile drawer. Closed, it is also visibility:hidden, so the off-canvas panel is not a rendered, visible dialog.
+          The visibility transition is on the closed state only: closing, it holds "visible" for the 150ms slide-out;
+          opening, the drawer is visible at once, so the effect above can focus the close button */}
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "visible" : "pointer-events-none invisible transition-[visibility]")} aria-hidden={!open} inert={!open}>
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col bg-t-bg text-t-fg transition-transform", open ? "translate-x-0 shadow-2xl" : "translate-x-full rtl:-translate-x-full")} ref={panelRef} role="dialog" aria-modal="true" aria-label={t(A11Y.menu, lang)}>
           <div className="flex items-center justify-between border-b-2 border-t-border px-4 py-3">
