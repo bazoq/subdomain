@@ -258,10 +258,9 @@ export const serviceBlueprints: Blueprint[] = [
     },
     // Copy that agrees with the rest of the page: the gym pack's stats claim "15 trainers" and "40+ weekly classes"
     // next to a 4-trainer team and a 12-class timetable, and its banner offers a "first week free" while the hero
-    // and FAQ promise a free first session. Reviews come from members, not customers. The plans subtitle matches
-    // /plans ("Upgrade or pause any time") instead of "Cancel anytime", which prepaid quarterly/annual plans contradict.
+    // and FAQ promise a free first session. Reviews come from members, not customers. (The plans subtitle comes from
+    // the gym pack default, "No hidden fees. Upgrade or pause any time.", which /plans also shows.)
     overrides: {
-      plans: { subtitle: { en: "No hidden fees. Upgrade or pause any time.", ur: "کوئی پوشیدہ فیس نہیں۔ کسی بھی وقت اپ گریڈ یا روکیں۔" } },
       stats: { items: [{ value: "2,000+", label: { en: "Members", ur: "ممبرز" } }, { value: "7", label: { en: "Days open a week", ur: "ہفتے میں کھلے دن" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "12,000", label: { en: "Sq ft facility", ur: "مربع فٹ کی سہولت" } }] },
       testimonials: { title: { en: "What our members say", ur: "ہمارے ممبرز کیا کہتے ہیں" } },
       cta: { title: { en: "Your first session is free", ur: "پہلا سیشن مفت ہے" } },

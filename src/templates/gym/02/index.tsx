@@ -56,6 +56,14 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
 }
 
 /* ---------- Hero: rounded photo collage ---------- */
+/* Rendered widths of the collage photos (`.t-container` padding 1rem / 1.5rem sm / 2rem lg, max 80rem; the text and
+ * the collage sit side by side from lg with gap-12; the collage itself has gap-4):
+ * - phones: the wide photo spans the container, the two squares share it;
+ * - sm–lg: one row of 2fr / 1fr / 1fr;
+ * - lg+: the collage is half the container (584px at 1280+): wide photo across it, two squares below. */
+const HERO_WIDE_SIZES = "(min-width: 1280px) 584px, (min-width: 1024px) calc((100vw - 112px) / 2), (min-width: 640px) calc((100vw - 80px) / 2), calc(100vw - 32px)";
+const HERO_SQUARE_SIZES = "(min-width: 1280px) 284px, (min-width: 1024px) calc((100vw - 144px) / 4), (min-width: 640px) calc((100vw - 80px) / 4), calc((100vw - 48px) / 2)";
+
 function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
@@ -94,11 +102,12 @@ function Hero({ ctx }: TemplatePageProps) {
           ) : null}
         </div>
         {/* Phones and lg+: a wide photo over two smaller ones. On tablets (sm–lg) the collage gets the full container
-            width and that stack grew ~850px tall, so there the three shots sit in a single row. */}
+            width and that stack grew ~850px tall, so there the three shots sit in a single row. The boxes keep their
+            ratio (16:10 / square) at every breakpoint, so each candidate is cropped to it (`crop`). */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-center lg:grid-cols-2 lg:items-start">
-          <Img src={shots[0]} loading="eager" fetchPriority="high" alt="" className="col-span-2 aspect-[16/10] w-full rounded-[2rem] object-cover shadow-sm sm:col-span-1 lg:col-span-2" fallback={<Users className="size-12 text-t-primary/40" />} />
-          <Img src={shots[1]} alt="" className="aspect-square w-full rounded-full object-cover shadow-sm" fallback={<HeartPulse className="size-9 text-t-primary/40" />} />
-          <Img src={shots[2]} alt="" className="mt-6 aspect-square w-full rounded-[2rem] object-cover shadow-sm sm:mt-0 lg:mt-6" fallback={<Users className="size-9 text-t-primary/40" />} />
+          <Img src={shots[0]} priority sizes={HERO_WIDE_SIZES} crop={16 / 10} alt="" className="col-span-2 aspect-[16/10] w-full rounded-[2rem] object-cover shadow-sm sm:col-span-1 lg:col-span-2" fallback={<Users className="size-12 text-t-primary/40" />} />
+          <Img src={shots[1]} sizes={HERO_SQUARE_SIZES} crop={1} alt="" className="aspect-square w-full rounded-full object-cover shadow-sm" fallback={<HeartPulse className="size-9 text-t-primary/40" />} />
+          <Img src={shots[2]} sizes={HERO_SQUARE_SIZES} crop={1} alt="" className="mt-6 aspect-square w-full rounded-[2rem] object-cover shadow-sm sm:mt-0 lg:mt-6" fallback={<Users className="size-9 text-t-primary/40" />} />
         </div>
       </Container>
     </section>
@@ -238,8 +247,23 @@ async function Home({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Inner pages (/plans, /classes, /team …): the home page's rounded plan cards and CTA card ---------- */
-function PlansPage({ ctx }: TemplatePageProps) {
-  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10 [&_.t-btn]:rounded-full [&_.t-card]:rounded-[2rem]" />;
+const plansSrTitle = ls("Plans and fees", "پلانز اور فیس");
+
+/* The page hero h1 already names the page, so the grid has no visible title; a visually hidden h2 keeps the outline
+ * h1 > h2 > h3 (the plan names jumped straight from the h1). Same spacing as before (40px top on phones, 80px from sm).
+ * No section at all when there are no active plans (the same cached query PlansGrid runs). */
+async function PlansPage({ ctx }: TemplatePageProps) {
+  if (!(await getPlans(ctx.tenant.id)).length) return null;
+  return (
+    <section id="plans" aria-labelledby="plans-sr-title" className="pt-10 pb-16 sm:py-20">
+      <Container>
+        <h2 id="plans-sr-title" className="sr-only">
+          {t(plansSrTitle, ctx.lang)}
+        </h2>
+        <PlansGrid ctx={ctx} bare className="[&_.t-btn]:rounded-full [&_.t-card]:rounded-[2rem]" />
+      </Container>
+    </section>
+  );
 }
 function PageCta({ ctx }: TemplatePageProps) {
   return <CtaBlock ctx={ctx} variant="card" className="[&_.t-btn]:rounded-full [&>div>div]:rounded-[2.5rem]" />;
