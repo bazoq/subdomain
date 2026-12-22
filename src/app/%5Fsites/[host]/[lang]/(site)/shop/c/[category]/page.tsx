@@ -147,7 +147,8 @@ export default async function ShopCategoryPage({ params, searchParams }: { param
             </SubChip>
             {subRow.items.map((c) => (
               <SubChip key={c.id} href={`/shop/c/${c.slug}`} active={c.slug === cat.slug}>
-                {t(c.name, lang)} <span className="text-xs tabular-nums opacity-70">{c.productCount}</span>
+                {/* the count keeps the chip's own colour (a 70% opacity fell below AA, e.g. white on the active chip's primary) */}
+                {t(c.name, lang)} <span className="text-xs font-normal tabular-nums">{c.productCount}</span>
               </SubChip>
             ))}
           </nav>

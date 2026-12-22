@@ -37,6 +37,15 @@ export function estimate(tiers: PriceTier[], qty: number, perUnit = false): { to
   return { total: Math.round((last.price / last.qty) * qty), exact: false };
 }
 
+/**
+ * Ink of the result box's small print ("Estimated price", "per piece · 500 pcs", "per 100 cards", the GST note):
+ * the AA muted ink (`--t-muted-fg` is AA on bg, muted and card), not the inherited text at opacity-70, which fell to
+ * 3.3–3.5:1 on printing-01/03 (axe color-contrast). The on-dark variant keeps a light ink.
+ */
+export function estimatorSoftText(light?: boolean): string {
+  return light ? "text-t-dark-fg/80" : "text-t-muted-fg";
+}
+
 export function PriceEstimatorClient({ lang, services, className, light, quoteHref = "/quote" }: { lang: "en" | "ur"; services: EstimatorService[]; className?: string; light?: boolean; quoteHref?: string }) {
   const ur = lang === "ur";
   const usable = services.filter((s) => s.tiers.length || s.priceFrom != null);
@@ -48,6 +57,7 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
   // per-sq-ft services (signage, flex): the quantity is an area, not a piece count
   const area = isPerSqFt(svc?.priceNote);
   const id = React.useId();
+  const soft = estimatorSoftText(light);
 
   if (!usable.length) return null;
 
@@ -103,9 +113,9 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
       <div className={cn("mt-6 rounded-[var(--t-radius)] p-5", light ? "bg-t-primary/10" : "bg-t-muted")} aria-live="polite">
         {est ? (
           <>
-            <p className="text-sm opacity-70">{est.exact ? (ur ? "قیمت" : "Price") : ur ? "تخمینی قیمت" : "Estimated price"}</p>
+            <p className={cn("text-sm", soft)}>{est.exact ? (ur ? "قیمت" : "Price") : ur ? "تخمینی قیمت" : "Estimated price"}</p>
             <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(est.total, { lang })}</p>
-            <p className="mt-1 text-xs opacity-70">
+            <p className={cn("mt-1 text-xs", soft)}>
               {/* a listed unit rate is the real rate, not an average */}
               {unitRates && est.exact ? "" : "≈ "}
               {formatPKR(Math.round((est.total / qty) * 100) / 100, { lang })} {area ? (ur ? "فی مربع فٹ" : "per sq ft") : ur ? "فی پیس" : "per piece"} · {qty.toLocaleString("en-PK")} {area ? (ur ? "مربع فٹ" : "sq ft") : ur ? "پیس" : "pcs"}
@@ -113,14 +123,14 @@ export function PriceEstimatorClient({ lang, services, className, light, quoteHr
           </>
         ) : svc?.priceFrom != null ? (
           <>
-            <p className="text-sm opacity-70">{ur ? "قیمت شروع" : "Starting from"}</p>
+            <p className={cn("text-sm", soft)}>{ur ? "قیمت شروع" : "Starting from"}</p>
             <p className="font-heading text-3xl font-extrabold text-t-primary">{formatPKR(svc.priceFrom, { lang })}</p>
-            {svc.priceNote ? <p className="mt-1 text-xs opacity-70">{svc.priceNote}</p> : null}
+            {svc.priceNote ? <p className={cn("mt-1 text-xs", soft)}>{svc.priceNote}</p> : null}
           </>
         ) : (
           <p className="text-sm">{ur ? "اس پروڈکٹ کی قیمت کے لیے ہم سے رابطہ کریں۔" : "Contact us for pricing on this product."}</p>
         )}
-        <p className="mt-3 text-xs opacity-70">
+        <p className={cn("mt-3 text-xs", soft)}>
           {area
             ? ur
               ? "حتمی قیمت سائز، میٹیریل اور فٹنگ پر منحصر ہے۔ GST لاگو ہو سکتا ہے۔"

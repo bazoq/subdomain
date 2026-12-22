@@ -185,18 +185,23 @@ export async function PropertyDetail({ property: p, ctx, agent, className }: { p
   );
 }
 
+/**
+ * One key-fact card: a `<div>` group of the <dl> with only its `<dt>` and `<dd>` (axe dlitem / definition-list; the
+ * icon column and the inner wrapper made the list invalid). The icon floats inside the `<dt>` and hangs in the card's
+ * start padding (0.75rem + 1rem icon + 0.625rem gap), where the old flex row put it.
+ */
 function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="t-card flex items-start gap-2.5 p-3">
-      <span className="mt-0.5 shrink-0 text-t-primary" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        {/* Urdu: 13px Nastaliq on its own line box (the RTL text-xs step), without caps/tracking */}
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:normal-case rtl:tracking-normal">{label}</dt>
-        {/* wraps instead of truncating: an Urdu date ("01 اکتوبر 2026") or a long type is never clipped */}
-        <dd className="text-sm font-semibold break-words">{value}</dd>
-      </div>
+    <div className="t-card flow-root p-3 ps-[2.375rem]">
+      {/* Urdu: 13px Nastaliq on its own line box (the RTL text-xs step), without caps/tracking */}
+      <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:normal-case rtl:tracking-normal">
+        <span className="float-start -ms-[1.625rem] mt-0.5 text-t-primary" aria-hidden="true">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      {/* wraps instead of truncating: an Urdu date ("01 اکتوبر 2026") or a long type is never clipped */}
+      <dd className="text-sm font-semibold break-words">{value}</dd>
     </div>
   );
 }

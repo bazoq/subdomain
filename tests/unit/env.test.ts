@@ -47,7 +47,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("env.ts — production rules are scoped to a real production runtime", () => {
+// Each case re-imports env.ts after vi.resetModules(); the first import transforms it and zod again, which took over the
+// 5 s default on a machine at full CPU. A longer per-test budget keeps the suite stable there.
+describe("env.ts — production rules are scoped to a real production runtime", { timeout: 30_000 }, () => {
   it("development accepts a placeholder secret and localhost", async () => {
     const mod = await load();
     expect(mod.env.ROOT_DOMAIN).toBe("localhost");

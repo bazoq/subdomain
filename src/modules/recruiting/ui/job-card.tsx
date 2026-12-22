@@ -107,9 +107,11 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
             <Meta
               icon={<CalendarClock className="size-4" />}
               label={expired ? t(rs.closed, lang) : t(rs.deadline, lang)}
-              value={expired ? "" : formatDate(job.deadline, false, lang)}
+              // a closed job shows only "Closed"; the date stays for screen readers (a <dt> needs its <dd>)
+              value={formatDate(job.deadline, false, lang)}
               lang={lang}
               muted={expired}
+              hideValue={expired}
             />
           ) : null}
         </dl>
@@ -144,6 +146,12 @@ export function SalaryRange({ value }: { value: string }) {
   );
 }
 
+/**
+ * One fact of a <dl>: a `<div>` group that holds only its `<dt>` and `<dd>` (axe dlitem / definition-list; the icon
+ * column and the inner wrapper made every card's list invalid). The icon floats inside the `<dt>` and hangs in the
+ * group's start padding (1rem icon + 0.375rem gap), where the old flex row put it. A float, not `absolute`: a
+ * positioned group would paint over the card's stretched title link and swallow its clicks.
+ */
 function Meta({
   icon,
   label,
@@ -151,6 +159,7 @@ function Meta({
   lang,
   muted,
   range,
+  hideValue,
   className,
 }: {
   icon: React.ReactNode;
@@ -159,24 +168,26 @@ function Meta({
   lang: Lang;
   muted?: boolean;
   range?: boolean;
+  /** Keep the value for screen readers only (a closed job's deadline under "Closed"). */
+  hideValue?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-start gap-1.5", muted && "text-red-600", className)}>
-      <span className="mt-0.5 shrink-0 text-t-muted-fg rtl:mt-1.5" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        {/* Urdu: 12px Nastaliq (11px is unreadable) on its own line box, so the label does not sit on the value */}
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:leading-[1.9] rtl:tracking-normal">{label}</dt>
-        {/* wraps (up to three lines) so a long value never loses its end. In Urdu the value is an RTL run, so a mixed
-            string such as "ACCA / CA انٹر، 2 سال" keeps its word order (a bare <bdi> takes LTR from "ACCA"). */}
-        {value ? (
-          <dd className="line-clamp-3 font-medium [overflow-wrap:anywhere] rtl:mt-0.5 rtl:leading-[1.9]">
-            <bdi dir={lang === "ur" ? "rtl" : undefined}>{range ? <SalaryRange value={value} /> : value}</bdi>
-          </dd>
-        ) : null}
-      </div>
+    <div className={cn("flow-root ps-[1.375rem]", muted && "text-red-600", className)}>
+      {/* Urdu: 12px Nastaliq (11px is unreadable) on its own line box, so the label does not sit on the value */}
+      <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:leading-[1.9] rtl:tracking-normal">
+        <span className="float-start -ms-[1.375rem] mt-0.5 text-t-muted-fg rtl:mt-1.5" aria-hidden="true">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      {/* wraps (up to three lines) so a long value never loses its end. In Urdu the value is an RTL run, so a mixed
+          string such as "ACCA / CA انٹر، 2 سال" keeps its word order (a bare <bdi> takes LTR from "ACCA"). */}
+      {value ? (
+        <dd className={hideValue ? "sr-only" : "line-clamp-3 font-medium [overflow-wrap:anywhere] rtl:mt-0.5 rtl:leading-[1.9]"}>
+          <bdi dir={lang === "ur" ? "rtl" : undefined}>{range ? <SalaryRange value={value} /> : value}</bdi>
+        </dd>
+      ) : null}
     </div>
   );
 }

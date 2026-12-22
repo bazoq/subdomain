@@ -120,19 +120,23 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
   );
 }
 
+/**
+ * One fact of the sidebar <dl>: a `<div>` group with only its `<dt>` and `<dd>` (axe dlitem / definition-list). The
+ * icon floats inside the `<dt>` and hangs in the group's start padding (1rem icon + 0.75rem gap), as in JobCard.
+ */
 function Fact({ icon, label, value, lang, tone, range }: { icon: React.ReactNode; label: string; value: string; lang: Lang; tone?: "danger"; range?: boolean }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 shrink-0 text-t-primary rtl:mt-1.5" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:leading-[1.9] rtl:tracking-normal">{label}</dt>
-        {/* Urdu values are an RTL run: a bare <bdi> would lay "ACCA / CA انٹر، 2 سال" out left-to-right from "ACCA" */}
-        <dd className={cn("font-medium [overflow-wrap:anywhere] rtl:mt-0.5 rtl:leading-[1.9]", tone === "danger" && "text-red-600")}>
-          <bdi dir={lang === "ur" ? "rtl" : undefined}>{range ? <SalaryRange value={value} /> : value}</bdi>
-        </dd>
-      </div>
+    <div className="flow-root ps-7">
+      <dt className="text-[11px] uppercase tracking-wide text-t-muted-fg rtl:text-xs rtl:leading-[1.9] rtl:tracking-normal">
+        <span className="float-start -ms-7 mt-0.5 text-t-primary rtl:mt-1.5" aria-hidden="true">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      {/* Urdu values are an RTL run: a bare <bdi> would lay "ACCA / CA انٹر، 2 سال" out left-to-right from "ACCA" */}
+      <dd className={cn("font-medium [overflow-wrap:anywhere] rtl:mt-0.5 rtl:leading-[1.9]", tone === "danger" && "text-red-600")}>
+        <bdi dir={lang === "ur" ? "rtl" : undefined}>{range ? <SalaryRange value={value} /> : value}</bdi>
+      </dd>
     </div>
   );
 }

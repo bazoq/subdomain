@@ -37,16 +37,13 @@ import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { BmiCalculator } from "@/modules/gym/ui/islands";
 
 const SERIF = "[&_h2]:font-normal [&_h2]:tracking-normal";
-const TODAY_TAB_INK = "[&_[role=tab][aria-selected=true]>span.opacity-80]:opacity-100";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     // Cormorant Garamond defaults to old-style figures ("Rs 7,ooo", "IO+", a "3" dropping below the baseline):
     // lining figures keep prices, stats and times level across the whole site.
-    // TODAY_TAB_INK: the selected timetable day (home and /classes) dims its 11px "Today" / class-count line to 80%
-    // white on the sage primary (4.27:1); full white is 5.6:1 (WCAG AA).
-    <div className={`flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums ${TODAY_TAB_INK}`}>
+    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}

@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Signal, Users } from "lucide-react";
 import { cn, urduDayPart } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
 import type { KarachiTime } from "@/lib/hours";
 import { useKarachiNow } from "@/lib/use-karachi-now";
 import { classLevelLabel } from "@/modules/gym/constants";
@@ -25,6 +26,25 @@ export type TimetableClass = {
  */
 export function timetableGridClass(count: number): string {
   return count >= 2 ? "grid gap-3 md:grid-cols-2" : "grid max-w-xl gap-3";
+}
+
+/**
+ * Responsive candidates for the 20px trainer avatar: square crops from 48px up (`sizes="20px"`), instead of the
+ * 600px team photo, which Chrome then also reused for the 224px home team card (img-oversized, gym-03). Owner
+ * uploads (no resizer) keep the plain src.
+ */
+export function trainerAvatarProps(src: string): { srcSet?: string; sizes?: string } {
+  const srcSet = responsiveSrcSet(src, { ratio: 1, widths: [48, 64, 96] });
+  return srcSet ? { srcSet, sizes: "20px" } : {};
+}
+
+/**
+ * The "Today" / "N classes" line under a day tab. The 11px count was too small for Nastaliq and touched the day name:
+ * 12px with a gap in Urdu. On the active (primary) tab it takes the solid primary-fg ink: at opacity-80 it fell to
+ * 3.5:1 on the gym-01..03 primaries (axe color-contrast).
+ */
+export function dayCountClass(active: boolean, light?: boolean): string {
+  return cn("text-[11px] font-normal rtl:mt-0.5 rtl:text-xs", active ? "text-t-primary-fg" : light ? "text-t-dark-fg/60" : "text-t-muted-fg");
 }
 
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -160,8 +180,7 @@ export function ClassTimetableClient({
               )}
             >
               <span>{days[d]}</span>
-              {/* the 11px count was too small for Nastaliq and touched the day name: 12px with a gap in Urdu */}
-              <span className={cn("text-[11px] font-normal rtl:mt-0.5 rtl:text-xs", active ? "opacity-80" : light ? "text-t-dark-fg/60" : "text-t-muted-fg")}>
+              <span className={dayCountClass(active, light)}>
                 {d === today ? (lang === "ur" ? "آج" : "Today") : count ? `${count} ${lang === "ur" ? (count === 1 ? "کلاس" : "کلاسز") : count === 1 ? "class" : "classes"}` : "—"}
               </span>
             </button>
@@ -192,7 +211,7 @@ export function ClassTimetableClient({
                       <Link href={`/team/${c.trainer.slug}`} className="inline-flex items-center gap-1.5 hover:text-t-primary hover:underline">
                         {c.trainer.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={c.trainer.imageUrl} alt="" className="size-5 rounded-full object-cover" />
+                          <img src={c.trainer.imageUrl} {...trainerAvatarProps(c.trainer.imageUrl)} alt="" loading="lazy" decoding="async" className="size-5 rounded-full object-cover" />
                         ) : null}
                         {c.trainer.name}
                       </Link>
