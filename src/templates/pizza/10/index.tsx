@@ -6,15 +6,16 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, PartyPopper, Phone, Pizza, Scissors, Smile, Timer } from "lucide-react";
+import { ArrowRight, MapPin, MessageCircle, PartyPopper, Phone, Pizza, Scissors, Smile, Timer } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { ctaSection, heroSection, hoursSection, processSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
-import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
+import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
 import { ls, t, ui, type Lang } from "@/lib/i18n";
-import { cn, formatPKR } from "@/lib/utils";
+import { cn, formatPKR, whatsappLink } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import { AboutBlock, AnnouncementBar, FaqBlock, GalleryBlock, HoursTable, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
@@ -27,8 +28,17 @@ const L = {
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   coupon: ls("Cut out the deal", "ڈیل کاٹ لیں"),
   funTime: ls("Fun time", "مزے کا وقت"),
-  hungry: ls("Hungry? Call us", "بھوک لگی ہے؟ کال کریں"),
+  // deals are section copy, not menu items: they are ordered over WhatsApp with a prefilled message (pizza-02/04/06)
+  dealOrder: ls("Order on WhatsApp", "واٹس ایپ پر آرڈر کریں"),
+  dealMsg: ls("Hi {shop}! I would like to order the {deal} ({price}).", "السلام علیکم {shop}! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
+  newTab: ls("(opens in a new tab)", "(نئے ٹیب میں کھلے گا)"),
 };
+
+/* "Family Feast" → "Family Feast deal"; titles that already say deal / ڈیل are kept as they are. */
+function dealPhrase(title: string, lang: Lang) {
+  return /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
+}
 
 /* wobbly blob shapes (inline styles: the radii are too irregular for utilities) */
 const BLOB_A: React.CSSProperties = { borderRadius: "62% 38% 55% 45% / 52% 58% 42% 48%" };
@@ -48,7 +58,9 @@ const HEADER_CLS = cn(
   "[&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg!",
   "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
   "sm:[&>div>a:first-child]:shrink-0 [&_a>span.font-heading]:text-lg sm:[&_a>span.font-heading]:text-2xl xl:[&_a>span.font-heading]:text-3xl",
-  "max-sm:[&>div>a:first-child>span]:whitespace-normal! max-sm:[&>div>a:first-child>span]:leading-none",
+  // the brand span is `truncate` (overflow hidden): `leading-none` clipped ~2px of Luckiest Guy and cut the dots and
+  // tails of the Urdu Nastaliq name ("چیزی" read as "جیزی"); English gets 1.15, Urdu keeps the RTL heading leading (2)
+  "max-sm:[&>div>a:first-child>span]:whitespace-normal! max-sm:ltr:[&>div>a:first-child>span]:leading-[1.15]",
   "[&>div>nav]:gap-1.5 [&>div>nav_a]:whitespace-nowrap [&>div>nav_a]:rounded-full [&>div>nav_a]:bg-t-accent [&>div>nav_a]:text-t-accent-fg",
   "[&>div>nav_a:hover]:bg-t-accent [&>div>nav_a:hover]:brightness-110",
   "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
@@ -95,6 +107,12 @@ function DealPrice({ value, lang }: { value: number; lang: Lang }) {
 /* Centred wrapping rows, so 2/4/5 cards do not leave an empty column hugging one side of the grid. */
 const THIRD_6 = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
 const THIRD_8 = "w-full md:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]";
+
+/* Responsive image widths (without them every phone loaded the 1600px hero and the 800px deal photos):
+ * - hero blob: max-w-md (448px) box, full container width below 480px;
+ * - deal coupon photo: one THIRD_8 cell (gap-8) minus the coupon's p-6 and border-4 on both sides (56px). */
+const HERO_SIZES = "(min-width: 480px) 448px, calc(100vw - 32px)";
+const DEAL_SIZES = gridSizes({ base: 1, md: 2, lg: 3, gap: 32, gapSm: 32, inset: 56 });
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -189,9 +207,10 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative mx-auto w-full max-w-md">
           <div aria-hidden="true" className="absolute inset-0 -rotate-6 bg-t-primary" style={BLOB_B} />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-square w-full object-cover shadow-xl" style={BLOB_A} fallback={<Pizza className="size-20 text-t-accent/50" />} />
-          <span className={cn("absolute -bottom-2 start-2 flex size-24 flex-col items-center justify-center bg-t-accent text-center text-xs font-extrabold uppercase tracking-wider text-t-accent-fg shadow-lg", RTL_TRACK)} style={BLOB_B}>
-            <PartyPopper className="mb-1 size-6" aria-hidden="true" /> {t(L.funTime, lang)}
+          <Img src={h.image} priority sizes={HERO_SIZES} crop={1} alt="" className="relative aspect-square w-full object-cover shadow-xl" style={BLOB_A} fallback={<Pizza className="size-20 text-t-accent/50" />} />
+          {/* decorative sticker: screen readers skip it */}
+          <span aria-hidden="true" className={cn("absolute -bottom-2 start-2 flex size-24 flex-col items-center justify-center bg-t-accent text-center text-xs font-extrabold uppercase tracking-wider text-t-accent-fg shadow-lg", RTL_TRACK)} style={BLOB_B}>
+            <PartyPopper className="mb-1 size-6" /> {t(L.funTime, lang)}
           </span>
         </div>
       </Container>
@@ -204,6 +223,7 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = whatsappNumber(ctx);
   return (
     <section id="deals" className="scroll-mt-24 bg-t-muted py-14 sm:py-20">
       <Container>
@@ -214,7 +234,7 @@ function Deals({ ctx }: TemplatePageProps) {
               <Scissors className="absolute -top-4 start-5 size-7 rotate-90 bg-t-bg px-1 text-t-accent" aria-hidden="true" />
               <span aria-hidden="true" className="absolute -start-3.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-t-muted" />
               <span aria-hidden="true" className="absolute -end-3.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-t-muted" />
-              {it.image ? <Img src={it.image} alt="" className="mx-auto mb-4 aspect-[3/2] w-full rounded-[1.5rem] object-cover" /> : null}
+              {it.image ? <Img src={it.image} alt="" sizes={DEAL_SIZES} crop={3 / 2} className="mx-auto mb-4 aspect-[3/2] w-full rounded-[1.5rem] object-cover" /> : null}
               {badgeLabel(it.badge, lang) ? <bdi className={cn("inline-block rounded-full bg-t-primary px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-t-primary-fg", RTL_TRACK)}>{badgeLabel(it.badge, lang)}</bdi> : null}
               <h3 className="font-heading mt-3 text-2xl text-t-accent">{t(it.title, lang)}</h3>
               <p className="mt-2 text-sm leading-6 text-t-muted-fg rtl:leading-8">{t(it.description, lang)}</p>
@@ -222,9 +242,23 @@ function Deals({ ctx }: TemplatePageProps) {
               <bdi className="font-heading block text-4xl">
                 <DealPrice value={it.price} lang={lang} />
               </bdi>
-              <Link href="/menu" className="t-btn t-btn-accent mt-5 px-6">
-                {t(ui.orderNow, lang)}
-              </Link>
+              {/* deals are not menu items, so "Order now" → /menu was a dead end: the deal is ordered over WhatsApp with a
+                  prefilled message naming it and its price (no WhatsApp/phone set → the menu) */}
+              {wa ? (
+                <a
+                  href={whatsappLink(wa, t(L.dealMsg, lang).replace("{shop}", ctx.tenant.name).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", formatPKR(it.price, { lang })))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="t-btn t-btn-accent mt-5 gap-2 px-6"
+                >
+                  <MessageCircle className="size-4 shrink-0" aria-hidden="true" /> {t(L.dealOrder, lang)}
+                  <span className="sr-only"> {t(L.newTab, lang)}</span>
+                </a>
+              ) : (
+                <Link href="/menu" className="t-btn t-btn-accent mt-5 px-6">
+                  {t(ui.orderNow, lang)}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -279,7 +313,8 @@ function Process({ ctx }: TemplatePageProps) {
                 <span aria-hidden="true">
                   <Icon name={s.icon} />
                 </span>
-                <span className="absolute -end-1 -top-1 flex size-9 items-center justify-center rounded-full bg-t-accent text-sm font-extrabold text-t-accent-fg">{i + 1}</span>
+                {/* the <ol> already announces the step number */}
+                <span aria-hidden="true" className="absolute -end-1 -top-1 flex size-9 items-center justify-center rounded-full bg-t-accent text-sm font-extrabold text-t-accent-fg">{i + 1}</span>
               </span>
               <h3 className="font-heading mt-5 text-2xl text-t-accent">{t(s.title, lang)}</h3>
               <p className="mt-2 text-sm text-t-muted-fg">{t(s.text, lang)}</p>
@@ -409,7 +444,8 @@ function PartyCta({ ctx }: TemplatePageProps) {
               <PartyPopper className="size-8" />
             </span>
             <h2 className="font-heading mt-5 text-3xl sm:text-4xl rtl:leading-[1.6]">{title}</h2>
-            {text ? <p className="mx-auto mt-4 max-w-xl text-lg opacity-90">{text}</p> : null}
+            {/* full white, no opacity-90: the 90% cream on the red band measured 4.28:1 (below AA); white is 4.98:1 */}
+            {text ? <p className="mx-auto mt-4 max-w-xl text-lg">{text}</p> : null}
             <div className="mt-8">
               <CtaButton value={c.cta} ctx={ctx} className="t-btn bg-t-primary px-8 text-base text-t-primary-fg hover:brightness-105" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
@@ -422,7 +458,6 @@ function PartyCta({ ctx }: TemplatePageProps) {
 
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
-  const phone = ctx.settings.contact.phone;
   return (
     <>
       <Hero ctx={ctx} />
@@ -439,24 +474,8 @@ function Home({ ctx }: TemplatePageProps) {
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <PartyCta ctx={ctx} />,
       })}
-      <section className="py-8">
-        <Container className="flex flex-col items-center justify-between gap-3 text-sm text-t-muted-fg sm:flex-row">
-          {/* footer lead-in: a call-to-order line (was a bare "Fun time" label that did nothing) */}
-          {phone ? (
-            <a href={`tel:${phone}`} className="inline-flex items-center gap-2 font-bold hover:text-t-fg">
-              <Phone className="size-4 text-t-accent" aria-hidden="true" /> {t(L.hungry, ctx.lang)}
-              <bdi dir="ltr" className="text-t-fg">{formatPhone(phone)}</bdi>
-            </a>
-          ) : (
-            <span className="inline-flex items-center gap-2 font-bold">
-              <Smile className="size-4 text-t-accent" aria-hidden="true" /> {t(L.funTime, ctx.lang)}
-            </span>
-          )}
-          <SmartLink href="/menu" ctx={ctx} className="font-extrabold text-t-accent hover:underline">
-            {t(ui.orderNow, ctx.lang)} <ArrowRight className="inline size-4 rtl:rotate-180" aria-hidden="true" />
-          </SmartLink>
-        </Container>
-      </section>
+      {/* no "Hungry? Call us <phone> · Order now" strip here any more: it repeated the phone (hours card, footer) and
+          the order CTA right above the footer, which shows both again */}
     </>
   );
 }
