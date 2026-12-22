@@ -18,19 +18,30 @@ export function CommunityHeader({ ctx, cta }: { ctx: HeaderCtx; cta: { label: st
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
   const menuBtnRef = React.useRef<HTMLButtonElement>(null);
   const closeBtnRef = React.useRef<HTMLButtonElement>(null);
+  const drawerRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
-    // modal dialog: focus moves into the drawer, the page behind does not scroll, and focus returns to the burger
     const menuBtn = menuBtnRef.current;
-    closeBtnRef.current?.focus();
+    const drawer = drawerRef.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
+    requestAnimationFrame(() => closeBtnRef.current?.focus());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpenAt(null); return; }
+      if (e.key !== "Tab" || !drawer) return;
+      const focusable = drawer.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
-      // return focus to the burger when it was inside the (now closing) drawer, so keyboard users are not dropped at <body>
       if (menuBtn?.isConnected && document.activeElement?.closest("#mobile-nav")) menuBtn.focus();
     };
   }, [open]);
@@ -103,7 +114,7 @@ export function CommunityHeader({ ctx, cta }: { ctx: HeaderCtx; cta: { label: st
           of the parked panel otherwise leaked a grey band along the viewport edge on every phone page. */}
       <div id="mobile-nav" className={cn("fixed inset-0 z-[60] xl:hidden", open ? "visible" : "pointer-events-none invisible transition-[visibility] duration-300")} aria-hidden={!open}>
         <div className={cn("absolute inset-0 bg-black/50 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[88%] max-w-sm flex-col bg-t-bg text-t-fg transition-[translate,box-shadow] duration-300", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, ctx.lang)}>
+        <div ref={drawerRef} className={cn("absolute inset-y-0 end-0 flex w-[88%] max-w-sm flex-col bg-t-bg text-t-fg transition-[translate,box-shadow] duration-300", open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={t(ui.menu, ctx.lang)}>
           <div className="flex items-center justify-between bg-t-primary px-4 py-3 text-t-primary-fg">
             {brand}
             <button ref={closeBtnRef} type="button" onClick={() => setOpen(false)} className="shrink-0 rounded-full p-2 hover:bg-t-primary-fg/15" aria-label={t(ui.closeMenu, ctx.lang)}>

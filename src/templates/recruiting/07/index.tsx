@@ -68,28 +68,6 @@ const INNER_TYPE_CLS = [
   "[&:not(:has([data-home-hero]))_[class*='text-[10px]']]:text-[12px]",
 ].join(" ");
 
-/*
- * Guards for shared forms inside <main> (the root causes are shared, see the round-4 log):
- * - Grid cells may shrink: at 320 in Urdu the ApplyForm's experience <select> kept its intrinsic width (the long
- *   "فریش (تجربہ ضروری نہیں)" option) and every field bled 18px past the screen edge.
- * - /jobs filter bar: its md grid is `1fr + 3×160px + button`, which left the keyword field 0px wide at 768 (only
- *   the search icon showed) and cut its placeholder up to 1279. Between md and xl it is now 3 equal columns: keyword
- *   (2 columns) + location, then type + country + button.
- * - Hours "Open now / Closed" pill (home contact block, /contact): HoursTable's light-panel -600 text on its /15
- *   tint is 3.2:1 (emerald) and 4.0:1 (red) for small text; the -700 tones give 4.8:1 and 5.3:1.
- */
-const MAIN_FORM_CLS = [
-  "[&_form_.grid>*]:min-w-0",
-  "md:max-xl:[&_form[role=search]>.grid]:grid-cols-3",
-  "md:max-xl:[&_form[role=search]>.grid>label:first-child]:col-span-2",
-  "[&_span.rounded-full.text-emerald-600]:text-emerald-700",
-  "[&_span.rounded-full.text-red-600]:text-red-700",
-].join(" ");
-
-/* Home contact (stacked layout): from md the form card is half the row, and its 2-column fields were 98px wide at
-   768, cutting the placeholders ("Mobile numb…", "Email (option…"). Fields stack until lg. */
-const CONTACT_FIELDS_CLS = "md:max-lg:[&_form_.grid]:grid-cols-1";
-
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const latinBrand = !/[؀-ۿ]/.test(ctx.tenant.name);
@@ -100,7 +78,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col text-[17px] leading-relaxed rtl:leading-loose rtl:[&_p]:leading-loose">
       <AnnouncementBar ctx={ctx} variant="accent" className="text-base font-semibold" />
       <CommunityHeader ctx={headerCtx(ctx)} cta={{ label: ctx.lang === "ur" ? "اپنا سی وی جمع کریں" : "Submit your CV", href: "/jobs" }} />
-      <main id="main" className={cn("flex-1", INNER_TYPE_CLS, MAIN_FORM_CLS)}>{children}</main>
+      <main id="main" className={cn("flex-1", INNER_TYPE_CLS)}>{children}</main>
       <SiteFooter ctx={ctx} variant="primary" className={cn("[&_a]:text-base [&_p]:text-base", SMALL_TYPE_UP_CLS, latinBrand && LATIN_FOOTER_BRAND_CLS)} />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -192,7 +170,7 @@ async function PhotoTestimonials({ ctx }: TemplatePageProps) {
           {rows.map((r) => (
             <li key={r.id} className="t-card flex w-full flex-col p-7 md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
               <div className="flex items-center gap-4">
-                <Img src={r.imageUrl ?? ""} alt="" className="size-20 shrink-0 rounded-full object-cover ring-4 ring-t-primary/20" fallback={<Users className="size-8 opacity-40" aria-hidden="true" />} />
+                <Img src={r.imageUrl ?? ""} alt="" width={80} height={80} sizes="80px" className="size-20 shrink-0 rounded-full object-cover ring-4 ring-t-primary/20" fallback={<Users className="size-8 opacity-40" aria-hidden="true" />} />
                 <div className="min-w-0">
                   <p className="text-lg font-extrabold">
                     <bdi>{localizedText(r.name, ctx.lang)}</bdi>
@@ -228,7 +206,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
           {/* The text column sets the height on desktop. As a plain grid item the photo kept its own 3:2 height, which left
               a strip of the green card under it (or stretched the card past a shorter blurb). */}
           <div className="relative aspect-[3/2] lg:aspect-auto">
-            <Img src={d.image} alt="" className="absolute inset-0 size-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
+            <Img src={d.image} alt="" sizes="(min-width:1024px) 50vw, 100vw" className="absolute inset-0 size-full object-cover" fallback={<Users className="size-14 opacity-30" aria-hidden="true" />} />
           </div>
         </div>
       </Container>
@@ -254,7 +232,7 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <PhotoTestimonials ctx={ctx} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={cn(big, "[&_button]:text-lg")} />,
         cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_.t-btn]:px-10 [&_.t-btn]:py-5 [&_.t-btn]:text-xl" />,
-        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={cn(big, SMALL_TYPE_UP_CLS, CONTACT_FIELDS_CLS)} />,
+        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={cn(big, SMALL_TYPE_UP_CLS)} />,
       })}
     </>
   );
