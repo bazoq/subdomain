@@ -12,7 +12,7 @@ import { heroSection, statsSection } from "@/templates/shared/sections";
 import { employersCtaSection, featuredJobsSection, industriesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, ui, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { StatValue, sectionData } from "@/modules/shared/ui/section-blocks";
 import type { StatsData } from "@/modules/shared/ui/section-types";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,9 @@ import { JobSearchBar, isNewJob, jobExperience, jobSalary, recruitingStrings as 
 // the city in the page language ("کراچی"), as on /jobs: the raw jobPlace() left "Karachi" in English on Urdu cards
 import { jobPlaceLabel } from "@/modules/recruiting/ui/job-card";
 import { getFeaturedJobs } from "@/modules/recruiting/queries";
-import { jobTypeLabel } from "@/modules/recruiting/helpers";
+import { jobTypeLabel, keepNumbersWithUnits } from "@/modules/recruiting/helpers";
+// Latin company names are marked English on Urdu pages (as the shared job cards do since d604da7)
+import { latinValueLang } from "@/modules/ecommerce/ui/spec-labels";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
 import { GlassHeader } from "./islands";
 import { headerCtx } from "@/templates/client-ctx";
@@ -52,6 +54,10 @@ const keepAmounts = (s: string) =>
     .replace(/([^\s–]) (?=\d)/g, `$1${NBSP}`)
     .replace(/ –/g, `${NBSP}–`);
 
+/** Company (or the city when a job has none), isolated for bidi; a Latin name gets lang="en" on Urdu pages. */
+const CompanyName = ({ job, lang }: { job: JobRow; lang: Lang }) =>
+  job.company ? <bdi lang={latinValueLang(job.company, lang)}>{job.company}</bdi> : <bdi>{jobPlaceLabel(job, lang)}</bdi>;
+
 const Avatar = ({ name, className }: { name: string; className?: string }) => (
   <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-t-primary to-t-accent font-heading text-lg font-bold text-t-primary-fg", className)} aria-hidden="true">
     {(name || "?").charAt(0).toUpperCase()}
@@ -65,9 +71,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="primary" />
       <GlassHeader ctx={headerCtx(ctx)} cta={{ label: t(CV_CTA, ctx.lang), href: "/jobs" }} />
-      {/* form grid cells may shrink: on /jobs/[slug] the Urdu experience <select> (long "فریش (تجربہ ضروری نہیں)" option)
-          kept the shared ApplyForm grid at its intrinsic width, so at 320px every field bled 10px past the left edge */}
-      <main id="main" className="flex-1 pt-24 [&_form_.grid>*]:min-w-0">{children}</main>
+      <main id="main" className="flex-1 pt-24">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className="rounded-t-[2.5rem]" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -96,9 +100,17 @@ async function Hero({ ctx }: TemplatePageProps) {
           <p className="mt-5 max-w-xl text-lg leading-8 text-t-primary-fg/80">{t(h.subtitle, lang)}</p>
           {/* narrower location field: the keyword placeholder was cut to "Job title, company or k" at 1440 */}
           <JobSearchBar ctx={ctx} className="mt-8 rounded-3xl text-t-fg [&_.t-btn]:rounded-2xl [&_.t-input]:rounded-2xl sm:[&>label:nth-of-type(2)]:max-w-44" />
-          <div className="mt-6 flex flex-wrap gap-3">
-            <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
-            <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline rounded-full text-t-primary-fg" />
+          {/* At most two buttons: the search's "Find jobs" already lists every job, so the primary "Browse jobs" CTA is
+              a quiet text link beside the one pill (the WhatsApp CV route). Before, three filled/outlined buttons competed
+              and stacked into a tall column on phones. Without a second CTA the primary keeps the pill. */}
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:gap-x-6">
+            {t(h.secondaryCta?.label, lang) ? <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-accent rounded-full" /> : null}
+            <CtaButton
+              value={h.primaryCta}
+              ctx={ctx}
+              className={t(h.secondaryCta?.label, lang) ? "inline-flex items-center gap-2 rounded-full py-2 font-semibold text-t-primary-fg underline-offset-4 hover:underline" : "t-btn t-btn-accent rounded-full"}
+              icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />}
+            />
           </div>
         </div>
         <div className="relative hidden min-h-[26rem] lg:block">
@@ -120,18 +132,19 @@ async function Hero({ ctx }: TemplatePageProps) {
                   <div className="min-w-0">
                     <p className="line-clamp-2 font-semibold leading-snug">{t(job.title as LocalizedString, lang)}</p>
                     <p className="truncate text-xs text-t-muted-fg">
-                      <bdi>{job.company || jobPlaceLabel(job, lang)}</bdi>
+                      <CompanyName job={job} lang={lang} />
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium rtl:text-xs">
                   <span className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobTypeLabel(job.type, lang)}</span>
                   <bdi className="rounded-full bg-t-muted px-2 py-0.5 text-t-fg/75">{jobPlaceLabel(job, lang)}</bdi>
                 </div>
               </Link>
             ))
           ) : (
-            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-2xl" />
+            // no open jobs yet: the hero photo fills the 0.9fr column (522px in the 1280 container), shown from lg only
+            <Img src={h.image} loading="eager" fetchPriority="high" alt="" sizes="(min-width: 1280px) 522px, 45vw" crop={4 / 3} className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-2xl" />
           )}
         </div>
       </Container>
@@ -140,11 +153,13 @@ async function Hero({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Signature: rounded job cards with avatars ---------- */
-const BADGE = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold max-sm:absolute max-sm:-top-2.5 max-sm:end-5 max-sm:shadow-sm";
+// rtl:text-xs: 11px Nastaliq was hard to read ("نمایاں"); the RTL --text-xs is 13px, as on the shared chips
+const BADGE = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold rtl:text-xs max-sm:absolute max-sm:-top-2.5 max-sm:end-5 max-sm:shadow-sm";
 
 function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
   const lang = ctx.lang;
   const title = t(job.title as LocalizedString, lang);
+  const experience = jobExperience(job, lang);
   return (
     // min-w-0 + break-words: at 320px a long word ("Representative") beside avatar and badge widened the grid
     // track, so cards spilled past the screen edge and the badge / "Apply Now" were cut off
@@ -161,7 +176,7 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
           </h3>
           {/* clamp instead of truncate: in Urdu the ellipsis cut the start of the name ("…di Binladin Group") */}
           <p className="mt-0.5 line-clamp-2 text-sm text-t-muted-fg">
-            <bdi>{job.company || jobPlaceLabel(job, lang)}</bdi>
+            <CompanyName job={job} lang={lang} />
           </p>
         </div>
         {/* below sm the badge sits on the card's top edge so the title gets the full row */}
@@ -172,10 +187,10 @@ function JobTile({ job, ctx }: { job: JobRow; ctx: TemplatePageProps["ctx"] }) {
           <MapPin className="size-3.5" aria-hidden="true" /> <bdi>{jobPlaceLabel(job, lang)}</bdi>
         </li>
         <li className="rounded-full bg-t-muted px-3 py-1 text-t-fg/75">{jobTypeLabel(job.type, lang)}</li>
-        {/* <bdi>: "3+ years" rendered as "years +3" in Urdu */}
-        {jobExperience(job, lang) ? (
+        {/* <bdi>: "3+ years" rendered as "years +3" in Urdu; keepNumbersWithUnits keeps "12 سال" on one line */}
+        {experience ? (
           <li className="rounded-full bg-t-muted px-3 py-1 text-t-fg/75">
-            <bdi>{jobExperience(job, lang)}</bdi>
+            <bdi>{keepNumbersWithUnits(experience)}</bdi>
           </li>
         ) : null}
       </ul>
@@ -265,6 +280,8 @@ function Industries({ ctx }: TemplatePageProps) {
   );
 }
 
+const EMPLOYERS_IMG_SIZES = "(min-width: 1280px) 553px, (min-width: 1024px) calc((100vw - 64px) / 2.2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+
 function EmployersCta({ ctx }: TemplatePageProps) {
   const d = section(ctx, employersCtaSection);
   if (!d) return null;
@@ -279,7 +296,14 @@ function EmployersCta({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent rounded-full" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
             </div>
           </div>
-          {d.image ? <Img src={d.image} alt="" className="h-full min-h-56 w-full object-cover" /> : <div className="hidden bg-t-primary-fg/5 lg:block" />}
+          {/* sizes: the photo is the full card width below lg and the 1fr of 2.2fr from lg (553px in the 1280 container);
+              it loaded the 1200px file into a 553px box. width/height give the box its ratio before the photo loads. */}
+          {d.image ? (
+            // sm–lg: a 2:1 band; at the photo's own 3:2 the stacked card's photo was 720×480 at 768, taller than the text
+            <Img src={d.image} alt="" width={1200} height={800} sizes={EMPLOYERS_IMG_SIZES} className="h-full min-h-56 w-full object-cover object-[center_35%] sm:max-lg:aspect-[2/1]" />
+          ) : (
+            <div className="hidden bg-t-primary-fg/5 lg:block" />
+          )}
         </div>
       </Container>
     </section>
