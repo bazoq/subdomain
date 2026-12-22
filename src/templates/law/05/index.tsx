@@ -84,16 +84,31 @@ const MAIN_CLASS = [
   "[&_.t-btn-outline]:border [&_.t-btn-outline]:border-t-primary/60 [&_.t-btn-outline]:text-t-primary",
   // 1px less vertical padding so the bordered button is as tall as the solid one beside it (404: 44px both)
   "[&_.t-btn-outline]:py-[calc(0.75rem-1px)] rtl:[&_.t-btn-outline]:py-[calc(0.5rem-1px)]",
-  // Hours "Open now / Closed · opens …" pill (home contact block, /contact, /consultation): HoursTable uses its -600
-  // light-panel tones unless `light` is set, and red-600 on the red tint over this charcoal was ~3:1. Use the -300
-  // tones it uses on dark panels (these four classes appear only in that pill inside <main>).
-  "[&_.text-red-600]:text-red-300 [&_.bg-red-500]:bg-red-300 [&_.text-emerald-600]:text-emerald-300 [&_.bg-emerald-500]:bg-emerald-300",
+  // (The hours "Open now / Closed" pill needs no local tones any more: HoursTable picks its dark-surface -300 tones
+  // from the theme's dark page background.)
 ].join(" ");
+
+/*
+ * Hero photo `sizes`: the full-bleed hero is portrait on phones and tablets (min 70vh, ~650-720px tall), so a
+ * landscape photo under `object-cover` needs about 1.2x the viewport height in width there; full width on landscape
+ * screens. Before, every phone loaded the 1600px desktop file (2.6x the pixels it shows).
+ */
+const HERO_SIZES = "(orientation: portrait) 120vh, 100vw";
 
 /** CTA banner button: the theme accent is a pale stone (a grey placeholder look); use the gold primary, like the hero CTA. */
 const CTA_BUTTON_CLASS = "t-btn t-btn-primary px-8 uppercase tracking-[0.15em] rtl:tracking-normal";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const URDU_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+
+/**
+ * Gold list numeral: Roman in English; on Urdu pages Urdu digits (۱, ۲, ۳ …), since Latin "III"/"VII" read as
+ * untranslated English there. Decorative only (the list itself is an <ol>).
+ */
+function listNumeral(i: number, lang: Lang): string {
+  if (lang === "ur") return String(i + 1).replace(/\d/g, (d) => URDU_DIGITS[Number(d)]);
+  return ROMAN[i] ?? String(i + 1);
+}
 
 /** Thin gold rule used between sections. */
 function GoldRule() {
@@ -140,11 +155,16 @@ function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="relative isolate min-h-[70vh] overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? (
-        <Img src={h.image} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-50" loading="eager" fetchPriority="high" />
+        <Img src={h.image} alt="" priority sizes={HERO_SIZES} className="absolute inset-0 -z-10 h-full w-full object-cover opacity-70" />
       ) : (
         <Gavel className="absolute -end-10 bottom-0 -z-10 size-96 text-t-primary/10" aria-hidden="true" />
       )}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-t-bg via-t-dark/60 to-t-dark/30" aria-hidden="true" />
+      {/*
+        From lg a scrim on the text side only, so the photo stays clear beside it. The bottom fade comes after it (paints
+        on top), so its opaque page-colour end covers the scrim too: no darker seam where the hero meets the page.
+      */}
+      <div className="absolute inset-0 -z-10 hidden from-t-dark/75 via-t-dark/25 to-transparent lg:block ltr:bg-gradient-to-r rtl:bg-gradient-to-l" aria-hidden="true" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-t-bg via-t-dark/55 to-t-dark/25" aria-hidden="true" />
       <Container className="flex min-h-[70vh] flex-col justify-end pb-20 pt-24 lg:pb-28 lg:pt-36">
         <div className="t-fade-up max-w-3xl">
           {t(h.eyebrow, lang) ? (
@@ -202,7 +222,7 @@ async function GoldNumeralAreas({ ctx }: TemplatePageProps) {
             return (
               <li key={s.id}>
                 <Link href={`/services/${s.slug}`} className="group flex items-start gap-6 py-6 transition hover:bg-t-muted focus-visible:bg-t-muted sm:px-4">
-                  <span className="font-heading w-10 shrink-0 text-2xl font-bold text-t-primary sm:w-12" aria-hidden="true">{ROMAN[i] ?? i + 1}</span>
+                  <span className="font-heading w-10 shrink-0 text-2xl font-bold text-t-primary sm:w-12" aria-hidden="true">{listNumeral(i, lang)}</span>
                   <span className="min-w-0 flex-1">
                     {/* dir="auto": seed names/summaries without Urdu kept their full stop on the wrong side in RTL */}
                     <span dir="auto" className="font-heading block text-start text-lg font-bold uppercase tracking-wide text-t-fg rtl:tracking-normal group-hover:text-t-primary group-focus-visible:text-t-primary sm:text-xl">{name}</span>
