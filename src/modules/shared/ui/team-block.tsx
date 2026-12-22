@@ -5,6 +5,7 @@ import type { SiteContext } from "@/templates/types";
 import { Container, Img, SectionHeading } from "@/templates/ui";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import { getTeam } from "@/modules/shared/queries";
 import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
@@ -45,6 +46,22 @@ export function teamPageTitle(ctx: SiteContext, memberCount: number): string {
 /** Portrait card photo: up to 4 columns from lg, 2 from sm, full width on phones (erring large: never upscaled). */
 const TEAM_CARD_SIZES = "(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, calc(100vw - 32px)";
 
+/**
+ * `sizes` for `card` TeamCards in the compact grids of /team and the team-detail "more" grid (inside `.t-container`,
+ * two cards per phone row, `gap-3 sm:gap-6`). TEAM_CARD_SIZES assumes one full-width card per phone row, so those
+ * grids loaded ~2x the pixels (law-05: 480×600 files in 171×214 boxes at 390).
+ * - `{ lg, xl }`: the full-width grid, 2 columns up to lg, then `lg` (and `xl`) columns;
+ * - "pair": two cards in a `max-w-3xl` row (48rem: 372px cells from 816px);
+ * - "single-pair": one card in a `max-w-sm` grid, half of it on phones (186px from 416px) and all of it from sm (384px);
+ * - "single": one card in a `max-w-sm` grid (384px from 416px).
+ */
+export function teamGridSizes(layout: { lg: number; xl?: number } | "pair" | "single-pair" | "single"): string {
+  if (layout === "pair") return "(min-width: 816px) 372px, (min-width: 640px) calc((100vw - 72px) / 2), calc((100vw - 44px) / 2)";
+  if (layout === "single-pair") return "(min-width: 640px) 384px, (min-width: 416px) 186px, calc((100vw - 44px) / 2)";
+  if (layout === "single") return "(min-width: 416px) 384px, calc(100vw - 32px)";
+  return gridSizes({ base: 2, lg: layout.lg, xl: layout.xl, gap: 12, gapSm: 24 });
+}
+
 export function TeamCard({
   ctx,
   member,
@@ -53,6 +70,7 @@ export function TeamCard({
   showSocials = true,
   light,
   className,
+  sizes,
 }: {
   ctx: SiteContext;
   member: TeamMember;
@@ -61,6 +79,8 @@ export function TeamCard({
   showSocials?: boolean;
   light?: boolean;
   className?: string;
+  /** `card` photo `sizes` for the grid it sits in (`teamGridSizes`); default: one card per phone row, up to 4 columns */
+  sizes?: string;
 }) {
   const href = `/team/${member.slug}`;
   // light primaries (yellow, lime) fail as hover text on a light card: primaryHoverText mixes them with the text colour
@@ -158,7 +178,7 @@ export function TeamCard({
     <article className={cn("t-card group flex h-full flex-col overflow-hidden", light && "border-white/10 bg-white/5", className)}>
       {/* one tab stop per member: the photo link duplicates the name link (see the `wide` variant) */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="block overflow-hidden">
-        <Img src={member.imageUrl ?? ""} alt="" sizes={TEAM_CARD_SIZES} crop={4 / 5} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
+        <Img src={member.imageUrl ?? ""} alt="" sizes={sizes ?? TEAM_CARD_SIZES} crop={4 / 5} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <h3 className={cn("font-heading text-lg font-bold", light ? "text-t-dark-fg" : "text-t-fg")}>
@@ -189,6 +209,7 @@ export async function TeamBlock({
   id = "team",
   bare,
   showSpecialties,
+  cardSizes,
 }: {
   ctx: SiteContext;
   variant?: "card" | "circle" | "wide";
@@ -200,6 +221,11 @@ export async function TeamBlock({
   id?: string;
   bare?: boolean;
   showSpecialties?: boolean;
+  /**
+   * `card` photo `sizes` when a template changes the grid (e.g. two cards per phone row: `teamGridSizes({ lg: 4 })`);
+   * default: one card per phone row, 2 columns from sm, up to 4 from lg.
+   */
+  cardSizes?: string;
 }) {
   const rows = await getTeam(ctx.tenant.id, take);
   if (!rows.length) return null;
@@ -218,7 +244,7 @@ export async function TeamBlock({
   const body = (
     <div className={cn("grid gap-6", cols, variant !== "wide" && orphanFreeGrid(columns, className))}>
       {rows.map((m) => (
-        <TeamCard key={m.id} ctx={ctx} member={m} variant={variant} light={light} showSpecialties={showSpecialties} />
+        <TeamCard key={m.id} ctx={ctx} member={m} variant={variant} light={light} showSpecialties={showSpecialties} sizes={cardSizes} />
       ))}
     </div>
   );

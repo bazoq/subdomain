@@ -8,6 +8,7 @@ import { PageTitle } from "@/modules/ecommerce/ui";
 import { aui } from "@/modules/accounts/strings";
 import { AccountShell } from "@/modules/accounts/ui/account-shell";
 import { PasswordForm, ProfileForm } from "@/modules/accounts/ui/member-forms";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../account-crumbs";
 
 /** Signed-in page: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -18,12 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountProfilePage() {
-  const { ctx, session } = await requireCustomerPage(ACCOUNT_PATHS.profile);
+  const { ctx, tc, session } = await requireCustomerPage(ACCOUNT_PATHS.profile);
   const lang = ctx.lang;
   const c = session.customer;
+  const crumbs: AccountCrumb[] = [
+    { label: t(aui.account, lang), path: ACCOUNT_PATHS.home },
+    { label: t(aui.profile, lang), path: ACCOUNT_PATHS.profile },
+  ];
   return (
     <>
-      <PageTitle lang={lang} title={t(aui.profileTitle, lang)} crumbs={[{ label: t(aui.account, lang), href: ACCOUNT_PATHS.home }, { label: t(aui.profile, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(aui.profileTitle, lang)} crumbs={accountCrumbs(crumbs)} />
       <AccountShell lang={lang} current="profile">
         <section aria-labelledby="acc-profile" className="t-card p-5 sm:p-6">
           <h2 id="acc-profile" className="font-heading mb-4 text-lg font-semibold">

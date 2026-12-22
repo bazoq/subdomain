@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { db } from "@/server/db";
 import { Container } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
@@ -26,8 +27,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function BlogPage({ searchParams }: Props) {
-  const ctx = await getSiteContext();
-  const sp = await searchParams;
+  const [ctx, tc, sp] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
   const page = Math.max(1, Number(sp.page) || 1);
   const where = publicPostsWhere(ctx.tenant.id);
   const [rows, total] = await Promise.all([
@@ -38,6 +38,7 @@ export default async function BlogPage({ searchParams }: Props) {
   const title = t(ui.blog, ctx.lang);
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/blog" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container>

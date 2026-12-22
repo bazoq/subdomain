@@ -15,7 +15,7 @@ import { getCategories, getProduct, getRelatedProducts, getShippingZones } from 
 import type { ProductDTO } from "@/modules/ecommerce/types";
 import { productJsonLd } from "@/modules/ecommerce/seo";
 import { fmt, tagLabel } from "@/modules/ecommerce/ui/strings";
-import { specLabel } from "@/modules/ecommerce/ui/spec-labels";
+import { latinValueLang, specLabel } from "@/modules/ecommerce/ui/spec-labels";
 import { categoryTrail } from "@/modules/ecommerce/ui/category-menu";
 import { previewConfig } from "@/modules/ecommerce/ui/payment-preview";
 import { dosageFormLabel } from "@/modules/ecommerce/ui/medical-ui";
@@ -167,9 +167,10 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                 {product.attributes.map((a) => (
                   <div key={a.key} className="contents">
                     <dt className="text-t-muted-fg">{specLabel(a.key, lang)}</dt>
-                    {/* <bdi> keeps English values like "8 GB" / "1 year" in order on Urdu pages */}
+                    {/* <bdi> keeps English values like "8 GB" / "1 year" in order on Urdu pages; Latin-only values
+                        ("Sony") are marked lang="en" there */}
                     <dd className="font-medium">
-                      <bdi>{attributeValue(a, lang)}</bdi>
+                      <bdi lang={latinValueLang(attributeValue(a, lang), lang)}>{attributeValue(a, lang)}</bdi>
                     </dd>
                   </div>
                 ))}
@@ -224,7 +225,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                           {specLabel(s.key, lang)}
                         </th>
                         <td className="px-5 py-2 font-medium">
-                          <bdi>{attributeValue(s, lang)}</bdi>
+                          <bdi lang={latinValueLang(attributeValue(s, lang), lang)}>{attributeValue(s, lang)}</bdi>
                         </td>
                       </tr>
                     ))}

@@ -10,6 +10,7 @@ import { PageTitle } from "@/modules/ecommerce/ui";
 import { firstParam } from "@/modules/ecommerce/order-token";
 import { aui } from "@/modules/accounts/strings";
 import { RegisterForm } from "@/modules/accounts/ui/auth-forms";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../account-crumbs";
 
 /** Reads the session cookie and `?next`: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -25,9 +26,14 @@ export default async function AccountRegisterPage({ searchParams }: { searchPara
   await redirectIfSignedIn(tc.tenant.id, next);
   const lang = ctx.lang;
   const policies = enabledPolicies(tc);
+  const crumbs: AccountCrumb[] = [
+    { label: t(aui.account, lang), path: ACCOUNT_PATHS.login },
+    { label: t(aui.register, lang), path: ACCOUNT_PATHS.register },
+  ];
   return (
     <>
-      <PageTitle lang={lang} title={t(aui.registerTitle, lang)} subtitle={t(aui.registerSub, lang)} crumbs={[{ label: t(aui.account, lang), href: ACCOUNT_PATHS.login }, { label: t(aui.register, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(aui.registerTitle, lang)} subtitle={t(aui.registerSub, lang)} crumbs={accountCrumbs(crumbs)} />
       <div className="t-container py-8 sm:py-10">
         <div className="t-card mx-auto max-w-md p-5 sm:p-6">
           <RegisterForm lang={lang} next={next !== ACCOUNT_PATHS.home ? next : undefined} policyLinks={{ terms: policies.includes("terms"), privacy: policies.includes("privacy") }} />

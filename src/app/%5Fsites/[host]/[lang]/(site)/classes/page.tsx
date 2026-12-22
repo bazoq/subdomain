@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { getClasses } from "@/modules/gym/queries";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ClassesPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   if (!ctx.category.modules.includes("gym")) notFound();
   const ur = ctx.lang === "ur";
   const title = t(ui.classes, ctx.lang);
@@ -32,6 +33,7 @@ export default async function ClassesPage() {
       : { eyebrow: ur ? "کوچز" : "Coaches", title: { en: "Meet the trainers", ur: "ہمارے ٹرینرز" } };
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/classes" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} subtitle={ur ? "ہفتہ وار ٹائم ٹیبل – دن منتخب کریں" : "Weekly timetable – pick a day to see what's on."} breadcrumbs={[{ label: title }]} variant="gradient" />
       {/* The timetable renders without a visible title here (the hero names the page) and its class cards are h3:
           a hidden h2 keeps the outline h1 → h2 → h3 (axe heading-order). */}

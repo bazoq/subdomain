@@ -59,7 +59,7 @@ export const sui = {
   ageConfirm: ls("I confirm that I am 18 years of age or older.", "میں تصدیق کرتا/کرتی ہوں کہ میری عمر 18 سال یا زیادہ ہے۔"),
   prescriptionUpload: ls("Upload prescription", "نسخہ اپ لوڈ کریں"),
   prescriptionHelp: ls("One or more items in your cart require a prescription. Upload a clear photo or PDF.", "آپ کے کارٹ میں موجود کچھ اشیاء کے لیے نسخہ درکار ہے۔ واضح تصویر یا PDF اپ لوڈ کریں۔"),
-  codOnly: ls("Payment: Cash on Delivery only. Pay the rider when your order arrives.", "ادائیگی: صرف کیش آن ڈیلیوری۔ آرڈر پہنچنے پر رائیڈر کو ادائیگی کریں۔"),
+  codOnly: ls("Payment: cash on delivery only. Pay the rider when your order arrives.", "ادائیگی: صرف کیش آن ڈیلیوری۔ آرڈر پہنچنے پر رائیڈر کو ادائیگی کریں۔"),
   free: ls("Free", "مفت"),
   estimatedDelivery: ls("Estimated delivery", "متوقع ترسیل"),
   days: ls("days", "دن"),

@@ -13,6 +13,11 @@ export type ShopSort = "featured" | "newest" | "price_asc" | "price_desc";
 
 /** Singular of `sui.results` ("1 product", not "1 products"). */
 const oneResult = ls("product", "پروڈکٹ");
+/**
+ * Name of the search landmark: a template's header search is a second `role="search"`, and two unnamed ones fail axe
+ * landmark-unique (clothing-04 /shop).
+ */
+const searchName = ls("Search products", "مصنوعات تلاش کریں");
 
 /**
  * Search / sort / category controls. Updates the URL (`?q=&sort=` on /shop or /shop/c/[slug]),
@@ -69,6 +74,7 @@ export function ShopFilters({
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
       <form
         role="search"
+        aria-label={t(searchName, lang)}
         className="relative flex-1"
         onSubmit={(e) => {
           e.preventDefault();

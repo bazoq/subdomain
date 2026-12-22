@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { Container } from "@/templates/ui";
-import { t, type LocalizedString } from "@/lib/i18n";
+import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getTeam } from "@/modules/shared/queries";
 import { localizedText } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { TEAM_CARD_COMPACT, TEAM_GRID_ORPHAN, TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
+import { TEAM_CARD_COMPACT, TEAM_GRID_ORPHAN, TeamCard, teamGridSizes, teamPageTitle } from "@/modules/shared/ui/team-block";
 import { PageCta } from "@/modules/shared/ui/template-slots";
 
 /**
@@ -22,6 +23,15 @@ function gridClass(variant: "wide" | "card", n: number) {
   if (n % 4 === 0) return "grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4";
   if (n % 3 === 0) return cn("grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3", TEAM_GRID_ORPHAN);
   return cn("grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4", TEAM_GRID_ORPHAN);
+}
+
+/** Photo `sizes` of the `card` grid above (TeamCard's default assumed one full-width card per phone row). */
+function gridSizesFor(n: number): string {
+  if (n === 1) return teamGridSizes("single");
+  if (n === 2) return teamGridSizes("pair");
+  if (n % 4 === 0) return teamGridSizes({ lg: 4 });
+  if (n % 3 === 0) return teamGridSizes({ lg: 3 });
+  return teamGridSizes({ lg: 3, xl: 4 });
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,13 +53,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TeamPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const rows = await getTeam(ctx.tenant.id, 100);
   const title = teamPageTitle(ctx, rows.length);
   const variant = ctx.category.key === "law" ? "wide" : "card";
   const ur = ctx.lang === "ur";
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/team" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container>
@@ -61,7 +72,14 @@ export default async function TeamPage() {
               <h2 className="sr-only">{rows.length === 1 ? (ur ? "پروفائل" : "Profile") : ur ? "ٹیم کے ارکان" : "Team members"}</h2>
               <div className={gridClass(variant, rows.length)}>
                 {rows.map((m) => (
-                  <TeamCard key={m.id} ctx={ctx} member={m} variant={variant} className={variant === "card" && rows.length > 1 ? TEAM_CARD_COMPACT : undefined} />
+                  <TeamCard
+                    key={m.id}
+                    ctx={ctx}
+                    member={m}
+                    variant={variant}
+                    className={variant === "card" && rows.length > 1 ? TEAM_CARD_COMPACT : undefined}
+                    sizes={variant === "card" ? gridSizesFor(rows.length) : undefined}
+                  />
                 ))}
               </div>
             </>

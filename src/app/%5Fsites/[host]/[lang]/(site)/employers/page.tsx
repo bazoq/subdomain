@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { Container, Icon } from "@/templates/ui";
 import type { SiteContext } from "@/templates/types";
 import { employersCtaSection } from "@/templates/shared/packs";
-import { ls, t, type LocalizedString } from "@/lib/i18n";
+import { ls, t, ui, type LocalizedString } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/utils";
 import { EmployerRequestForm, recruitingStrings as rs } from "@/modules/recruiting/ui";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -62,7 +63,7 @@ function employersCopy(ctx: SiteContext) {
 }
 
 export default async function EmployersPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   requireModulePage(ctx, "recruiting");
   const lang = ctx.lang;
   const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
@@ -74,15 +75,17 @@ export default async function EmployersPage() {
     : lang === "ur"
       ? `${ctx.tenant.name} پاکستان اور بیرونِ ملک کے آجروں کو ایک ماہر سے لے کر پوری ٹیم تک، موزوں عملہ تلاش کرنے میں مدد دیتا ہے۔ ${replyNote}`
       : `${ctx.tenant.name} helps employers in Pakistan and abroad hire the right people, from a single specialist to a full team. ${replyNote}`;
+  const crumb = lang === "ur" ? "آجروں کے لیے" : "For employers";
   // the same PageHero band as /services and /contact (templates switch it with data-page-hero on their layout);
   // Urdu phones get a 26px h1 with a small inline inset: 30px Nastaliq overhung the 16px gutter at 390
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, lang), path: "/" }, { name: crumb, path: "/employers" }], tc.host, lang)} />
       <PageHero
         ctx={ctx}
         title={title}
         subtitle={intro}
-        breadcrumbs={[{ label: lang === "ur" ? "آجروں کے لیے" : "For employers" }]}
+        breadcrumbs={[{ label: crumb }]}
         variant="gradient"
         className="rtl:[&_h1]:px-1 max-sm:rtl:[&_h1]:text-[1.625rem]"
       />

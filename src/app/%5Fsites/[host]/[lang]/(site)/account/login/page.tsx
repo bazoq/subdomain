@@ -9,6 +9,7 @@ import { PageTitle } from "@/modules/ecommerce/ui";
 import { firstParam } from "@/modules/ecommerce/order-token";
 import { aui } from "@/modules/accounts/strings";
 import { LoginForm } from "@/modules/accounts/ui/auth-forms";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../account-crumbs";
 
 /** Reads the session cookie and `?next`: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -24,9 +25,11 @@ export default async function AccountLoginPage({ searchParams }: { searchParams:
   await redirectIfSignedIn(tc.tenant.id, next);
   const lang = ctx.lang;
   const withNext = (path: string) => (next !== ACCOUNT_PATHS.home ? `${path}?next=${encodeURIComponent(next)}` : path);
+  const crumbs: AccountCrumb[] = [{ label: t(aui.account, lang), path: ACCOUNT_PATHS.login }];
   return (
     <>
-      <PageTitle lang={lang} title={t(aui.loginTitle, lang)} subtitle={t(aui.loginSub, lang)} crumbs={[{ label: t(aui.account, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(aui.loginTitle, lang)} subtitle={t(aui.loginSub, lang)} crumbs={accountCrumbs(crumbs)} />
       <div className="t-container py-8 sm:py-10">
         <div className="t-card mx-auto max-w-md p-5 sm:p-6">
           <LoginForm lang={lang} next={next !== ACCOUNT_PATHS.home ? next : undefined} />

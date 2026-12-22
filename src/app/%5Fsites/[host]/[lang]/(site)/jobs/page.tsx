@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { Container } from "@/templates/ui";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { ls, t } from "@/lib/i18n";
+import { ls, t, ui } from "@/lib/i18n";
 import { getJobs } from "@/modules/recruiting/queries";
 import { JobFilters, JobList, CategoriesStrip, recruitingStrings as rs } from "@/modules/recruiting/ui";
 
@@ -33,8 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const ctx = await getSiteContext();
+  const [sp, ctx, tc] = await Promise.all([searchParams, getSiteContext(), requireTenant()]);
   requireModulePage(ctx, "recruiting");
   const filters = { q: str(sp.q), location: str(sp.location), type: str(sp.type), country: str(sp.country), department: str(sp.department) };
   const page = Math.max(1, Number.parseInt(str(sp.page) || "1", 10) || 1);
@@ -44,6 +44,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
   // the same PageHero band as /services and /contact (templates switch it with data-page-hero on their layout)
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: t(rs.jobs, ctx.lang), path: "/jobs" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} subtitle={t(jobsIntro, ctx.lang)} breadcrumbs={[{ label: t(rs.jobs, ctx.lang) }]} variant="gradient" />
       <Container className="py-10 sm:py-14">
         <CategoriesStrip ctx={ctx} className="mb-6" showTitle={false} />

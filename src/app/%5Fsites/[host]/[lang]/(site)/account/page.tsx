@@ -9,6 +9,7 @@ import { accountOrderStats, listAccountOrders } from "@/server/customer-auth/ord
 import { PageTitle, fmt } from "@/modules/ecommerce/ui";
 import { aui } from "@/modules/accounts/strings";
 import { AccountOrderCard, AccountShell, EmptyOrders } from "@/modules/accounts/ui/account-shell";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "./account-crumbs";
 
 /** Signed-in page: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -24,9 +25,11 @@ export default async function AccountOverviewPage() {
   const tid = tc.tenant.id;
   const [stats, recent] = await Promise.all([accountOrderStats(tid, session.customer.id), listAccountOrders(tid, session.customer.id, lang, { take: 3 })]);
   const prefix = ctx.settings.commerce.orderPrefix;
+  const crumbs: AccountCrumb[] = [{ label: t(aui.account, lang), path: ACCOUNT_PATHS.home }];
   return (
     <>
-      <PageTitle lang={lang} title={t(aui.overviewTitle, lang)} subtitle={fmt(t(aui.hello, lang), { name: session.customer.name })} crumbs={[{ label: t(aui.account, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(aui.overviewTitle, lang)} subtitle={fmt(t(aui.hello, lang), { name: session.customer.name })} crumbs={accountCrumbs(crumbs)} />
       <AccountShell lang={lang} current="overview">
         <section aria-labelledby="acc-summary" className="t-card p-5 sm:p-6">
           <h2 id="acc-summary" className="sr-only">

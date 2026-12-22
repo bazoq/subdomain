@@ -13,7 +13,7 @@ import { getTeam, getTeamMember } from "@/modules/shared/queries";
 import { asSocials, localizedText, localizedTexts } from "@/modules/shared/content-types";
 import { PageHero } from "@/modules/shared/ui/page-hero";
 import { SocialLinks } from "@/modules/shared/ui/social-links";
-import { TEAM_CARD_COMPACT, TEAM_GRID_ORPHAN, TeamCard, teamPageTitle } from "@/modules/shared/ui/team-block";
+import { TEAM_CARD_COMPACT, TEAM_GRID_ORPHAN, TeamCard, teamGridSizes, teamPageTitle } from "@/modules/shared/ui/team-block";
 import { TimeRange } from "@/modules/shared/ui/hours-table";
 import { ContactForm } from "@/modules/leads/ui/contact-form";
 import { db } from "@/server/db";
@@ -39,6 +39,13 @@ function othersGridClass(n: number): string {
   if (n === 2) return "grid max-w-3xl grid-cols-2 gap-3 sm:gap-6";
   if (n === 3) return cn("grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3", TEAM_GRID_ORPHAN);
   return "grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4";
+}
+
+/** Photo `sizes` that match othersGridClass (TeamCard's default assumed one full-width card per phone row). */
+function othersGridSizes(n: number): string {
+  if (n === 1) return teamGridSizes("single-pair");
+  if (n === 2) return teamGridSizes("pair");
+  return teamGridSizes({ lg: n === 3 ? 3 : 4 });
 }
 
 /** ISR: rendered on its first visit per host + language, then cached (nothing at build time). */
@@ -80,11 +87,17 @@ export default async function TeamMemberPage({ params }: Props) {
       <JsonLd
         data={[
           personJsonLd(tc, m, ctx.lang),
-          breadcrumbJsonLd(tc, [
-            { name: t(ui.home, ctx.lang), path: "/" },
-            { name: listLabel, path: "/team" },
-            { name, path: `/team/${m.slug}` },
-          ]),
+          // item URLs in the page language (/ur/… on Urdu pages), like the other breadcrumb lists
+          breadcrumbJsonLd(
+            tc,
+            [
+              { name: t(ui.home, ctx.lang), path: "/" },
+              { name: listLabel, path: "/team" },
+              { name, path: `/team/${m.slug}` },
+            ],
+            tc.host,
+            ctx.lang,
+          ),
         ]}
       />
       <PageHero ctx={ctx} title={name} subtitle={role} variant="gradient" breadcrumbs={[{ label: listLabel, href: "/team" }, { label: name }]} />
@@ -160,7 +173,7 @@ export default async function TeamMemberPage({ params }: Props) {
             <h2 className="font-heading mb-6 text-2xl font-bold">{otherMembersHeading(listLabel, ctx.lang)}</h2>
             <div className={othersGridClass(others.length)}>
               {others.map((o) => (
-                <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} className={TEAM_CARD_COMPACT} />
+                <TeamCard key={o.id} ctx={ctx} member={o} variant="card" showSpecialties={false} className={TEAM_CARD_COMPACT} sizes={othersGridSizes(others.length)} />
               ))}
             </div>
           </Container>

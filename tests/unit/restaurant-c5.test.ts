@@ -18,7 +18,7 @@ const rctx = (lang: "en" | "ur") => ({ host: "x.test", lang, dir: lang === "ur" 
 describe("orderPayment (checkout note + order page)", () => {
   it("delivery orders are cash on delivery", () => {
     const p = orderPayment("DELIVERY");
-    expect(t(p.label, "en")).toBe("Cash on Delivery");
+    expect(t(p.label, "en")).toBe("Cash on delivery");
     expect(t(p.notice, "en")).toMatch(/rider/);
     expect(t(p.notice, "en")).not.toMatch(/counter/);
   });

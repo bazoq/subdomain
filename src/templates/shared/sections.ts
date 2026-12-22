@@ -43,9 +43,10 @@ export const heroSection = defineSection({
     secondaryCta: { label: ls("Learn more", "مزید جانیں"), href: "/#about" },
     image: "",
     slides: [],
+    // sentence case like every other label (these were "Cash on Delivery" / "Nationwide Delivery")
     badges: [
-      { text: ls("Cash on Delivery", "کیش آن ڈیلیوری"), icon: "BadgeCheck" },
-      { text: ls("Nationwide Delivery", "ملک بھر میں ڈیلیوری"), icon: "Truck" },
+      { text: ls("Cash on delivery", "کیش آن ڈیلیوری"), icon: "BadgeCheck" },
+      { text: ls("Nationwide delivery", "ملک بھر میں ڈیلیوری"), icon: "Truck" },
     ],
   },
 });

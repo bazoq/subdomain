@@ -9,6 +9,7 @@ import { peekResetToken } from "@/server/customer-auth/tokens";
 import { PageTitle } from "@/modules/ecommerce/ui";
 import { aui } from "@/modules/accounts/strings";
 import { ResetForm } from "@/modules/accounts/ui/auth-forms";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../account-crumbs";
 
 /** Reads the reset cookie: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -27,9 +28,14 @@ export default async function AccountResetPage() {
   const [{ ctx, tc }, jar] = await Promise.all([accountPageContext(), cookies()]);
   const lang = ctx.lang;
   const usable = await peekResetToken(jar.get(RESET_COOKIE)?.value, tc.tenant.id);
+  const crumbs: AccountCrumb[] = [
+    { label: t(aui.account, lang), path: ACCOUNT_PATHS.login },
+    { label: t(aui.resetTitle, lang), path: ACCOUNT_PATHS.reset },
+  ];
   return (
     <>
-      <PageTitle lang={lang} title={t(usable ? aui.resetTitle : aui.resetInvalidTitle, lang)} crumbs={[{ label: t(aui.account, lang), href: ACCOUNT_PATHS.login }, { label: t(aui.resetTitle, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(usable ? aui.resetTitle : aui.resetInvalidTitle, lang)} crumbs={accountCrumbs(crumbs)} />
       <div className="t-container py-8 sm:py-10">
         <div className="t-card mx-auto max-w-md p-5 sm:p-6">
           {usable ? (

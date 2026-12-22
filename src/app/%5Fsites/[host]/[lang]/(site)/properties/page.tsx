@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { Container } from "@/templates/ui";
-import { ls, t, type Lang } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
 import { getProperties } from "@/modules/realestate/queries";
 import { PropertyGrid, PropertySearch, realestateStrings as rs } from "@/modules/realestate/ui";
 
@@ -55,8 +56,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 }
 
 export default async function PropertiesPage({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const ctx = await getSiteContext();
+  const [sp, ctx, tc] = await Promise.all([searchParams, getSiteContext(), requireTenant()]);
   requireModulePage(ctx, "realestate");
   const current = {
     purpose: str(sp.purpose).toUpperCase(),
@@ -79,8 +79,16 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
     page,
   });
 
+  // Home › Properties (› Properties for sale / rent, the purpose landing page), as on the property pages
+  const crumbs = [
+    { name: t(ui.home, ctx.lang), path: "/" },
+    { name: t(rs.properties, ctx.lang), path: "/properties" },
+    ...(purpose ? [{ name: t(headings[purpose], ctx.lang), path: `/properties?purpose=${purpose}` }] : []),
+  ];
+
   return (
     <Container className="py-10 sm:py-14">
+      <JsonLd data={breadcrumbJsonLd(tc, crumbs, tc.host, ctx.lang)} />
       <header className="mb-6 max-w-2xl">
         {/* rtl:mb-2 — the Latin tenant name otherwise touches the tall Nastaliq ascenders of the h1 */}
         <span className="t-eyebrow rtl:mb-2">{ctx.tenant.name}</span>

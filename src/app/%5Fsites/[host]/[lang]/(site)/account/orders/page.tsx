@@ -11,6 +11,7 @@ import { firstParam } from "@/modules/ecommerce/order-token";
 import { aui } from "@/modules/accounts/strings";
 import { AccountOrderCard, AccountShell, EmptyOrders } from "@/modules/accounts/ui/account-shell";
 import { ClaimOrderForm } from "@/modules/accounts/ui/member-forms";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../account-crumbs";
 
 /** Signed-in page: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -31,11 +32,20 @@ export default async function AccountOrdersPage({ searchParams }: { searchParams
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const prefix = ctx.settings.commerce.orderPrefix;
   const pageHref = (p: number) => (p > 1 ? `${ACCOUNT_PATHS.orders}?page=${p}` : ACCOUNT_PATHS.orders);
+  const crumbs: AccountCrumb[] = [
+    { label: t(aui.account, lang), path: ACCOUNT_PATHS.home },
+    { label: t(aui.ordersTitle, lang), path: ACCOUNT_PATHS.orders },
+  ];
   return (
     <>
-      <PageTitle lang={lang} title={t(aui.ordersTitle, lang)} crumbs={[{ label: t(aui.account, lang), href: ACCOUNT_PATHS.home }, { label: t(aui.ordersTitle, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(aui.ordersTitle, lang)} crumbs={accountCrumbs(crumbs)} />
       <AccountShell lang={lang} current="orders">
-        <section aria-label={t(aui.ordersTitle, lang)} className="space-y-3">
+        {/* the order cards are h3: a hidden h2 keeps the outline h1 → h2 → h3 (as on the overview) */}
+        <section aria-labelledby="acc-orders" className="space-y-3">
+          <h2 id="acc-orders" className="sr-only">
+            {t(aui.ordersTitle, lang)}
+          </h2>
           {orders.length ? orders.map((o) => <AccountOrderCard key={o.id} order={o} lang={lang} prefix={prefix} />) : page === 1 ? <EmptyOrders lang={lang} /> : null}
           {pages > 1 ? (
             <nav aria-label={fmt(t(aui.pageOf, lang), { page, pages })} className="flex items-center justify-between gap-2 pt-2 text-sm">

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { Container } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -44,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ConsultationPage({ searchParams }: Props) {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   if (!ctx.category.modules.includes("law")) notFound();
   const { area } = await searchParams;
   const ur = ctx.lang === "ur";
@@ -54,6 +55,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
   const whyColumns = featureCount % 4 === 0 ? 4 : featureCount % 3 === 0 ? 3 : featureCount === 2 ? 2 : 3;
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/consultation" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} subtitle={ur ? "اپنے معاملے کی تفصیل بتائیں – ہم ایک ورکنگ دن کے اندر آپ سے رابطہ کریں گے۔" : "Tell us about your matter – we will call you back within one working day."} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-5">

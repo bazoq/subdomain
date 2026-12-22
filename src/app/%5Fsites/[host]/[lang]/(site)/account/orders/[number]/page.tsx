@@ -21,6 +21,7 @@ import { getHiddenCategoryIds } from "@/modules/ecommerce/queries";
 import { visibleProductWhere } from "@/modules/ecommerce/product-visibility";
 import { ReviewYourItems } from "@/modules/reviews/ui/review-your-items";
 import { reviewsEnabled } from "@/modules/reviews/rules";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../../account-crumbs";
 
 /** Signed-in page: rendered per request, never cached or indexed. */
 export const dynamic = "force-dynamic";
@@ -57,12 +58,19 @@ export default async function AccountOrderPage({ params }: { params: Promise<Par
   // delivered: "Review this product" for each product the shop still shows (reviews on)
   const reviewable = order.status === "DELIVERED" && reviewsEnabled(ctx.category.modules, ctx.settings.commerce) ? await reviewableItems(tc.tenant.id, order.items) : [];
 
+  const crumbs: AccountCrumb[] = [
+    { label: t(aui.account, lang), path: ACCOUNT_PATHS.home },
+    { label: t(aui.ordersTitle, lang), path: ACCOUNT_PATHS.orders },
+    { label, path: `${ACCOUNT_PATHS.orders}/${order.number}` },
+  ];
+
   return (
     <EcommerceProviders ctx={ctx}>
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
       <PageTitle
         lang={lang}
         title={label}
-        crumbs={[{ label: t(aui.account, lang), href: ACCOUNT_PATHS.home }, { label: t(aui.ordersTitle, lang), href: ACCOUNT_PATHS.orders }, { label }]}
+        crumbs={accountCrumbs(crumbs)}
         actions={<ReorderButton number={order.number} lang={lang} />}
       />
       <AccountShell lang={lang} current="orders">

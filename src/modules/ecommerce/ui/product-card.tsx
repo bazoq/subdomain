@@ -74,8 +74,10 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   const codChip = showCodChip && product.codAllowed && !product.madeToOrder && product.advanceType === "NONE";
 
   const badges = (
-    // one wrapping row (not a stack), so "-12%" and "Featured" sit side by side instead of covering the photo
-    <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
+    // one wrapping row (not a stack), so "-12%" and "Featured" sit side by side instead of covering the photo. A size
+    // container: on cards too narrow for both (2-column grids on 320–339px phones: a 120px row, the pair needs ~123px),
+    // "Featured" gives way to the discount, so the pair never breaks into two rows on some screens and one on others.
+    <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1 @container">
       {/* dir="ltr" keeps "-12%" from being reordered to "12%-" in Urdu; the word badges are 13px in Urdu (Nastaliq floor) */}
       {pct ? (
         <span dir="ltr" className="rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-[11px] font-bold uppercase text-t-accent-fg">
@@ -83,7 +85,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
         </span>
       ) : null}
       {product.isFeatured && !hideFeaturedBadge ? (
-        <span className="inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg rtl:text-[13px] rtl:leading-6">
+        <span className={cn("inline-flex items-center gap-1 rounded-[var(--t-radius)] bg-t-primary px-2 py-0.5 text-[11px] font-semibold text-t-primary-fg rtl:text-[13px] rtl:leading-6", pct && "@max-[8rem]:hidden rtl:@max-[8.5rem]:hidden")}>
           <Sparkles className="size-3" /> {t(ui.featured, lang)}
         </span>
       ) : null}

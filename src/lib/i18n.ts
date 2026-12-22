@@ -59,7 +59,8 @@ export const ui = {
   cart: ls("Cart", "کارٹ"),
   checkout: ls("Checkout", "چیک آؤٹ"),
   placeOrder: ls("Place order", "آرڈر کریں"),
-  cashOnDelivery: ls("Cash on Delivery", "کیش آن ڈیلیوری"),
+  // sentence case like the rest of the UI (/cart under the checkout button, /checkout subtitle, restaurant payment line)
+  cashOnDelivery: ls("Cash on delivery", "کیش آن ڈیلیوری"),
   subtotal: ls("Subtotal", "ذیلی کل"),
   shipping: ls("Shipping", "ترسیل"),
   deliveryFee: ls("Delivery fee", "ڈیلیوری فیس"),

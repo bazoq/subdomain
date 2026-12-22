@@ -9,6 +9,7 @@ import { PageTitle } from "@/modules/ecommerce/ui";
 import { aui } from "@/modules/accounts/strings";
 import { ForgotForm } from "@/modules/accounts/ui/auth-forms";
 import { StoreHelp } from "@/modules/accounts/ui/store-help";
+import { AccountCrumbsLd, accountCrumbs, type AccountCrumb } from "../account-crumbs";
 
 /** Account page: rendered per request (same as the rest of /account), never indexed. */
 export const dynamic = "force-dynamic";
@@ -23,13 +24,18 @@ export async function generateMetadata(): Promise<Metadata> {
  * WhatsApp route for accounts without an e-mail. Without it: only the WhatsApp / phone route to the store.
  */
 export default async function AccountForgotPage() {
-  const { ctx } = await accountPageContext();
+  const { ctx, tc } = await accountPageContext();
   const lang = ctx.lang;
   const emailOn = Boolean(env.RESEND_API_KEY);
   const contact = ctx.settings.contact;
+  const crumbs: AccountCrumb[] = [
+    { label: t(aui.account, lang), path: ACCOUNT_PATHS.login },
+    { label: t(aui.forgotTitle, lang), path: ACCOUNT_PATHS.forgot },
+  ];
   return (
     <>
-      <PageTitle lang={lang} title={t(aui.forgotTitle, lang)} subtitle={emailOn ? t(aui.forgotSub, lang) : undefined} crumbs={[{ label: t(aui.account, lang), href: ACCOUNT_PATHS.login }, { label: t(aui.forgotTitle, lang) }]} />
+      <AccountCrumbsLd tc={tc} lang={lang} items={crumbs} />
+      <PageTitle lang={lang} title={t(aui.forgotTitle, lang)} subtitle={emailOn ? t(aui.forgotSub, lang) : undefined} crumbs={accountCrumbs(crumbs)} />
       <div className="t-container py-8 sm:py-10">
         <div className="t-card mx-auto max-w-md space-y-5 p-5 sm:p-6">
           {emailOn ? <ForgotForm lang={lang} /> : null}

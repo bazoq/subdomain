@@ -10,10 +10,11 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { submitLead } from "@/modules/leads/actions";
-import { idle } from "@/lib/action-result";
+import { fail, idle } from "@/lib/action-result";
 import { localizedValidityProps } from "@/lib/form-validity";
 import { t, ui, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { leadFieldErrors, leadMessages, type RequiredExtra } from "./contact-form-check";
 
 const CORE_FIELDS = new Set(["name", "phone", "email", "subject", "message"]);
 const NO_KEYS: ReadonlySet<string> = new Set();
@@ -34,6 +35,21 @@ function matchSubject(options: string[] | undefined, wanted: string | null | und
 function focusable(el: Element): el is HTMLInputElement {
   const input = el as HTMLInputElement;
   return !!input.name && input.type !== "hidden" && !input.disabled && el.getClientRects().length > 0;
+}
+
+/** The caller's required extra fields (`x_…` marked `required`, shown) that are still empty, named by their labels. */
+function emptyRequiredExtras(form: HTMLFormElement): RequiredExtra[] {
+  const out: RequiredExtra[] = [];
+  const seen = new Set<string>();
+  for (const el of Array.from(form.elements)) {
+    const f = el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    if (!f.name?.startsWith("x_") || !f.required || !focusable(el) || seen.has(f.name)) continue;
+    seen.add(f.name);
+    const choice = f instanceof HTMLInputElement && (f.type === "checkbox" || f.type === "radio");
+    const empty = choice ? !Array.from(form.elements).some((o) => (o as HTMLInputElement).name === f.name && (o as HTMLInputElement).checked) : !f.value.trim();
+    if (empty) out.push({ key: f.name.slice(2), label: f.labels?.[0]?.textContent ?? f.getAttribute("aria-label") ?? "", kind: f instanceof HTMLSelectElement || choice ? "select" : "input" });
+  }
+  return out;
 }
 
 export function ContactForm({
@@ -72,7 +88,11 @@ export function ContactForm({
   /** render visible labels above inputs instead of placeholder-only (labels are always present for AT) */
   showLabels?: boolean;
 }) {
-  const [state, action, pending] = useActionState(submitLead, idle);
+  const [serverState, action, pending] = useActionState(submitLead, idle);
+  // A client pre-check's answer (missing name, bad phone …: the server's own messages, shown at once instead of after a
+  // round trip): it is the current result until the server answers the next real submit.
+  const [checked, setChecked] = React.useState<{ after: typeof serverState; result: typeof serverState } | null>(null);
+  const state = checked && checked.after === serverState ? checked.result : serverState;
   const formRef = React.useRef<HTMLFormElement>(null);
   const bannerRef = React.useRef<HTMLDivElement>(null);
   const uid = React.useId();
@@ -139,6 +159,14 @@ export function ContactForm({
     (form.elements.namedItem("extra") as HTMLInputElement).value = JSON.stringify(extra);
     const fd = new FormData(form);
     setEdits((p) => (p.sinceSubmit.size ? { ...p, sinceSubmit: NO_KEYS } : p));
+    // the server's required / phone / email rules, checked here first: the errors (and the focus on the first one)
+    // come at once, without the 1–2 s round trip that left the visitor waiting on a slow line; the server still checks
+    const value = (k: string) => String(fd.get(k) ?? "");
+    const errors = leadFieldErrors({ name: value("name"), phone: value("phone"), email: value("email") }, emptyRequiredExtras(form), lang);
+    if (Object.keys(errors).length) {
+      setChecked({ after: serverState, result: fail(t(leadMessages.fixFields, lang), errors) });
+      return;
+    }
     React.startTransition(() => action(fd));
   }
 

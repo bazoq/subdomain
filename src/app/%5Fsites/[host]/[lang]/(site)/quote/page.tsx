@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { Container } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -21,16 +22,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function QuotePage({ searchParams }: Props) {
-  const ctx = await getSiteContext();
-  if (!ctx.category.modules.includes("printing")) notFound();
   // ?service= accepts a service id (service detail CTA, estimator) or slug; ?qty= comes from the price estimator.
-  const { service, qty } = await searchParams;
+  const [ctx, tc, { service, qty }] = await Promise.all([getSiteContext(), requireTenant(), searchParams]);
+  if (!ctx.category.modules.includes("printing")) notFound();
   const qtyNum = Number(qty);
   const defaultQty = Number.isInteger(qtyNum) && qtyNum > 0 && qtyNum <= 10_000_000 ? qtyNum : undefined;
   const ur = ctx.lang === "ur";
   const title = t(ui.printQuote, ctx.lang);
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/quote" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} subtitle={ur ? "اپنی ضرورت بتائیں اور ڈیزائن اپ لوڈ کریں – قیمت چند گھنٹوں میں۔" : "Tell us what you need and upload your artwork – we reply with a price within hours."} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-5">

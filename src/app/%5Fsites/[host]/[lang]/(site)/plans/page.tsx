@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { t, ui, type LocalizedString } from "@/lib/i18n";
 import { plansSection } from "@/templates/shared/packs";
 import { PageHero } from "@/modules/shared/ui/page-hero";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PlansPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   if (!ctx.category.modules.includes("gym")) notFound();
   const title = t(ui.plans, ctx.lang);
   // the subtitle of the home plans section (pack: "No hidden fees. Upgrade or pause any time."), so /plans and the home
@@ -27,6 +28,7 @@ export default async function PlansPage() {
   const { Plans } = await templateSlots(ctx);
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/plans" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} subtitle={t(subtitle, ctx.lang) || undefined} breadcrumbs={[{ label: title }]} variant="gradient" />
       {Plans ? <Plans ctx={ctx} /> : <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10" />}
       <FeaturesBlock ctx={ctx} variant="grid" className="bg-t-muted" />

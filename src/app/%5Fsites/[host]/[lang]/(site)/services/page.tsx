@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { Container } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
 import { getServices } from "@/modules/shared/queries";
@@ -36,13 +37,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ServicesPage() {
-  const ctx = await getSiteContext();
+  const [ctx, tc] = await Promise.all([getSiteContext(), requireTenant()]);
   const rows = await getServices(ctx.tenant.id, { take: 100 });
   const title = pageTitle(ctx);
   const isPrinting = ctx.category.key === "printing";
   const variant = isPrinting ? "image" : ctx.category.key === "law" ? "icon" : rows.some((r) => r.imageUrl) ? "image" : "icon";
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, [{ name: t(ui.home, ctx.lang), path: "/" }, { name: title, path: "/services" }], tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={title} breadcrumbs={[{ label: title }]} variant="gradient" />
       <section className="py-14 sm:py-20">
         <Container>

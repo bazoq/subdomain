@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getSiteContext, requireTenant } from "@/server/site";
-import { tenantPageMetadata } from "@/server/site-seo";
+import { breadcrumbJsonLd, tenantPageMetadata } from "@/server/site-seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { requireModulePage } from "@/modules/shared/module-gate";
 import { Container } from "@/templates/ui";
 import { PageHero } from "@/modules/shared/ui/page-hero";
-import { t, type Lang } from "@/lib/i18n";
+import { t, ui, type Lang } from "@/lib/i18n";
 import { getDestinations, getPackages } from "@/modules/travel/queries";
 import { isPackageKind, kindLabel } from "@/modules/travel/helpers";
 import { PackageGrid, PackageSearch, PackageTabs, travelStrings as ts } from "@/modules/travel/ui";
@@ -37,8 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PackagesPage({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const ctx = await getSiteContext();
+  const [sp, ctx, tc] = await Promise.all([searchParams, getSiteContext(), requireTenant()]);
   requireModulePage(ctx, "travel");
   const filters = { kind: str(sp.kind).toUpperCase(), destination: str(sp.destination), q: str(sp.q) };
   const page = Math.max(1, Number.parseInt(str(sp.page) || "1", 10) || 1);
@@ -46,10 +46,16 @@ export default async function PackagesPage({ searchParams }: { searchParams: Sea
   const packages = t(ts.packages, ctx.lang);
   // The last crumb names the active package type ("Home › Packages › Umrah"), as the old eyebrow did.
   const crumbs = isPackageKind(filters.kind) ? [{ label: packages, href: "/packages" }, { label: kindLabel(filters.kind, ctx.lang, { plural: true }) }] : [{ label: packages }];
+  const ldCrumbs = [
+    { name: t(ui.home, ctx.lang), path: "/" },
+    { name: packages, path: "/packages" },
+    ...(isPackageKind(filters.kind) ? [{ name: kindLabel(filters.kind, ctx.lang, { plural: true }), path: `/packages?kind=${filters.kind}` }] : []),
+  ];
 
   // the same PageHero band as /services, /gallery and /contact (templates switch it with data-page-hero on their layout)
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(tc, ldCrumbs, tc.host, ctx.lang)} />
       <PageHero ctx={ctx} title={t(ts.ourPackages, ctx.lang)} subtitle={intro(ctx.lang, ctx.tenant.name)} breadcrumbs={crumbs} variant="gradient" />
       <Container className="py-10 sm:py-14">
         <PackageSearch ctx={ctx} destinations={destinations} className="mb-6 max-w-none" />
