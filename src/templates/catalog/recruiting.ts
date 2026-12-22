@@ -274,8 +274,12 @@ export const recruitingBlueprints: Blueprint[] = [
         positionsExample: { en: "e.g. Drivers, Welders, Electricians", ur: "مثلاً ڈرائیور، ویلڈر، الیکٹریشن" },
         locationExample: { en: "e.g. Lahore, Karachi or a Gulf city", ur: "مثلاً لاہور، کراچی یا کوئی خلیجی شہر" },
       },
+      // one hero badge: the pack's second one, "10,000+ placed", repeated the first stats tile right under the hero
+      hero: {
+        badges: [{ text: { en: "Govt. licensed (OEP)", ur: "حکومت سے لائسنس یافتہ (OEP)" }, icon: "BadgeCheck" }],
+      },
       // blue-collar trades instead of the pack's Healthcare / IT & engineering tiles; every tile opens a
-      // search that returns jobs on the demo (construction 2, the others 1 each)
+      // search that returns 2–3 jobs on the demo
       industries: {
         eyebrow: { en: "Trades", ur: "شعبے" },
         title: { en: "Trades we recruit for", ur: "ہم کن شعبوں کے لیے بھرتی کرتے ہیں" },
@@ -294,8 +298,9 @@ export const recruitingBlueprints: Blueprint[] = [
           en: "WorkForce PK is a licensed Gujrat agency for drivers, labour and skilled trades. We place heavy and light vehicle drivers, electricians, plumbers, welders, masons and security guards with trusted employers in Saudi Arabia, the UAE, Qatar and across Pakistan. We check every demand letter, guide you through medical, protector and visa, and stay in touch until you start work.",
           ur: "ورک فورس پی کے گجرات کی لائسنس یافتہ ایجنسی ہے جو ڈرائیوروں، مزدوروں اور ہنرمند کاریگروں کے لیے کام کرتی ہے۔ ہم ہیوی اور لائٹ گاڑیوں کے ڈرائیور، الیکٹریشن، پلمبر، ویلڈر، مستری اور سیکیورٹی گارڈز کو سعودی عرب، متحدہ عرب امارات، قطر اور پاکستان بھر کے قابلِ اعتماد آجروں کے پاس بھیجتے ہیں۔ ہم ہر ڈیمانڈ لیٹر کی تصدیق کرتے ہیں، میڈیکل، پروٹیکٹر اور ویزا میں رہنمائی کرتے ہیں اور کام شروع ہونے تک آپ سے رابطے میں رہتے ہیں۔",
         },
+        // the licence is the hero badge and the body's first line, so the list adds what a worker asks next: fees
         highlights: [
-          { text: { en: "Govt. licensed (OEP)", ur: "حکومت سے لائسنس یافتہ (OEP)" }, icon: "BadgeCheck" },
+          { text: { en: "No hidden charges", ur: "کوئی پوشیدہ چارجز نہیں" }, icon: "Wallet" },
           { text: { en: "Verified demand letters", ur: "تصدیق شدہ ڈیمانڈ لیٹر" }, icon: "ShieldCheck" },
           { text: { en: "Medical, protector & visa help", ur: "میڈیکل، پروٹیکٹر اور ویزا میں مدد" }, icon: "FileCheck" },
           { text: { en: "Updates on WhatsApp", ur: "واٹس ایپ پر اپ ڈیٹس" }, icon: "MessageCircle" },

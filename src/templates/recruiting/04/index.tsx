@@ -105,8 +105,10 @@ function Hero({ ctx }: TemplatePageProps) {
             ) : null}
           </div>
         </div>
-        <div className="relative order-1 min-h-72 lg:order-2">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="h-full w-full object-cover lg:absolute lg:inset-0" fallback={<HardHat className="size-20 opacity-30" />} />
+        {/* The photo box has its own ratio below lg (no layout shift while it loads) and fills the text column's
+            height from lg; `sizes` lets phones take a phone-sized file instead of the 1600px desktop one. */}
+        <div className="relative order-1 aspect-[4/3] sm:aspect-[8/3] lg:order-2 lg:aspect-auto">
+          <Img src={h.image} priority sizes="(min-width: 1024px) 50vw, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<HardHat className="size-20 opacity-30" />} />
           <div className="absolute inset-x-0 bottom-0 h-3 bg-t-primary" aria-hidden="true" />
           {badges.length ? (
             <ul className="absolute start-4 top-4 flex flex-col gap-2">
@@ -211,8 +213,13 @@ function EmployersCta({ ctx }: TemplatePageProps) {
   if (!d) return null;
   return (
     <section id="employers" className="bg-t-dark text-t-dark-fg">
-      <div className="grid lg:grid-cols-2">
-        <Img src={d.image} alt="" className="min-h-64 w-full object-cover" />
+      {/* The photo fills a box instead of sizing the band: the demo's portrait photo made the band 956px tall at
+          1440 (a short text block lost in charcoal) and 518px of photo on a phone. Lower crop: the workers stand
+          in the bottom half of the frame. */}
+      <div className="grid lg:min-h-[30rem] lg:grid-cols-2">
+        <div className="relative aspect-[4/3] sm:aspect-[8/3] lg:aspect-auto">
+          <Img src={d.image} alt="" sizes="(min-width: 1024px) 50vw, 100vw" className="absolute inset-0 h-full w-full object-cover object-[center_70%]" />
+        </div>
         <div className="flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-16">
           {/* Urdu: Nastaliq needs more line room than the Latin `leading-tight` / text-lg defaults */}
           <h2 className="font-heading text-4xl font-bold uppercase leading-tight text-balance rtl:leading-[2.3]">{t(d.title, ctx.lang)}</h2>
@@ -247,11 +254,6 @@ const ABOUT_CLS =
 const TESTIMONIALS_CLS =
   "[&>div>.grid]:flex [&>div>.grid]:flex-wrap [&>div>.grid]:justify-center [&>div>.grid>*]:w-full sm:[&>div>.grid>*]:w-[calc(50%-0.625rem)] lg:[&>div>.grid>*]:w-[calc((100%-2.5rem)/3)]";
 
-/* Contact (stacked): from md the form card is half the width, but its fields still pair up from sm, so at
-   768 each input had about 98px for text and the placeholders (the only visible labels) were cut to
-   "Mobile numbe…" / "Email (optio…". The fields stack until lg, where the pairs fit again. */
-const CONTACT_CLS = "md:max-lg:[&_form_.grid]:grid-cols-1";
-
 /* ---------- Home ---------- */
 function Home({ ctx }: TemplatePageProps) {
   const jobs = section(ctx, featuredJobsSection);
@@ -270,7 +272,8 @@ function Home({ ctx }: TemplatePageProps) {
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="grid" className={TESTIMONIALS_CLS} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
         cta: () => <HugeCta ctx={ctx} />,
-        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" className={CONTACT_CLS} />,
+        // stacked: the shared form now pairs its fields by the card's own width (no local 768 override needed)
+        contact: () => <ContactBlock ctx={ctx} layout="stacked" formKey="contact" />,
       })}
     </>
   );
