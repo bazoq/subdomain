@@ -9,3 +9,4 @@
 import dynamic from "next/dynamic";
 
 export const HideOnRoute = dynamic(() => import("./route-gate").then((m) => m.HideOnRoute));
+export const HeroDots = dynamic(() => import("./hero-dots").then((m) => m.HeroDots));

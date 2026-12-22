@@ -2540,7 +2540,19 @@ export const ecommerceBlueprints: Blueprint[] = [
       layout: "Retail grid, blue CTAs, light grey bands.",
     },
     overrides: {
-      banner: { eyebrow: { en: "Upgrade offer", ur: "اپ گریڈ آفر" }, title: { en: "Trade in your old phone", ur: "پرانا فون دیں، نیا لیں" }, text: { en: "Get the best exchange value on your old mobile or laptop against a new PTA-approved device, with official warranty.", ur: "نئے PTA منظور شدہ ڈیوائس کے بدلے اپنے پرانے موبائل یا لیپ ٹاپ کی بہترین قیمت پائیں، آفیشل وارنٹی کے ساتھ۔" }, cta: { label: { en: "Get a trade-in quote", ur: "ٹریڈ اِن قیمت معلوم کریں" }, href: "whatsapp" } },
+      // The pack tiles are New arrivals / Best sellers / Sale (not categories: the hero tiles and chips list those), so
+      // the heading says so. Pinned photos: the seed's topic filler gave all three tiles, and the trade-in banner, solar
+      // panels; "Up to 40% off" promised more than the store's discounts.
+      collections: {
+        eyebrow: { en: "Quick picks", ur: "فوری انتخاب" },
+        title: { en: "New, popular and on sale", ur: "نئی، مقبول اور رعایتی اشیاء" },
+        items: [
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&q=80&auto=format&fit=crop", href: "/shop?sort=newest" },
+          { title: { en: "Best sellers", ur: "بیسٹ سیلرز" }, subtitle: { en: "Customer favourites", ur: "گاہکوں کے پسندیدہ" }, image: "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?w=800&q=80&auto=format&fit=crop", href: "/shop?sort=featured" },
+          { title: { en: "Sale", ur: "سیل" }, subtitle: { en: "Limited-time price drops", ur: "محدود وقت کے لیے کم قیمتیں" }, image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800&q=80&auto=format&fit=crop", href: "/shop?tags=sale" },
+        ],
+      },
+      banner: { eyebrow: { en: "Upgrade offer", ur: "اپ گریڈ آفر" }, title: { en: "Trade in your old phone", ur: "پرانا فون دیں، نیا لیں" }, text: { en: "Get the best exchange value on your old mobile or laptop against a new PTA-approved device, with official warranty.", ur: "نئے PTA منظور شدہ ڈیوائس کے بدلے اپنے پرانے موبائل یا لیپ ٹاپ کی بہترین قیمت پائیں، آفیشل وارنٹی کے ساتھ۔" }, cta: { label: { en: "Get a trade-in quote", ur: "ٹریڈ اِن قیمت معلوم کریں" }, href: "whatsapp" }, image: "https://images.unsplash.com/photo-1592890288564-76628a30a657?w=1200&q=80&auto=format&fit=crop" },
       // store-specific closing banner instead of the generic "Ready to get started?"
       cta: { title: { en: "Not sure which one to buy?", ur: "سمجھ نہیں آ رہا کون سا لیں؟" }, text: { en: "Send us your budget on WhatsApp and we will suggest the best phones and laptops in stock.", ur: "واٹس ایپ پر اپنا بجٹ بتائیں، ہم اسٹاک میں موجود بہترین فون اور لیپ ٹاپ تجویز کریں گے۔" }, cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" } },
       about: { body: { en: "Genuine mobiles, laptops and accessories with official brand warranty. Every device is checked before dispatch and delivered with cash on delivery across Pakistan.", ur: "آفیشل برانڈ وارنٹی کے ساتھ اصلی موبائل، لیپ ٹاپ اور ایکسیسریز۔ ہر ڈیوائس بھیجنے سے پہلے چیک کی جاتی ہے اور پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ پہنچائی جاتی ہے۔" } },
