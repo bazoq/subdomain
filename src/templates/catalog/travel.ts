@@ -147,7 +147,15 @@ export const travelBlueprints: Blueprint[] = [
       // contact-form subjects for the home block and /contact alike (ContactBlock reads contact.data.subjects; the
       // same list in the template is only the fallback for a tenant who empties it)
       contact: { subjects: [{ en: "Hunza", ur: "ہنزہ" }, { en: "Skardu", ur: "سکردو" }, { en: "Swat", ur: "سوات" }, { en: "Naran", ur: "ناران" }, { en: "Custom tour", ur: "اپنی مرضی کا ٹور" }, { en: "Other", ur: "دیگر" }] },
-      hero: { eyebrow: { en: "Hunza · Skardu · Swat · Naran", ur: "ہنزہ · سکردو · سوات · ناران" }, title: { en: "Discover the north with expert guides", ur: "ماہر گائیڈز کے ساتھ شمالی علاقوں کی سیر کریں" } },
+      // subtitle: the pack's generic one led with "Umrah packages … flight tickets" under a northern-tours headline
+      hero: {
+        eyebrow: { en: "Hunza · Skardu · Swat · Naran", ur: "ہنزہ · سکردو · سوات · ناران" },
+        title: { en: "Discover the north with expert guides", ur: "ماہر گائیڈز کے ساتھ شمالی علاقوں کی سیر کریں" },
+        subtitle: {
+          en: "Guided trips to Hunza, Skardu, Swat and Naran with safe transport, checked hotels and local guides. Umrah and visas too.",
+          ur: "ہنزہ، سکردو، سوات اور ناران کے گائیڈڈ ٹورز: محفوظ ٹرانسپورٹ، جانچے ہوئے ہوٹل اور مقامی گائیڈز۔ عمرہ اور ویزا بھی۔",
+        },
+      },
       // Every tile links to a filter that has packages (the "Naran & Kaghan" tile opened "No packages match your
       // search") and its "from" price matches the cheapest starter package it leads to (they said 45k/65k/22k
       // while the packages cost 38k/62k/18.5k). Swat and Gilgit-Baltistan get their own photos: from the pool the
