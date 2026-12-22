@@ -7,13 +7,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Moon, MapPin, Phone, Pizza, Sparkles, Timer, Zap } from "lucide-react";
-import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
+import type { SectionContent, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
 import { ctaSection, heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
-import { ls, t, ui } from "@/lib/i18n";
+import { ls, t, ui, type Lang } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn, formatPKR } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
@@ -24,8 +25,10 @@ import { rs } from "@/modules/restaurant/strings";
 import { getDeliveryZones, getFeaturedItems } from "@/modules/restaurant/queries";
 
 const L = {
+  deals: ls("Deals", "ڈیلز"),
   freeDelivery: ls("Free delivery", "مفت ڈیلیوری"),
   lateNight: ls("Late night", "رات گئے"),
+  prepTime: ls("Prep time", "تیاری کا وقت"),
   tonight: ls("Tonight", "آج رات"),
   zones: ls("Delivery zones", "ڈیلیوری زونز"),
 };
@@ -72,8 +75,34 @@ const MENU_CARD_TITLE =
 /* Centred wrapping rows: 1 / 2 / 3 per row, so 2 or 4 cards do not leave an empty column hugging one side. */
 const CARD_ROW = "flex flex-wrap justify-center";
 const CARD_COL = "w-full md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
+/* Rendered photo widths, so phones stop loading the 800–1600px files (production sweep: 3–6x wasted pixels).
+ * Deal photos fill a CARD_COL cell inside a 2px border; the hero slice is a max-w-md (448px) circle. */
+const DEAL_SIZES = gridSizes({ base: 1, md: 2, lg: 3, gap: 24, gapSm: 24, inset: 4 });
+const HERO_SIZES = "(min-width: 480px) 448px, calc(100vw - 32px)";
 
 /* ---------- signature: deals marquee ticker ---------- */
+/** One ticker entry: sparkle, deal name, neon price, muted badge. The explicit spaces are for screen readers
+ *  (flex drops whitespace-only text, so they do not change the layout). */
+function TickerEntry({ it, lang }: { it: SectionContent<typeof dealsSection>["items"][number]; lang: Lang }) {
+  const badge = badgeLabel(it.badge, lang);
+  return (
+    <>
+      <Sparkles className={cn("size-3.5 shrink-0", ACCENT_TEXT)} aria-hidden="true" />
+      {t(it.title, lang)}{" "}
+      <bdi className="text-t-primary">{formatPKR(it.price, { lang })}</bdi>
+      {/* isolated so an English badge keeps its own word order in RTL */}
+      {badge ? (
+        <>
+          {" "}
+          <span className="text-t-muted-fg">
+            · <bdi>{badge}</bdi>
+          </span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function Ticker({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   const lang = ctx.lang;
@@ -93,39 +122,39 @@ function Ticker({ ctx }: TemplatePageProps) {
           dir={lang === "ur" ? "rtl" : "ltr"}
           className={cn("flex items-center gap-2 whitespace-nowrap px-6 text-sm font-bold uppercase tracking-[0.2em]", RTL_TRACK)}
         >
-          <Sparkles className={cn("size-3.5", ACCENT_TEXT)} aria-hidden="true" />
-          {t(it.title, lang)}
-          <bdi className="text-t-primary">{formatPKR(it.price, { lang })}</bdi>
-          {/* isolated so an English badge keeps its own word order in RTL */}
-          {badgeLabel(it.badge, lang) ? (
-            <span className="text-t-muted-fg">
-              · <bdi>{badgeLabel(it.badge, lang)}</bdi>
-            </span>
-          ) : null}
+          <TickerEntry it={it} lang={lang} />
         </span>
       ))}
     </span>
   );
-  /* `dir="ltr"`: in RTL the track was anchored to the right edge, so the -50% shift slid it away from the
-   * right and opened an empty band up to half the screen wide on Urdu pages. Screen readers get the deals
-   * once from the sr-only list; the moving copies are hidden from them. */
+  /* - A labelled landmark: the strip sits between the header and <main>, so its deal list was outside every
+   *   landmark (axe `region`).
+   * - The deals are listed once in a real list. It is screen-reader-only while the strip moves; with reduced
+   *   motion the marquee stops, so the strip used to freeze mid-entry ("SAVE RS 6" cut at the edge on phones):
+   *   that list is shown instead, centred and wrapping, each deal once.
+   * - `m-0!`: the sr-only -1px margin pushed the 1px list past the page edge (1px of horizontal scroll in RTL).
+   * - The moving track is `dir="ltr"`: in RTL it was anchored to the right edge, so the -50% shift slid it away
+   *   and opened an empty band up to half the screen wide on Urdu pages. It is hidden from screen readers. */
   return (
-    // `relative`: the absolutely positioned sr-only list (1px, -1px margin) escaped the clip and gave every
-    // Urdu page 1px of horizontal scroll (scrollWidth 391 at 390)
-    <div dir="ltr" className="relative overflow-hidden border-y border-t-border bg-t-muted py-2 text-t-fg">
-      <ul dir={lang === "ur" ? "rtl" : "ltr"} className="sr-only">
+    <aside aria-label={t(L.deals, lang)} className="relative border-y border-t-border bg-t-muted text-t-fg">
+      <ul className="sr-only m-0! motion-reduce:not-sr-only motion-reduce:flex motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-x-8 motion-reduce:gap-y-1 motion-reduce:px-4 motion-reduce:py-2">
         {items.map((it, i) => (
-          <li key={i}>
-            {t(it.title, lang)} {formatPKR(it.price, { lang })}
-            {badgeLabel(it.badge, lang) ? ` · ${badgeLabel(it.badge, lang)}` : ""}
+          <li
+            key={i}
+            // tracking by language, not `rtl:`: a breakpoint `sm:tracking-*` could outrank `rtl:tracking-normal`
+            className={cn("flex flex-wrap items-center justify-center gap-x-2 text-xs font-bold uppercase sm:text-sm", lang === "ur" ? "tracking-normal" : "tracking-wider sm:tracking-[0.2em]")}
+          >
+            <TickerEntry it={it} lang={lang} />
           </li>
         ))}
       </ul>
-      <div aria-hidden="true" className="t-marquee flex w-max" style={{ animationDuration: `${half.length * 10}s` }}>
-        {line}
-        {line}
+      <div aria-hidden="true" dir="ltr" className="overflow-hidden py-2 motion-reduce:hidden">
+        <div className="t-marquee flex w-max" style={{ animationDuration: `${half.length * 10}s` }}>
+          {line}
+          {line}
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }
 
@@ -189,7 +218,8 @@ function Hero({ ctx }: TemplatePageProps) {
       <Container className="relative grid items-center gap-12 lg:grid-cols-2">
         <div className="t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className={cn("inline-flex items-center gap-2 rounded-full border border-t-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.3em] text-t-primary", RTL_TRACK)}>
+            // solid page fill: over the pink glow blob the neon text fell to 4.29:1 (axe, Urdu 390); on bg it is 5.7:1
+            <span className={cn("inline-flex items-center gap-2 rounded-full border border-t-primary bg-t-bg px-4 py-1.5 text-xs font-bold uppercase tracking-[0.3em] text-t-primary", RTL_TRACK)}>
               <Moon className="size-3.5" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
@@ -221,8 +251,9 @@ function Hero({ ctx }: TemplatePageProps) {
           <div aria-hidden="true" className="absolute inset-0 rounded-full bg-t-primary/30 blur-3xl" />
           <Img
             src={h.image}
-            loading="eager"
-            fetchPriority="high"
+            priority
+            sizes={HERO_SIZES}
+            crop={1}
             alt=""
             className={cn("relative aspect-square w-full rounded-full border-2 border-t-primary object-cover", GLOW)}
             fallback={<Pizza className="size-20 text-t-primary/60" />}
@@ -241,8 +272,10 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  /* No `scroll-mt-*` on the anchored sections (#deals, #menu, #delivery, #hours, #about): the root
+   * `scroll-padding-top` already clears the sticky header, and both together stopped /#deals ~80px too low. */
   return (
-    <section id="deals" className="scroll-mt-20 py-16 sm:py-20">
+    <section id="deals" className="py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={d.eyebrow} title={d.title} lang={lang} className="[&_h2]:uppercase" />
         <ul className={cn(CARD_ROW, "gap-6")}>
@@ -251,7 +284,7 @@ function Deals({ ctx }: TemplatePageProps) {
               key={i}
               className={cn(CARD_COL, "flex flex-col overflow-hidden rounded-[var(--t-radius)] border-2 border-t-primary bg-t-card transition hover:-translate-y-1", GLOW_HOVER)}
             >
-              {it.image ? <Img src={it.image} alt="" className="aspect-[16/9] w-full object-cover opacity-90" /> : null}
+              {it.image ? <Img src={it.image} alt="" sizes={DEAL_SIZES} crop={16 / 9} className="aspect-[16/9] w-full object-cover opacity-90" /> : null}
               <div className="flex flex-1 flex-col p-5">
                 {badgeLabel(it.badge, lang) ? (
                   <bdi className={cn("self-start rounded-full border px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest rtl:text-xs", RTL_TRACK, ACCENT_BORDER, ACCENT_TEXT)}>{badgeLabel(it.badge, lang)}</bdi>
@@ -285,7 +318,7 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const rc = toRestaurantCtx(ctx);
   return (
-    <section id="menu" className="scroll-mt-20 bg-t-muted py-16 sm:py-20">
+    <section id="menu" className="bg-t-muted py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={fm.eyebrow} title={fm.title} lang={lang} className="[&_h2]:uppercase" />
         <ul className={cn(CARD_ROW, "gap-6")}>
@@ -328,7 +361,7 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
    *   with the name on top and the fee / minimum / ETA line under it, 1 per row on phones, 2 from sm, and an
    *   odd last card centred. */
   return (
-    <section id="delivery" className="scroll-mt-20 border-t border-t-border py-16 sm:py-20">
+    <section id="delivery" className="border-t border-t-border py-16 sm:py-20">
       <Container>
         <SectionHeading eyebrow={L.zones} title={d.title} subtitle={d.text} lang={lang} className="[&_h2]:uppercase" />
         {zones.length ? (
@@ -362,8 +395,18 @@ async function DeliveryAreas({ ctx }: TemplatePageProps) {
             ))}
           </ul>
         ) : (
+          // a bare "30 min" here is the kitchen's prep time but read like a delivery promise: labelled, and dropped
+          // when no prep time is set ("0 min")
           <p className="text-center text-sm text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee, { lang })}</bdi> · {r.prepTimeMins} {t(rs.mins, lang)}
+            {t(ui.deliveryFee, lang)} <bdi>{formatPKR(r.defaultDeliveryFee, { lang })}</bdi>
+            {r.prepTimeMins > 0 ? (
+              <>
+                {" · "}
+                <bdi>
+                  {t(L.prepTime, lang)}: {r.prepTimeMins} {t(rs.mins, lang)}
+                </bdi>
+              </>
+            ) : null}
           </p>
         )}
       </Container>
@@ -378,7 +421,7 @@ function Hours({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const c = ctx.settings.contact;
   return (
-    <section id="hours" className="scroll-mt-20 bg-t-muted py-16 sm:py-20">
+    <section id="hours" className="bg-t-muted py-16 sm:py-20">
       <Container className="grid gap-8 lg:grid-cols-2 lg:items-center">
         <div>
           {/* `!`: the unlayered `.t-eyebrow{display:inline-block}` beat inline-flex and put the moon on its own line */}
@@ -428,7 +471,7 @@ function Home({ ctx }: TemplatePageProps) {
             )}
           />
         ),
-        about: () => <AboutBlock ctx={ctx} variant="centered" className="scroll-mt-20 bg-t-muted [&_h2]:uppercase" />,
+        about: () => <AboutBlock ctx={ctx} variant="centered" className="bg-t-muted [&_h2]:uppercase" />,
         gallery: () => <GalleryBlock ctx={ctx} variant="grid" columns={4} className="[&_h2]:uppercase [&_img]:opacity-90" />,
         deliveryAreas: () => <DeliveryAreas ctx={ctx} />,
         hours: () => <Hours ctx={ctx} />,
