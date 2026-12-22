@@ -10,7 +10,7 @@ import Link from "next/link";
 import { ArrowRight, Zap } from "lucide-react";
 import type { SiteContext, TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection } from "@/templates/shared/sections";
+import { ctaSection, heroSection } from "@/templates/shared/sections";
 import { portfolioSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
@@ -110,6 +110,14 @@ const HEADER_CLS = [
 const STATS_FIX =
   "[&_dd]:!text-t-primary [&_dd]:[direction:ltr] [&_dd]:[unicode-bidi:isolate] [&_dl>div]:border-0 [&_dl>div]:border-white/10 [&_dl>div:nth-child(odd):not(:last-child)]:border-e lg:[&_dl>div]:border-e lg:[&_dl>div:last-child]:border-e-0";
 
+/**
+ * Hero photo `sizes`: the photo is an `object-cover` backdrop of the whole hero band. Below lg the estimator card
+ * stacks under the copy, so the band is ~1110px tall and a portrait photo is scaled to that height (~740px wide), not
+ * to a phone's width; from 768px the viewport itself is that wide, and from lg the band is wider than tall.
+ * Without `sizes` every phone loaded the 1600px desktop file (4.7x the pixels it shows).
+ */
+const HERO_SIZES = "(max-width: 767px) 760px, 100vw";
+
 /** The brief puts a big orange "24" in the headline: numbers in the hero title ("ready in 24 hours") go orange. */
 function accentDigits(title: string): React.ReactNode {
   const parts = title.split(/(\d+(?:[,.]\d+)*)/);
@@ -164,9 +172,10 @@ function Hero({ ctx }: TemplatePageProps) {
   if (!h) return null;
   const lang = ctx.lang;
   const primary: LinkData = { label: t(h.primaryCta?.label, lang) ? h.primaryCta.label : ui.getQuote, href: h.primaryCta?.href || "/quote" };
+  const badges = (h.badges ?? []).filter((b) => badgeLabel(b.text, lang).trim());
   return (
     <section className="relative isolate overflow-hidden bg-t-dark text-t-dark-fg">
-      {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" /> : null}
+      {h.image ? <Img src={h.image} alt="" priority sizes={HERO_SIZES} className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" /> : null}
       <span className="absolute -top-24 end-[-6rem] -z-10 h-[28rem] w-[28rem] rotate-12 bg-t-primary/20" aria-hidden="true" />
       <Container className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
         <div className={cn("t-fade-up", DARK)}>
@@ -181,10 +190,12 @@ function Hero({ ctx }: TemplatePageProps) {
             <CtaButton value={primary} ctx={ctx} className={cn("t-btn t-btn-primary text-base font-bold uppercase tracking-wide", RTL_PLAIN)} icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className={cn("t-btn t-btn-outline uppercase tracking-wide text-t-primary", RTL_PLAIN)} />
           </div>
-          {h.badges?.some((b) => badgeLabel(b.text, lang).trim()) ? (
-            <ul className="mt-8 flex flex-wrap gap-2">
-              {h.badges.filter((b) => badgeLabel(b.text, lang).trim()).map((b, i) => (
-                <li key={i} className={cn("inline-flex items-center gap-2 rounded-full border border-t-primary/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-t-primary", RTL_PLAIN, "rtl:text-sm")}>
+          {badges.length ? (
+            // the first badge is also the header's turnaround badge (xl+, TurnaroundBadge): from xl it is not shown
+            // a second time here, a few hundred pixels below the same words
+            <ul className={cn("mt-8 flex flex-wrap gap-2", badges.length === 1 && "xl:hidden")}>
+              {badges.map((b, i) => (
+                <li key={i} className={cn("inline-flex items-center gap-2 rounded-full border border-t-primary/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-t-primary", RTL_PLAIN, "rtl:text-sm", i === 0 && "xl:hidden")}>
                   <span className="[&_svg]:size-3.5" aria-hidden="true">
                     <Icon name={b.icon} />
                   </span>
@@ -270,6 +281,12 @@ async function PortfolioStrip({ ctx }: TemplatePageProps) {
   return <GalleryBlock ctx={ctx} id="portfolio" album={album} heading={d} variant="strip" take={14} className={cn("bg-t-bg py-14 sm:py-16", HEAD)} />;
 }
 
+/** True when the home CTA banner renders (enabled, with a title or text): the same condition as CtaBlock's. */
+function hasCtaBanner(ctx: SiteContext): boolean {
+  const d = sectionData<{ title?: LocalizedString; text?: LocalizedString }>(ctx, ctaSection);
+  return !!d && !!(t(d.title, ctx.lang) || t(d.text, ctx.lang));
+}
+
 /** Orange band with a black button: on #111 it ran straight into the #111 footer and read as its top row. */
 function QuoteStrip({ ctx }: TemplatePageProps) {
   return (
@@ -307,7 +324,10 @@ function Home({ ctx }: TemplatePageProps) {
             {/* split layout: the shared map takes lg:h-full of the whole form column and ran past the section
                 over the quote strip, so it gets a fixed height on desktop */}
             <ContactBlock ctx={ctx} layout="split" formKey="contact" subjectOptions={PRINT_SUBJECTS.map((o) => t(o, ctx.lang))} className={cn("lg:[&_div:has(>iframe)]:h-72", HEAD)} />
-            <QuoteStrip ctx={ctx} />
+            {/* the closing strip and the CTA banner made the same pitch twice on one page ("send your file, get a
+                price within the hour" / "upload it now and get a quote within the hour"): the strip only closes the
+                page when the tenant has switched the CTA banner off */}
+            {hasCtaBanner(ctx) ? null : <QuoteStrip ctx={ctx} />}
           </>
         ),
       })}
