@@ -13,6 +13,7 @@ import { employersCtaSection, featuredJobsSection, industriesSection } from "@/t
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn } from "@/lib/utils";
 import {
   AboutBlock,
@@ -42,6 +43,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     </div>
   );
 }
+
+/* Rendered image widths, so phones and the half-width desktop hero load a matching file from the srcset (both photos
+   were 1600px files: 20x the pixels of the 358px band on a phone). Hero: one column, two from lg with gap-12.
+   Employers band: the full container width. */
+const HERO_SIZES = gridSizes({ base: 1, lg: 2, gapSm: 48 });
+const BAND_SIZES = gridSizes({ base: 1 });
 
 /* ---------- Hero: split with staff photo + licence badges ---------- */
 function Hero({ ctx }: TemplatePageProps) {
@@ -87,7 +94,8 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative">
           {/* Tablet (stacked hero): a wider 16:9 photo instead of a 540px-tall 4:3 block, and the cross tile overhangs
               less so it keeps clear of the 24px page gutter. */}
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full sm:max-lg:aspect-video rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Stethoscope className="size-16 opacity-30" aria-hidden="true" />} />
+          {/* sizes: full container width when stacked, half of it (gap-12) from lg; phones loaded the 1600px file */}
+          <Img src={h.image} priority sizes={HERO_SIZES} alt="" className="aspect-[4/3] w-full sm:max-lg:aspect-video rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<Stethoscope className="size-16 opacity-30" aria-hidden="true" />} />
           <div className="absolute -bottom-5 -start-2 hidden lg:-start-5 size-24 items-center justify-center rounded-[var(--t-radius)] bg-t-primary text-t-primary-fg shadow-lg sm:flex" aria-hidden="true">
             <span className="relative block size-12">
               <span className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm bg-t-primary-fg" />
@@ -183,7 +191,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
         {/* Staff photos here are usually portraits: crop from the upper part so faces stay in the banner
             (a centred 21:9 crop of a portrait showed only the torso; at 10% the catalog's theatre photo showed
             only the lamps and caps). Taller 16:9 on phones. */}
-        {d.image ? <Img src={d.image} alt="" className="mt-6 aspect-video w-full rounded-[var(--t-radius)] object-cover object-[50%_30%] sm:aspect-[21/9]" /> : null}
+        {d.image ? <Img src={d.image} alt="" sizes={BAND_SIZES} className="mt-6 aspect-video w-full rounded-[var(--t-radius)] object-cover object-[50%_30%] sm:aspect-[21/9]" /> : null}
       </Container>
     </section>
   );

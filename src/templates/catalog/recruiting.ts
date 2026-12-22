@@ -336,6 +336,8 @@ export const recruitingBlueprints: Blueprint[] = [
     tagline: "Healthcare recruitment, clean teal",
     description: "Clinical teal and white for nurses, doctors and medical staff placement (Gulf and UK).",
     style: ["healthcare", "clean", "teal"],
+    // SEO label: "MedStaff International — Healthcare Recruitment Agency" instead of the generic "Recruiting Agency"
+    businessType: { en: "Healthcare Recruitment Agency", ur: "ہیلتھ کیئر ریکروٹمنٹ ایجنسی" },
     // WCAG AA: mutedFg was 4.44:1 on the tinted muted bands and accentFg 4.42:1 on the sky accent button
     theme: theme({ primary: "#0f766e", primaryFg: "#fff", secondary: "#134e4a", accent: "#38bdf8", accentFg: "#082f49", bg: "#ffffff", fg: "#0f172a", muted: "#f0fdfa", mutedFg: "#55706c", heading: "Inter", body: "Inter", radius: "lg", dark: "#134e4a" }),
     brief: {
@@ -386,6 +388,9 @@ export const recruitingBlueprints: Blueprint[] = [
         ],
         positionsExample: { en: "e.g. Staff nurses, Lab technicians, Pharmacists", ur: "مثلاً اسٹاف نرسیں، لیب ٹیکنیشن، فارماسسٹ" },
         locationExample: { en: "e.g. Lahore, Riyadh or London", ur: "مثلاً لاہور، ریاض یا لندن" },
+        // /employers h1 and form heading for a hospital audience (blank keeps the neutral "Hire through us")
+        pageTitle: { en: "Hire healthcare staff", ur: "ہیلتھ کیئر اسٹاف بھرتی کریں" },
+        formTitle: { en: "Send your staffing requirement", ur: "اپنی اسٹاف کی ضرورت بھیجیں" },
       },
       // reviews come from placed staff and a hospital, not "customers"
       testimonials: {
