@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { splitLangPrefix } from "@/lib/lang-url";
 
 /**
  * Desktop nav row under the centred logotype. Client-side only for the active state: the current page gets the
  * terracotta colour, a thin underline and `aria-current`. In-page anchors ("/#about") are never marked active.
  */
 export function NavRow({ items, label, ur }: { items: { href: string; label: string }[]; label: string; ur: boolean }) {
-  const pathname = usePathname() ?? "/";
-  const isActive = (href: string) => !href.includes("#") && (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  // Urdu pages live under /ur (language in the URL): compare paths without the language prefix, or no link was
+  // marked current on /ur/... pages
+  const bare = (p: string) => splitLangPrefix(p)?.rest ?? p;
+  const pathname = bare(usePathname() ?? "/");
+  const isActive = (raw: string) => {
+    if (raw.includes("#")) return false;
+    const href = bare(raw);
+    return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  };
   return (
     <nav aria-label={label} className="t-container flex items-center justify-center gap-10">
       {items.map((n) => {

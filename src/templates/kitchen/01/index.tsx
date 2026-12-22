@@ -91,6 +91,15 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
 }
 
 /* ---------- Hero: oversized serif headline + tall image ---------- */
+/**
+ * Rendered width of the 3:4 hero photo (the LCP image), so phones no longer load the 1600px desktop file:
+ * stacked below md in a `max-w-sm` (384px) box; md: the 0.9fr column of `1.1fr 0.9fr` with gap-10 (40px) inside the
+ * 48px container padding; lg: the 0.95fr column of `1.05fr 0.95fr` with gap-20 (80px) and 64px padding; fixed once
+ * the container stops growing at 1280px.
+ */
+const HERO_IMG_SIZES =
+  "(min-width: 1280px) 540px, (min-width: 1024px) calc((100vw - 144px) * 0.475), (min-width: 768px) calc((100vw - 88px) * 0.45), (min-width: 416px) 384px, calc(100vw - 32px)";
+
 function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
@@ -143,7 +152,7 @@ function Hero({ ctx }: TemplatePageProps) {
         <div className="relative mx-auto w-full max-w-sm md:max-w-none">
           {/* offset accent block: smaller offset below xl so it stays inside the page gutter (16px phones, 32px at 1024) */}
           <div className="absolute -bottom-3 -end-3 top-8 w-2/3 rounded-[var(--t-radius)] bg-t-accent/50 xl:-bottom-6 xl:-end-6 xl:top-10" aria-hidden="true" />
-          <Img src={h.image} alt="" priority className="relative aspect-[3/4] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<CookingPot className="size-20 text-t-primary/30" />} />
+          <Img src={h.image} alt="" priority sizes={HERO_IMG_SIZES} crop={3 / 4} className="relative aspect-[3/4] w-full rounded-[var(--t-radius)] object-cover shadow-xl" fallback={<CookingPot className="size-20 text-t-primary/30" />} />
         </div>
       </Container>
     </section>
@@ -153,11 +162,35 @@ function Hero({ ctx }: TemplatePageProps) {
 /* ---------- Collections: overlapping polaroid cards ---------- */
 const TILT = ["lg:-rotate-3", "lg:rotate-1", "lg:rotate-3", "lg:-rotate-2"];
 
+/**
+ * `sizes` of one polaroid photo (the card minus its 12px `p-3` on each side) for `count` cards:
+ * - phones: 74% of the swipe row (container width 100vw - 32px);
+ * - sm/md: the cards share the row with 16px gaps (48px container padding);
+ * - lg+: no gap, every card after the first is pulled 40px under its neighbour (64px padding, 1280px max).
+ * Each card is capped at `max-w-xs` (320px), i.e. a 296px photo.
+ */
+function collectionImgSizes(count: number): string {
+  const n = Math.max(1, count);
+  const PHOTO = 296;
+  const calc = (off: number) => `calc((100vw ${off >= 0 ? "-" : "+"} ${Math.abs(off)}px) / ${n} - 24px)`;
+  const range = (min: number, max: number, off: number) => {
+    // viewport width from which every card reaches its 320px cap
+    const capAt = 320 * n + off;
+    if (capAt <= min) return [`(min-width: ${min}px) ${PHOTO}px`];
+    if (capAt < max) return [`(min-width: ${capAt}px) ${PHOTO}px`, `(min-width: ${min}px) ${calc(off)}`];
+    return [`(min-width: ${min}px) ${calc(off)}`];
+  };
+  const lgOff = 64 - 40 * (n - 1);
+  const top = 320 * n + lgOff > 1280 ? [`(min-width: 1280px) ${Math.ceil((1280 - lgOff) / n) - 24}px`] : [];
+  return [...top, ...range(1024, 1280, lgOff), ...range(640, 1024, 48 + 16 * (n - 1)), "calc(74vw - 47px)"].join(", ");
+}
+
 function Collections({ ctx }: TemplatePageProps) {
   const d = sectionData<CollectionsData>(ctx, collectionsSection);
   if (!d?.items?.length) return null;
   const lang = ctx.lang;
   const ur = lang === "ur";
+  const imgSizes = collectionImgSizes(d.items.length);
   return (
     <section id="collections" className="py-16 sm:py-24">
       <Container>
@@ -170,13 +203,15 @@ function Collections({ ctx }: TemplatePageProps) {
             <li
               key={i}
               className={cn(
-                "w-[74%] shrink-0 snap-start transition duration-300 sm:w-full sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink hover:z-10 sm:hover:-translate-y-2 hover:rotate-0",
+                // hover and keyboard focus both lift a card above its overlapping neighbour and straighten it, so the
+                // focus ring is never half hidden under the next polaroid
+                "w-[74%] shrink-0 snap-start transition duration-300 sm:w-full sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink hover:z-10 focus-within:z-10 sm:hover:-translate-y-2 sm:focus-within:-translate-y-2 lg:hover:rotate-0 lg:focus-within:rotate-0",
                 TILT[i % TILT.length],
                 i > 0 && "lg:-ms-10",
               )}
             >
               <Link href={c.href || "/shop"} className="block bg-t-card p-3 pb-5 shadow-lg ring-1 ring-t-border">
-                <Img src={c.image} alt="" className="aspect-square w-full object-cover" fallback={<Utensils className="size-10 text-t-primary/30" />} />
+                <Img src={c.image} alt="" sizes={imgSizes} crop={1} className="aspect-square w-full object-cover" fallback={<Utensils className="size-10 text-t-primary/30" />} />
                 <div className="mt-4 text-center">
                   <h3 className="font-heading text-lg font-semibold text-t-fg">{t(c.title, lang)}</h3>
                   {t(c.subtitle, lang) ? <p className={cn("mt-1 text-t-muted-fg", label(ur, "text-xs uppercase tracking-[0.18em]"))}>{t(c.subtitle, lang)}</p> : null}
@@ -208,14 +243,19 @@ async function Products({ ctx }: TemplatePageProps) {
             className={cn("font-semibold text-t-primary underline decoration-2 underline-offset-8 hover:no-underline", label(ur, "text-sm uppercase tracking-[0.18em]", "text-base"))}
           />
         </div>
-        {/* 2 columns up to lg (the default 3 on tablets left 8 products as 3 + 3 + 2) */}
-        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-t-border [&_article]:bg-t-card" />
+        {/* 2 columns up to lg (the default 3 on tablets left 8 products as 3 + 3 + 2). No "Featured" badge here: inside
+            "Featured products" it repeated the heading on the featured cards and made the topped-up ones look left out. */}
+        <ProductGrid products={products} ctx={ctx} columns={4} showQuickAdd hideFeaturedBadge={d.mode !== "newest"} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-t-border [&_article]:bg-t-card" />
       </Container>
     </section>
   );
 }
 
 /* ---------- Banner: editorial split ---------- */
+/** the 4:3 banner photo: full container width below md, then half of it (gap-10 at md, gap-16 from lg) */
+const BANNER_IMG_SIZES =
+  "(min-width: 1280px) 576px, (min-width: 1024px) calc((100vw - 128px) / 2), (min-width: 768px) calc((100vw - 88px) / 2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+
 function Banner({ ctx }: TemplatePageProps) {
   const d = sectionData<BannerData>(ctx, bannerSection);
   if (!d) return null;
@@ -240,7 +280,7 @@ function Banner({ ctx }: TemplatePageProps) {
             <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary px-7" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           </div>
         </div>
-        <Img src={d.image} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<CookingPot className="size-16 text-t-primary/30" />} />
+        <Img src={d.image} alt="" sizes={BANNER_IMG_SIZES} crop={4 / 3} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<CookingPot className="size-16 text-t-primary/30" />} />
       </Container>
     </section>
   );

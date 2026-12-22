@@ -21,6 +21,25 @@ export const ecommerceBlueprints: Blueprint[] = [
     },
     overrides: {
       hero: { eyebrow: { en: "Since 2012 · Lahore", ur: "2012 سے · لاہور" } },
+      // The polaroids are New arrivals / Best sellers / Sale, not categories: the default "Shop by category" misled.
+      // "Up to 40% off" promised more than the store's discounts (9–18 %). Empty images: the seed fills them.
+      collections: {
+        title: { en: "Shop our collections", ur: "ہمارے کلیکشنز دیکھیں" },
+        items: [
+          { title: { en: "New arrivals", ur: "نئی آمد" }, subtitle: { en: "Just landed", ur: "ابھی آئے" }, image: "", href: "/shop?sort=newest" },
+          { title: { en: "Best sellers", ur: "بیسٹ سیلرز" }, subtitle: { en: "Customer favourites", ur: "گاہکوں کے پسندیدہ" }, image: "", href: "/shop?sort=featured" },
+          { title: { en: "Sale", ur: "سیل" }, subtitle: { en: "Limited-time price drops", ur: "محدود وقت کے لیے کم قیمتیں" }, image: "", href: "/shop?tags=sale" },
+        ],
+      },
+      // kitchen-store help instead of the generic "Ready to get started?"
+      cta: {
+        title: { en: "Setting up a new kitchen?", ur: "نیا کچن سیٹ کر رہے ہیں؟" },
+        text: {
+          en: "Send us your budget and what you already have on WhatsApp, and we will suggest the right cookware and crockery.",
+          ur: "اپنا بجٹ اور پہلے سے موجود سامان واٹس ایپ پر بتائیں، ہم آپ کو مناسب برتن اور کراکری تجویز کر دیں گے۔",
+        },
+        cta: { label: { en: "Ask on WhatsApp", ur: "واٹس ایپ پر پوچھیں" }, href: "whatsapp" },
+      },
       // kitchen copy instead of the pack's clothing banner ("Eid collection is here… fresh styles")
       banner: {
         eyebrow: { en: "Wedding season", ur: "شادیوں کا موسم" },
@@ -37,6 +56,12 @@ export const ecommerceBlueprints: Blueprint[] = [
           en: "We started as a small crockery shop in Lahore and now bring trusted cookware, tableware and kitchen appliances to homes across Pakistan, each piece checked before it is packed.",
           ur: "ہم نے لاہور میں کراکری کی ایک چھوٹی سی دکان سے آغاز کیا، آج ہم پاکستان بھر کے گھروں تک قابلِ بھروسہ برتن، ٹیبل ویئر اور کچن اپلائنسز پہنچاتے ہیں، اور ہر چیز پیک کرنے سے پہلے جانچی جاتی ہے۔",
         },
+        // the pack's third highlight, "Cash on delivery nationwide", repeated the hero badge and the Why-us card on
+        // the same page; two highlights also fill one row instead of 2 + 1 next to the photo
+        highlights: [
+          { text: { en: "Genuine brands with warranty", ur: "وارنٹی کے ساتھ اصل برانڈز" }, icon: "ShieldCheck" },
+          { text: { en: "Easy 7-day exchange", ur: "7 دن میں آسان تبدیلی" }, icon: "RefreshCw" },
+        ],
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
       footer: {
