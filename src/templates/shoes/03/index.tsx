@@ -24,6 +24,7 @@ import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 import { isInStock, minPrice, salePercent } from "@/modules/ecommerce/pricing";
 import type { ProductDTO } from "@/modules/ecommerce/types";
+import { gridSizes } from "@/lib/responsive-image";
 
 /* ---------- ecommerce pack section shapes ---------- */
 type CollectionItem = { title: LocalizedString; subtitle?: LocalizedString; image?: string; href: string };
@@ -32,6 +33,8 @@ type FeaturedData = HeadingData & { mode?: string; count?: number; cta?: LinkDat
 type BannerData = HeadingData & { text?: LocalizedString; image?: string; cta?: LinkData; align?: string };
 
 const FAST = ls("Fast delivery", "تیز ڈیلیوری");
+const CARD_SIZES_HOME = gridSizes({ base: 2, md: 4, gap: 12, gapSm: 20 });
+const COLLECTION_SIZES = gridSizes({ base: 1, sm: 3, gap: 20, gapSm: 20 });
 
 async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductDTO[]> {
   const take = Math.min(16, Math.max(4, Number(d.count) || 8));
@@ -51,6 +54,11 @@ async function galleryAlbum(ctx: SiteContext): Promise<string> {
 
 const ANGLE = "[clip-path:polygon(0_2.5rem,100%_0,100%_100%,0_calc(100%-2.5rem))]";
 const GRADIENT = "bg-gradient-to-br from-t-primary to-t-secondary";
+/** gradient border on a single element: bg-t-bg on padding-box, gradient on border-box, 2px transparent border */
+const STAT_BORDER: React.CSSProperties = {
+  background: "linear-gradient(var(--t-bg),var(--t-bg)) padding-box, linear-gradient(to bottom right,var(--t-primary),var(--t-secondary)) border-box",
+  border: "2px solid transparent",
+};
 /** speed lines drawn from theme tokens */
 const SPEED: React.CSSProperties = {
   backgroundImage: [
@@ -167,7 +175,7 @@ function Collections({ ctx }: TemplatePageProps) {
                 <span className="flex h-full flex-col overflow-hidden rounded-[calc(var(--t-radius)-1px)] bg-t-card">
                   {/* 16:9 on phones: three stacked 4:3 tiles took ~1150px of scrolling for three links */}
                   <span className="relative block aspect-[16/9] overflow-hidden bg-t-muted sm:aspect-[4/3]">
-                    <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Gauge className="size-10 text-t-primary/30" />} />
+                    <Img src={c.image} alt="" sizes={COLLECTION_SIZES} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Gauge className="size-10 text-t-primary/30" />} />
                   </span>
                   <span className="block p-5">
                     {t(c.subtitle, ctx.lang) ? <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-t-primary rtl:text-xs rtl:tracking-normal">{t(c.subtitle, ctx.lang)}</span> : null}
@@ -187,7 +195,7 @@ function Collections({ ctx }: TemplatePageProps) {
 }
 
 /* ---------- Featured products: cards with a "fast delivery" chip ---------- */
-function StrideCard({ product, lang, className }: { product: ProductDTO; lang: Lang; className?: string }) {
+function StrideCard({ product, lang, className, imageSizes }: { product: ProductDTO; lang: Lang; className?: string; imageSizes?: string }) {
   const name = t(product.name, lang);
   const href = `/shop/${product.slug}`;
   const hasVariants = product.variants.length > 0;
@@ -202,7 +210,7 @@ function StrideCard({ product, lang, className }: { product: ProductDTO; lang: L
       {/* the title link below carries the name: the photo link stays out of the tab order and the accessibility tree,
           so keyboard and screen-reader users get one stop per product instead of three */}
       <Link href={href} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
-        <Img src={product.images[0]} alt={name} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Gauge className="size-12 text-t-primary/30" />} />
+        <Img src={product.images[0]} alt={name} sizes={imageSizes} crop={1} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Gauge className="size-12 text-t-primary/30" />} />
         {pct ? (
           <span dir="ltr" className="absolute start-2 top-2 rounded-full bg-t-primary px-2 py-0.5 text-[11px] font-bold text-t-primary-fg">
             -{pct}%
@@ -258,7 +266,7 @@ async function Products({ ctx }: TemplatePageProps) {
         {/* 2 then 4 columns: the grid holds 8 products, and a 3-column step left an orphan row on tablets */}
         <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
           {products.map((p) => (
-            <StrideCard key={p.id} product={p} lang={ctx.lang} />
+            <StrideCard key={p.id} product={p} lang={ctx.lang} imageSizes={CARD_SIZES_HOME} />
           ))}
         </div>
         <div className="mt-10 text-center">
@@ -292,7 +300,7 @@ function Banner({ ctx }: TemplatePageProps) {
           </div>
           {/* the photo fills its half at the copy's height: at its natural ratio it stretched the banner to ~1000px */}
           <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[24rem]">
-            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Gauge className="size-14 opacity-30" />} />
+            <Img src={d.image} alt="" sizes="(min-width: 1024px) 50vw, 100vw" className="absolute inset-0 h-full w-full object-cover" fallback={<Gauge className="size-14 opacity-30" />} />
           </div>
         </div>
       </Container>
@@ -310,16 +318,11 @@ function StatTiles({ ctx }: TemplatePageProps) {
       <Container>
         <dl className={cn("grid gap-4", d.items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {d.items.map((it, i) => (
-            <div key={i} className={cn("rounded-[var(--t-radius)] p-[2px] transition hover:-translate-y-1", GRADIENT)}>
-              {/* dt before dd for assistive tech, shown number-first. Values are LTR so "10,000+" keeps its order in
-                  Urdu; text-3xl on phones, where "10,000+" was clipped in the 2-column grid */}
-              <div className="flex h-full flex-col-reverse justify-end rounded-[calc(var(--t-radius)-1px)] bg-t-bg px-3 py-6 text-center sm:p-6">
-                <dt className="mt-2 text-sm font-semibold text-t-muted-fg">{t(it.label, ctx.lang)}</dt>
-                {/* gradient ends at a primary/cyan mix: pure cyan on white was 1.8:1 at the tail of "10,000+" */}
-                <dd className="font-heading bg-gradient-to-br from-t-primary to-[color-mix(in_srgb,var(--t-primary)_60%,var(--t-accent))] bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
-                  <StatValue value={it.value} lang={ctx.lang} />
-                </dd>
-              </div>
+            <div key={i} className="flex flex-col-reverse justify-end rounded-[var(--t-radius)] px-3 py-6 text-center transition hover:-translate-y-1 sm:p-6" style={STAT_BORDER}>
+              <dt className="mt-2 text-sm font-semibold text-t-muted-fg">{t(it.label, ctx.lang)}</dt>
+              <dd className="font-heading bg-gradient-to-br from-t-primary to-[color-mix(in_srgb,var(--t-primary)_60%,var(--t-accent))] bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+                <StatValue value={it.value} lang={ctx.lang} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -366,7 +369,7 @@ function Home({ ctx }: TemplatePageProps) {
  */
 function ShopCard(props: ProductCardProps) {
   if (props.layout === "list") return <ProductCard {...props} />;
-  return <StrideCard product={props.product} lang={props.ctx.lang} className={cn("h-full", props.className)} />;
+  return <StrideCard product={props.product} lang={props.ctx.lang} imageSizes={props.imageSizes} className={cn("h-full", props.className)} />;
 }
 
 export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };
