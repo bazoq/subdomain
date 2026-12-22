@@ -423,7 +423,8 @@ async function contactFlow(flow, base) {
     }
   });
   await flow.step("valid submit shows success", async () => {
-    await fillForm(page, form);
+    // a fresh number per run (like checkout): repeated runs hit the per-phone lead limit with the fixed one
+    await fillForm(page, form, { phone: `0301${String(Date.now()).slice(-7)}` });
     const tel = page.locator(`${form} input[type=tel]`).first();
     await tel.fill(TEST.phone);
     await page.locator(`${form} button[type="submit"]`).last().click();
