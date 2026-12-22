@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ArrowRight, MapPin, MessageCircle, PartyPopper, Phone, Pizza, Tag, Timer, Users } from "lucide-react";
 import type { TemplateComponents, TemplateLayoutProps, TemplatePageProps } from "@/templates/types";
 import { section } from "@/templates/types";
-import { heroSection, hoursSection } from "@/templates/shared/sections";
+import { ctaSection, heroSection, hoursSection } from "@/templates/shared/sections";
 import { dealsSection, deliveryAreasSection, featuredMenuSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, whatsappNumber } from "@/templates/ui";
@@ -31,8 +31,11 @@ const L = {
     "Birthdays, office lunches and big family dinners: message us a day ahead and we will put a deal together.",
     "سالگرہ، دفتر کا لنچ یا بڑی فیملی دعوت؟ ایک دن پہلے میسج کریں، ہم آپ کے لیے ڈیل تیار کر دیں گے۔",
   ),
-  // prefilled WhatsApp messages: deals are not menu items, so "Order now" on a deal opens a chat that names it
+  // prefilled WhatsApp messages: deals are not menu items, so the deal button opens a chat that names it
   dealMsg: ls("Hi! I would like to order the {deal} ({price}).", "السلام علیکم! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  // says where it goes: the header "Order now" opens /menu, this one a WhatsApp chat in a new tab
+  dealOrder: ls("Order on WhatsApp", "واٹس ایپ پر آرڈر کریں"),
+  newTab: ls("(opens in a new tab)", "(نئے ٹیب میں کھلے گا)"),
   dealSuffix: ls("deal", "ڈیل"),
   partyMsg: ls("Hi! I would like to plan a party / bulk order.", "السلام علیکم! مجھے پارٹی / بلک آرڈر کے بارے میں بات کرنی ہے۔"),
 };
@@ -40,24 +43,34 @@ const L = {
 /* A serving badge ("Serves 4-6" / "4 سے 6 افراد") gets the people icon from the brief; any other badge a tag. */
 const isServes = (label: string) => /serves|افراد/i.test(label);
 
+/* True when the home page renders the CTA banner (the brief's party-orders CTA): on, with a title or text. */
+const hasCtaBanner = (ctx: TemplatePageProps["ctx"]) => {
+  const c = section(ctx, ctaSection);
+  return !!c && !!(t(c.title, ctx.lang) || t(c.text, ctx.lang));
+};
+
 /* "Family Feast" → "Family Feast deal", but "Student Deal" stays as is (the message read "the Student Deal deal"). */
 const dealPhrase = (title: string, lang: TemplatePageProps["ctx"]["lang"]) =>
   /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
 
-/* Header fixes:
- * - brief: rounded *yellow* order button. The unlayered `.t-btn-primary` background beat the plain utilities, so
- *   the CTA stayed blue; the accent is forced with `!` (also on the drawer CTA).
- * - the active nav link used text-t-primary (blue) on the navy bar and was nearly invisible; it is yellow there.
- * - the unlayered `.t-btn{display:inline-flex}` beat the shared `hidden md:inline-flex`, so "Order Now" leaked onto
- *   phones, wrapped onto 2 lines and cut the brand to "Family Feas…"; it is re-hidden below md (the drawer keeps it).
+/* Header:
+ * - brief: rounded *yellow* order button (header and drawer CTA). `.t-btn` is layered now, so plain utilities win.
+ * - the active nav link is yellow on the navy bar (the shared dark bar adds the underline).
  * - brand, nav links and the CTA never shrink or wrap ("ہمارے بارے میں" and the Urdu CTA wrapped at lg).
- * - the closed mobile drawer's shadow-2xl bled a grey band onto the right edge of every phone screen. */
+ * The old `max-md:…:hidden!` (CTA leaking onto phones) and closed-drawer `shadow-none` workarounds are gone: the
+ * shared header hides the CTA below md and only shadows the open drawer. */
 const HEADER_CLS = cn(
-  "[&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent! [&_.t-btn-primary]:text-t-accent-fg! [&_nav_a]:rounded-full",
+  "[&_.t-btn-primary]:rounded-full [&_.t-btn-primary]:bg-t-accent [&_.t-btn-primary]:text-t-accent-fg [&_nav_a]:rounded-full",
   "[&>div>nav_a[aria-current=page]]:text-t-accent [&>div>nav_a]:whitespace-nowrap [&>div>a:first-child]:shrink-0",
-  "max-md:[&>div>div>.t-btn]:hidden! [&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
-  "[&_#mobile-nav[aria-hidden=true]_[role=dialog]]:shadow-none",
+  "[&>div>div>.t-btn]:shrink-0 [&>div>div>.t-btn]:whitespace-nowrap",
 );
+
+/* `sizes` for the Unsplash srcset (see Img): the collage is the right grid column from lg (max 584px), capped at
+ * max-w-xl (576px) below lg, and the container width on small phones; the 3 tiles share that width with 2 gap-3s. */
+const HERO_SIZES = "(min-width: 1280px) 584px, (min-width: 1024px) calc(50vw - 56px), (min-width: 608px) 576px, calc(100vw - 32px)";
+const TILE_SIZES = "(min-width: 1280px) 187px, (min-width: 1024px) calc((50vw - 80px) / 3), (min-width: 608px) 184px, calc((100vw - 56px) / 3)";
+// deal photo: 14rem column from lg, 10rem from sm, full card width on phones (container 32 + card padding/border 36)
+const DEAL_SIZES = "(min-width: 1024px) 224px, (min-width: 640px) 160px, calc(100vw - 68px)";
 
 /* Centred wrapping rows, so an odd number of cards does not leave an empty column hugging one side. */
 const ROW = "flex flex-wrap justify-center";
@@ -94,10 +107,12 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
                   <Phone className="size-4 text-t-accent" aria-hidden="true" /> {formatPhone(phone)}
                 </a>
               ) : null}
+              {/* below 380px the "Cart" word goes (the link keeps its aria-label "Cart, N items"): at 360 the bar was
+                  5px wider than the screen in English and scrolled sideways */}
               <CartCountLink
                 host={ctx.host}
                 label={t(ui.cart, lang)}
-                className="shrink-0 whitespace-nowrap rounded-full bg-t-dark-fg/10 px-3 py-1.5 text-sm font-bold hover:bg-t-dark-fg/20"
+                className="shrink-0 whitespace-nowrap rounded-full bg-t-dark-fg/10 px-3 py-1.5 text-sm font-bold hover:bg-t-dark-fg/20 max-[379px]:px-2 max-[379px]:[&>span:not([aria-hidden])]:hidden"
               />
             </div>
           }
@@ -124,6 +139,16 @@ function Hero({ ctx }: TemplatePageProps) {
   const extra = (h.slides ?? []).slice(0, 2);
   // an emptied badge ({ en: "" }) is truthy: map to labels first and drop the empty ones
   const badges = (h.badges ?? []).map((b) => ({ icon: b.icon, label: badgeLabel(b.text, lang) })).filter((b) => b.label);
+  // The party tile looked like a button but did nothing: it now jumps to the party CTA banner (the brief's party
+  // orders CTA, id "cta") when that section is on; otherwise it stays a plain label.
+  const partyHref = hasCtaBanner(ctx) ? "#cta" : null;
+  const tileCls = "flex aspect-square flex-col items-center justify-center gap-2 rounded-[var(--t-radius)] bg-t-primary p-3 text-center text-t-primary-fg";
+  const tileBody = (
+    <>
+      <Users className="size-8 sm:size-10" aria-hidden="true" />
+      <span className="font-heading text-sm leading-tight sm:text-base">{t(L.bulkOrders, lang)}</span>
+    </>
+  );
   return (
     <section className="relative overflow-hidden bg-t-muted">
       <Container className="grid items-center gap-12 py-14 lg:grid-cols-2 lg:py-20">
@@ -156,16 +181,19 @@ function Hero({ ctx }: TemplatePageProps) {
         {/* capped below lg: at tablet width the full-width collage was ~700px tall and pushed the deals off-screen */}
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="grid grid-cols-3 gap-3">
-            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="col-span-3 aspect-[16/10] w-full rounded-[var(--t-radius)] object-cover shadow-lg" fallback={<Pizza className="size-16 opacity-25" />} />
+            <Img src={h.image} priority sizes={HERO_SIZES} crop={16 / 10} alt="" className="col-span-3 aspect-[16/10] w-full rounded-[var(--t-radius)] object-cover shadow-lg" fallback={<Pizza className="size-16 opacity-25" />} />
             {extra.map((src, i) => (
-              <Img key={i} src={src} alt="" className="aspect-square w-full rounded-[var(--t-radius)] object-cover shadow" />
+              <Img key={i} src={src} sizes={TILE_SIZES} crop={1} alt="" className="aspect-square w-full rounded-[var(--t-radius)] object-cover shadow" />
             ))}
+            {/* was a bare icon on a blue square; it now says what it stands for */}
             {extra.length ? (
-              // was a bare icon on a blue square; it now says what it stands for
-              <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[var(--t-radius)] bg-t-primary p-3 text-center text-t-primary-fg">
-                <Users className="size-8 sm:size-10" aria-hidden="true" />
-                <span className="font-heading text-sm leading-tight sm:text-base">{t(L.bulkOrders, lang)}</span>
-              </div>
+              partyHref ? (
+                <a href={partyHref} className={cn(tileCls, "transition hover:brightness-110")}>
+                  {tileBody}
+                </a>
+              ) : (
+                <div className={tileCls}>{tileBody}</div>
+              )
             ) : null}
           </div>
           {lowest > 0 ? (
@@ -198,7 +226,8 @@ function Deals({ ctx }: TemplatePageProps) {
             const price = formatPKR(it.price, { lang });
             return (
               <li key={i} className="grid gap-5 overflow-hidden rounded-[var(--t-radius)] border-2 border-t-muted bg-t-bg p-4 shadow-sm transition hover:border-t-primary/30 sm:grid-cols-[10rem_1fr] sm:items-center sm:p-5 lg:grid-cols-[14rem_1fr_auto]">
-                <Img src={it.image} alt={t(it.title, lang)} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
+                {/* square crop: exact from sm; on phones the 4:3 box crops it like object-cover would */}
+                <Img src={it.image} sizes={DEAL_SIZES} crop={1} alt={t(it.title, lang)} className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-square" fallback={<Pizza className="size-10 opacity-25" />} />
                 <div>
                   <h3 className="font-heading text-2xl font-bold text-t-primary sm:text-3xl">{t(it.title, lang)}</h3>
                   <p className="mt-2 text-t-muted-fg">{t(it.description, lang)}</p>
@@ -208,24 +237,24 @@ function Deals({ ctx }: TemplatePageProps) {
                     </span>
                   ) : null}
                 </div>
-                {/* wraps on narrow phones (the Urdu "2,999 روپے" plus the button overflowed at 390); below lg it is a full-width
-                    footer row, as a third column it squeezed the combo text to 2-3 words a line at 640.
-                    Phones: the wider Urdu price is one step smaller and the button a bit narrower, so price + button share
-                    one row from 360 on every card (at 390 two Urdu cards stacked while the "1,299" one did not). */}
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:col-span-2 sm:gap-x-4 sm:border-t-2 sm:border-t-muted sm:pt-4 lg:col-span-1 lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0">
-                  <bdi className="font-heading whitespace-nowrap text-3xl font-bold text-t-fg sm:text-4xl rtl:max-sm:text-2xl">{price}</bdi>
+                {/* below lg a full-width footer row (as a third column it squeezed the combo text to 2-3 words a line at
+                    640); from lg the right-hand column. Phones: the price, then a full-width button. "Order on WhatsApp"
+                    no longer fits next to the price at 360-390, and a wrapping row left the button hanging at the start. */}
+                <div className="flex flex-col items-stretch gap-3 sm:col-span-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:border-t-2 sm:border-t-muted sm:pt-4 lg:col-span-1 lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0">
+                  <bdi className="font-heading whitespace-nowrap text-3xl font-bold text-t-fg sm:text-4xl">{price}</bdi>
                   {/* deals are not menu items: /menu was a dead end for them, so the deal is ordered over WhatsApp */}
                   {wa ? (
                     <a
                       href={whatsappLink(wa, t(L.dealMsg, lang).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", price))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6 max-sm:px-5"
+                      className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6"
                     >
-                      <MessageCircle className="size-4" aria-hidden="true" /> {t(ui.orderNow, lang)}
+                      <MessageCircle className="size-4" aria-hidden="true" /> {t(L.dealOrder, lang)}
+                      <span className="sr-only"> {t(L.newTab, lang)}</span>
                     </a>
                   ) : (
-                    <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6 max-sm:px-5">
+                    <Link href="/menu" className="t-btn t-btn-primary shrink-0 whitespace-nowrap rounded-full px-6">
                       {t(ui.orderNow, lang)}
                     </Link>
                   )}
@@ -330,6 +359,8 @@ function Hours({ ctx }: TemplatePageProps) {
   const lang = ctx.lang;
   const c = ctx.settings.contact;
   const wa = whatsappNumber(ctx);
+  const partyBanner = hasCtaBanner(ctx);
+  const place = sitePlace(ctx);
   return (
     <section id="hours" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container>
@@ -348,27 +379,40 @@ function Hours({ ctx }: TemplatePageProps) {
                   <Phone className="size-5" aria-hidden="true" /> {formatPhone(c.phone)}
                 </a>
               ) : null}
+              {/* opens the address in Google Maps, like the shared contact page does */}
               {c.address ? (
-                <p className="flex items-start gap-2 text-t-muted-fg">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
-                  <bdi>{sitePlace(ctx).full}</bdi>
-                </p>
-              ) : null}
-              <p className="mt-2 border-t-2 border-t-bg pt-4 leading-6 text-t-muted-fg rtl:leading-7">{t(L.partyNote, lang)}</p>
-              {/* was plain bold text that read like a link; it now opens a WhatsApp chat for party orders */}
-              {wa ? (
                 <a
-                  href={whatsappLink(wa, t(L.partyMsg, lang))}
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.fullEn || place.full)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-t-accent px-4 py-2 font-bold text-t-accent-fg hover:brightness-95"
+                  className="flex items-start gap-2 text-t-muted-fg underline-offset-4 hover:text-t-fg hover:underline"
                 >
-                  <PartyPopper className="size-4" aria-hidden="true" /> {t(L.bulkOrders, lang)}
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-t-primary" aria-hidden="true" />
+                  <bdi>{place.full}</bdi>
+                  <span className="sr-only"> {t(L.newTab, lang)}</span>
                 </a>
-              ) : (
-                <p className="inline-flex items-center gap-2 font-bold">
-                  <PartyPopper className="size-4 text-t-accent" aria-hidden="true" /> {t(L.bulkOrders, lang)}
-                </p>
+              ) : null}
+              {/* party orders: only when the page has no party CTA banner below (the same pitch and WhatsApp button
+                  showed twice on the home page) */}
+              {partyBanner ? null : (
+                <>
+                  <p className="mt-2 border-t-2 border-t-bg pt-4 leading-6 text-t-muted-fg rtl:leading-7">{t(L.partyNote, lang)}</p>
+                  {wa ? (
+                    <a
+                      href={whatsappLink(wa, t(L.partyMsg, lang))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-t-accent px-4 py-2 font-bold text-t-accent-fg hover:brightness-95"
+                    >
+                      <PartyPopper className="size-4" aria-hidden="true" /> {t(L.bulkOrders, lang)}
+                      <span className="sr-only"> {t(L.newTab, lang)}</span>
+                    </a>
+                  ) : (
+                    <p className="inline-flex items-center gap-2 font-bold">
+                      <PartyPopper className="size-4 text-t-accent" aria-hidden="true" /> {t(L.bulkOrders, lang)}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -396,7 +440,8 @@ function Home({ ctx }: TemplatePageProps) {
         // masonry: 5 reviews in a 3-column grid left 2 cards hugging one side; it centres a short last row
         testimonials: () => <TestimonialsBlock ctx={ctx} variant="masonry" columns={3} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className="bg-t-muted" />,
-        cta: () => <CtaBlock ctx={ctx} variant="banner" className="[&_.t-btn]:rounded-full" />,
+        // scroll-mt: the hero party tile links here (#cta), below the sticky header
+        cta: () => <CtaBlock ctx={ctx} variant="banner" className="scroll-mt-20 [&_.t-btn]:rounded-full" />,
       })}
     </>
   );
