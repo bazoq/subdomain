@@ -19,6 +19,13 @@ export type MenuLayout = "cards" | "list" | "compact";
 const CARD_SIZES = "(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
 const THUMB_SIZES = "(min-width: 640px) 112px, 96px";
 
+/** Cards-layout photo width for a grid of `cols` columns from lg (1 on phones, 2 from sm; container max 1216px). */
+export function cardSizesFor(cols: number): string {
+  if (cols >= 4) return "(min-width: 1280px) 292px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw";
+  if (cols === 2) return "(min-width: 1280px) 600px, (min-width: 640px) 50vw, 100vw";
+  return CARD_SIZES;
+}
+
 /** Item photo with an icon placeholder when there is no image or it fails to load (instead of an empty pale box). */
 function ItemImage({ src, alt, sizes, crop }: { src: string | null | undefined; alt: string; sizes: string; crop: number }) {
   const [failed, setFailed] = React.useState(false);
@@ -68,6 +75,7 @@ export function MenuItemCard({
   onSelect,
   onQuickAdd,
   className,
+  imageSizes,
 }: {
   item: MenuItemDto;
   ctx: RestaurantCtx;
@@ -75,6 +83,8 @@ export function MenuItemCard({
   onSelect?: (item: MenuItemDto) => void;
   onQuickAdd?: (item: MenuItemDto) => void;
   className?: string;
+  /** `sizes` of the cards-layout photo when the grid knows its column count (see cardSizesFor) */
+  imageSizes?: string;
 }) {
   const lang = ctx.lang;
   const name = t(item.name, lang);
@@ -140,7 +150,7 @@ export function MenuItemCard({
     </a>
   );
 
-  const image = <ItemImage key={item.imageUrl ?? ""} src={item.imageUrl} alt={name} sizes={layout === "list" ? THUMB_SIZES : CARD_SIZES} crop={layout === "list" ? 1 : 4 / 3} />;
+  const image = <ItemImage key={item.imageUrl ?? ""} src={item.imageUrl} alt={name} sizes={layout === "list" ? THUMB_SIZES : (imageSizes ?? CARD_SIZES)} crop={layout === "list" ? 1 : 4 / 3} />;
 
   if (layout === "compact") {
     return (

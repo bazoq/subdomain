@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { rs } from "../strings";
 import type { MenuCategoryDto, MenuItemDto, RestaurantCtx } from "../types";
 import { useOrder, useOrderTypeFromUrl } from "./order-provider";
-import { MenuItemCard, needsCustomizer, type MenuLayout } from "./menu-item-card";
+import { MenuItemCard, cardSizesFor, needsCustomizer, type MenuLayout } from "./menu-item-card";
 import { ItemCustomizer, buildCartLine } from "./item-customizer";
 
 const CLEAR_SEARCH = ls("Clear search", "تلاش صاف کریں");
@@ -139,11 +139,14 @@ export function MenuBrowser({
   // last row with a single card (4 items in 3 columns left one card alone): one column more, else one fewer, else the
   // requested count (the lone card is then centred). A category shorter than one row (2 items in 3 columns) starts at
   // the heading's edge instead: centred, it left an empty gap on both sides under a start-aligned heading.
+  const colsFor = (count: number) => {
+    const orphan = (n: number) => count > n && count % n === 1;
+    return !orphan(columns) ? columns : columns < 4 && !orphan(columns + 1) ? columns + 1 : columns > 2 && !orphan(columns - 1) ? columns - 1 : columns;
+  };
   const gridCls = (count: number) => {
     if (layout === "list") return "grid gap-3 md:grid-cols-2";
     if (layout !== "cards") return "";
-    const orphan = (n: number) => count > n && count % n === 1;
-    const cols = !orphan(columns) ? columns : columns < 4 && !orphan(columns + 1) ? columns + 1 : columns > 2 && !orphan(columns - 1) ? columns - 1 : columns;
+    const cols = colsFor(count);
     return cn(
       "flex flex-wrap gap-4 [&>*]:w-full sm:[&>*]:w-[calc((100%-1rem)/2)]",
       count < cols ? "justify-start" : "justify-center",
@@ -157,7 +160,8 @@ export function MenuBrowser({
       <div ref={navRef} className="sticky z-30 -mx-4 border-b border-t-border bg-t-bg/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0" style={{ top: stickyTop }}>
         {/* phones: search on its own row under the chips (side by side it squeezed the chip scroller under the input) */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* below lg the chips can overflow: the far edge fades so a cut chip reads as "more, scroll" (mirrored in RTL) */}
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 [scrollbar-width:none] max-lg:pe-6 max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] max-lg:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)] [&::-webkit-scrollbar]:hidden">
             {categories.map((c) => (
               <button
                 key={c.id}
@@ -200,7 +204,7 @@ export function MenuBrowser({
           <h2 className="font-heading mb-4 text-2xl font-bold">{t(c.name, lang)}</h2>
           <div className={gridCls(c.items.length)}>
             {c.items.map((item) => (
-              <MenuItemCard key={item.id} item={item} ctx={ctx} layout={layout} onSelect={openItem} onQuickAdd={quickAdd} />
+              <MenuItemCard key={item.id} item={item} ctx={ctx} layout={layout} onSelect={openItem} onQuickAdd={quickAdd} imageSizes={layout === "cards" ? cardSizesFor(colsFor(c.items.length)) : undefined} />
             ))}
           </div>
         </section>
