@@ -14,6 +14,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat, badgeLabel } from "@/templates/ui";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -54,6 +55,8 @@ async function loadProducts(ctx: SiteContext, d: FeaturedData): Promise<ProductD
 const GREEN_BAND = { "--t-dark": "var(--t-primary)", "--t-dark-fg": "var(--t-primary-fg)" } as React.CSSProperties;
 const ANGLE_BOTTOM = "[clip-path:polygon(0_0,100%_0,100%_calc(100%-2.5rem),0_100%)]";
 const ANGLE_BOTH = "[clip-path:polygon(0_2rem,100%_0,100%_calc(100%-2rem),0_100%)]";
+const TILE_SIZES = gridSizes({ base: 1, sm: 2, lg: 3, gap: 16 });
+const BANNER_IMG_SIZES = gridSizes({ base: 1, lg: 2, gap: 40 });
 /** The shared focus outline is primary green, invisible on the green bar and the dark hero/footer: use the yellow accent there. */
 // `!` because the shared outline rule is unlayered, so it beats any layered utility regardless of specificity.
 const ACCENT_FOCUS = "[&_:focus-visible]:outline-t-accent!";
@@ -107,7 +110,7 @@ async function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className={cn("relative overflow-hidden bg-t-dark text-t-dark-fg", ACCENT_FOCUS)}>
       {/* mirrored in RTL: the overlay fades the other way, so the photo subject stays on the uncovered side */}
-      {h.image ? <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover rtl:-scale-x-100" /> : null}
+      {h.image ? <Img src={h.image} alt="" priority sizes="100vw" className="absolute inset-0 h-full w-full object-cover rtl:-scale-x-100" /> : null}
       {/* below lg the copy spans the full width, so the far side of the overlay stays dark enough for the white subtitle on light photos */}
       <div className="absolute inset-0 bg-gradient-to-r from-t-dark via-t-dark/85 to-t-dark/30 max-lg:to-t-dark/75 rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative py-24 lg:py-36">
@@ -167,7 +170,7 @@ function Collections({ ctx }: TemplatePageProps) {
             // The angled cut lives on an inner box: clip-path also clips outlines, so on the link it hid the keyboard focus ring.
             <Link key={i} href={c.href || "/shop"} className="group block rounded-[var(--t-radius)]">
               <div className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--t-radius)] bg-t-dark", ANGLE_BOTTOM)}>
-                <Img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Trophy className="size-10 opacity-30" />} />
+                <Img src={c.image} alt="" sizes={TILE_SIZES} crop={4 / 3} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Trophy className="size-10 opacity-30" />} />
                 <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/30 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 p-5 pb-10 text-t-dark-fg">
                   {t(c.subtitle, ctx.lang) ? <span className="inline-block bg-t-accent px-2 py-0.5 text-xs font-bold uppercase text-t-accent-fg rtl:leading-loose">{t(c.subtitle, ctx.lang)}</span> : null}
@@ -230,7 +233,7 @@ function Banner({ ctx }: TemplatePageProps) {
         </div>
         <div className={cn("relative", imgLeft && "lg:order-1")}>
           <div className="absolute -inset-3 -skew-y-3 rounded-[var(--t-radius)] bg-t-primary/15" aria-hidden="true" />
-          <Img src={d.image} alt="" className="relative aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<Trophy className="size-12 opacity-30" />} />
+          <Img src={d.image} alt="" sizes={BANNER_IMG_SIZES} crop={4 / 3} className="relative aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover" fallback={<Trophy className="size-12 opacity-30" />} />
         </div>
       </Container>
     </section>
