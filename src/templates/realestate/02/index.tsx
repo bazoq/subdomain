@@ -14,7 +14,9 @@ import { heroSection, statsSection } from "@/templates/shared/sections";
 import { areasSection, featuredPropertiesSection, servicesSection } from "@/templates/shared/packs";
 import { renderOrdered } from "@/templates/shared/render";
 import { Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
-import { t, type LocalizedString } from "@/lib/i18n";
+import { ls, t, type Lang, type LocalizedString } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
+import type { Property } from "@/generated/prisma/client";
 import { StatValue } from "@/modules/shared/ui/section-blocks";
 import { cn } from "@/lib/utils";
 import {
@@ -34,7 +36,7 @@ import {
   sectionData,
 } from "@/modules/shared/ui";
 import type { HeadingData, LinkData, StatsData } from "@/modules/shared/ui/section-types";
-import { PropertySearch, propertyLocation, propertyPrice, purposeLabel, realestateStrings as rs, typeLabel } from "@/modules/realestate/ui";
+import { PropertySearch, areaText, propertyLocation, propertyPrice, purposeLabel, realestateStrings as rs, typeLabel } from "@/modules/realestate/ui";
 import { foundLabel } from "@/modules/realestate/strings";
 import { getFeaturedProperties, getProperties, getPropertyCities } from "@/modules/realestate/queries";
 import { getTeam, getTestimonials } from "@/modules/shared/queries";
@@ -48,6 +50,24 @@ const SUBJECTS = {
   en: ["Rent a property", "Buy a property", "List my property", "Free valuation", "Other"],
   ur: ["پراپرٹی کرائے پر لینا", "پراپرٹی خریدنا", "اپنی پراپرٹی لسٹ کروانا", "مفت تخمینہ", "دیگر"],
 };
+
+/** Hero photo: the full container width at every breakpoint. */
+const HERO_SIZES = gridSizes({ base: 1 });
+/** Featured cards: 1 column on phones, 2 from sm, 3 from lg, `gap-8` (32px) throughout. */
+const CARD_SIZES = gridSizes({ base: 1, sm: 2, lg: 3, gap: 32, gapSm: 32 });
+
+const BED = { one: ls("bed", "بیڈ"), many: ls("beds", "بیڈ") };
+const BATH = { one: ls("bath", "باتھ"), many: ls("baths", "باتھ") };
+
+/** One line of facts for a featured card: "2 beds · 2 baths · 1,100 sq ft"; the type when a listing has none. */
+function cardFacts(p: Pick<Property, "bedrooms" | "bathrooms" | "areaValue" | "areaUnit" | "type">, lang: Lang): string {
+  const facts: string[] = [];
+  if (p.bedrooms) facts.push(`${p.bedrooms} ${t(p.bedrooms === 1 ? BED.one : BED.many, lang)}`);
+  if (p.bathrooms) facts.push(`${p.bathrooms} ${t(p.bathrooms === 1 ? BATH.one : BATH.many, lang)}`);
+  const area = areaText(p, lang);
+  if (area) facts.push(area);
+  return facts.length ? facts.join(" · ") : typeLabel(p.type, lang);
+}
 
 type FeaturedData = HeadingData & { count?: number; cta?: LinkData };
 type AreasData = HeadingData & { items: { name: LocalizedString | string; image: string; href: string; note: LocalizedString }[] };
@@ -66,17 +86,17 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
     </div>
   );
   return (
-    // overflow-x-clip: the closed mobile drawer sits off-canvas and otherwise widens the page on phones
+    // overflow-x-clip: a guard against anything off-canvas widening the page on phones (clip keeps the sticky header)
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <AnnouncementBar ctx={ctx} variant="accent" />
-      {/* Below lg: an opaque bar and no drawer shadow while closed (it bled in from the right edge). Tight
-          wordmark tracking is for the Latin font only; in Urdu it ran the brand words together. */}
+      {/* Below lg an opaque bar. Tight wordmark tracking is for the Latin font only; in Urdu it ran the brand words
+          together. (The closed drawer's shadow is the shared header's own fix now.) */}
       <SiteHeader
         ctx={ctx}
         variant="light"
         cta={null}
         rightSlot={toggle}
-        className="border-b-0 max-lg:bg-t-bg [&>div>a>span]:tracking-tighter rtl:[&>div>a>span]:tracking-normal [&_#mobile-nav[aria-hidden=true]>div:last-child]:shadow-none"
+        className="border-b-0 max-lg:bg-t-bg [&>div>a>span]:tracking-tighter rtl:[&>div>a>span]:tracking-normal"
       />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="light" />
@@ -126,8 +146,9 @@ async function Hero({ ctx }: TemplatePageProps) {
         ) : null}
         {h.image ? (
           <div className="mt-12 overflow-hidden rounded-[var(--t-radius)]">
-            {/* 21:9 is a thin strip on phones (358 x 153 at 390 px); a taller crop below sm keeps the photo readable */}
-            <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[3/2] w-full object-cover sm:aspect-[21/9]" />
+            {/* 21:9 is a thin strip on phones (358 x 153 at 390 px); a taller crop below sm keeps the photo readable.
+                sizes: the container width, so phones fetch a ~400px file instead of the 1600px desktop one */}
+            <Img src={h.image} priority sizes={HERO_SIZES} alt="" className="aspect-[3/2] w-full object-cover sm:aspect-[21/9]" />
           </div>
         ) : null}
       </Container>
@@ -165,34 +186,36 @@ async function MinimalListings({ ctx }: TemplatePageProps) {
             return (
               // min-w-0: without it the single-column grid item grows to the untruncated title and the card
               // (and its price) ran off the right edge on phones
-              <li key={p.id} className="group relative min-w-0">
-                <div className="relative overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
-                  <Img src={covers[i]} alt={title} className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
-                  <span className={cn("absolute start-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide", p.purpose === "RENT" ? "bg-t-accent text-t-accent-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>
-                </div>
-                <div className="mt-4 min-w-0">
-                  {/* Two lines, not one: at 768-1024 a one-line title cut every listing ("2-Bed Apartment for Rent – Cli…").
-                      From sm up the cards sit in rows, so two lines are reserved and the meta below stays level. */}
-                  <h3 className="font-heading line-clamp-2 text-lg font-bold text-t-fg sm:min-h-[2lh]" title={title}>
-                    {/* the stretched link covers the whole card, so the keyboard focus ring goes on the card too */}
-                    <Link
-                      href={`/properties/${p.slug}`}
-                      className="after:absolute after:inset-0 after:rounded-[var(--t-radius)] focus-visible:outline-none! focus-visible:after:ring-2 focus-visible:after:ring-t-fg focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-t-bg"
-                    >
+              <li key={p.id} className="min-w-0">
+                {/* The whole card is one link, so the global focus outline rings the card itself (a stretched title
+                    link drew its ring on a ::after box, and the link element showed no indicator of its own). The
+                    photo has alt="": the title inside the same link names it. The ring sits 6px out, clear of the
+                    card's edge-to-edge text (`!`: the global focus rule is unlayered). */}
+                <Link href={`/properties/${p.slug}`} className="group block rounded-[var(--t-radius)] focus-visible:outline-offset-[6px]!">
+                  <div className="relative overflow-hidden rounded-[var(--t-radius)] bg-t-muted">
+                    <Img src={covers[i]} alt="" sizes={CARD_SIZES} crop={4 / 3} className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+                    {/* Urdu: 13px without caps/tracking (11px Nastaliq was unreadable, letter-spacing breaks its joins) */}
+                    <span className={cn("absolute start-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide rtl:text-xs rtl:normal-case rtl:tracking-normal", p.purpose === "RENT" ? "bg-t-accent text-t-accent-fg" : "bg-t-primary text-t-primary-fg")}>{purposeLabel(p.purpose, lang)}</span>
+                  </div>
+                  <div className="mt-4 min-w-0">
+                    {/* Two lines, not one: at 768-1024 a one-line title cut every listing ("2-Bed Apartment for Rent – Cli…").
+                        From sm up the cards sit in rows, so two lines are reserved and the meta below stays level. */}
+                    <h3 className="font-heading line-clamp-2 text-lg font-bold text-t-fg transition group-hover:text-t-accent-ink sm:min-h-[2lh]" title={title}>
                       {title}
-                    </Link>
-                  </h3>
-                  <p className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-t-muted-fg">
-                    <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{place}</span>
-                  </p>
-                  <div className="mt-2 flex items-baseline justify-between gap-3">
-                    <p className="font-heading text-base font-extrabold text-t-fg">
+                    </h3>
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-t-muted-fg" title={place}>
+                      <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{place}</span>
+                    </p>
+                    {/* one line of facts (beds, baths, size) that helps the choice; the type alone repeated the title
+                        ("2-Bed Apartment …" / "Apartment"). Its own line: beside the price it wrapped under it in some
+                        cards of a 1024px row and not in others. */}
+                    <p className="mt-0.5 text-sm text-t-muted-fg">{cardFacts(p, lang)}</p>
+                    <p className="font-heading mt-2 text-base font-extrabold text-t-fg">
                       <bdi>{propertyPrice(p, lang)}</bdi>
                     </p>
-                    <span className="shrink-0 text-xs font-medium text-t-muted-fg">{typeLabel(p.type, lang)}</span>
                   </div>
-                </div>
+                </Link>
               </li>
             );
           })}
@@ -254,19 +277,9 @@ async function AreaList({ ctx }: TemplatePageProps) {
 async function Agents({ ctx }: TemplatePageProps) {
   const n = (await getTeam(ctx.tenant.id, 8)).length;
   const columns = n % 4 === 0 ? 4 : n % 3 === 0 || n === 5 ? 3 : n <= 2 ? 2 : 4;
-  // three agents: keep them on one row from sm up instead of 2 + an orphan on tablets.
-  // The role line sits flush under the name; in Urdu its tall Nastaliq letters touched the name, so it gets
-  // a small gap and a taller line box.
-  return (
-    <TeamBlock
-      ctx={ctx}
-      variant="circle"
-      columns={columns}
-      take={8}
-      showSpecialties={false}
-      className={cn("bg-t-muted [&_.text-center>a+p]:mt-0.5 rtl:[&_.text-center>a+p]:mt-1.5 rtl:[&_.text-center>a+p]:leading-7", n === 3 && "sm:[&_.grid]:grid-cols-3")}
-    />
-  );
+  // three agents: keep them on one row from sm up instead of 2 + an orphan on tablets. (The Urdu role-line gap under
+  // the name is the shared circle card's own now.)
+  return <TeamBlock ctx={ctx} variant="circle" columns={columns} take={8} showSpecialties={false} className={cn("bg-t-muted", n === 3 && "sm:[&_.grid]:grid-cols-3")} />;
 }
 
 /* ---------- Reviews: two-column masonry needs an even count, or one column ends a card short ---------- */

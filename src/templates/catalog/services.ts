@@ -81,6 +81,12 @@ export const serviceBlueprints: Blueprint[] = [
           en: "We help city renters, buyers and landlords find the right apartment, house or office, with verified listings, honest rent and price guidance, and viewings arranged around your schedule.",
           ur: "ہم شہر میں کرایہ داروں، خریداروں اور مالکان کو صحیح اپارٹمنٹ، گھر یا دفتر ڈھونڈنے میں مدد دیتے ہیں۔ تصدیق شدہ لسٹنگز، کرائے اور قیمت پر دیانت دار رہنمائی، اور آپ کے وقت کے مطابق وزٹ۔",
         },
+        // the pack's highlights (file verified / honest valuations / support until transfer) repeated the "Why work
+        // with us" items two sections above; two facts that section does not cover, one row of two
+        highlights: [
+          { text: { en: "Weekend viewings", ur: "ہفتہ اور اتوار کو بھی وزٹ" }, icon: "CalendarCheck" },
+          { text: { en: "Video tours for overseas clients", ur: "بیرونِ ملک کلائنٹس کے لیے ویڈیو ٹور" }, icon: "Video" },
+        ],
       },
       // "20 yrs" renders as "yrs 20" in Urdu (RTL); a numeric value plus a localized label reads right in both
       stats: {
