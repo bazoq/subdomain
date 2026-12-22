@@ -14,10 +14,11 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, ui } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock, sectionData } from "@/modules/shared/ui";
 import type { PromoData } from "@/modules/shared/ui/section-types";
-import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, PriceTag, QuickAddButton, effectivePrice, isInStock, minPrice, sui, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getFeaturedProducts, getProducts } from "@/modules/ecommerce/queries";
 
 async function loadProducts(ctx: SiteContext, mode: string, count: number): Promise<ProductDTO[]> {
@@ -33,8 +34,20 @@ async function loadProducts(ctx: SiteContext, mode: string, count: number): Prom
   return all.length > 4 ? all.slice(0, all.length - (all.length % 4)) : all;
 }
 
-/* brief: "Order by 4pm for same-day" note under the hero CTAs */
-const SAME_DAY_NOTE = { en: "Order by 4pm for same-day delivery", ur: "اسی دن ڈیلیوری کے لیے شام 4 بجے تک آرڈر کریں" };
+/* ---------- photo `sizes` (the browser picks a right-sized Unsplash candidate instead of the 800–1200px original) ---------- */
+/** home product grid: 2 columns on phones, 4 from lg (`gap-4 sm:gap-6`) */
+const CARD_SIZES = gridSizes({ base: 2, lg: 4, gap: 16, gapSm: 24 });
+/** banner photo: full width below lg, half of the bordered box from lg */
+const BANNER_SIZES = gridSizes({ base: 1, lg: 2, gap: 0, gapSm: 0, inset: 1 });
+/** collection tiles, same column rules as the grid classes in `Collections` (`gap-3 sm:gap-5`) */
+function tileSizes(count: number): string {
+  if (count >= 4) return gridSizes({ base: 2, lg: 4 });
+  if (count === 3) return gridSizes({ base: 1, sm: 3 });
+  return gridSizes({ base: 1, sm: 2 });
+}
+
+/** Card label for products with options (they open the product page), same wording as the shared shop cards. */
+const CHOOSE_OPTIONS = { en: "Choose options", ur: "آپشن منتخب کریں" };
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -46,14 +59,13 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [font-feature-settings:'lnum']">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <div className="relative flex flex-1 flex-col">
-          {/* The shared transparent header is absolute over the hero and turns sticky (in flow) on scroll, which pushed
-              the whole page down by the header height. Once scrolled it is made fixed instead (out of flow, like the
-              absolute state) and opaque. Active link gets a thin gold underline. */}
+          {/* The shared transparent header sits absolute over the hero and is pinned `fixed` once scrolled; the brief's
+              "solid dark on scroll" makes the scrolled bar opaque (shared: 95% + blur). Active link: thin gold underline. */}
           <SiteHeader
             ctx={ctx}
             variant="transparent"
             cta={null}
-            className="inset-x-0 [&:not(.absolute)]:fixed [&:not(.absolute)]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8 [&_nav_a[aria-current=page]]:bg-transparent"
+            className="[&.fixed]:bg-t-bg [&_nav_a]:font-normal [&_nav_a]:tracking-wide [&_nav_a]:text-t-primary [&_nav_a:hover]:bg-t-primary/10 rtl:[&_nav_a]:tracking-normal [&_nav_a[aria-current=page]]:underline [&_nav_a[aria-current=page]]:decoration-1 [&_nav_a[aria-current=page]]:underline-offset-8 [&_nav_a[aria-current=page]]:bg-transparent"
             rightSlot={<CartButton ctx={lc} mode="drawer" className="text-t-primary hover:bg-t-primary/10" />}
           />
           {/* pages get room for the header; the hero pulls itself back under it */}
@@ -72,30 +84,44 @@ function Hero({ ctx }: TemplatePageProps) {
   const h = section(ctx, heroSection);
   if (!h) return null;
   const lang = ctx.lang;
+  // brief: the "Order by 3pm for same-day" note row under the CTAs. It is the hero's Clock trust badge, so the owner
+  // edits or removes it in the admin like the other badges (a hard-coded cut-off promised same-day delivery on every
+  // site); the remaining badges stay the trust row.
+  const badges = h.badges ?? [];
+  const note = badges.find((b) => b.icon === "Clock" && badgeLabel(b.text, lang));
+  const trust = badges.filter((b) => b !== note);
   return (
     <section className="relative -mt-16 min-h-[88vh] overflow-hidden bg-t-dark lg:-mt-20">
-      <Img src={h.image} alt="" priority className="absolute inset-0 h-full w-full object-cover" fallback={<Flower2 className="size-24 text-t-primary/30" />} />
-      <div className="absolute inset-0 bg-gradient-to-t from-t-bg via-t-bg/70 to-t-bg/10" aria-hidden="true" />
-      <div className="absolute inset-0 bg-gradient-to-r from-t-dark/70 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
+      <Img src={h.image} alt="" priority sizes="100vw" className="absolute inset-0 h-full w-full object-cover" fallback={<Flower2 className="size-24 text-t-primary/30" />} />
+      {/* Scrims only where text sits: the header band at the top, the copy at the bottom and (from sm) the start side.
+          The photo's middle and end side stay clear instead of the whole picture sinking into a murky green. Phones:
+          the copy spans the width, so the bottom scrim reaches higher. */}
+      <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-t-dark/85 via-t-dark/60 via-50% to-transparent lg:h-44" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-t from-t-bg from-10% via-t-bg/70 via-50% to-t-bg/10 sm:from-5% sm:via-t-bg/35 sm:via-35% sm:to-transparent sm:to-70%" aria-hidden="true" />
+      <div className="absolute inset-0 hidden bg-gradient-to-r from-t-dark/85 via-t-dark/55 via-45% to-transparent to-75% sm:block rtl:bg-gradient-to-l" aria-hidden="true" />
       <Container className="relative flex min-h-[88vh] flex-col justify-end pb-20 pt-36 lg:pb-28">
         <div className="max-w-2xl t-fade-up">
           {t(h.eyebrow, lang) ? (
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary rtl:tracking-normal">
+            // phones: the label sits high on the photo, above the reach of the bottom scrim, so it gets its own dark pill
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-t-primary rtl:tracking-normal max-sm:rounded-[var(--t-radius)] max-sm:bg-t-dark/75 max-sm:px-2.5 max-sm:py-1.5 max-sm:backdrop-blur-sm">
               <Leaf className="size-4" aria-hidden="true" /> {t(h.eyebrow, lang)}
             </span>
           ) : null}
           <h1 className="font-heading mt-5 break-words text-5xl font-medium leading-[1.05] text-t-fg sm:text-6xl lg:text-7xl">{t(h.title, lang)}</h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* near-white, not the muted grey-green: over a bright photo the muted ink fell to ~4:1 */}
+          <p className="mt-6 max-w-xl text-lg leading-8 text-t-fg/90">{t(h.subtitle, lang)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-fg" />
           </div>
-          <p className="mt-5 flex items-center gap-2 text-sm font-medium text-t-primary">
-            <Clock className="size-4 shrink-0" aria-hidden="true" /> {t(SAME_DAY_NOTE, lang)}
-          </p>
-          {h.badges?.length ? (
+          {note ? (
+            <p className="mt-5 flex items-center gap-2 text-sm font-medium text-t-primary">
+              <Clock className="size-4 shrink-0" aria-hidden="true" /> {badgeLabel(note.text, lang)}
+            </p>
+          ) : null}
+          {trust.length ? (
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-t-border pt-6">
-              {h.badges.map((b, i) => (
+              {trust.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm text-t-muted-fg">
                   <span className="text-t-primary [&_svg]:size-4" aria-hidden="true">
                     <Icon name={b.icon} />
@@ -139,6 +165,7 @@ function Collections({ ctx }: TemplatePageProps) {
   if (!d || !d.items.length) return null;
   const lang = ctx.lang;
   const twoUpOnPhones = d.items.length >= 4;
+  const sizes = tileSizes(d.items.length);
   return (
     <section id="collections" className="py-16 sm:py-20">
       <Container>
@@ -153,7 +180,7 @@ function Collections({ ctx }: TemplatePageProps) {
                 <SmartLink href={it.href || "/shop"} ctx={ctx} className="group relative block overflow-hidden rounded-[var(--t-radius)] bg-t-card">
                   {/* single-column phones: landscape tiles (stacked 3:4 portraits were ~480px each); 2-up: portrait, square on
                       tablets (2×2 portraits were ~950px tall at 768), portrait again in the 4-column row */}
-                  <Img src={it.image} alt="" className={cn("w-full object-cover transition duration-700 group-hover:scale-105", twoUpOnPhones ? "aspect-[3/4] sm:aspect-square lg:aspect-[3/4]" :"aspect-[4/3] sm:aspect-[3/4]")} fallback={<Flower2 className="size-12 text-t-primary/40" />} />
+                  <Img src={it.image} alt="" sizes={sizes} className={cn("w-full object-cover transition duration-700 group-hover:scale-105", twoUpOnPhones ? "aspect-[3/4] sm:aspect-square lg:aspect-[3/4]" :"aspect-[4/3] sm:aspect-[3/4]")} fallback={<Flower2 className="size-12 text-t-primary/40" />} />
                   {/* taller, denser scrim: the white title stays readable on pale photos (white gift box, light backdrops) */}
                   <div className={cn("absolute inset-x-0 bottom-0 bg-gradient-to-t from-t-dark via-t-dark/75 to-transparent", twoUpOnPhones ? "p-3.5" : "p-5", "pt-16 sm:p-5 sm:pt-24")}>
                     <h3 className={cn("font-heading text-t-fg sm:text-2xl rtl:pt-2 rtl:leading-[1.7]", twoUpOnPhones ? "text-xl" : "text-2xl")}>{t(it.title, lang)}</h3>
@@ -172,7 +199,20 @@ function Collections({ ctx }: TemplatePageProps) {
   );
 }
 
-/* ---------- Image-first product card with hover overlay price ---------- */
+/* ---------- Image-first product card: the price on the photo, the action slides in on hover ---------- */
+/** card button: compact; from sm on hover devices it waits for hover / keyboard focus (the brief's hover overlay) */
+const CARD_ACTION =
+  "justify-center px-3 py-1.5 text-xs transition duration-300 sm:[@media(hover:hover)]:translate-y-2 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100";
+
+/**
+ * One stretched link (the name) over the whole card plus one action. Phones: details below the photo (an overlay
+ * covered the whole small card). From sm: the brief's overlay on the photo. The price is always shown: hidden until
+ * hover, a first-time visitor had to hover every card to compare prices, and the reserved row left an empty dark band.
+ *
+ * The overlay shares the photo's grid cell instead of being `absolute`: a positioned overlay would become the stretched
+ * link's containing block and leave the upper photo unclickable. Its `z-index` (a grid item needs no position for one)
+ * keeps it above the hover-zoomed photo.
+ */
 function BloomCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) {
   const lang = ctx.lang;
   const name = t(product.name, lang);
@@ -180,33 +220,38 @@ function BloomCard({ product, ctx }: { product: ProductDTO; ctx: SiteContext }) 
   const inStock = isInStock(product);
   const hasVariants = product.variants.length > 0;
   const lowest = minPrice(product);
+  // same rules as the shared shop card: a variant with its own price drops the compare price, and "From" shows only
+  // when the options do not all sell at the price shown
+  const compare = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
+  const from = product.variants.some((v) => v.isActive && effectivePrice(product, v) !== lowest) ? t(sui.from, lang) : undefined;
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-[var(--t-radius)] bg-t-card">
-      {/* mouse shortcut only: the title link below is the single keyboard / screen-reader stop for the card */}
-      <Link href={href} tabIndex={-1} aria-hidden="true" className="block overflow-hidden">
-        <Img src={product.images[0]} alt={name} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105 sm:aspect-square lg:aspect-[4/5]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
-      </Link>
-      {/* tablets (2 columns, sm–lg): square photos, 4:5 cards made the 8-product grid ~1,800px tall at 768.
-          phones: details sit below the photo (an overlay covered the whole small card); sm+: the brief's overlay */}
-      <div className="pointer-events-none flex flex-1 flex-col p-3 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/75 sm:to-transparent sm:p-5 sm:pt-24">
+    <article className="group relative grid grid-rows-[auto_1fr] overflow-hidden rounded-[var(--t-radius)] bg-t-card sm:grid-rows-1">
+      <div className="overflow-hidden sm:[grid-area:1/1]">
+        {/* tablets (2 columns, sm–lg): square photos, 4:5 cards made the 8-product grid ~1,800px tall at 768 */}
+        <Img src={product.images[0]} alt="" sizes={CARD_SIZES} className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105 sm:aspect-square lg:aspect-[4/5]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
+      </div>
+      <div className="flex flex-col p-3 sm:z-[1] sm:self-end sm:bg-gradient-to-t sm:from-t-dark/95 sm:via-t-dark/75 sm:to-transparent sm:p-5 sm:pt-20 sm:[grid-area:1/1]">
         {product.category ? <span className="block text-[11px] uppercase leading-5 tracking-[0.2em] text-t-primary rtl:text-[13px] rtl:leading-7 rtl:tracking-normal">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading mt-0.5 text-lg leading-snug text-t-fg sm:text-xl rtl:mt-1.5 rtl:pt-2 rtl:leading-[1.8]">
-          <Link href={href} className="pointer-events-auto hover:text-t-primary">
+          <Link href={href} className="outline-none after:absolute after:inset-0 after:content-[''] hover:text-t-primary focus-visible:after:rounded-[var(--t-radius)] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-t-primary">
             {name}
           </Link>
         </h3>
         {/* phones: price on its own line and a full-width button, so every card (with or without a compare price /
             discount chip, EN or UR) ends on the same aligned button row; sm+: one row inside the overlay */}
-        <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 transition sm:flex-row sm:flex-wrap sm:items-center sm:justify-between duration-300 sm:[@media(hover:hover)]:translate-y-2 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
-          <PriceTag price={lowest} comparePrice={hasVariants ? null : product.comparePrice} from={hasVariants && lowest < product.price ? t(sui.from, lang) : undefined} />
+        <div className="mt-auto flex flex-col items-stretch gap-2 pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          {/* the serif price a step up on the overlay (16px Cormorant read small next to the 20px name) */}
+          <PriceTag price={lowest} comparePrice={compare} from={from} lang={lang} className="sm:[&>bdi:first-of-type]:text-lg" />
           {inStock && !hasVariants ? (
-            <QuickAddButton product={product} lang={lang} className="pointer-events-auto justify-center px-3 py-1.5 text-xs" />
+            // above the stretched link
+            <QuickAddButton product={product} lang={lang} className={cn("relative z-[2]", CARD_ACTION)} />
           ) : inStock ? (
-            <Link href={href} className="t-btn t-btn-outline pointer-events-auto justify-center px-3 py-1.5 text-xs text-t-fg">
-              {t(ui.viewDetails, lang)}
-            </Link>
+            // products with options open the product page: the card itself is the link, so this is its visible label
+            <span aria-hidden="true" className={cn("t-btn t-btn-primary", CARD_ACTION)}>
+              {t(CHOOSE_OPTIONS, lang)}
+            </span>
           ) : (
-            <span className="self-start rounded-full bg-t-muted px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg rtl:tracking-normal sm:self-auto">{t(ui.outOfStock, lang)}</span>
+            <span className="self-start rounded-[var(--t-radius)] bg-t-muted px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-t-muted-fg rtl:text-[13px] rtl:tracking-normal sm:self-auto">{t(ui.outOfStock, lang)}</span>
           )}
         </div>
       </div>
@@ -258,7 +303,7 @@ function Banner({ ctx }: TemplatePageProps) {
           {/* The photo fills the copy column's height on desktop instead of dictating it: the portrait demo photo
               stretched the banner to ~1,000px with the copy floating in an empty panel. */}
           <div className="relative aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[24rem]">
-            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Leaf className="size-16 text-t-primary/30" />} />
+            <Img src={d.image} alt="" sizes={BANNER_SIZES} className="absolute inset-0 h-full w-full object-cover" fallback={<Leaf className="size-16 text-t-primary/30" />} />
           </div>
         </div>
       </Container>

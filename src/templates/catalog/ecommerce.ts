@@ -1328,11 +1328,20 @@ export const ecommerceBlueprints: Blueprint[] = [
     theme: theme({ primary: "#e9c46a", primaryFg: "#1b2a24", secondary: "#f1f5f2", secondaryFg: "#1b2a24", accent: "#f4a261", accentFg: "#1b2a24", bg: "#0f1f19", fg: "#f1f5f2", muted: "#16302a", mutedFg: "#a7b8b1", card: "#14291f", border: "#254338", heading: "Cormorant Garamond", body: "Manrope", radius: "md", dark: "#0a1512" }),
     brief: {
       header: "Transparent header over hero, thin gold nav; solid dark on scroll.",
-      hero: "Full-bleed floral image with dark gradient, serif headline, gold CTA and 'Order by 4pm for same-day' note.",
+      hero: "Full-bleed floral image with dark gradient, serif headline, gold CTA and 'Order by 3pm for same-day' note.",
       signature: "Featured products as large image-first cards with hover overlay price; promo as gold ribbon.",
       layout: "Dark botanical theme, gold accents, serif headings, generous imagery.",
     },
     overrides: {
+      // The same-day note under the hero CTAs is the Clock badge (the template shows it as a gold note row), so the
+      // owner can change the cut-off or remove it. 3pm, like the demo's FAQ and product delivery copy.
+      hero: {
+        badges: [
+          { text: { en: "Order by 3pm for same-day delivery", ur: "اسی دن ڈیلیوری کے لیے دوپہر 3 بجے تک آرڈر کریں" }, icon: "Clock" },
+          { text: { en: "Cash on Delivery", ur: "کیش آن ڈیلیوری" }, icon: "BadgeCheck" },
+          { text: { en: "Nationwide Delivery", ur: "ملک بھر میں ڈیلیوری" }, icon: "Truck" },
+        ],
+      },
       // florist-first tiles linked to the real gift categories (the pack's "Sale" tile used ?tags=, which the shop ignores)
       collections: {
         eyebrow: { en: "Browse", ur: "دیکھیں" },
@@ -1374,8 +1383,8 @@ export const ecommerceBlueprints: Blueprint[] = [
       cta: {
         title: { en: "Sending flowers today?", ur: "آج ہی پھول بھیجنے ہیں؟" },
         text: {
-          en: "WhatsApp us the message and address before 4pm and we will deliver it the same day in the city.",
-          ur: "شام 4 بجے سے پہلے پیغام اور پتہ واٹس ایپ کریں، ہم شہر میں اسی دن ڈیلیور کر دیں گے۔",
+          en: "WhatsApp us the message and address before 3pm and we will deliver it the same day in the city.",
+          ur: "دوپہر 3 بجے سے پہلے پیغام اور پتہ واٹس ایپ کریں، ہم شہر میں اسی دن ڈیلیور کر دیں گے۔",
         },
       },
       // store footer: a Shop column, and "/#about" so the About link also works from inner pages
