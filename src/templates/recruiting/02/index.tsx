@@ -55,7 +55,7 @@ const COUNTRIES_LABEL = { en: "Countries", ur: "ممالک" };
 const CONTACT_SUBJECTS = [
   { en: "General enquiry", ur: "عمومی معلومات" },
   { en: "Job application", ur: "نوکری کی درخواست" },
-  { en: "Hire staff (employers)", ur: "عملہ درکار ہے (آجر)" },
+  { en: "Hiring enquiry (employers)", ur: "بھرتی کی درخواست (آجر)" },
   { en: "Complaint", ur: "شکایت" },
   { en: "Other", ur: "دیگر" },
 ];
@@ -184,19 +184,24 @@ async function Hero({ ctx }: TemplatePageProps) {
   return (
     <section className="relative overflow-hidden bg-t-dark text-t-dark-fg">
       {h.image ? (
-        <Img src={h.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" loading="eager" />
+        // the LCP image: fetched first (fetchpriority=high)
+        <Img src={h.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" priority />
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-t from-t-dark via-t-dark/70 to-t-dark/30" aria-hidden="true" />
+      {/* Text over the photo, measured per pixel on the skyline (390 + 1440, EN + UR): the gold eyebrow was 2.8:1
+          (12px, needs 4.5) and the gold h1 2.8-3.0:1 (needs 3). A brighter photo only lowered both, so the photo
+          keeps its green duotone; the eyebrow is light (5.1:1+) and the headline a lighter gold (3.3:1+), with a soft
+          shadow for brighter photos an owner may upload. The gold rule and the gold buttons keep the gold accent. */}
       <Container className="relative py-24 text-center lg:py-36">
-        {t(h.eyebrow, lang) ? <p className="text-xs font-bold uppercase tracking-[0.35em] text-t-accent rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</p> : null}
+        {t(h.eyebrow, lang) ? <p className="text-xs font-bold uppercase tracking-[0.35em] text-t-dark-fg/90 rtl:text-sm rtl:tracking-normal">{t(h.eyebrow, lang)}</p> : null}
         <GoldRule className="mx-auto mt-4 max-w-xs" />
-        <h1 className="font-heading mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.15] text-t-accent sm:text-5xl lg:text-6xl rtl:leading-[2] rtl:lg:text-5xl">{t(h.title, lang)}</h1>
+        {/* text-balance: the Urdu title left "نوکریاں" alone on its last line at 390 */}
+        <h1 className="font-heading mx-auto mt-6 max-w-4xl text-balance text-4xl font-bold leading-[1.15] text-[color-mix(in_srgb,var(--t-accent)_80%,white)] [text-shadow:0_1px_18px_rgb(0_0_0/0.35)] sm:text-5xl lg:text-6xl rtl:leading-[2] rtl:lg:text-5xl">{t(h.title, lang)}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-t-dark-fg/80">{t(h.subtitle, lang)}</p>
-        {/* Phones: the two CTAs did not fit one row (361px in 358px at 390) and stacked at different widths and
-            heights; they now stack as one equal-width column. The transparent 2px border gives the filled button the
-            outline button's height (44px vs 48px when each sat on its own line). */}
+        {/* Phones: the two CTAs did not fit one row (361px in 358px at 390) and stacked at different widths; they
+            now stack as one equal-width column (the shared outline button is as tall as the filled one). */}
         <div className="mt-8 flex flex-wrap justify-center gap-3 max-sm:mx-auto max-sm:max-w-xs max-sm:flex-col">
-          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent border-2 border-transparent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+          <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
           <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-outline text-t-accent" />
         </div>
         <ul className="mt-12 flex flex-wrap justify-center gap-3" aria-label={t(COUNTRIES_LABEL, lang)}>
@@ -261,7 +266,8 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
                   {code ? <Flag code={code} className="h-4 w-6" /> : <Globe className="size-5 shrink-0 text-t-accent" aria-hidden="true" />}
                   {/* the data keeps short forms like "UAE"; in Urdu show the Urdu country name */}
                   <span className="min-w-0 text-balance [overflow-wrap:anywhere]">{code && ctx.lang === "ur" ? COUNTRY_INFO[code].ur : jobCountryLabel(value, ctx.lang)}</span>
-                  <span className="shrink-0 rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-xs text-t-accent-fg">{list.length}</span>
+                  {/* body face: Cinzel's "1" reads as a Roman "I" ("UAE I") */}
+                  <span className="font-body shrink-0 rounded-[var(--t-radius)] bg-t-accent px-2 py-0.5 text-xs tabular-nums text-t-accent-fg">{list.length}</span>
                 </h3>
                 <div className="h-px min-w-0 flex-1 bg-t-accent/50 sm:min-w-6" aria-hidden="true" />
                 <Link href={jobsHref({ country: value })} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-t-primary hover:underline">
@@ -270,7 +276,14 @@ async function JobsByCountry({ ctx }: TemplatePageProps) {
               </div>
               <div className={cn("grid flex-1 gap-4", list.length >= 3 ? "md:grid-cols-2 xl:grid-cols-3" : list.length === 2 && "md:grid-cols-2")}>
                 {list.map((job) => (
-                  <JobCard key={job.id} job={job} ctx={ctx} className="border-t-accent/30 hover:border-t-accent" />
+                  // The group heading already names the country (with its flag), so the card's own country tag (the
+                  // last tag, shown for any country but Pakistan) is hidden here: it was said twice per card.
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    ctx={ctx}
+                    className={cn("border-t-accent/30 hover:border-t-accent", job.country && job.country !== "Pakistan" && "[&>div:first-child>span:last-child]:hidden")}
+                  />
                 ))}
               </div>
             </div>
@@ -342,7 +355,18 @@ function EmployersCta({ ctx }: TemplatePageProps) {
     <section id="employers" className="bg-t-bg py-12 sm:py-16">
       <Container>
         <div className="grid items-stretch border border-t-accent lg:grid-cols-[1fr_1.1fr]">
-          <Img src={d.image} alt="" className="min-h-56 w-full object-cover" fallback={<Globe className="size-14 opacity-30" aria-hidden="true" />} />
+          {/* The photo fills a sized box (3:2 when stacked, the text column's height from lg), so it cannot shift the
+              layout while loading. `sizes`: the stacked box is the container minus the 2px border; from lg it is the
+              1fr of `1fr_1.1fr` (578px in the 1280px container), so phones and tablets no longer load the 1200px file. */}
+          <div className="relative aspect-[3/2] min-h-56 lg:aspect-auto">
+            <Img
+              src={d.image}
+              alt=""
+              sizes="(min-width: 1280px) 578px, (min-width: 1024px) calc((100vw - 66px) / 2.1), (min-width: 640px) calc(100vw - 50px), calc(100vw - 34px)"
+              className="absolute inset-0 h-full w-full object-cover"
+              fallback={<Globe className="size-14 opacity-30" aria-hidden="true" />}
+            />
+          </div>
           <div className="bg-t-secondary p-8 text-t-secondary-fg sm:p-12">
             <h2 className="font-heading text-3xl font-bold text-t-accent rtl:text-2xl rtl:leading-[2] sm:rtl:text-3xl">{t(d.title, ctx.lang)}</h2>
             <GoldRule className="my-5 max-w-xs" />
