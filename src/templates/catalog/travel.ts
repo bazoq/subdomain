@@ -332,7 +332,8 @@ export const travelBlueprints: Blueprint[] = [
               { label: { en: "All packages", ur: "تمام پیکجز" }, href: "/packages" },
               { label: { en: "Umrah packages", ur: "عمرہ پیکجز" }, href: "/packages?kind=UMRAH" },
               { label: { en: "Dubai getaways", ur: "دبئی کے سفر" }, href: "/packages?destination=Dubai" },
-              { label: { en: "Northern tours", ur: "شمالی علاقوں کے ٹور" }, href: "/packages?destination=Gilgit" },
+              // the filter matches Gilgit-Baltistan only (Hunza, Skardu): "Northern tours" promised Swat as well
+              { label: { en: "Gilgit-Baltistan tours", ur: "گلگت بلتستان کے ٹور" }, href: "/packages?destination=Gilgit" },
             ],
           },
           {

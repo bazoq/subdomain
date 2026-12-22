@@ -17,6 +17,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Img, SectionHeading, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { t, type LocalizedString } from "@/lib/i18n";
 import { formatPKR } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import {
   AboutBlock,
   AnnouncementBar,
@@ -50,6 +51,15 @@ const SUBJECTS = {
  * Urdu has no case and letter-spacing breaks Nastaliq joins, so RTL keeps a readable size and normal tracking.
  */
 const BTN_SKIN = "[&_.t-btn]:text-xs [&_.t-btn]:uppercase [&_.t-btn]:tracking-[0.25em] rtl:[&_.t-btn]:text-sm rtl:[&_.t-btn]:tracking-normal";
+
+/* `sizes` of the template's own photos (with them Img offers Unsplash candidates, so phones stop loading the 800–1200px
+   desktop files: the sweep measured 3–9.5x wasted pixels on the editorial cards, destination tiles and Umrah photo). */
+/** Editorial card photo: full container width on phones, half of the bordered card from md (no gap between halves). */
+const EDITORIAL_SIZES = gridSizes({ base: 1, md: 2, gap: 0, gapSm: 0, inset: 1 });
+/** Destination tiles: 2 per row (gap-x-4, sm:gap-8), 4 from lg, inside the 2-border gold frame (p-1.5 / sm:p-2). */
+const DESTINATION_SIZES = gridSizes({ base: 2, lg: 4, gap: 16, gapSm: 32, inset: 16 });
+/** Umrah photo: one column, half of the gap-12 grid from lg, inside the p-2 gold frame. */
+const UMRAH_SIZES = gridSizes({ base: 1, lg: 2, gap: 48, gapSm: 48, inset: 18 });
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
@@ -116,7 +126,7 @@ function EditorialCard({ pkg, ctx, flip }: { pkg: TravelPackage; ctx: TemplatePa
           the first card ~1,300px tall with the text floating at the bottom of an empty half.
           Side by side from md: stacked 4:3 cards were ~840px each on tablets */}
       <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto md:min-h-[22rem] lg:min-h-[26rem]">
-        <Img src={pkg.images[0]} alt={title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sparkles className="size-12 opacity-30" aria-hidden="true" />} />
+        <Img src={pkg.images[0]} alt={title} sizes={EDITORIAL_SIZES} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" fallback={<Sparkles className="size-12 opacity-30" aria-hidden="true" />} />
       </div>
       <div className="flex flex-col justify-center p-8 md:p-10 lg:p-12">
         <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-t-primary rtl:text-xs rtl:leading-7 rtl:tracking-normal">
@@ -186,7 +196,7 @@ function Destinations({ ctx }: TemplatePageProps) {
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group block">
                 <div className="border border-t-primary p-1.5 transition group-hover:bg-t-primary/10 sm:p-2">
                   <div className="overflow-hidden border border-t-primary/40">
-                    <Img src={it.image} alt="" className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" />
+                    <Img src={it.image} alt="" sizes={DESTINATION_SIZES} crop={3 / 4} className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-105" />
                   </div>
                 </div>
                 <h3 className="font-heading mt-3 text-center text-xl font-normal sm:mt-4 sm:text-2xl">{t(it.name, ctx.lang)}</h3>
@@ -208,9 +218,10 @@ function Umrah({ ctx }: TemplatePageProps) {
   return (
     <section id="umrah" className="py-20 sm:py-28">
       <Container className="grid items-center gap-12 lg:grid-cols-2">
-        {/* 4:3 on phones: the 4:5 frame was ~470px of photo before the Umrah copy */}
+        {/* 4:3 while the photo is stacked above the copy (phones and tablets: at 768 the full-width 4:5 frame was
+            ~900px of photo before the Umrah text); 4:5 beside the copy from lg */}
         <div className="border border-t-primary p-2">
-          <Img src={u.image} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[4/5]" fallback={<Sparkles className="size-14 opacity-30" aria-hidden="true" />} />
+          <Img src={u.image} alt="" sizes={UMRAH_SIZES} className="aspect-[4/3] w-full object-cover lg:aspect-[4/5]" fallback={<Sparkles className="size-14 opacity-30" aria-hidden="true" />} />
         </div>
         <div>
           {/* Urdu: a readable eyebrow, and more room above the heading (Nastaliq ascenders ran into the eyebrow) */}
