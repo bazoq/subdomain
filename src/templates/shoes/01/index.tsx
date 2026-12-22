@@ -72,7 +72,7 @@ function sizesOf(product: ProductDTO): string[] {
   return out.slice(0, 7);
 }
 
-function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: { lang: Lang }; className?: string }) {
+function SneakerCard({ product, ctx, className, sizes: imageSizes }: { product: ProductDTO; ctx: { lang: Lang }; className?: string; sizes?: string }) {
   const name = t(product.name, ctx.lang);
   const href = `/shop/${product.slug}`;
   const sizes = sizesOf(product);
@@ -84,7 +84,7 @@ function SneakerCard({ product, ctx, className }: { product: ProductDTO; ctx: { 
     <article className={cn("group relative overflow-hidden border-2 border-t-secondary bg-t-card", className)}>
       {/* the photo repeats the title link: keep it out of the tab order so each card is one tab stop */}
       <Link href={href} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
-        <Img src={product.images[0]} alt="" className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-12 text-t-primary/40" />} />
+        <Img src={product.images[0]} alt="" sizes={imageSizes} crop={1} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-12 text-t-primary/40" />} />
         {pct ? <span dir="ltr" className="absolute start-0 top-0 bg-t-primary px-2 py-1 text-[11px] font-bold uppercase text-t-primary-fg">-{pct}%</span> : null}
         {!isInStock(product) ? (
           <span className="absolute inset-x-0 bottom-0 bg-t-secondary/90 py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-t-secondary-fg rtl:text-xs rtl:tracking-normal">{t(ui.outOfStock, ctx.lang)}</span>
@@ -180,7 +180,7 @@ function Hero({ ctx }: TemplatePageProps) {
           <span className="absolute inset-0 rounded-full border-2 border-t-secondary/15" aria-hidden="true" />
           <span className="absolute inset-3 rounded-full bg-t-primary sm:inset-4" aria-hidden="true" />
           <span className="absolute inset-7 flex items-center justify-center overflow-hidden rounded-full bg-t-card shadow-2xl sm:inset-10">
-            <Img src={h.image} alt="" priority className="h-full w-full object-cover" fallback={<Footprints className="size-24 text-t-secondary/40" />} />
+            <Img src={h.image} alt="" priority sizes="(min-width: 640px) 368px, 264px" width={400} height={400} className="h-full w-full object-cover" fallback={<Footprints className="size-24 text-t-secondary/40" />} />
           </span>
         </div>
       </Container>
@@ -205,7 +205,7 @@ function Collections({ ctx }: TemplatePageProps) {
             <li key={i} className={cn(wide && "sm:col-span-2 lg:col-span-1")}>
               <Link href={c.href || "/shop"} className="group block border-2 border-t-secondary">
                 <span className={cn("relative block aspect-[4/3] overflow-hidden bg-t-muted", wide && "sm:aspect-[21/9] lg:aspect-[4/3]")}>
-                  <Img src={c.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-10 text-t-primary/40" />} />
+                  <Img src={c.image} alt="" sizes="(min-width: 1280px) 395px, (min-width: 1024px) calc((100vw - 96px) / 3), (min-width: 640px) calc((100vw - 64px) / 2), calc(100vw - 32px)" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<Footprints className="size-10 text-t-primary/40" />} />
                 </span>
                 <span className="flex items-center justify-between gap-3 bg-t-secondary px-4 py-3">
                   <span>
@@ -237,7 +237,7 @@ async function Products({ ctx }: TemplatePageProps) {
         <BlackHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} action={<div className="hidden sm:block">{more}</div>} />
         <DropsRow labels={{ prev: t(rowLabels.prev, ctx.lang), next: t(rowLabels.next, ctx.lang), region: t(d.title, ctx.lang) || t(rowLabels.next, ctx.lang) }}>
           {products.map((p) => (
-            <SneakerCard key={p.id} product={p} ctx={ctx} className="w-56 shrink-0 snap-start sm:w-64" />
+            <SneakerCard key={p.id} product={p} ctx={ctx} sizes="(min-width: 640px) 256px, 224px" className="w-56 shrink-0 snap-start sm:w-64" />
           ))}
         </DropsRow>
         <div className="mt-6 sm:hidden">{more}</div>
@@ -267,7 +267,7 @@ function Banner({ ctx }: TemplatePageProps) {
           {/* the photo fills its column; at lg the text column sets the row height, so a portrait photo cannot
               stretch the banner into a tall block with an empty black half */}
           <div className="relative aspect-[4/3] overflow-hidden bg-t-muted lg:aspect-auto lg:min-h-80">
-            <Img src={d.image} alt="" className="absolute inset-0 h-full w-full object-cover" fallback={<Footprints className="size-14 text-t-primary/40" />} />
+            <Img src={d.image} alt="" sizes="(min-width: 1280px) 608px, (min-width: 1024px) calc((100vw - 64px) / 2), calc(100vw - 32px)" className="absolute inset-0 h-full w-full object-cover" fallback={<Footprints className="size-14 text-t-primary/40" />} />
           </div>
         </div>
       </Container>
@@ -311,7 +311,7 @@ function Home({ ctx }: TemplatePageProps) {
  */
 function ShopCard(props: ProductCardProps) {
   if (props.layout === "list") return <ProductCard {...props} />;
-  return <SneakerCard product={props.product} ctx={props.ctx} className={cn("h-full", props.className)} />;
+  return <SneakerCard product={props.product} ctx={props.ctx} sizes={props.imageSizes} className={cn("h-full", props.className)} />;
 }
 
 export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };
