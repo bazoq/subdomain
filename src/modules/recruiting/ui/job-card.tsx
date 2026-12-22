@@ -6,6 +6,7 @@ import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
 import { isJobExpired, isNewJob, jobCountryLabel, jobExperience, jobPlace, jobSalary, jobTypeLabel, keepNumbersWithUnits } from "../helpers";
 import { rs } from "../strings";
+import { latinValueLang } from "@/modules/ecommerce/ui/spec-labels";
 
 /**
  * Tag chip: uppercase + tracking in English only (letter-spacing breaks Nastaliq joining). The corners follow the
@@ -90,7 +91,11 @@ export function JobCard({ job, ctx, className, compact }: { job: Job; ctx: SiteC
         </h3>
         {/* company and place are flex items: the map pin separates them, so a wrapped line never starts with a "·" */}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-t-muted-fg">
-          {job.company ? <bdi className="font-medium text-t-fg">{job.company}</bdi> : null}
+          {job.company ? (
+            <bdi lang={latinValueLang(job.company, lang)} className="font-medium text-t-fg">
+              {job.company}
+            </bdi>
+          ) : null}
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
             <bdi>{jobPlaceLabel(job, lang)}</bdi>

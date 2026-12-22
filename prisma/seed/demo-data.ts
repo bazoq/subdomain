@@ -1636,6 +1636,8 @@ const BLUE_COLLAR_JOBS: JobSeed[] = [
 
 /** Senior titles (executive search): a single hire with professional requirements, not a trade crew with a labour visa. */
 const SENIOR_TITLE = /\b(manager|director|chief|head|gm)\b/i;
+/** Clinical roles a healthcare recruiter places against a licence (see jobTexts). */
+const HEALTH_TITLE = /\b(doctor|physician|medical officer|nurse|nursing|pharmacist|physiotherapist|dentist|radiographer|surgeon|lab technologist)\b/i;
 
 /** "a Driver" / "an Accountant" / "a UI/UX Designer". */
 const article = (word: string) => (/^[aeiou]/i.test(word) && !/^(u[a-z]*\/|uni|us[aeiou]|eu)/i.test(word) ? "an" : "a");
@@ -1685,6 +1687,13 @@ function jobTexts(j: JobSeed, city: string): { desc: LocalizedString; req: Local
     return {
       desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} for ${j.location}, ${j.country}. The package includes housing and relocation support. Interviews are held at our ${city} office or by video call.`, `ادارہ ${co} کو ${placeUr(j.location)}، ${placeUr(j.country)} کے لیے ${j.ur} درکار ہے۔ پیکج میں رہائش اور منتقلی میں مدد شامل ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں یا ویڈیو کال پر ہوں گے۔`),
       req: ls("Relevant degree and the experience listed. A valid passport. Two professional references.", "متعلقہ ڈگری اور درج کردہ تجربہ۔ کارآمد پاسپورٹ۔ دو پیشہ ورانہ حوالہ جات۔"),
+    };
+  // a doctor, nurse or other clinician overseas is hired against a licence, not as "… staff" with labour-visa papers:
+  // professional registration, the destination's licence exam and DataFlow verification (healthcare recruiters)
+  if (HEALTH_TITLE.test(j.title))
+    return {
+      desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} for ${j.location}, ${j.country}. Licensing and visa processing are handled with you; interviews are held at our ${city} office or by video call.`, `ادارہ ${co} کو ${placeUr(j.location)}، ${placeUr(j.country)} کے لیے ${j.ur} درکار ہے۔ لائسنس اور ویزا کا عمل آپ کے ساتھ مل کر مکمل کیا جاتا ہے؛ انٹرویو ہمارے ${cu} دفتر میں یا ویڈیو کال پر ہوتے ہیں۔`),
+      req: ls("PMDC or PNC registration and the experience listed. The destination's licence exam (Prometric, DHA or MOH) passed or booked. DataFlow verification. A valid passport.", "پی ایم ڈی سی یا پی این سی رجسٹریشن اور درج کردہ تجربہ۔ متعلقہ ملک کا لائسنس امتحان (پرومیٹرک، ڈی ایچ اے یا ایم او ایچ) پاس یا بک شدہ۔ ڈیٹا فلو تصدیق۔ کارآمد پاسپورٹ۔"),
     };
   return {
     // ("staff" only after a trade: not "Airline Ground Staff staff" / "Cabin Crew staff")

@@ -7,6 +7,7 @@ import { t, ui, type Lang, type LocalizedString } from "@/lib/i18n";
 import { cn, formatDate, whatsappLink } from "@/lib/utils";
 import { isJobExpired, jobCountryLabel, jobExperience, jobSalary, jobTypeLabel, keepNumbersWithUnits } from "../helpers";
 import { rs } from "../strings";
+import { latinValueLang } from "@/modules/ecommerce/ui/spec-labels";
 import { ApplyForm } from "./islands";
 import { JOB_TAG, SalaryRange, jobPlaceLabel } from "./job-card";
 
@@ -43,7 +44,7 @@ export function JobDetail({ job, ctx, className }: { job: Job; ctx: SiteContext;
             {job.company ? (
               <span className="inline-flex items-center gap-1.5">
                 <Building2 className="size-4" aria-hidden="true" />
-                <bdi>{job.company}</bdi>
+                <bdi lang={latinValueLang(job.company, lang)}>{job.company}</bdi>
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1.5">
