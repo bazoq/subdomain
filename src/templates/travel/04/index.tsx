@@ -124,7 +124,7 @@ async function Hero({ ctx }: TemplatePageProps) {
         <div className="relative">
           {/* 2:1 on tablets: a full-width 4:3 photo was 540px tall at 768 and pushed the search ticket below the fold;
               16:10 on phones for the same reason (the boarding-pass search is the hero's job) */}
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[16/10] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-4 ring-t-primary-fg/20 sm:aspect-[2/1] lg:aspect-[4/3]" fallback={<Plane className="size-16 opacity-40" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[16/10] w-full rounded-[var(--t-radius)] object-cover shadow-2xl ring-4 ring-t-primary-fg/20 sm:aspect-[2/1] lg:aspect-[4/3]" fallback={<Plane className="size-16 opacity-40" />} />
         </div>
       </Container>
       {/* ticket-shaped search card: side by side only from lg (at 768 the stub squeezed the destination input to
@@ -245,11 +245,8 @@ async function Packages({ ctx }: TemplatePageProps) {
           nextLabel={ctx.lang === "ur" ? "اگلے پیکجز" : "Next packages"}
           rtl={ctx.lang === "ur"}
         >
-          {/* The price line never breaks and the footer row may wrap: on the narrow carousel cards (82% of a phone) the
-              fixed-width "View package" squeezed the price into "Rs / 245,000" at 320 and "245,000 روپے / سے شروع" at
-              390 Urdu. Now the link drops under the price instead when both do not fit. */}
           {items.map((p) => (
-            <PackageCard key={p.id} pkg={p} ctx={ctx} className="w-[82%] shrink-0 snap-start sm:w-80 [&_.justify-between]:flex-wrap [&_.justify-between]:gap-y-1 [&_p.font-heading]:whitespace-nowrap" />
+            <PackageCard key={p.id} pkg={p} ctx={ctx} className="w-[82%] shrink-0 snap-start sm:w-80" />
           ))}
         </SnapRow>
       </Container>
@@ -271,7 +268,7 @@ function Destinations({ ctx }: TemplatePageProps) {
           {d.items.map((it, i) => (
             <li key={i}>
               <SmartLink href={it.href || "/packages"} ctx={ctx} className="group flex items-center gap-4 rounded-full border border-t-border bg-t-card p-2 pe-5 transition hover:border-t-primary hover:shadow-md">
-                <Img src={it.image} alt="" className="size-16 shrink-0 rounded-full object-cover" fallback={<MapPin className="size-6 text-t-primary" aria-hidden="true" />} />
+                <Img src={it.image} alt="" sizes="64px" crop={1} width={64} height={64} className="size-16 shrink-0 rounded-full object-cover" fallback={<MapPin className="size-6 text-t-primary" aria-hidden="true" />} />
                 <span className="min-w-0">
                   <span className="font-heading block truncate font-bold group-hover:text-t-primary">{t(it.name, ctx.lang)}</span>
                   {t(it.note, ctx.lang) ? <span className="block truncate text-xs text-t-muted-fg">{t(it.note, ctx.lang)}</span> : null}
@@ -315,7 +312,7 @@ function Umrah({ ctx }: TemplatePageProps) {
               tall at 1440 (~440px of empty gradient under the copy) and ~480px tall under the copy on phones. Phones and
               tablets get a fixed landscape box; from lg the row height follows the copy. */}
           <div className="relative aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto lg:min-h-80">
-            <Img src={u.image} alt="" className="absolute inset-0 size-full object-cover object-[50%_60%]" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
+            <Img src={u.image} alt="" sizes="(min-width: 1024px) 50vw, 100vw" className="absolute inset-0 size-full object-cover object-[50%_60%]" fallback={<Icon name="Moon" className="size-14 opacity-40" />} />
           </div>
         </div>
       </Container>
