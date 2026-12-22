@@ -4,6 +4,7 @@
  * travel-08 header: white bar, navy logo with a stamp icon, nav and the mint "Check visa requirements" CTA.
  * Client component so the phone/tablet dropdown closes on navigation, Escape and outside clicks (the old
  * no-JS <details> stayed open after following one of its links, because the layout persists across pages).
+ * The mobile menu traps focus (Tab cycles, Escape returns focus to the toggle).
  */
 import * as React from "react";
 import Link from "next/link";
@@ -17,19 +18,46 @@ import { Img } from "@/templates/ui/image";
 import { LangSwitch } from "@/templates/ui/lang-switch";
 import { HEADER_CTA } from "./strings";
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
 export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
   const lang = ctx.lang;
   const pathname = usePathname() ?? "/";
-  // open state is keyed by pathname, so following a link closes the panel without an effect
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const wrapRef = React.useRef<HTMLDivElement>(null);
+  const toggleRef = React.useRef<HTMLButtonElement>(null);
+  const navRef = React.useRef<HTMLElement>(null);
+
+  const dismiss = React.useCallback(() => {
+    setOpenAt(null);
+    toggleRef.current?.focus({ preventScroll: true });
+  }, []);
 
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
+    const nav = navRef.current;
+    if (nav) {
+      const first = nav.querySelector<HTMLElement>(FOCUSABLE);
+      first?.focus({ preventScroll: true });
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { dismiss(); e.preventDefault(); return; }
+      if (e.key !== "Tab" || !nav) return;
+      const els = Array.from(nav.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (!els.length) return;
+      const first = els[0];
+      const last = els[els.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpenAt(null);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) dismiss();
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
@@ -37,7 +65,7 @@ export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
     };
-  }, [open]);
+  }, [open, dismiss]);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
@@ -51,8 +79,6 @@ export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
           {ctx.settings.branding.logoUrl ? (
             <Img src={ctx.settings.branding.logoUrl} alt={ctx.tenant.name} className="h-9 w-auto max-w-40 object-contain" />
           ) : (
-            // one line at every width (it wrapped to "Visa Desk / Consultants" on phones next to the leaked CTA);
-            // a step smaller below 360px, where text-lg cut the demo name to "Visa Desk Consultan…"
             <span className="font-heading truncate whitespace-nowrap text-base font-bold tracking-tight text-t-primary min-[360px]:text-lg sm:text-xl xl:text-2xl">
               {ctx.tenant.name}
             </span>
@@ -74,7 +100,7 @@ export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-2">
-          <LangSwitch ctx={ctx} currentPath={pathname} className="hidden whitespace-nowrap px-2 sm:inline-flex" />
+          <LangSwitch ctx={ctx} currentPath={pathname} className="whitespace-nowrap px-2" />
           {/* `max-md:hidden!`: the unlayered `.t-btn` display beat `hidden md:inline-flex`, so the CTA leaked onto
               phones, wrapped onto 2 lines and pushed the menu button 23px off-screen. Also hidden at lg–xl, where the
               nav needs the room (the brand was cut to "Visa Desk Consult…" at 1024); the Services link is right there. */}
@@ -86,6 +112,7 @@ export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
           </Link>
           <div ref={wrapRef} className="relative lg:hidden">
             <button
+              ref={toggleRef}
               type="button"
               onClick={() => setOpenAt(open ? null : pathname)}
               className="flex size-10 items-center justify-center rounded-[var(--t-radius)] hover:bg-t-muted"
@@ -96,7 +123,10 @@ export function VisaHeader({ ctx }: { ctx: HeaderCtx }) {
               {open ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
             </button>
             <nav
+              ref={navRef}
               id="t08-mobile-nav"
+              role="dialog"
+              aria-modal={open ? "true" : undefined}
               hidden={!open}
               className="t-card absolute end-0 top-12 z-50 w-72 max-w-[calc(100vw-2rem)] p-3 shadow-xl"
               aria-label={t(ui.mainNavigation, lang)}

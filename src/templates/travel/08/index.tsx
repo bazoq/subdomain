@@ -180,7 +180,7 @@ async function Hero({ ctx }: TemplatePageProps) {
               <select name="country" defaultValue="" className="t-input h-full">
                 <option value="">{t(SELECT_COUNTRY, lang)}</option>
                 {VISA_COUNTRIES.map((c) => (
-                  <option key={c.en} value={c.en}>
+                  <option key={c.en} value={t(c, lang)}>
                     {t(c, lang)}
                   </option>
                 ))}
