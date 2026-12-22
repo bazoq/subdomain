@@ -287,9 +287,9 @@ export const serviceBlueprints: Blueprint[] = [
       // Numbers a small studio can stand behind: the demo has 4 teachers and ~10 classes a week, so no
       // "8 instructors / 30+ classes" claims that the team and timetable sections below contradict.
       stats: { items: [{ value: "800+", label: { en: "Members", ur: "ممبرز" } }, { value: "12", label: { en: "Years of practice", ur: "سال کا تجربہ" } }, { value: "10+", label: { en: "Weekly classes", ur: "ہفتہ وار کلاسز" } }, { value: "3", label: { en: "Practice rooms", ur: "پریکٹس رومز" } }] },
-      // "Cancel anytime" contradicts the prepaid quarterly/annual plans; /plans says "Upgrade or pause any time"
-      // and the annual plan offers a 30-day freeze.
-      plans: { subtitle: { en: "No hidden fees. Upgrade or pause any time.", ur: "کوئی پوشیدہ فیس نہیں۔ کسی بھی وقت اپ گریڈ یا روکیں۔" } },
+      // Studio subjects for both contact forms (home and /contact); the gym category list offers "Membership /
+      // Personal training". Same list as the template's home fallback.
+      contact: { subjects: [{ en: "Yoga", ur: "یوگا" }, { en: "Pilates", ur: "پیلاٹیز" }, { en: "Meditation", ur: "مراقبہ" }, { en: "Private session", ur: "پرائیویٹ سیشن" }, { en: "Other", ur: "دیگر" }] },
       features: {
         eyebrow: { en: "The studio", ur: "اسٹوڈیو" },
         title: { en: "A quiet space to practise", ur: "مشق کے لیے ایک پُرسکون جگہ" },

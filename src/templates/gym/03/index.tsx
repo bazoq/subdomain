@@ -11,6 +11,7 @@ import { classesSection, plansSection, transformationsSection } from "@/template
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, WhatsAppFloat } from "@/templates/ui";
 import { ls, t } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { getFaqs, getGallery, getTeam, getTestimonials } from "@/modules/shared/queries";
 import { getClasses, getPlans } from "@/modules/gym/queries";
 import {
@@ -36,13 +37,16 @@ import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { BmiCalculator } from "@/modules/gym/ui/islands";
 
 const SERIF = "[&_h2]:font-normal [&_h2]:tracking-normal";
+const TODAY_TAB_INK = "[&_[role=tab][aria-selected=true]>span.opacity-80]:opacity-100";
 
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   return (
     // Cormorant Garamond defaults to old-style figures ("Rs 7,ooo", "IO+", a "3" dropping below the baseline):
     // lining figures keep prices, stats and times level across the whole site.
-    <div className="flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums">
+    // TODAY_TAB_INK: the selected timetable day (home and /classes) dims its 11px "Today" / class-count line to 80%
+    // white on the sage primary (4.27:1); full white is 5.6:1 (WCAG AA).
+    <div className={`flex min-h-screen flex-col bg-t-bg text-t-fg lining-nums ${TODAY_TAB_INK}`}>
       <AnnouncementBar ctx={ctx} variant="primary" />
       <SiteHeader
         ctx={ctx}
@@ -81,7 +85,8 @@ function Hero({ ctx }: TemplatePageProps) {
           </div>
         </div>
         <div className="relative mt-16">
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-[21/9]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
+          {/* full container width at every breakpoint; the ratio changes at sm (4:3 → 21:9), so no fixed crop */}
+          <Img src={h.image} priority sizes={gridSizes({ base: 1 })} alt="" className="aspect-[4/3] w-full rounded-[var(--t-radius)] object-cover sm:aspect-[21/9]" fallback={<Flower2 className="size-14 text-t-primary/40" />} />
         </div>
         {badges.length ? (
           <ul className="mt-10 flex flex-wrap justify-center gap-x-10 gap-y-3 text-sm text-t-muted-fg">
@@ -236,16 +241,7 @@ async function Home({ ctx }: TemplatePageProps) {
           ) : null,
         about: () => <AboutBlock ctx={ctx} variant="centered" className={`${bg("about")} ${SERIF}`} />,
         hours: () => <HoursAndCheckIn ctx={ctx} tone={tones.hours ?? "alt"} />,
-        // Brief: testimonials as quotes. The shared card is a .t-card (unlayered CSS), so the borderless
-        // overrides need `!`. The serif quote font is Latin-only; Urdu keeps the Nastaliq body font.
-        testimonials: () => (
-          <TestimonialsBlock
-            ctx={ctx}
-            variant="masonry"
-            columns={2}
-            className={`${bg("testimonials")} ${SERIF} [&_figure]:rounded-none! [&_figure]:border-x-0! [&_figure]:border-b-0! [&_figure]:border-t! [&_figure]:border-t-border! [&_figure]:bg-transparent! [&_figure]:px-0! [&_figure]:shadow-none! ltr:[&_blockquote]:font-heading ltr:[&_blockquote]:text-xl ltr:[&_blockquote]:leading-[1.45]`}
-          />
-        ),
+        testimonials: () => <Testimonials ctx={ctx} bg={bg("testimonials")} />,
         faq: () => <FaqBlock ctx={ctx} variant="accordion" className={`${bg("faq")} ${SERIF}`} />,
         // The shared split banner puts white text straight on the photo (no wash), which read as a muddy grey
         // band. A deep-sage wash (strong behind the copy, lighter towards the button) keeps the text readable
@@ -275,9 +271,38 @@ async function Home({ ctx }: TemplatePageProps) {
   );
 }
 
+/* ---------- Reviews: borderless serif quotes (home, and the shared /join page through the slot) ----------
+ * Brief: testimonials as quotes. The shared card is a .t-card (unlayered CSS), so the borderless overrides need `!`.
+ * The serif quote font is Latin-only; Urdu keeps the Nastaliq body font. /join used the stock carousel (bordered
+ * cards, 8px dots below the 24px touch-target minimum); it now ends like home, on the stone band. */
+function Testimonials({ ctx, bg = toneBg.alt }: TemplatePageProps & { bg?: string }) {
+  return (
+    <TestimonialsBlock
+      ctx={ctx}
+      variant="masonry"
+      columns={2}
+      className={`${bg} ${SERIF} [&_figure]:rounded-none! [&_figure]:border-x-0! [&_figure]:border-b-0! [&_figure]:border-t! [&_figure]:border-t-border! [&_figure]:bg-transparent! [&_figure]:px-0! [&_figure]:shadow-none! ltr:[&_blockquote]:font-heading ltr:[&_blockquote]:text-xl ltr:[&_blockquote]:leading-[1.45]`}
+    />
+  );
+}
+
 /* ---------- Inner pages (/plans, /classes, /team …): the home page's serif plans and sage split CTA ---------- */
-function PlansPage({ ctx }: TemplatePageProps) {
-  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className={`pt-10 ${SERIF} [&_.t-card]:shadow-none [&_h3]:font-normal`} />;
+const plansSrTitle = ls("Plans and fees", "پلانز اور فیس");
+
+/* The page hero h1 already names the page, so the grid has no visible title; a visually hidden h2 keeps the outline
+ * h1 > h2 > h3 (the plan names jumped straight from the h1). No section at all when there are no active plans. */
+async function PlansPage({ ctx }: TemplatePageProps) {
+  if (!(await getPlans(ctx.tenant.id)).length) return null;
+  return (
+    <section id="plans" aria-labelledby="plans-sr-title" className="pt-10 pb-16 sm:pt-14 sm:pb-20">
+      <Container>
+        <h2 id="plans-sr-title" className="sr-only">
+          {t(plansSrTitle, ctx.lang)}
+        </h2>
+        <PlansGrid ctx={ctx} bare className="[&_.t-card]:shadow-none [&_h3]:font-normal" />
+      </Container>
+    </section>
+  );
 }
 function PageCta({ ctx }: TemplatePageProps) {
   return (
@@ -290,4 +315,4 @@ function PageCta({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta };
+export const components: TemplateComponents = { Layout, Home, Plans: PlansPage, Cta: PageCta, Testimonials };
