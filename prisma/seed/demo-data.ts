@@ -10,6 +10,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { CategoryKey } from "@/lib/categories";
 import type { OpeningHours, TenantSettings } from "@/lib/tenant-settings";
 import { ls, type LocalizedString } from "@/lib/i18n";
+import { dosageFormLabel } from "@/modules/ecommerce/ui/medical-ui";
 import { seedAttributes, seedLabel, techUr } from "./urdu-labels";
 import { FORGE_CATALOGUE, FORGE_POOL, FORGE_PRODUCT_REVIEWS, FORGE_REVIEWS, forgeFaq } from "./blades-01";
 
@@ -26,7 +27,7 @@ const slugify = (s: string) =>
  * Bump when the demo content below changes: the seed then resets the content of existing demo tenants
  * (catalogue, team, reviews, FAQ, gallery, posts, section rows and their seeded photos) and seeds it again.
  */
-export const DEMO_DATA_VERSION = 12; // 12: blades-01 redesign: three department tiles (Swords, Knives, Accessories) with warm, dark category photos, three product rows (shelf, shelf2, shelf3), eight curated bestsellers, hero proof row and photo, About photo without firearms. 11: blades-01 production catalogue: sword / knife / accessory category tree (parentId, EN + UR intros, own photos), 38 products with specs (admin preset keys), stock, variants and payment rules (made to order with PERCENT / FIXED / FULL advances, COD off on high-value and made-to-order pieces), its own reviews and payment FAQ; the reseed keeps its orders (products they point at are archived); category tiles show the category photos. 10: blades-01 production pass: COD-only payment FAQ (the checkout offers nothing else), band photos (CTA, banner) never repeat a section photo, dead flyers photo replaced, blades-01 category tiles + forge stats. 9: round-4 catalog overrides; per-brief catalogues, pools, teams, FAQ and jobs; distinct gallery photos (no "Gallery N" captions). 8: round-3 follow-ups: localized area names, employers page copy, realestate-03 contact subjects, clothing-02 banner, blades-03 stats, promo minimum. 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
+export const DEMO_DATA_VERSION = 13; // 13: round-5 seed fixes: heroes that do not render `hero.slides` get none (HERO_SLIDE_TEMPLATES), a non-own profile's own photos before the category's, `keepEmpty` (medical-01 icon chips), a tennis / padel topic, team-kit and medical topic photos no card shows, same-day ETA for the 60-minute store; new photo sets (Umrah / north / Dubai / Turkey, signs, heels and bridal heels, shoe workshop, home gym, cafe, hampers, boardrooms, house exteriors, mithai), own pools for bakery-05, blades-03 and sports-02, profiles for gifts-01, law-04 and realestate-01, a desi portrait without a bindi, no bookshelf with a readable spine, no charred-logs or empty-frame gift photos; catalogue and copy: bread-first menu with sourdough, croissant and milk bread (bakery-02), appliance FAQ (electronics-03), Urdu medicine lines, a card line per sports product, distinct racket-bag / socks / silver-pump photos, dark-background kitchen pan and board, "Kitchen tools", senior overseas jobs without labour-visa text, no 30-minute pizza review. 12: blades-01 redesign: three department tiles (Swords, Knives, Accessories) with warm, dark category photos, three product rows (shelf, shelf2, shelf3), eight curated bestsellers, hero proof row and photo, About photo without firearms. 11: blades-01 production catalogue: sword / knife / accessory category tree (parentId, EN + UR intros, own photos), 38 products with specs (admin preset keys), stock, variants and payment rules (made to order with PERCENT / FIXED / FULL advances, COD off on high-value and made-to-order pieces), its own reviews and payment FAQ; the reseed keeps its orders (products they point at are archived); category tiles show the category photos. 10: blades-01 production pass: COD-only payment FAQ (the checkout offers nothing else), band photos (CTA, banner) never repeat a section photo, dead flyers photo replaced, blades-01 category tiles + forge stats. 9: round-4 catalog overrides; per-brief catalogues, pools, teams, FAQ and jobs; distinct gallery photos (no "Gallery N" captions). 8: round-3 follow-ups: localized area names, employers page copy, realestate-03 contact subjects, clothing-02 banner, blades-03 stats, promo minimum. 7: round-3 catalog overrides + pinned catalog photos kept, per-template content (reviews, FAQ, jobs, services, team), distinct product photos, Urdu job places and property locations. 6: Urdu-script team and reviewer names (LocalizedString). 5: section rows re-provisioned, per-template catalogues, matched photos, office hours, local reviewers
 
 /* ------------------------------------------------------------------ */
 /* cities (addresses, delivery zones)                                   */
@@ -224,12 +225,16 @@ const PEOPLE = MEN.flatMap((m, i) => (WOMEN[i] ? [m, WOMEN[i]] : [m]));
 
 /** Topic photo sets, reused by pools, products and topic-aware section images. */
 const T = {
-  umrah: ["1591004272853-1462c050dca8", "1591604129939-f1efa4d9f7fa", "1693590614566-1d3ea9ef32f7", "1575101261474-5cb5653bb416", "1605553378313-22d0dc541393", "1605976528013-638e49b6599f", "1589827577276-65d717348780"],
-  north: ["1514558427911-8e293bebf18c", "1709634483655-c0384d8a100f", "1602147557719-1d65f9e58a24", "1624087267589-41ea77e28b1a", "1614703185698-5bb9810638af", "1649279585660-b29ab13b93a8", "1626440847069-d8073e1a0cca", "1569173112611-52a7cd38bea9"],
-  // (the first two of dubai / turkey are the package photos; the rest: Burj Al Arab, Dubai Frame, Burj Khalifa /
-  // Eminönü ferries, Süleymaniye, Maiden Tower)
-  dubai: ["1512453979798-5ea266f8880c", "1651467606797-e1c660cf3fda", "1607414851776-f2fcc379fb48", "1518684079-3c830dcef090", "1628859017536-c2f1d69f3c84", "1546412414-e1885259563a", "1580674684081-7617fbf3d745"],
-  turkey: ["1524231757912-21f4fe3a7200", "1623621534850-d325a1980c7e", "1564407727371-3eece6c58961", "1589561454226-796a8aa89b05", "1623439844752-524658b16ce6", "1636537511494-c3e558e0702b"],
+  // (the last six are no package photo: Madinah green dome ×2 and its umbrellas, pilgrims in ihram, the Kaaba with the
+  // clock tower, the Haram courtyard; an Umrah agency's gallery was all package covers)
+  umrah: ["1591004272853-1462c050dca8", "1591604129939-f1efa4d9f7fa", "1693590614566-1d3ea9ef32f7", "1575101261474-5cb5653bb416", "1605553378313-22d0dc541393", "1605976528013-638e49b6599f", "1589827577276-65d717348780", "1646424857576-2a66db82a65c", "1765892272462-bad4a8ba0fb9", "1768054582993-d60392cab0d9", "1633546707050-88e2b545831c", "1720549973451-018d3623b55a", "1770786106021-52580470e31e"],
+  // (then, no package photo: the Karakoram Highway, a painted boat and the Hunza valley, Attabad Lake)
+  north: ["1514558427911-8e293bebf18c", "1709634483655-c0384d8a100f", "1602147557719-1d65f9e58a24", "1624087267589-41ea77e28b1a", "1614703185698-5bb9810638af", "1649279585660-b29ab13b93a8", "1626440847069-d8073e1a0cca", "1569173112611-52a7cd38bea9", "1646514323421-094bb563cd37", "1640881193563-b5f0bf20019a", "1633596518282-2c49184577fa", "1662800291212-5d31184b861c"],
+  // (the first two of dubai / turkey are the package photos; the rest: Burj Al Arab, Dubai Frame, Burj Khalifa, the
+  // Marina at sunset, a dhow at night, the Marina from above / Eminönü ferries, Süleymaniye, Maiden Tower, Ortaköy
+  // mosque and bridge, Rumeli fortress, the Bosphorus from above)
+  dubai: ["1512453979798-5ea266f8880c", "1651467606797-e1c660cf3fda", "1607414851776-f2fcc379fb48", "1518684079-3c830dcef090", "1628859017536-c2f1d69f3c84", "1546412414-e1885259563a", "1580674684081-7617fbf3d745", "1768463852019-4881a17a1c0e", "1778008452928-8da3c5b9b9cd", "1722502831583-b4e93ecc6027"],
+  turkey: ["1524231757912-21f4fe3a7200", "1623621534850-d325a1980c7e", "1564407727371-3eece6c58961", "1589561454226-796a8aa89b05", "1623439844752-524658b16ce6", "1636537511494-c3e558e0702b", "1763965368246-5e89755e4455", "1609370850684-aec46c8a285f", "1621873129944-8d88a5328a0c"],
   malaysia: ["1596422846543-75c6fc197f07", "1508062878650-88b52897f298"],
   baku: ["1596306499300-0b7b1689b9f6"],
   // Maldives water villas and resort islands (honeymoon / luxury)
@@ -260,7 +265,10 @@ const T = {
   football: ["1551958219-acbc608c6377", "1614632537190-23e4146777db", "1486286701208-1d58e9338013", "1575361204480-aadea25e6e68", "1579952363873-27f3bade9f55"],
   // children playing (kids' sports store)
   kids: ["1631194758628-71ec7c35137e", "1630739297562-edb7ba5379af", "1624825602528-2ac658281cd7", "1763639700458-38a0fd25335d", "1574744918163-6cef6f4a31b0", "1651614158095-b98b6c1da74b"],
-  teamKits: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"],
+  // teams in matching numbered kits (no club crests or sponsors), then the two jersey product photos
+  teamKits: ["1782605178586-6f201fcd4cd7", "1752681304960-bd4e018a04bb", "1624295059100-0ca889087b54", "1582586302869-715be816f60b", "1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"],
+  // tennis and padel players on court and a padel court (no racket product photos: those are in `rackets`)
+  tennis: ["1545151414-8a948e1ea54f", "1614743758466-e569f4791116", "1770230901556-4e1c0bacfb09", "1767128890583-b3f8dc30bdbc", "1711290453815-43c5651e8ac8"],
   forge: ["1766940973188-598a6bd59ad6", "1775403909624-1d598d64648f", "1716469801932-3b1b5494615c", "1777621285361-c99fc0b82adc"],
   swords: ["1689493720779-f762ab7bb5ae", "1635517006593-cd753762f253", "1662826321315-c72a74f871c0", "1542403764-19e1bb75cc75", "1671015522549-e7aa41ded44f"],
   hunting: ["1582843117210-42646734ab9e", "1588202807093-b41294df13af", "1613504113118-f2a45ece270e", "1588597575483-f4e43e191c94", "1606976467874-31e4342935f4"],
@@ -270,10 +278,15 @@ const T = {
   gaming: ["1542751371-adc38448a05e", "1593305841991-05c297ba4575", "1600861194942-f883de0dfe96", "1626218174358-7769486c4b79", "1696710257827-75e2e5954059", "1603481588273-2f908a9a7a1b", "1636489953081-c4ebbd50fa3a", "1775410631936-7de96322df0b", "1775410633801-5d7997f795c6", "1775410633007-a78d0329bbc5", "1762219214808-154d74e0d761", "1614179924047-e1ab49a0a0cf"],
   appliances: ["1588854337115-1c67d9247e4d", "1597418048367-7dd01e4404ee", "1783700776216-cf661c778151", "1639405069836-f82aa6dcb900", "1649083048428-3d8ed23a3ce0"],
   banner: ["1693031630369-bd429a57f115", "1770017863955-56a1501a3c93", "1502739423516-a7da6332f56f", "1693031630146-568e2f72db0e"],
-  // shop signs: illuminated boards, 3D letters, neon (signage house)
-  signs: ["1704823821923-e72c36f6310b", "1721761961411-8d9a578eb246", "1754326450638-840ba690a379", "1676917824872-83f2fa04898b", "1604066867775-43f48e3957d8", "1635439953647-4568bd2a93af"],
-  // women's footwear: heels, bridal pumps, khussa
-  heels: ["1515347619252-60a4bf4fff4f", "1581101767113-1677fc2beaa8", "1591884807537-0bce39888fe0", "1551489186-ccb95a1ea6a3", "1642157690261-d8b52223c9fa", "1632793039179-8d97795d20c6", "1543163521-1bf539c55dd2", "1775202192060-b16d3fe9d260", "1605733513549-de9b150bd70d", "1773840356557-f8617677f2d9"],
+  // shop signs: illuminated boards, 3D letters, neon (signage house); then work no service card shows: lit
+  // storefront fascias ×2, a hanging sign, window letters, vehicle wraps being fitted ×2, a backlit display wall and
+  // a wall-mounted sign board
+  signs: ["1704823821923-e72c36f6310b", "1721761961411-8d9a578eb246", "1754326450638-840ba690a379", "1676917824872-83f2fa04898b", "1604066867775-43f48e3957d8", "1635439953647-4568bd2a93af", "1782061816778-3a066b468d7a", "1744969942498-909386909fbe", "1797124171488-b27d1cf8807f", "1762599107139-0a10fd6ec27a", "1554663002-f77ee32ead62", "1761225646548-bc92fea0dc72", "1646531840695-62810bcd1171", "1560339845-a9903702afd9"],
+  // women's footwear: heels and bridal pumps, one photo per style (the magenta glitter pair read as a copy of the silver
+  // one); the gold and ivory bridal pairs are also `bridalHeels`
+  heels: ["1784821926157-ba6162adcf2b", "1698265026614-a49b250850bf", "1515347619252-60a4bf4fff4f", "1581101767113-1677fc2beaa8", "1591884807537-0bce39888fe0", "1743012842733-6dd307ce3de7", "1551489186-ccb95a1ea6a3", "1642157690261-d8b52223c9fa", "1784821926301-400ec420e621", "1543163521-1bf539c55dd2", "1775202192060-b16d3fe9d260", "1678924722426-d10bb7f61526", "1605733513549-de9b150bd70d", "1562616441-69265b948285", "1773840356557-f8617677f2d9"],
+  // gold and ivory bridal heels (gold with crystal bows, ivory satin, pearl straps, gold strappy, crystal straps, ivory ankle strap)
+  bridalHeels: ["1784821926157-ba6162adcf2b", "1698265026614-a49b250850bf", "1743012842733-6dd307ce3de7", "1784821926301-400ec420e621", "1678924722426-d10bb7f61526", "1562616441-69265b948285"],
   khussa: ["1777980157996-6f689bb393ab", "1777980157986-6dcf6ab07790", "1777979926350-bd684446744b", "1777979926381-46ffc1395cf8", "1777980158663-eb1a4fdd230b", "1777979925976-723230e37453"],
   // women in lawn, pret and bridal wear (no menswear)
   womenswear: ["1747847471517-952a3eb93a89", "1705920824583-0e783235394d", "1701252072712-e939599623f2", "1597983073493-88cd35cf93b0", "1733731402869-57e0cce24aea", "1583391733956-3750e0ff4e8b", "1704119142483-1269733bcedb", "1708534419572-6e6614a53ca1", "1614098097306-c67b8020c04e", "1733731405209-d454771a8297", "1733731402680-50c115b0c5b3"],
@@ -296,6 +309,20 @@ const T = {
   // a console with its controller that is not the PS5 product photo
   consoles: ["1607853202273-797f1c22a38e", "1731405858377-6de0070d8d65", "1622297845775-5ff3fef71d13"],
   commercial: ["1515263487990-61b07816b324", "1545324418-cc1a3fa10c00", "1579632652768-6cb9dcf85912"],
+  // home gyms and kit at home (home-gym store; none is a product photo): a bench by the window, a multi-gym, a wall rack,
+  // dumbbells with a band, a power rack, a gym room with a view
+  homeGym: ["1786204413545-cc7f6d87a112", "1627257058769-0a99529e4312", "1771270786606-f5a0e57db762", "1584735935682-2f2b69dff9d2", "1784798228092-659924b1a15b", "1758448756350-3d0eec02ba37"],
+  // shoemaking by hand: a cobbler among his pairs, carving a sole, tracing a pattern on leather, lacing a finished pair,
+  // hides drying at a tannery, two shoemakers at work, a repair bench
+  shoeWorkshop: ["1721755563962-7177a7b2e817", "1477517787936-70ba786643fd", "1787070534639-8fc823677aff", "1653868249587-284b275a1c67", "1758252510544-867de633a4cd", "1759662232622-6c0754a379f4", "1790253719855-e6f58150fc7f"],
+  // conference rooms (corporate law practice): warm wood, bright glass, a city view
+  boardroom: ["1764810815228-b7f9432eec5c", "1431540015161-0bf868a2d407", "1779700210487-a01758a3c55a"],
+  // modern house exteriors that no listing uses (a DHA-style double storey first)
+  houses: ["1721815693498-cc28507c0ba2", "1748063578185-3d68121b11ff", "1757524492552-d47a66a2b63e", "1706808849777-96e0d7be3bb7"],
+  // a morning cafe: latte and croissants, a cafe table, coffee with a croissant, a tray of croissants
+  cafe: ["1763647872237-c76e660cf38b", "1445116572660-236099ec97a0", "1684498362686-660247739171", "1623334044303-241021148842"],
+  // bright hampers: a wooden crate of treats and flowers, a snack box on pink
+  hampers: ["1773450970959-cef81e9b1053", "1773450269672-8075682144a6"],
 };
 
 /**
@@ -303,7 +330,8 @@ const T = {
  * team members, the casual ones (DESI_MEN[4..], DESI_WOMEN[2..]) for reviewers.
  */
 const DESI_MEN = ["1615787421240-3464c7739197", "1702346339546-b76ae98c0d83", "1766763845727-6970fb9b5295", "1637589274742-8d4c152720a2", "1761435756843-0ca5f4ff1d59", "1612683347796-c883224efbe2", "1774437676976-655ad890b6ff"];
-const DESI_WOMEN = ["1645540161186-cf8ae8efbfd7", "1739785248579-cd43cdaac06b", "1734865812496-b2fe2e1a56ca", "1764740128390-4196892b3f61", "1536766768598-e09213fdcf22"];
+// ([0] was a portrait with a bindi and sindoor, used for "Advocate Sadia Nawaz": now a woman in a blazer and dark scarf)
+const DESI_WOMEN = ["1768326205125-e7a30f054696", "1739785248579-cd43cdaac06b", "1734865812496-b2fe2e1a56ca", "1764740128390-4196892b3f61", "1536766768598-e09213fdcf22"];
 
 const IMG = {
   // (the menu photos at the end give pizza templates with many image slots enough distinct photos: no deal card repeats the hero)
@@ -319,7 +347,8 @@ const IMG = {
   electronics: ["1511707171634-5f897ff02aa9", "1496181133206-80ce9b88a853", "1505740420928-5e560c06d30e", "1783700776216-cf661c778151", "1761494296583-99b15e9063c5", "1541807084-5c52b6b3adef", "1579586337278-3befd40fd17a", "1606220588913-b3aacb4d2f46"],
   // cricket, football and fitness gear (what the sports catalogue sells; no track or cycling photos)
   sports: ["1531415074968-036ba1b575da", "1624526267942-ab0ff8a3e972", "1614632537190-23e4146777db", "1552667466-07770ae110d0", "1579952363873-27f3bade9f55", "1576678927484-cc907957088c", "1601925260368-ae2f83cf8b7f", "1517963879433-6ad2b056d712"],
-  gifts: ["1513201099705-a9746e1e201f", "1707944145479-12755f0434d8", "1625552187571-7ee60ac43d2b", "1625552186152-668cd2f0b707", "1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1647221598398-934ed5cb0e4f", "1521478706270-f2e33c203d95"],
+  // (no "empty frame" photo: hands holding a blank white box on a painted backdrop read as a missing image)
+  gifts: ["1513201099705-a9746e1e201f", "1707944145479-12755f0434d8", "1625552186152-668cd2f0b707", "1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1647221598398-934ed5cb0e4f", "1521478706270-f2e33c203d95"],
   blades: ["1766940973188-598a6bd59ad6", "1717126763826-77696b14d5ca", "1775403909624-1d598d64648f", "1593618998160-e34014e67546", "1689493720779-f762ab7bb5ae", "1762514806172-ab9f8c0a0b79", "1716469801932-3b1b5494615c", "1635517006593-cd753762f253", "1582843117210-42646734ab9e"],
   medical: ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521", "1471864190281-a93a3070b6de", "1628771065518-0d82f1938462", "1607619056574-7b8d3ee536b2", "1584308666744-24d5c474f2ae", "1615486511484-92e172cc4fe0", "1764795850513-fa8a469a4600", "1642055514517-7b52288890ec", "1580281657529-557a6abb6387", "1696861308115-54a5e5a134b0", "1580281658223-9b93f18ae9ae", "1676364423874-19c785db3e61", "1603398938378-e54eab446dde"],
   // office / interview photos only (construction-site photos live in T.labour for the blue-collar agencies)
@@ -328,7 +357,7 @@ const IMG = {
   travel: ["1514558427911-8e293bebf18c", "1512453979798-5ea266f8880c", "1524231757912-21f4fe3a7200", "1602147557719-1d65f9e58a24", "1596422846543-75c6fc197f07", "1488646953014-85cb44e25828", "1709634483655-c0384d8a100f", "1514282401047-d79a71a590e8", "1569173112611-52a7cd38bea9", "1589827577276-65d717348780", "1628859017536-c2f1d69f3c84", "1589561454226-796a8aa89b05", "1791821958983-3a01d7d46a4a"],
   realestate: ["1564013799919-ab600027ffc6", "1568605114967-8130f3a36994", "1570129477492-45c003edd2be", "1580587771525-78b9dba3b914", "1512917774080-9991f1c4c750", "1502672260266-1c1ef2d93688", "1522708323590-d24dbb6b0267", "1600596542815-ffad4c1539a9", "1600607687939-ce8a6c25118c", "1600585154340-be6161a56a0c"],
   gym: ["1534438327276-14e5300c3a48", "1571019613454-1cb2f99b2d8b", "1517836357463-d25dfeac3438", "1549060279-7e168fcee0c2", "1571902943202-507ec2618e8f", "1540497077202-7c8a3999166f"],
-  law: ["1589829545856-d10d557cf95f", "1505664194779-8beaceb93744", "1521791055366-0d553872125f", "1450101499163-c8848c66ca85", "1479142506502-19b3a3b7ff33", "1436450412740-6b988f486c6b"],
+  law: ["1589829545856-d10d557cf95f", "1505664194779-8beaceb93744", "1521791055366-0d553872125f", "1450101499163-c8848c66ca85", "1777264935754-aa53096c2d68", "1436450412740-6b988f486c6b"],
   // (then an offset press, a colour proof under a loupe, paper stock and printed colour sheets: a print shop, not signage)
   printing: ["1503694978374-8a2fa686963a", "1758183961426-88d64eb5f787", "1581079289196-67865ea83118", "1718670013988-c6e3edb92345", "1633037773384-27d7ac0491e7", "1556227996-370b60576b84", "1540651810471-5699df74834f", "1562155695-fb6e1f95fcfd", "1715154470884-1c2be0b0129f", "1422036306541-00138cae4dbc", "1565562141896-9e2423ad19b5"],
 };
@@ -338,7 +367,17 @@ function poolFor(key: CategoryKey): string[] {
 }
 
 /** Desi sweets (bakery-04 "Mithai & More"). */
-const MITHAI = { box: "1605194000384-439c3ced8d15", ladoo: "1610508500445-a4592435e27e", jamun: "1695568180070-8b5acead5cf4", samosa: "1601050690597-df0568f70950", samosaPlatter: "1601050690117-94f5f6fa8bd7" };
+const MITHAI = {
+  box: "1605194000384-439c3ced8d15",
+  ladoo: "1610508500445-a4592435e27e",
+  jamun: "1695568180070-8b5acead5cf4",
+  samosa: "1601050690597-df0568f70950",
+  samosaPlatter: "1601050690117-94f5f6fa8bd7",
+  // kaju barfi with cashews, kaju katli laid out in a star, a brass tray of assorted mithai (no menu card uses them)
+  barfi: "1695568181558-034b7d3e49eb",
+  katli: "1699708263762-00ca477760bd",
+  tray: "1695568181363-af5c78f4d059",
+};
 
 /**
  * Topic-aware section photos: an image field whose context (section key, field key and the texts next to
@@ -376,8 +415,11 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
     [/cricket|willow|\bbat\b|batting/, T.cricket],
     [/football|soccer|futsal/, T.football],
     [/outdoor|trek|camp|hik|summit|mountain|trail/, T.outdoor],
+    // tennis and padel before badminton (a "Tennis & padel" tile got a badminton racket with shuttles), then the
+    // tennis / padel racket product photos
+    [/tennis|padel/, [...T.tennis, "1622163642998-1ea32b0bbc67", "1542144582-1ba00456b5e3"]],
     // players on court first: the racket photos are also the racket product photos
-    [/racket|badminton|tennis|padel|court/, [...T.badminton, ...T.rackets]],
+    [/racket|badminton|court/, [...T.badminton, ...T.rackets]],
     [/gym|fitness|dumbbell|strength|iron|weights/, T.gym],
   ],
   blades: [
@@ -401,7 +443,8 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
   ],
   gifts: [
     [/flower|bouquet|florist|rose|botanical|bloom|lil(y|ies)/, ["1572454591674-2739f30d8c40", "1494336956603-39a3641efa1c", "1523693916903-027d144a2b7d", "1512056495345-913a0c261dc8"]],
-    [/hamper|eid|corporate|premium/, ["1773450970981-793e2d72d820", "1638460392258-27e2283cfafb", "1610377507996-dcd4f0cfc125", "1674620213535-9b2a2553ef40"]],
+    // bright hampers (no dark gift box on charred logs: it was gifts-01's Eid banner, gloomy for a cheerful brand)
+    [/hamper|eid|corporate|premium/, ["1773450970981-793e2d72d820", ...T.hampers, "1610377507996-dcd4f0cfc125", "1674620213535-9b2a2553ef40"]],
     // (no plain white mug: it made a weak About photo)
     [/personal|mug|frame|keepsake|stationery|engrav|name/, ["1569397288884-4d43d6738fbd", "1611651525502-68b5e15c9195"]],
     [/wedding|anniversary/, ["1625552186152-668cd2f0b707", "1767986012174-9d5c7dd44d7c", "1764269724098-86dab13f5ae9", "1769038936677-98ccdae4fc3a", "1640253621029-7ec13d3b1ece", "1523693916903-027d144a2b7d"]],
@@ -432,12 +475,15 @@ const TOPICS: Partial<Record<CategoryKey, [RegExp, string[]][]>> = {
     [/apartment|\bflats?\b|\brentals?\b/, T.apartments],
   ],
   medical: [
-    [/pharmacist|pharmacy|trust|family|about/, ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521", "1764795850513-fa8a469a4600"]],
+    // pharmacists at work (not the woman with a tablet in a dark storeroom: medical-03's About did not read as a pharmacy)
+    [/pharmacist|pharmacy|trust|family|about/, ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1603706580932-6befcf7d8521"]],
     // a "Medicines" tile: pharmacy shelves, not the Panadol card photo
     [/medicines?\b/, ["1642055514517-7b52288890ec", "1607619056574-7b8d3ee536b2"]],
-    [/prescription|upload|\brx\b/, ["1562243061-204550d8a2c9", "1628771065518-0d82f1938462", "1576091358783-a212ec293ff3"]],
-    [/device|monitor|glucose|bp\b/, ["1615486511484-92e172cc4fe0", "1714642596931-2293df25c4a3"]],
-    [/vitamin|wellness|supplement|immunity/, ["1624362772755-4d5843e67047", "1707129785947-ddc627a8bab9"]],
+    // (each topic starts with photos no product card shows: medical-03's Vitamins / Devices / Prescription tiles
+    // repeated the Surbex-Z, BP monitor and Risek cards right below them)
+    [/prescription|upload|\brx\b/, ["1678940805259-e2be79fa33e4", "1758691462814-485c3672e447", "1562243061-204550d8a2c9", "1628771065518-0d82f1938462", "1576091358783-a212ec293ff3"]],
+    [/device|monitor|glucose|bp\b/, ["1631815584191-0ed1723f0ead", "1780461159687-281752b8a85a", "1700832082200-af7deeb63d9b", "1615486511484-92e172cc4fe0", "1714642596931-2293df25c4a3"]],
+    [/vitamin|wellness|supplement|immunity/, ["1664956618021-73c47736845e", "1732900490015-a5167a642998", "1624362772755-4d5843e67047", "1707129785947-ddc627a8bab9"]],
   ],
   printing: [
     [/sign|neon|acrylic|\bacp\b|3d letter|shop.?front|storefront|\bled\b/, T.signs],
@@ -515,6 +561,11 @@ type Profile = {
    */
   categoryTiles?: boolean;
   /**
+   * Section keys whose image fields the seed leaves as the template's catalog entry sets them: an empty image there is
+   * a design choice (medical-01's category chips are icons), not a slot to fill with a photo.
+   */
+  keepEmpty?: string[];
+  /**
    * APPROVED product reviews of the demo store (seeded while it has no reviews without a customer). Each review is in
    * the language its writer used; `product` is the catalogue name (the slug is derived from it).
    */
@@ -566,15 +617,15 @@ const shoeVariants = (base: number, extra = 0) =>
 
 const ECOM: Partial<Record<CategoryKey, EcommerceSeed>> = {
   kitchen: {
-    categories: [["Cookware|برتن", "cookware"], ["Kitchen Tools|کچن ٹولز", "tools"], ["Appliances|آلات", "appliances"]],
+    categories: [["Cookware|برتن", "cookware"], ["Kitchen tools|کچن ٹولز", "tools"], ["Appliances|آلات", "appliances"]],
     pool: IMG.kitchen,
     products: [
-      { name: "Non-Stick Frying Pan 28cm", ur: "نان اسٹک فرائنگ پین", price: 2450, compare: 2990, cat: 0, imgs: ["1592156328697-079f6ee0cfa5", "1518291344630-4857135fb581"], tags: ["bestseller"], featured: true, attributes: { brand: "Prestige", material: "Aluminium, non-stick coating" } },
+      { name: "Non-Stick Frying Pan 28cm", ur: "نان اسٹک فرائنگ پین", price: 2450, compare: 2990, cat: 0, imgs: ["1744486392222-e2de9c7fdfb6", "1592156328697-079f6ee0cfa5"], tags: ["bestseller"], featured: true, attributes: { brand: "Prestige", material: "Aluminium, non-stick coating" } },
       { name: "Pressure Cooker 7 Litre", ur: "پریشر ککر 7 لیٹر", price: 6800, compare: 7500, cat: 0, imgs: ["1693038603562-bb6191269ecc", "1612476930934-b7ef769cbae9"], attributes: { brand: "Sonex", material: "Aluminium" } },
       { name: "Karahi Set (3 pcs)", ur: "کڑاہی سیٹ", price: 5200, cat: 0, imgs: ["1584990347163-2b86b71390d6", "1584990347193-6bebebfeaeee"], attributes: { material: "Stainless steel" } },
       { name: "Stainless Steel Degchi 5 Ltr", ur: "اسٹیل دیگچی", price: 3300, cat: 0, imgs: ["1583778176476-4a8b02a64c01", "1604414499020-f9ac575bc5ec"] },
       { name: "Chef Knife Set (5 pcs)", ur: "شیف چاقو سیٹ", price: 3900, compare: 4500, cat: 1, imgs: ["1602063238855-524c4d8b9b18", "1704895291242-1e6f3e761c6b"], featured: true },
-      { name: "Wooden Chopping Board", ur: "لکڑی کا چاپنگ بورڈ", price: 1250, cat: 1, imgs: ["1587302108992-20648821725d", "1624811533744-f85d5325d49c"] },
+      { name: "Wooden Chopping Board", ur: "لکڑی کا چاپنگ بورڈ", price: 1250, cat: 1, imgs: ["1690983321709-0eccbcb20d00", "1587302108992-20648821725d"] },
       { name: "Silicone Spatula Set", ur: "سلیکون اسپیچولا سیٹ", price: 950, cat: 1, imgs: ["1678108040468-0cc9addd984d", "1556910602-38f53e68e15d"] },
       { name: "Roti Maker Tawa", ur: "روٹی تَوا", price: 1800, cat: 1, imgs: ["1780907084874-14d202d39bf1", "1780907084884-ded9fddbb474"], tags: ["new"] },
       { name: "Electric Kettle 1.8L", ur: "الیکٹرک کیتلی", price: 4200, compare: 4800, cat: 2, imgs: ["1748408082799-94daff13e792", "1594213114663-d94db9b17125"], featured: true, attributes: { brand: "Philips", warranty: "1 year" } },
@@ -744,10 +795,10 @@ const RACKET_CATALOGUE: EcommerceSeed = {
     { name: "Graphite Tennis Racket", ur: "گریفائٹ ٹینس ریکٹ", price: 16500, cat: 1, imgs: ["1622163642998-1ea32b0bbc67", "1542144582-1ba00456b5e3"], featured: true },
     { name: "Tennis Balls (Can of 3)", ur: "ٹینس بالز (3)", price: 1600, cat: 1, imgs: ["1632755898125-36cd72575dde", "1542144582-1ba00456b5e3"] },
     { name: "Padel Racket – Pro", ur: "پیڈل ریکٹ پرو", price: 19500, cat: 1, imgs: ["1542144582-1ba00456b5e3", "1622163642998-1ea32b0bbc67"], tags: ["new"] },
-    { name: "Racket Bag – 6 Pack", ur: "ریکٹ بیگ", price: 6200, cat: 1, imgs: ["1632755898125-36cd72575dde", "1622163642998-1ea32b0bbc67"] },
+    { name: "Racket Bag – 6 Pack", ur: "ریکٹ بیگ", price: 6200, cat: 1, imgs: ["1672223303533-05fddcbf6e6c", "1670252751272-8ce520dc1a95"] },
     { name: "Custom Team Jersey (Sublimated)", ur: "کسٹم ٹیم جرسی", price: 1800, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"], featured: true, variants: sizes.map((s) => ({ options: { Size: s }, stock: 20 })) },
     { name: "Team Shorts", ur: "ٹیم شارٹس", price: 1100, cat: 2, imgs: ["1521572163474-6864f9cf17ab", "1489987707025-afc232f7ea0f"], variants: sizes.map((s) => ({ options: { Size: s }, stock: 20 })) },
-    { name: "Sports Socks (3 Pairs)", ur: "اسپورٹس موزے (3 جوڑے)", price: 900, cat: 2, imgs: ["1489987707025-afc232f7ea0f", "1521572163474-6864f9cf17ab"] },
+    { name: "Sports Socks (3 Pairs)", ur: "اسپورٹس موزے (3 جوڑے)", price: 900, cat: 2, imgs: ["1791598638669-d8f5ef5de755", "1631024724206-6ccc65ab31bd"] },
     { name: "Grip Tape (Pack of 3)", ur: "گرپ ٹیپ (3)", price: 750, cat: 2, imgs: ["1776923563156-78ed1e0121a1", "1722003184213-b5dfa47e2476"] },
   ],
 };
@@ -880,7 +931,7 @@ const WOMENS_SHOE_CATALOGUE: EcommerceSeed = {
   pool: T.heels,
   products: [
     { name: "Classic Pumps – Nude", ur: "کلاسک پمپس – نیوڈ", price: 3900, cat: 0, imgs: ["1535043934128-cf0b28d52f95", "1591884807537-0bce39888fe0"], featured: true, tags: ["bestseller"], variants: [36, 37, 38, 39, 40, 41].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
-    { name: "Glitter Bridal Pumps – Silver", ur: "گلیٹر برائیڈل پمپس – سلور", price: 6900, compare: 7900, cat: 0, imgs: ["1581101767113-1677fc2beaa8", "1632793039179-8d97795d20c6"], featured: true, tags: ["new"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 5 })) },
+    { name: "Glitter Bridal Pumps – Silver", ur: "گلیٹر برائیڈل پمپس – سلور", price: 6900, compare: 7900, cat: 0, imgs: ["1581101767113-1677fc2beaa8", "1524553879936-2ff074ae5816"], featured: true, tags: ["new"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 5 })) },
     { name: "Pointed Stilettos – Black", ur: "پوائنٹڈ اسٹیلیٹوز – سیاہ", price: 4800, cat: 0, imgs: ["1596703263926-eb0762ee17e4", "1551489186-ccb95a1ea6a3"], featured: true, variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
     { name: "Patent Stilettos – Pink", ur: "پیٹنٹ اسٹیلیٹوز – گلابی", price: 5200, cat: 0, imgs: ["1573100925118-870b8efc799d", "1686668572519-1793f1f5f37f"], variants: [36, 37, 38, 39, 40].map((n) => ({ options: { Size: String(n) }, stock: 5 })) },
     { name: "Women's Ankle Boots – Tan", ur: "خواتین اینکل بوٹس – ٹین", price: 5950, cat: 0, imgs: ["1531310197839-ccf54634509e"], variants: [36, 37, 38, 39, 40, 41].map((n) => ({ options: { Size: String(n) }, stock: 6 })) },
@@ -941,6 +992,63 @@ const SHORT_COPY: Partial<Record<CategoryKey, [string, string]>> = {
   sports: ["Tested gear with cash on delivery across Pakistan.", "جانچا ہوا سامان، پورے پاکستان میں کیش آن ڈیلیوری۔"],
   electronics: ["Sealed box with warranty card and invoice.", "سیل بند ڈبہ، وارنٹی کارڈ اور انوائس کے ساتھ۔"],
   medical: ["Sealed pack with warranty, delivered by the pharmacy.", "سیل بند پیک وارنٹی کے ساتھ، فارمیسی کی طرف سے ڈیلیوری۔"],
+};
+
+/**
+ * Card line (also the PDP meta description) of each sports product, by English name: what is particular to it. The store
+ * line "Tested gear with cash on delivery across Pakistan." was the same on every sports product (sports-03, sports-05).
+ */
+const SPORTS_SHORT: Record<string, [string, string]> = {
+  "English Willow Cricket Bat – Grade 2": ["Grade 2 English willow from Sialkot, knocked-in and ready to play, with a full cane handle.", "سیالکوٹ کی گریڈ 2 انگلش ولو، نوکنگ شدہ اور کھیلنے کے لیے تیار، مکمل کین ہینڈل کے ساتھ۔"],
+  "Kashmir Willow Bat": ["Kashmir willow for club and street cricket, with a lighter pick-up for growing players.", "کلب اور گلی کرکٹ کے لیے کشمیر ولو، بڑھتے کھلاڑیوں کے لیے ہلکا وزن۔"],
+  "Hard Ball (Pack of 6)": ["Six hand-stitched leather balls for nets and club matches.", "نیٹس اور کلب میچز کے لیے ہاتھ سے سلی چمڑے کی چھ گیندیں۔"],
+  "Batting Pads & Gloves Set": ["Lightweight batting pads with matching gloves, for nets and matches.", "نیٹس اور میچز کے لیے ہلکے بیٹنگ پیڈ اور ان سے میچ کرتے دستانے۔"],
+  "Match Football – Thermo Bonded": ["Size 5 thermo-bonded match ball made in Sialkot: a true flight and little water uptake.", "سیالکوٹ میں بنا سائز 5 تھرمو بانڈڈ میچ بال: سیدھی اڑان اور بہت کم پانی جذب کرتا ہے۔"],
+  "Training Football (Size 4)": ["Size 4 machine-stitched training ball for juniors and five-a-side.", "جونیئرز اور فائیو اے سائیڈ کے لیے سائز 4 کا مشین سے سلا ٹریننگ بال۔"],
+  "Training Footballs (Pack of 3)": ["Three size 5 training balls for team practice, with a mesh carry bag.", "ٹیم پریکٹس کے لیے سائز 5 کی تین ٹریننگ گیندیں، جالی والے بیگ کے ساتھ۔"],
+  "Club Football Size 5": ["Size 5 hand-stitched club ball for grass and turf pitches.", "گھاس اور ٹرف کے میدانوں کے لیے سائز 5 کا ہاتھ سے سلا کلب بال۔"],
+  "Adjustable Dumbbell Set 20kg": ["Two adjustable dumbbells with spin-lock collars and plates up to 20 kg in total.", "اسپن لاک کالرز والے دو ایڈجسٹ ایبل ڈمبل، کل 20 کلو تک کی پلیٹس کے ساتھ۔"],
+  "Rubber Hex Dumbbells (Pair)": ["Rubber hex dumbbells in pairs of 5, 7.5 or 10 kg that neither roll nor mark the floor.", "5، 7.5 یا 10 کلو کی جوڑی میں ربر ہیکس ڈمبلز، جو نہ لڑھکتے ہیں نہ فرش پر نشان چھوڑتے ہیں۔"],
+  "Olympic Barbell 20kg": ["20 kg Olympic bar, 2.2 m long, with a knurled grip and 50 mm sleeves.", "20 کلو کا اولمپک بار، 2.2 میٹر لمبا، کھردری گرفت اور 50 ملی میٹر سلیوز کے ساتھ۔"],
+  "Bumper Plates Set 50kg": ["50 kg of solid rubber bumper plates, safe to drop on a home-gym floor.", "50 کلو ٹھوس ربر بمپر پلیٹس، جنہیں گھر کے جم کے فرش پر گرانا محفوظ ہے۔"],
+  "Magnetic Spin Bike": ["Quiet magnetic resistance, an 18 kg flywheel and a screen for time, speed and calories.", "خاموش میگنیٹک ریزسٹنس، 18 کلو کا فلائی وہیل اور وقت، رفتار اور کیلوریز کی اسکرین۔"],
+  "Battle Rope 12m": ["A 12 m, 38 mm battle rope with a protective sleeve, for conditioning circuits.", "حفاظتی کور والا 12 میٹر، 38 ملی میٹر بیٹل روپ، کنڈیشننگ سرکٹس کے لیے۔"],
+  "Suspension Trainer Kit": ["Straps, handles and a door anchor for full-body workouts at home.", "گھر پر پورے جسم کی ورزش کے لیے اسٹریپس، ہینڈلز اور دروازے کا اینکر۔"],
+  "Yoga Mat 6mm": ["A 6 mm non-slip mat with a carry strap, for yoga, stretching and floor work.", "کیری اسٹریپ والا 6 ملی میٹر نان سلپ میٹ، یوگا، اسٹریچنگ اور فرش کی ورزش کے لیے۔"],
+  "Pro Exercise Mat 10mm": ["A 10 mm cushioned mat for floor work, core training and stretching.", "فرش کی ورزش، کور ٹریننگ اور اسٹریچنگ کے لیے 10 ملی میٹر کا نرم میٹ۔"],
+  "4-Person Dome Tent – Waterproof": ["Sleeps four, with a waterproof flysheet and a porch for boots and bags.", "چار افراد کے لیے، واٹر پروف فلائی شیٹ اور جوتوں اور بیگز کے لیے برآمدہ۔"],
+  "Sleeping Bag (-5°C)": ["Rated to -5°C for nights at Deosai and Fairy Meadows; packs into its own sack.", "منفی 5 ڈگری تک کے لیے، دیوسائی اور فیری میڈوز کی راتوں کے لیے؛ اپنے تھیلے میں پیک ہو جاتا ہے۔"],
+  "Camping Chair – Foldable": ["Folds flat in seconds, with a cup holder and a carry bag.", "سیکنڈوں میں فولڈ، کپ ہولڈر اور کیری بیگ کے ساتھ۔"],
+  "Portable Gas Stove": ["A single-burner stove in a carry case, for tea and cooking at camp.", "کیری کیس میں ایک برنر کا چولہا، کیمپ میں چائے اور کھانا پکانے کے لیے۔"],
+  "Trekking Backpack 50L": ["50 litres with a padded hip belt, a rain cover and side pockets for long treks.", "50 لیٹر، گدی دار ہپ بیلٹ، رین کور اور سائیڈ جیبوں کے ساتھ، لمبے ٹریکس کے لیے۔"],
+  "Hiking Boots – Waterproof": ["Waterproof boots with ankle support and a grippy sole, sizes 39–45.", "ٹخنوں کو سہارا دینے والے واٹر پروف بوٹس، مضبوط گرفت والا سول، سائز 39 تا 45۔"],
+  "Trekking Poles (Pair)": ["Adjustable aluminium poles with cork grips and snow baskets, sold as a pair.", "کارک گرپ اور اسنو باسکٹ والی ایڈجسٹ ایبل ایلومینیم پولز، جوڑی میں۔"],
+  "Windproof Jacket": ["A light windproof shell that packs into its own pocket, sizes S–XL.", "ہلکی ونڈ پروف جیکٹ جو اپنی ہی جیب میں پیک ہو جاتی ہے، سائز S تا XL۔"],
+  "Headlamp 300 Lumens": ["300 lumens with a red-light mode, rechargeable over USB.", "300 لیومنز، سرخ روشنی کا موڈ، یو ایس بی سے چارج ہونے والا۔"],
+  "Insulated Water Bottle 1L": ["A 1 litre steel bottle that keeps tea hot for 12 hours.", "1 لیٹر کی اسٹیل بوتل جو چائے کو 12 گھنٹے گرم رکھتی ہے۔"],
+  "First Aid Kit – Outdoor": ["A compact kit with bandages, antiseptic, blister plasters and a foil blanket.", "پٹیاں، اینٹی سیپٹک، چھالوں کے پلاسٹر اور فوائل کمبل والی مختصر کٹ۔"],
+  "Hurricane Lantern": ["A classic kerosene lantern with a glass chimney, for camp and power cuts.", "شیشے کی چمنی والی روایتی مٹی کے تیل کی لالٹین، کیمپ اور لوڈ شیڈنگ کے لیے۔"],
+  "Carbon Badminton Racket": ["A full-carbon, head-light frame for fast defence, strung at 24 lbs.", "تیز دفاع کے لیے ہلکے سر والا مکمل کاربن فریم، 24 پاؤنڈ پر اسٹرنگ شدہ۔"],
+  "Feather Shuttlecocks (Tube of 12)": ["Twelve goose-feather shuttles for club play, speed 77.", "کلب کھیل کے لیے ہنس کے پروں کی بارہ شٹلز، اسپیڈ 77۔"],
+  "Badminton Racket Pair Set": ["Two aluminium rackets with a shuttle and a cover, for families and beginners.", "دو ایلومینیم ریکٹ، ایک شٹل اور کور کے ساتھ، فیملیز اور نئے کھلاڑیوں کے لیے۔"],
+  "Court Shoes – Non-marking": ["Non-marking gum soles with side support for quick court moves, sizes 39–45.", "تیز حرکت کے لیے سائیڈ سپورٹ اور نشان نہ چھوڑنے والا گم سول، سائز 39 تا 45۔"],
+  "Graphite Tennis Racket": ["A graphite frame with a 100 sq in head, strung and ready to play.", "100 مربع انچ ہیڈ والا گریفائٹ فریم، اسٹرنگ شدہ اور کھیلنے کے لیے تیار۔"],
+  "Tennis Balls (Can of 3)": ["Pressurised all-court balls in a sealed can of three.", "ہر کورٹ کے لیے پریشرائزڈ گیندیں، تین کا سیل بند ڈبہ۔"],
+  "Padel Racket – Pro": ["A carbon face over an EVA foam core, with a round head for control.", "ای وی اے فوم کور پر کاربن فیس، کنٹرول کے لیے گول ہیڈ کے ساتھ۔"],
+  "Racket Bag – 6 Pack": ["Holds six rackets, with a shoe pocket and padded shoulder straps.", "چھ ریکٹ کی جگہ، جوتوں کی جیب اور گدی دار کندھے کے اسٹریپس کے ساتھ۔"],
+  "Custom Team Jersey (Sublimated)": ["Sublimated in your club colours, with names and numbers; sizes S–XL.", "آپ کے کلب کے رنگوں میں سبلیمیشن پرنٹ، نام اور نمبر کے ساتھ؛ سائز S تا XL۔"],
+  "Team Shorts": ["Breathable polyester shorts with an elastic waist, to match the team jerseys.", "لچکدار کمر والی ہوا دار پالئیسٹر شارٹس، ٹیم جرسیوں سے میچ کرتی ہوئی۔"],
+  "Sports Socks (3 Pairs)": ["Three pairs of cushioned crew socks for court and field.", "کورٹ اور میدان کے لیے گدی دار کریو موزوں کے تین جوڑے۔"],
+  "Grip Tape (Pack of 3)": ["Three tacky overgrips for badminton, tennis and padel handles.", "بیڈمنٹن، ٹینس اور پیڈل ہینڈلز کے لیے تین چپکنے والی اوور گرپس۔"],
+  "Junior Cricket Bat": ["A light Kashmir willow bat in sizes 3 to 5, easy for young players to swing.", "سائز 3 تا 5 میں ہلکا کشمیر ولو بیٹ، چھوٹے کھلاڑیوں کے لیے چلانا آسان۔"],
+  "Tape Balls (Pack of 6)": ["Six taped tennis balls for street and backyard cricket.", "گلی اور صحن کی کرکٹ کے لیے ٹیپ لگی چھ ٹینس گیندیں۔"],
+  "Kids Football (Size 3)": ["A size 3 soft-touch ball for children up to 8.", "8 سال تک کے بچوں کے لیے سائز 3 کا نرم فٹبال۔"],
+  "Mini Football Set (3 Balls)": ["Three mini balls for garden games and practice drills.", "باغ کے کھیلوں اور پریکٹس ڈرلز کے لیے تین چھوٹی گیندیں۔"],
+  "Junior Basketball (Size 5)": ["A size 5 rubber basketball with a good grip, for juniors and school courts.", "اچھی گرفت والا سائز 5 ربر باسکٹ بال، جونیئرز اور اسکول کورٹس کے لیے۔"],
+  "Junior Badminton Set": ["Two short-handled rackets and three shuttles, sized for children.", "بچوں کے سائز کے دو چھوٹے ہینڈل والے ریکٹ اور تین شٹلز۔"],
+  "Kids Tennis Racket": ["A 23-inch junior racket, light enough for first lessons.", "23 انچ کا جونیئر ریکٹ، پہلے اسباق کے لیے کافی ہلکا۔"],
+  "Swimming Goggles & Cap Set": ["Anti-fog goggles with a silicone cap, for beginners and swimming class.", "دھند سے بچانے والی گوگلز اور سلیکون کیپ، نئے تیراکوں اور سوئمنگ کلاس کے لیے۔"],
+  "School PE Kit (Shirt + Shorts)": ["A breathable shirt and shorts for school PE, ages 6 to 13.", "اسکول پی ای کے لیے ہوا دار شرٹ اور شارٹس، عمر 6 سے 13 سال۔"],
 };
 
 /** A value from `seedAttributes`: a plain string (brand, model) or `{ en, ur }`, as an [en, ur] pair. */
@@ -1015,12 +1123,17 @@ function productCopy(key: CategoryKey, p: ProductSeed, city: string, profile: Pr
   if (p.medical) {
     const m = p.medical;
     const strength = m.strength && m.strength !== "—" ? ` ${m.strength}` : "";
+    // Urdu pages get an Urdu line around the generic name, strength and maker, which stay in Latin script (isolated, so
+    // their "+" and "·" keep their place in RTL text): "گولی: Amoxicillin + Clavulanic acid 625mg، GSK Pakistan کی تیار کردہ"
+    const iso = (latin: string) => `\u2068${latin}\u2069`;
+    const formUr = dosageFormLabel(m.dosageForm, "ur");
+    const madeUr = `${iso(`${m.genericName}${strength}`)}، ${iso(m.manufacturer)} کی تیار کردہ`;
     return {
-      shortDesc: J(ls(`${m.genericName}${strength} · ${m.manufacturer}`, ur(`${m.genericName}${strength} · ${m.manufacturer}`))),
+      shortDesc: J(ls(`${m.genericName}${strength} · ${m.manufacturer}`, ur(`${formUr}: ${madeUr}`))),
       description: J(
         ls(
           `${p.name} (${m.genericName}${strength}), ${m.dosageForm.toLowerCase()} by ${m.manufacturer}. Dispensed by a registered pharmacist from original stock, with the batch number and expiry date on the pack.${m.requiresPrescription ? " A valid prescription is checked before dispatch." : ""} Take only as directed by your doctor.`,
-          ur(`${p.ur}۔ رجسٹرڈ فارماسسٹ کی نگرانی میں اصل اسٹاک سے فراہم، پیک پر بیچ نمبر اور ایکسپائری درج ہے۔${m.requiresPrescription ? " روانگی سے پہلے درست نسخہ چیک کیا جاتا ہے۔" : ""} صرف ڈاکٹر کی ہدایت کے مطابق استعمال کریں۔`),
+          ur(`${p.ur}، ${formUr}: ${madeUr}۔ رجسٹرڈ فارماسسٹ کی نگرانی میں اصل اسٹاک سے فراہم، پیک پر بیچ نمبر اور ایکسپائری درج ہے۔${m.requiresPrescription ? " روانگی سے پہلے درست نسخہ چیک کیا جاتا ہے۔" : ""} صرف ڈاکٹر کی ہدایت کے مطابق استعمال کریں۔`),
         ),
       ),
     };
@@ -1040,8 +1153,10 @@ function productCopy(key: CategoryKey, p: ProductSeed, city: string, profile: Pr
   const [storeEn, storeUr] = SHORT_COPY[key] ?? ["Cash on delivery anywhere in Pakistan.", "پورے پاکستان میں کیش آن ڈیلیوری۔"];
   // the card line starts with what is particular to the product, so the PDP meta descriptions are not all the same
   const lead = productLead(p);
-  const shortEn = lead ? `${lead[0]}. ${storeEn}` : storeEn;
-  const shortUr = lead ? `${lead[1]}۔ ${storeUr}` : storeUr;
+  // a product's own card line (sports products: SPORTS_SHORT) replaces the composed one
+  const own = p.short ?? (key === "sports" ? SPORTS_SHORT[p.name] : undefined);
+  const shortEn = own ? own[0] : lead ? `${lead[0]}. ${storeEn}` : storeEn;
+  const shortUr = own ? own[1] : lead ? `${lead[1]}۔ ${storeUr}` : storeUr;
   const [deliveryEn, deliveryUr]: [string, string] =
     profile.delivery === "express"
       ? [`Delivered within 60 minutes in ${city}, cash on delivery.`, `${cu} میں 60 منٹ کے اندر ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔`]
@@ -1128,8 +1243,9 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
   if ((await db.shippingZone.count({ where: { tenantId } })) === 0) {
     await db.shippingZone.createMany({
       data: [
-        // same-day / 60-minute stores: the checkout ETA of their own city is not "1-2 days"
-        { tenantId, name: city, cities: [city], fee: 150, freeAbove: 3000, etaDays: profile.delivery ? "0-1" : "1-2", sortOrder: 0 },
+        // same-day / 60-minute stores: the checkout ETA of their own city is not "1-2 days". A 60-minute store says
+        // "Same day" ("0"), not "Same or next day" ("0-1"): every section of medical-03 promises about an hour
+        { tenantId, name: city, cities: [city], fee: 150, freeAbove: 3000, etaDays: profile.delivery === "express" ? "0" : profile.delivery ? "0-1" : "1-2", sortOrder: 0 },
         { tenantId, name: "Rest of Pakistan", cities: [], fee: 250, freeAbove: 5000, etaDays: "2-4", sortOrder: 1 },
       ],
     });
@@ -1231,13 +1347,24 @@ async function seedRestaurant(db: Db, tenantId: string, key: "pizza" | "bakery",
         ...breads.items.slice(0, 1),
       ],
     };
+    // Daily Crust (bakery-02): the loaves its hero, About and reviews name (sourdough, croissants, milk bread) lead the
+    // bread list, then whole wheat and garlic bread, then the patties and buns
+    const breadFirst: MenuCat = {
+      ...breads,
+      items: [
+        { name: "Sourdough Loaf", ur: "سار ڈو لوف", price: 650, sizes: [{ name: "Half loaf", price: -300 }, { name: "Full loaf", price: 0 }], tags: ["bestseller"], desc: "Slow-fermented for 24 hours, with a crackling crust and a soft, open crumb.", descUr: "24 گھنٹے آہستہ خمیر، کڑکڑاتی کرسٹ اور اندر سے نرم، ہوادار۔", img: "1778472459221-0df20e520241" },
+        { name: "Butter Croissant", ur: "بٹر کروسان", price: 220, sizes: piece(1, 200), desc: "Flaky, all-butter layers, baked every morning.", descUr: "خالص مکھن کی خستہ تہیں، ہر صبح تازہ بیک۔", img: "1629610207316-1f58e0ea19e4" },
+        { name: "Milk Bread", ur: "ملک بریڈ", price: 260, sizes: [{ name: "Small", price: 0 }, { name: "Large", price: 160 }], desc: "Soft, slightly sweet sandwich loaf made with fresh milk.", descUr: "تازہ دودھ سے بنی نرم، ہلکی میٹھی سینڈوچ بریڈ۔", img: "1598373182133-52452f7691ef" },
+        ...[2, 1, 0, 3].map((k) => breads.items[k]),
+      ],
+    };
     // Cake Studio (bakery-03): custom cakes only, no savouries; Daily Crust (bakery-02): breads lead
     return profile.menu === "mithai"
       ? [mithai, { ...cakes, items: cakes.items.slice(0, 3) }, namkeen, cookies]
       : profile.menu === "cakes"
         ? [cakes, pastries, cookies]
         : profile.menu === "bread"
-          ? [breads, cakes, pastries, cookies]
+          ? [breadFirst, cakes, pastries, cookies]
           : [cakes, pastries, breads, cookies];
   };
   const menu: MenuCat[] =
@@ -1506,6 +1633,9 @@ const BLUE_COLLAR_JOBS: JobSeed[] = [
   JOBS[0],
 ].map((j) => ({ ...j, feat: /heavy duty driver|electrician – industrial|welder 6g|construction labour/i.test(j.title) }));
 
+/** Senior titles (executive search): a single hire with professional requirements, not a trade crew with a labour visa. */
+const SENIOR_TITLE = /\b(manager|director|chief|head|gm)\b/i;
+
 /** "a Driver" / "an Accountant" / "a UI/UX Designer". */
 const article = (word: string) => (/^[aeiou]/i.test(word) && !/^(u[a-z]*\/|uni|us[aeiou]|eu)/i.test(word) ? "an" : "a");
 
@@ -1547,6 +1677,13 @@ function jobTexts(j: JobSeed, city: string): { desc: LocalizedString; req: Local
     return {
       desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} in ${j.location}. Interviews are held at our ${city} office.`, `ادارہ ${co} کو ${placeUr(j.location)} میں ${j.ur} کی ضرورت ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں ہوں گے۔`),
       req: ls("Relevant degree or diploma. Experience as listed. Two professional references.", "متعلقہ ڈگری یا ڈپلومہ۔ درج کردہ تجربہ۔ دو پیشہ ورانہ حوالہ جات۔"),
+    };
+  // a senior role overseas (executive search: one General Manager, one Project Director) is no labour visa: "a Hotel
+  // General Manager", a relocation package and professional requirements, not "… staff", GAMCA and a police certificate
+  if (SENIOR_TITLE.test(j.title))
+    return {
+      desc: ls(`${j.company} is hiring ${article(j.title)} ${j.title} for ${j.location}, ${j.country}. The package includes housing and relocation support. Interviews are held at our ${city} office or by video call.`, `ادارہ ${co} کو ${placeUr(j.location)}، ${placeUr(j.country)} کے لیے ${j.ur} درکار ہے۔ پیکج میں رہائش اور منتقلی میں مدد شامل ہے۔ انٹرویو ہمارے ${cu} کے دفتر میں یا ویڈیو کال پر ہوں گے۔`),
+      req: ls("Relevant degree and the experience listed. A valid passport. Two professional references.", "متعلقہ ڈگری اور درج کردہ تجربہ۔ کارآمد پاسپورٹ۔ دو پیشہ ورانہ حوالہ جات۔"),
     };
   return {
     // ("staff" only after a trade: not "Airline Ground Staff staff" / "Cabin Crew staff")
@@ -2149,7 +2286,8 @@ const REVIEWS: Record<CategoryKey, Review[]> = {
     ["The monthly refill of my diabetes medicines is now just one WhatsApp message.", "شوگر کی ماہانہ دواؤں کی ری فِل اب صرف ایک واٹس ایپ میسج ہے۔", "f"],
   ],
   pizza: [
-    ["The best chicken tikka pizza in town, delivered hot within 30 minutes.", "شہر کا بہترین چکن تکہ پیزا، 30 منٹ میں گرم گرم ڈیلیور ہوا۔", "m"],
+    // (no minute promise: the checkout quotes the zone's own ETA, about 70 minutes with the kitchen time)
+    ["The best chicken tikka pizza in town, delivered hot and fast.", "شہر کا بہترین چکن تکہ پیزا، جلدی اور گرم گرم ڈیلیور ہوا۔", "m"],
     ["Ordered the family deal for my son's birthday party; the kids loved the crown crust.", "بیٹے کی سالگرہ پارٹی کے لیے فیملی ڈیل منگوائی، بچوں کو کراؤن کرسٹ بہت پسند آیا۔", "f"],
     ["Online ordering is so convenient and the order status updates are accurate.", "آن لائن آرڈرنگ بہت آسان ہے اور آرڈر کی اپڈیٹس درست آتی ہیں۔", "m"],
     ["Generous toppings and a crispy base every single time.", "ہر بار بھرپور ٹاپنگز اور کرسپی بیس۔", "f"],
@@ -2404,6 +2542,23 @@ const signageFaq = (city: string): Faq[] => {
   ];
 };
 
+/**
+ * Home appliances & solar (electronics-03, "Installation included"): installation, warranty claims and the solar survey
+ * first, then delivery, payment and returns. Six questions, so the two-column FAQ splits 3 + 3. Payment is cash on delivery
+ * only, like every demo store (the checkout offers nothing else).
+ */
+const applianceFaq = (city: string): Faq[] => {
+  const cu = cityInfo(city).ur;
+  return [
+    ["Is installation included?", "کیا تنصیب شامل ہے؟", `Yes, in ${city}. Our own technicians install refrigerators, washing machines and ovens free on the day of delivery or the next day: unpacking, levelling, water and drain connections and a test run, and they take the packaging away. A wall bracket, extra pipe or a new socket is quoted before the work starts.`, `جی ہاں، ${cu} میں۔ ہمارے اپنے ٹیکنیشنز فریج، واشنگ مشین اور اوون کی تنصیب ڈیلیوری کے دن یا اگلے دن مفت کرتے ہیں: پیکنگ کھولنا، برابر کرنا، پانی اور نکاسی کے کنکشن اور ٹیسٹ رن، اور پیکنگ کا سامان ساتھ لے جاتے ہیں۔ دیوار کا بریکٹ، اضافی پائپ یا نیا ساکٹ ہو تو کام سے پہلے اس کی قیمت بتا دی جاتی ہے۔`],
+    ["How do I claim the warranty?", "وارنٹی کلیم کیسے کروں؟", "Send your order number and a photo or video of the fault on WhatsApp. We book the brand's service visit for you and follow it up until the unit is repaired or replaced. The warranty of each product is listed on its page.", "اپنا آرڈر نمبر اور خرابی کی تصویر یا ویڈیو واٹس ایپ پر بھیجیں۔ ہم کمپنی کے سروس وزٹ کی بکنگ کرتے ہیں اور مرمت یا تبدیلی تک پیروی کرتے ہیں۔ ہر پروڈکٹ کی وارنٹی اس کے صفحے پر درج ہے۔"],
+    ["Do you survey the site before a solar quote?", "کیا سولر کوٹ سے پہلے سائٹ کا سروے ہوتا ہے؟", `Yes, and the survey is free in ${city} and nearby cities. Our engineer checks the roof, the shade and your load, and you get a written quote within 48 hours. Installation follows within 7–10 days of the survey, and we file the net-metering application for you.`, `جی ہاں، اور ${cu} اور قریبی شہروں میں سروے مفت ہے۔ ہمارا انجینئر چھت، سائے اور آپ کے لوڈ کا جائزہ لیتا ہے، اور 48 گھنٹے میں تحریری کوٹ مل جاتا ہے۔ سروے کے 7 سے 10 دن کے اندر تنصیب ہوتی ہے، اور نیٹ میٹرنگ کی درخواست ہم جمع کراتے ہیں۔`],
+    ["How long does delivery take?", "ڈیلیوری میں کتنا وقت لگتا ہے؟", `1-2 working days within ${city} and 2-4 working days to other cities. Large appliances come on our own vehicle, carried to your floor.`, `${cu} میں 1 سے 2 ورکنگ دن اور دوسرے شہروں میں 2 سے 4 ورکنگ دن۔ بڑے آلات ہماری اپنی گاڑی پر آتے ہیں اور آپ کی منزل تک پہنچائے جاتے ہیں۔`],
+    ["How do I pay?", "ادائیگی کیسے ہوتی ہے؟", "Cash on delivery: you pay when the appliance reaches you and you have checked it, or when a solar system is installed and running. Nothing is paid in advance.", "کیش آن ڈیلیوری: آلہ ملنے اور چیک کرنے کے بعد، یا سولر سسٹم کی تنصیب مکمل ہو کر چلنے پر ادائیگی کریں۔ پیشگی کوئی رقم نہیں لی جاتی۔"],
+    ["Can I return an appliance?", "کیا میں کوئی آلہ واپس کر سکتا ہوں؟", "An unused appliance in its sealed box can be returned or exchanged within 7 days of delivery. A unit that arrives damaged or faulty is replaced free: tell us within 48 hours, with a photo.", "سیل بند ڈبے میں غیر استعمال شدہ آلہ ڈیلیوری کے 7 دن کے اندر واپس یا تبدیل ہو سکتا ہے۔ خراب یا ٹوٹا ہوا آلہ پہنچے تو 48 گھنٹے میں تصویر کے ساتھ بتائیں، اسے مفت تبدیل کیا جاتا ہے۔"],
+  ];
+};
+
 /** IT recruiter (recruiting-09): free for candidates, technical screening, remote roles. */
 const IT_RECRUIT_FAQ: Faq[] = [
   ["How do I apply?", "درخواست کیسے دوں؟", "Open any vacancy and send your CV with a GitHub or portfolio link. Shortlisted candidates hear from us within 3 working days.", "کسی بھی آسامی کو کھولیں اور اپنا سی وی گِٹ ہب یا پورٹ فولیو لنک کے ساتھ بھیجیں۔ شارٹ لسٹ امیدواروں سے ہم 3 ورکنگ دن کے اندر رابطہ کرتے ہیں۔"],
@@ -2621,14 +2776,17 @@ const PROFILES: Record<string, Profile> = {
   // cake patisserie: cakes and cupcakes only (the bakery pool gave it a gallery of bread racks and an imarti stall)
   // ("sweet" too: the "Craving something sweet?" band matched the mithai topic)
   "bakery-01": { pool: [...T.cakes.slice(0, 8), "1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1486427944299-d1955d23e34d", "1555507036-ab1f4038808a"], own: true, topics: [[/cake|custom|wedding|birthday|designer|cupcake|celebrat|sweet|treat|dessert/, T.cakes]] },
-  // bread-first bakery: breads lead the menu, only breads and savouries are featured, bread reviews, loaves in the gallery
-  "bakery-02": { pool: ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", ...T.breads, "1555507036-ab1f4038808a"], menu: "bread", featuredMenu: ["Whole Wheat Bread", "Garlic Bread Loaf", "Chicken Patties", "Pizza Bun"], featuredMenuOnly: true, reviews: BREAD_REVIEWS },
-  // landscape sweets first (the hero is 16:9); no cake or bread photos from the category pool (and no chocolate-chip cookies)
-  "bakery-04": { pool: ["1782033032439-a2c656ca2f59", "1760263217152-009971f0bccc", MITHAI.ladoo, MITHAI.jamun, MITHAI.samosaPlatter, MITHAI.box, MITHAI.samosa, "1760263215713-a866691b58b2", "1649140041688-0f75446e707e", "1760263217153-ef719ca2da19"], own: true, hero: "mithai", menu: "mithai", topics: [[/custom|bulk|\beid\b|wedding|event/, ["1758910536889-43ce7b3199fd", MITHAI.box]]] },
+  // bread-first bakery: breads lead the menu, only breads and savouries are featured (the sourdough, croissant and milk
+  // bread its copy names first, the chalkboard opened with Chicken Patties), bread reviews, loaves in the gallery
+  "bakery-02": { pool: ["1509440159596-0249088772ff", "1586765501019-cbe3973ef8fa", "1549931319-a545dcf3bc73", ...T.breads, "1555507036-ab1f4038808a"], menu: "bread", featuredMenu: ["Sourdough Loaf", "Butter Croissant", "Milk Bread", "Whole Wheat Bread", "Garlic Bread Loaf", "Chicken Patties"], featuredMenuOnly: true, reviews: BREAD_REVIEWS },
+  // landscape sweets first (the hero is 16:9); no cake or bread photos from the category pool (and no chocolate-chip cookies);
+  // barfi, katli and a mithai tray instead of the two samosa menu photos ("Made fresh every morning" showed two samosas)
+  "bakery-04": { pool: ["1782033032439-a2c656ca2f59", "1760263217152-009971f0bccc", MITHAI.ladoo, MITHAI.jamun, MITHAI.barfi, MITHAI.box, MITHAI.tray, "1760263215713-a866691b58b2", "1649140041688-0f75446e707e", "1760263217153-ef719ca2da19", MITHAI.katli], own: true, hero: "mithai", menu: "mithai", topics: [[/custom|bulk|\beid\b|wedding|event/, ["1758910536889-43ce7b3199fd", MITHAI.box]]] },
   // custom-cake studio: designer and wedding cakes only (the 5-photo pool was topped up with bread racks), cake reviews
   "bakery-03": { menu: "cakes", pool: [...T.cakes.slice(3), "1606983340126-99ab4feaa64a", "1635117492718-695a17a5977a", "1602351447937-745cb720612f", "1606890737304-57a1ca8a5b62", "1486427944299-d1955d23e34d"], own: true, topics: [[/cake|custom|wedding|birthday|designer|cupcake|celebrat|sweet|treat|dessert/, T.cakes]], reviews: CAKE_REVIEWS },
-  // morning cafe: savouries and pastries featured next to the cakes
-  "bakery-05": { pool: ["1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1713152752939-07f9975301ea", "1486427944299-d1955d23e34d"], featuredMenu: ["Chicken Patties", "Pizza Bun", "Cheesecake Slice", "Chocolate Pastry"] },
+  // morning cafe: savouries and pastries featured next to the cakes; cafe, croissant and pastry photos only (`own`: the
+  // bakery pool topped its gallery up with a mithai counter and an imarti stall)
+  "bakery-05": { pool: [...T.cafe, "1555507036-ab1f4038808a", "1498099916438-d96f52d0c7ff", "1486427944299-d1955d23e34d", "1606983340126-99ab4feaa64a", "1713152752939-07f9975301ea"], own: true, featuredMenu: ["Chicken Patties", "Pizza Bun", "Cheesecake Slice", "Chocolate Pastry"] },
   // women's brands: women's photos only (no menswear group shot on a Womenswear tile) and a women's catalogue
   "clothing-01": { pool: [...T.bridal, ...T.womenswear], own: true, people: "women", catalogue: WOMENS_CLOTHING_CATALOGUE },
   "clothing-03": { pool: [...T.womenswear, ...T.bridal], own: true, people: "women", catalogue: WOMENS_CLOTHING_CATALOGUE },
@@ -2639,30 +2797,37 @@ const PROFILES: Record<string, Profile> = {
   // the category tiles show the categories' photos
   "blades-01": { pool: FORGE_POOL, own: true, catalogue: FORGE_CATALOGUE, reviews: FORGE_REVIEWS, productReviews: FORGE_PRODUCT_REVIEWS, faq: forgeFaq, keepOrders: true, categoryTiles: true },
   "blades-02": { pool: T.swords },
-  "blades-03": { pool: [...T.hunting, ...T.forge], catalogue: OUTDOOR_KNIFE_CATALOGUE, reviews: OUTDOOR_KNIFE_REVIEWS },
+  // outdoor knives (`own`: the blades pool gave its gallery swords and chef knives), then camping scenes
+  "blades-03": { pool: [...T.hunting, ...T.forge, "1464547323744-4edd0cd0c746", "1537905569824-f89f14cceb68", "1596055746427-d5f61aa5df99"], own: true, catalogue: OUTDOOR_KNIFE_CATALOGUE, reviews: OUTDOOR_KNIFE_REVIEWS },
   "blades-04": { pool: T.chefKnives, catalogue: KITCHEN_KNIFE_CATALOGUE, reviews: KITCHEN_KNIFE_REVIEWS },
   // (a "Consoles & controllers" tile gets a console photo that is not the Xbox pad / PS5 card photo)
   "electronics-02": { pool: [...T.gaming, ...T.consoles, "1606144042614-b2417e99c4e3", "1587202372775-e229f172b9d7", "1598550476439-6847785fcea6", "1616588589676-62b3bd4ff6d2"], own: true, topics: [[/console|controller|playstation|xbox/, T.consoles]], catalogue: GAMING_CATALOGUE, reviews: GAMING_REVIEWS },
-  "electronics-03": { pool: [...T.appliances, "1626806787461-102c1bfaaea1", "1571175443880-49e1d25b2bc5", ...T.solar], own: true, catalogue: APPLIANCE_CATALOGUE, reviews: APPLIANCE_REVIEWS },
-  "gifts-01": { delivery: "city" },
-  "medical-01": { delivery: "city" },
+  // installation-first appliance & solar store: its own FAQ (installation, warranty claims, the solar survey)
+  "electronics-03": { pool: [...T.appliances, "1626806787461-102c1bfaaea1", "1571175443880-49e1d25b2bc5", ...T.solar], own: true, catalogue: APPLIANCE_CATALOGUE, reviews: APPLIANCE_REVIEWS, faq: applianceFaq },
+  // a cheerful brand: the bright ribbon box, then bright hampers (its Eid banner was a gift box on charred logs)
+  "gifts-01": { delivery: "city", pool: ["1513201099705-a9746e1e201f", ...T.hampers] },
+  // the category chips are icon chips on purpose (the catalog sets their images to ""): no product photos in them
+  "medical-01": { delivery: "city", keepEmpty: ["collections"] },
   // a bright pharmacist photo for the hero (the dark pharmacy street front read dull under the navy overlay)
   "medical-03": { pool: ["1580281657527-47f249e8f4df", "1576091358783-a212ec293ff3", "1615486511484-92e172cc4fe0", "1624362772755-4d5843e67047", "1628771065518-0d82f1938462"], delivery: "express" },
-  // handmade leather and khussa house
-  "shoes-02": { pool: [...T.khussa, "1614253429340-98120bd6d753", "1449505278894-297fdb3edbc1", "1533867617858-e7b97e060509", "1520639888713-7851133b1ed0", "1603487742131-4160ec999306"], own: true, catalogue: HANDMADE_SHOE_CATALOGUE },
+  // handmade leather and khussa house: workshop photos first, so the "made by hand" row and the lookbook are not the
+  // product cards again
+  "shoes-02": { pool: [...T.shoeWorkshop, ...T.khussa, "1614253429340-98120bd6d753", "1449505278894-297fdb3edbc1", "1533867617858-e7b97e060509", "1520639888713-7851133b1ed0", "1603487742131-4160ec999306"], own: true, catalogue: HANDMADE_SHOE_CATALOGUE },
   // sports shoes with more photos than the six-photo category pool; the featured row is the sports and everyday pairs,
   // not oxfords, monk straps and heels
   "shoes-03": { pool: ["1571008887538-b36bb32f4571", "1597892657493-6847b9640bac", "1709258228137-19a8c193be39", "1562183241-b937e95585b6", "1585944672394-4c58a015c1fb", "1469395446868-fb6a048d5ca3", "1606107557195-0e29a4b5b4aa", "1676041669566-fead69bd7007", "1590646299178-1b26ab821e34"], featuredProducts: ["Running Shoes – Air Mesh", "Training Sneakers – Olive", "Football Boots", "Gym Trainers", "Women's Sneakers – White", "Leather Strap Sandals"] },
-  // women's heels and bridal brand
-  "shoes-04": { pool: [...T.heels, ...T.khussa], own: true, people: "women", catalogue: WOMENS_SHOE_CATALOGUE, reviews: WOMENS_SHOE_REVIEWS },
+  // women's heels and bridal brand: one khussa per style (two red khussa and two kolhapuri read as repeats); the bridal
+  // banner ("mehndi, barat and walima", gold and ivory heels) gets a gold or ivory pair
+  "shoes-04": { pool: [...T.heels, T.khussa[0], T.khussa[1], T.khussa[2], T.khussa[3]], own: true, topics: [[/mehndi|barat|walima|bridal|wedding|shaadi/, T.bridalHeels]], people: "women", catalogue: WOMENS_SHOE_CATALOGUE, reviews: WOMENS_SHOE_REVIEWS },
   // cricket-first store
   "sports-01": { pool: [...T.cricket, ...T.football], hero: "cricket" },
-  "sports-02": { pool: [...T.gym, "1576678927484-cc907957088c", "1598289431512-b97b0917affc", "1599058917212-d750089bc07e"], catalogue: FITNESS_CATALOGUE, reviews: FITNESS_REVIEWS },
+  // home-gym store: home gyms and gym photos only (`own`: the sports pool gave it a cricket-and-football gallery)
+  "sports-02": { pool: [...T.homeGym, ...T.gym, "1576678927484-cc907957088c", "1598289431512-b97b0917affc", "1599058917212-d750089bc07e"], own: true, catalogue: FITNESS_CATALOGUE, reviews: FITNESS_REVIEWS },
   // kids' store: children only, also on the Cricket / Football tiles
   "sports-03": { pool: KIDS_SPORTS_CATALOGUE.pool, own: true, topics: [[/cricket|willow|\bbat\b/, KIDS_CRICKET], [/./, T.kids]], catalogue: KIDS_SPORTS_CATALOGUE, reviews: KIDS_SPORTS_REVIEWS },
   "sports-04": { pool: [...T.outdoor, ...T.north.slice(0, 3)], catalogue: OUTDOOR_CATALOGUE, reviews: OUTDOOR_REVIEWS },
   // players on court and team kits, not a red running shoe
-  "sports-05": { pool: [...T.badminton, ...T.teamKits, ...T.rackets], own: true, catalogue: RACKET_CATALOGUE, reviews: RACKET_REVIEWS },
+  "sports-05": { pool: [...T.badminton, ...T.teamKits, ...T.tennis, ...T.rackets], own: true, catalogue: RACKET_CATALOGUE, reviews: RACKET_REVIEWS },
   // yoga photos only (`own`: the gym pool gave the CTA a dumbbell rack); T.yoga[3] and [5] are teacher portraits, so
   // they come last, after a man in a standing split
   "gym-03": { pool: [T.yoga[0], T.yoga[1], T.yoga[2], T.yoga[4], T.yoga[6], "1761539157110-e21a70539dc4", T.yoga[3], T.yoga[5]], own: true, gym: "yoga", reviews: YOGA_REVIEWS, people: "women" },
@@ -2670,10 +2835,13 @@ const PROFILES: Record<string, Profile> = {
   // women-only gym: no photo with men, also on the CTA band
   "gym-05": { pool: T.ladiesGym, own: true, gym: "women", reviews: WOMEN_GYM_REVIEWS, people: "women" },
   "law-03": { law: "family", reviews: FAMILY_LAW_REVIEWS },
-  "law-04": { law: "corporate", reviews: CORPORATE_LAW_REVIEWS },
+  // corporate practice: conference rooms for the hero, About and CTA ("abstract office photo"; it got a bookshelf)
+  "law-04": { law: "corporate", reviews: CORPORATE_LAW_REVIEWS, pool: T.boardroom },
   "law-06": { law: "solo", people: "men" },
   "printing-03": { printing: "24h", reviews: PRINT_24H_REVIEWS },
   "printing-04": { pool: [...T.signs, ...T.banner], own: true, printing: "signage", reviews: SIGNAGE_REVIEWS },
+  // house exteriors that no listing uses for the hero and About (they were an apartment interior and the first listing)
+  "realestate-01": { pool: T.houses },
   // Karachi apartments and rentals: the city and apartment blocks for the hero and About (it got a listing's pool villa)
   "realestate-02": { realestate: "rentals", pool: [...T.karachi, ...T.apartments.slice(3), "1545324418-cc1a3fa10c00"] },
   // Islamabad plots: Islamabad listings only, an aerial Islamabad hero, then plots
@@ -2701,7 +2869,8 @@ const PROFILES: Record<string, Profile> = {
   "travel-08": { hero: "visa passport", pool: [...T.visa, ...T.flight] },
   // Pakistan's north, Dubai, Istanbul and Umrah only (no Kuala Lumpur, Baku or Maldives), one destination each, and
   // not the package covers first (the Istanbul hero topic had filled 3 of the 5 hero tiles)
-  "travel-09": { hero: "istanbul", pool: [T.turkey[0], T.north[2], T.dubai[2], T.umrah[4], T.dubai[4], T.turkey[4], T.north[7], T.umrah[5], T.turkey[3], T.dubai[6], T.north[0], T.dubai[0], T.umrah[0]], own: true },
+  // (then six more that no package shows, before the package covers: its gallery was 4 covers of 7)
+  "travel-09": { hero: "istanbul", pool: [T.turkey[0], T.north[2], T.dubai[2], T.umrah[4], T.dubai[4], T.turkey[4], T.north[7], T.umrah[5], T.turkey[3], T.dubai[6], T.north[8], T.dubai[7], T.turkey[6], T.north[9], T.dubai[8], T.turkey[7], T.umrah[7], T.north[0], T.dubai[0], T.umrah[0]], own: true },
   // corporate travel desk: airports and business travellers, a corporate FAQ and office hours (demoHoursFor)
   "travel-10": { hero: "flight corporate", pool: [...T.airport, ...T.flight, ...T.visa.slice(0, 2), T.dubai[2], T.dubai[6], T.hospitality[0]], own: true, reviews: BUSINESS_TRAVEL_REVIEWS, faq: () => CORPORATE_TRAVEL_FAQ },
 };
@@ -2945,6 +3114,30 @@ const photoIds = (v: unknown): string[] => [...JSON.stringify(v ?? null).matchAl
  */
 const BAND_SECTIONS = new Set(["cta", "banner", "umrah", "employersCta", "customCake", "prescriptionCta"]);
 
+/**
+ * Templates whose hero renders `hero.slides` (a slider, a photo mosaic or tiles next to the main image). Every other
+ * hero ignores the field, so the seed leaves it empty: three hidden slides took the best pool photos before any other
+ * section (travel-02's Umrah band got a Hunza range, printing-04's About and CTA got card photos) and kept them out of
+ * the gallery. tests/unit/demo-seed-content.test.ts checks this list against the template sources (`.slides`).
+ */
+export const HERO_SLIDE_TEMPLATES: ReadonlySet<string> = new Set([
+  "bakery-03",
+  "clothing-01",
+  "clothing-03",
+  "clothing-04",
+  "electronics-01",
+  "gifts-03",
+  "gym-02",
+  "kitchen-02",
+  "pizza-06",
+  "pizza-09",
+  "printing-01",
+  "recruiting-08",
+  "shoes-04",
+  "travel-06",
+  "travel-09",
+]);
+
 /** Short identifying texts of a section / repeater item (not body copy, which mentions everything). */
 const CONTEXT_KEYS = new Set(["name", "title", "label", "href", "cta", "caption", "alt", "tag"]);
 
@@ -2971,7 +3164,9 @@ function contextOf(data: Record<string, unknown>): string {
  * while other photos remain, the photos of the products, menu items, packages, services and listings.
  * A top-level photo (hero, banner, About, CTA) takes a fresh pool photo before a topic photo that is already a card's
  * main photo (the kitchen banner repeated the Karahi Set card); a tile keeps its topic first (a "Flowers" tile may show
- * a bouquet that is also sold). A card's second (hover) photo is used before its main one.
+ * a bouquet that is also sold). A card's second (hover) photo is used before its main one. A template profile that is
+ * not `own` uses its own photos before the category's. Heroes that do not render `hero.slides` (HERO_SLIDE_TEMPLATES)
+ * get no slides, and a profile's `keepEmpty` sections keep the empty images their catalog entry sets.
  * Values somebody already set are never touched, so re-running the seed is safe; with `refresh` the photos a
  * previous seed wrote are chosen again, except the photos a template's catalog entry pins in its section defaults.
  * Afterwards the seeded gallery photos that repeat a section photo (or each other) are swapped for unused ones, or
@@ -2988,6 +3183,14 @@ export async function fillDemoSectionImages(
 ): Promise<number> {
   const profile = profileFor(opts.templateId);
   const pool = photoPool(profile, categoryKey);
+  // A non-`own` profile's pool is followed by the category's photos; its own photos (even a card's hover photo) come
+  // first: sports-02, a home-gym store, got a cricket ball as its hero and a football as its "Complete home gym
+  // packages" banner from the sports pool while gym photos were left. (`own` profiles have no category photos.)
+  const ownPool = !profile.own && profile.pool?.length ? [...new Set(profile.pool)] : [];
+  // heroes that do not render `hero.slides` get none (see HERO_SLIDE_TEMPLATES); without a template id, as before.
+  // blades-01 is finished and live: its sections and gallery stay exactly as v12 seeded them (three hidden slides
+  // included: without them the gallery would take those photos too)
+  const showsSlides = !opts.templateId || HERO_SLIDE_TEMPLATES.has(opts.templateId) || opts.templateId === "blades-01";
   const people = Array.isArray(profile.people) ? profile.people : profile.people === "women" ? WOMEN : profile.people === "men" ? MEN : PEOPLE;
   const topics = topicsFor(profile, categoryKey);
   // Every photo the template may show (pool, then each topic's and the gallery's photos; only its own with `own`): the
@@ -3045,11 +3248,14 @@ export async function fillDemoSectionImages(
     const start = n++;
     const fromTopic = (level: 0 | 1 | 2) => (topic ? firstFree(topic, 0, level) : undefined);
     const fromPool = (level: 0 | 1 | 2) => firstFree(pool, start, level);
+    const fromOwn = (level: 0 | 1 | 2) => (ownPool.length ? firstFree(ownPool, start, level) : undefined);
     const fromWide = (level: 0 | 1 | 2) => firstFree(wide, 0, level);
-    // the wider reserve comes before any card's main photo; a tile still prefers its own topic (also a card photo)
+    // the wider reserve comes before any card's main photo; a tile still prefers its own topic (also a card photo):
+    // a pool photo no card shows is often off-subject (blades-03's "Hunting & outdoor" tile got a blacksmith, its
+    // "Damascus" tile a kitchen knife), so the topics carry photos no card shows first (medical Vitamins / Devices)
     const fresh = top
-      ? (fromTopic(2) ?? fromPool(2) ?? fromTopic(1) ?? fromPool(1) ?? fromWide(2) ?? fromWide(1) ?? fromTopic(0) ?? fromPool(0) ?? fromWide(0))
-      : (fromTopic(2) ?? fromTopic(1) ?? fromTopic(0) ?? fromPool(2) ?? fromPool(1) ?? fromWide(2) ?? fromWide(1) ?? fromPool(0) ?? fromWide(0));
+      ? (fromTopic(2) ?? fromOwn(2) ?? fromOwn(1) ?? fromPool(2) ?? fromTopic(1) ?? fromPool(1) ?? fromWide(2) ?? fromWide(1) ?? fromTopic(0) ?? fromPool(0) ?? fromWide(0))
+      : (fromTopic(2) ?? fromTopic(1) ?? fromTopic(0) ?? fromOwn(2) ?? fromOwn(1) ?? fromPool(2) ?? fromPool(1) ?? fromWide(2) ?? fromWide(1) ?? fromPool(0) ?? fromWide(0));
     // everything shown once: a band background stays empty rather than repeat a section photo; other fields repeat
     if (!fresh && top && BAND_SECTIONS.has(sectionKey)) return "";
     const id = fresh ?? (topic ? topic[start % topic.length] : pool[start % pool.length]);
@@ -3063,6 +3269,22 @@ export async function fillDemoSectionImages(
       const v = data[f.key];
       // categoryTiles: a tile that opens a category page shows the category's photo (template fallback)
       if (profile.categoryTiles && !top && sectionKey === "collections" && f.type === "image" && /^\/shop\/c\/[\w-]+$/.test(String(data.href ?? ""))) continue;
+      // keepEmpty: the catalog's empty images in this section stay empty (a refresh drops photos an older seed wrote)
+      if (f.type === "image" && profile.keepEmpty?.includes(sectionKey)) {
+        if (opts.refresh === true && seeded(v)) {
+          data[f.key] = "";
+          filled++;
+        }
+        continue;
+      }
+      // a hero that does not render its slides gets none (a refresh drops the ones an older seed wrote)
+      if (f.type === "images" && top && sectionKey === "hero" && f.key === "slides" && !showsSlides) {
+        if (opts.refresh === true && Array.isArray(v) && v.length > 0 && v.every(seeded)) {
+          data[f.key] = [];
+          filled++;
+        }
+        continue;
+      }
       if (f.type === "image" && empty(v)) {
         const url = pick(sectionKey, f.key, context, top);
         data[f.key] = url;
