@@ -1244,8 +1244,9 @@ async function seedEcommerce(db: Db, tenantId: string, key: CategoryKey, city: s
     await db.shippingZone.createMany({
       data: [
         // same-day / 60-minute stores: the checkout ETA of their own city is not "1-2 days". A 60-minute store says
-        // "Same day" ("0"), not "Same or next day" ("0-1"): every section of medical-03 promises about an hour
-        { tenantId, name: city, cities: [city], fee: 150, freeAbove: 3000, etaDays: profile.delivery === "express" ? "0" : profile.delivery ? "0-1" : "1-2", sortOrder: 0 },
+        // "Same day" ("0"), not "Same or next day" ("0-1"): every section of medical-03 promises about an hour. Gift shops
+        // deliver in their own city the same day (the gifts FAQ and product pages: "order before 3pm").
+        { tenantId, name: city, cities: [city], fee: 150, freeAbove: 3000, etaDays: profile.delivery === "express" ? "0" : profile.delivery || key === "gifts" ? "0-1" : "1-2", sortOrder: 0 },
         { tenantId, name: "Rest of Pakistan", cities: [], fee: 250, freeAbove: 5000, etaDays: "2-4", sortOrder: 1 },
       ],
     });

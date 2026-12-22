@@ -177,7 +177,8 @@ describe("demo seed content", () => {
         .join("\n");
       expect(HERO_SLIDE_TEMPLATES.has(meta.id), meta.id).toBe(/\.slides\b/.test(source));
     }
-  });
+    // reads every template folder: allow for a busy machine (it hit the 5 s default once under full CPU)
+  }, 30_000);
 
   it("only heroes that render their slides get slide photos (hidden slides took travel-02's Umrah and printing-04's sign photos)", async () => {
     for (const [i, meta] of TEMPLATES.entries()) {

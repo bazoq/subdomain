@@ -4,14 +4,23 @@ import * as React from "react";
 import { ImageIcon, Plus } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn, formatPKR } from "@/lib/utils";
+import { responsiveSrcSet } from "@/lib/responsive-image";
 import { rs } from "../strings";
 import { itemStartingPrice, type MenuItemDto, type RestaurantCtx } from "../types";
 import { TagBadges } from "./tag-badges";
 
 export type MenuLayout = "cards" | "list" | "compact";
 
+/**
+ * Rendered width of the photo per layout, for the responsive candidates: a cards-layout card is the full width on
+ * phones, half from sm and a third (or a quarter) from lg, at most ~400px; a list-layout thumbnail is 96px (112px from
+ * sm). Without them phones downloaded the 800-1600px desktop file for a 96px thumbnail.
+ */
+const CARD_SIZES = "(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+const THUMB_SIZES = "(min-width: 640px) 112px, 96px";
+
 /** Item photo with an icon placeholder when there is no image or it fails to load (instead of an empty pale box). */
-function ItemImage({ src, alt }: { src: string | null | undefined; alt: string }) {
+function ItemImage({ src, alt, sizes, crop }: { src: string | null | undefined; alt: string; sizes: string; crop: number }) {
   const [failed, setFailed] = React.useState(false);
   const ref = React.useRef<HTMLImageElement>(null);
   // a server-rendered <img> can fail before hydration attaches onError: check it once on mount
@@ -34,6 +43,8 @@ function ItemImage({ src, alt }: { src: string | null | undefined; alt: string }
     <img
       ref={ref}
       src={src}
+      srcSet={responsiveSrcSet(src, { ratio: crop })}
+      sizes={sizes}
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
@@ -129,7 +140,7 @@ export function MenuItemCard({
     </a>
   );
 
-  const image = <ItemImage key={item.imageUrl ?? ""} src={item.imageUrl} alt={name} />;
+  const image = <ItemImage key={item.imageUrl ?? ""} src={item.imageUrl} alt={name} sizes={layout === "list" ? THUMB_SIZES : CARD_SIZES} crop={layout === "list" ? 1 : 4 / 3} />;
 
   if (layout === "compact") {
     return (
