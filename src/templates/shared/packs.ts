@@ -580,7 +580,7 @@ export function restaurantPack(category: "pizza" | "bakery"): Pack {
           ? { title: ls("Pick your items", "اپنے آئٹمز چنیں"), text: ls("Browse the menu and customise sizes and toppings.", "مینیو دیکھیں اور سائز اور ٹاپنگز اپنی پسند سے چنیں۔"), icon: "UtensilsCrossed" }
           : { title: ls("Pick your treats", "اپنی پسند چنیں"), text: ls("Browse cakes, breads and pastries and choose the size and flavour.", "کیک، بریڈ اور پیسٹریز دیکھیں اور سائز اور فلیور چنیں۔"), icon: "Cake" },
         { title: ls("Choose delivery or pickup", "ڈیلیوری یا پک اپ چنیں"), text: ls("Enter your area for delivery fee and time.", "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔"), icon: "MapPin" },
-        { title: ls("Pay on delivery", "ڈیلیوری پر ادائیگی"), text: ls("Cash on delivery. Track your order live.", "کیش آن ڈیلیوری۔ اپنا آرڈر لائیو ٹریک کریں۔"), icon: "Banknote" },
+        { title: ls("Pay in cash", "نقد ادائیگی"), text: ls("To the rider on delivery, or at the counter for pickup. Track your order live.", "ڈیلیوری پر رائیڈر کو، یا پک اپ پر کاؤنٹر پر۔ اپنا آرڈر لائیو ٹریک کریں۔"), icon: "Banknote" },
       ],
     }),
     pizza

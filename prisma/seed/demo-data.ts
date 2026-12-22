@@ -2635,7 +2635,7 @@ function faqsFor(key: CategoryKey, city: string, profile: Profile): Faq[] {
   const restaurant = (special: Faq): Faq[] => [
     ["Which areas do you deliver to?", "آپ کن علاقوں میں ڈیلیوری کرتے ہیں؟", `${c.zones.map(([n]) => n).join(", ")} and nearby areas of ${city}. The delivery fee depends on the zone.`, `${c.zones.map(([, n]) => n).join("، ")} اور ${cu} کے قریبی علاقے۔ ڈیلیوری فیس علاقے کے حساب سے ہے۔`],
     ["What is the minimum order for delivery?", "ڈیلیوری کے لیے کم از کم آرڈر کتنا ہے؟", "Rs 500 for nearby zones and Rs 800 for farther zones.", "قریبی علاقوں کے لیے کم از کم آرڈر 500 روپے اور دور کے علاقوں کے لیے 800 روپے ہے۔"],
-    ["Can I pay online?", "کیا آن لائن ادائیگی ممکن ہے؟", "We accept cash on delivery, and card or cash at the counter for pickup orders.", "ہم کیش آن ڈیلیوری قبول کرتے ہیں، اور پک اپ آرڈرز کے لیے کاؤنٹر پر کارڈ یا نقد ادائیگی۔"],
+    ["Can I pay online?", "کیا آن لائن ادائیگی ممکن ہے؟", "Not yet: you pay in cash, to the rider for delivery orders and at the counter for pickup orders.", "ابھی نہیں: ادائیگی نقد ہوتی ہے، ڈیلیوری آرڈرز میں رائیڈر کو اور پک اپ آرڈرز میں کاؤنٹر پر۔"],
     special,
     ["Is everything halal?", "کیا سب کچھ حلال ہے؟", "Yes, all our ingredients are 100% halal and come from trusted suppliers.", "جی ہاں، ہمارے تمام اجزاء 100% حلال ہیں اور قابلِ اعتماد سپلائرز سے آتے ہیں۔"],
   ];

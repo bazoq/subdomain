@@ -666,7 +666,7 @@ export const restaurantBlueprints: Blueprint[] = [
         steps: [
           { title: { en: "Pick your bread & bakes", ur: "اپنی بریڈ اور بیکری آئٹمز چنیں" }, text: { en: "Browse loaves, savouries, pastries and cakes, then choose the size.", ur: "ڈبل روٹی، نمکین، پیسٹری اور کیک دیکھیں، پھر سائز چنیں۔" }, icon: "Wheat" },
           { title: { en: "Choose delivery or pickup", ur: "ڈیلیوری یا پک اپ چنیں" }, text: { en: "Enter your area for delivery fee and time.", ur: "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔" }, icon: "MapPin" },
-          { title: { en: "Pay on delivery", ur: "ڈیلیوری پر ادائیگی" }, text: { en: "Cash on delivery or at the counter. Track your order live.", ur: "ڈیلیوری پر یا کاؤنٹر پر نقد ادائیگی۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
+          { title: { en: "Pay in cash", ur: "نقد ادائیگی" }, text: { en: "To the rider on delivery, or at the counter for pickup. Track your order live.", ur: "ڈیلیوری پر رائیڈر کو، یا پک اپ پر کاؤنٹر پر۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
         ],
       },
       // an artisan bread story instead of the generic family-bakery copy
@@ -725,7 +725,7 @@ export const restaurantBlueprints: Blueprint[] = [
         steps: [
           { title: { en: "Pick your cake", ur: "اپنا کیک چنیں" }, text: { en: "Browse cakes and cupcakes, then choose the size, flavour and message.", ur: "کیک اور کپ کیکس دیکھیں، پھر سائز، ذائقہ اور پیغام چنیں۔" }, icon: "Cake" },
           { title: { en: "Choose delivery or pickup", ur: "ڈیلیوری یا پک اپ چنیں" }, text: { en: "Enter your area for delivery fee and time.", ur: "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔" }, icon: "MapPin" },
-          { title: { en: "Pay on delivery", ur: "ڈیلیوری پر ادائیگی" }, text: { en: "Cash on delivery. Track your order live.", ur: "کیش آن ڈیلیوری۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
+          { title: { en: "Pay in cash", ur: "نقد ادائیگی" }, text: { en: "To the rider on delivery, or at the counter for pickup. Track your order live.", ur: "ڈیلیوری پر رائیڈر کو، یا پک اپ پر کاؤنٹر پر۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
         ],
       },
       // the pack's "family bakery / ovens on before sunrise / breads" story does not fit a designer-cake studio
@@ -788,7 +788,7 @@ export const restaurantBlueprints: Blueprint[] = [
         steps: [
           { title: { en: "Pick your sweets", ur: "اپنی مٹھائی چنیں" }, text: { en: "Browse mithai, cakes and bakes, and choose the box size or weight.", ur: "مٹھائی، کیک اور بیکری آئٹمز دیکھیں اور ڈبے کا سائز یا وزن چنیں۔" }, icon: "Cookie" },
           { title: { en: "Choose delivery or pickup", ur: "ڈیلیوری یا پک اپ چنیں" }, text: { en: "Enter your area for delivery fee and time.", ur: "ڈیلیوری فیس اور وقت کے لیے اپنا علاقہ درج کریں۔" }, icon: "MapPin" },
-          { title: { en: "Pay on delivery", ur: "ڈیلیوری پر ادائیگی" }, text: { en: "Cash on delivery. Track your order live.", ur: "کیش آن ڈیلیوری۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
+          { title: { en: "Pay in cash", ur: "نقد ادائیگی" }, text: { en: "To the rider on delivery, or at the counter for pickup. Track your order live.", ur: "ڈیلیوری پر رائیڈر کو، یا پک اپ پر کاؤنٹر پر۔ اپنا آرڈر لائیو ٹریک کریں۔" }, icon: "Banknote" },
         ],
       },
       // real mithai-shop story instead of the "Tell your story…" placeholder
