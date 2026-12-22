@@ -13,13 +13,34 @@ import { bannerSection, collectionsSection, featuredProductsSection } from "@/te
 import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SmartLink, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, type LocalizedString } from "@/lib/i18n";
+import { gridSizes } from "@/lib/responsive-image";
 import { cn } from "@/lib/utils";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, FeaturesBlock, GalleryBlock, PromoStrip, SiteFooter, SiteHeader, StatsBlock, TestimonialsBlock } from "@/modules/shared/ui";
-import { CartButton, CartDrawer, EcommerceProviders, ProductGrid, type ProductDTO } from "@/modules/ecommerce/ui";
+import { CartButton, CartDrawer, EcommerceProviders, ProductCard, ProductGrid, type ProductCardProps, type ProductDTO } from "@/modules/ecommerce/ui";
 import { getProducts } from "@/modules/ecommerce/queries";
 import { getGallery } from "@/modules/shared/queries";
 
 const CORPORATE = ls("Corporate orders", "کارپوریٹ آرڈرز");
+/* The contact form preselects its subject from `?subject=` (a word of the option text): "Custom / corporate gifts". */
+const CORPORATE_SUBJECT = ls("corporate", "کارپوریٹ");
+
+/** A plain `/contact` link from the corporate CTAs opens the form with the corporate subject already chosen. */
+function corporateHref(href: string, lang: SiteContext["lang"]): string {
+  return href.trim() === "/contact" ? `/contact?subject=${encodeURIComponent(t(CORPORATE_SUBJECT, lang))}` : href;
+}
+
+/* ---------- image `sizes` (rendered width per breakpoint), so phones get a right-sized Unsplash file ---------- */
+/** Hero photo: the frame is 2.5rem narrower than the column and at most 28rem (448px) wide. */
+const HERO_SIZES = "(min-width: 520px) 448px, calc(100vw - 72px)";
+/** Banner photo: inside two gold frames (p-2 + 3 borders) and its own p-2 / lg:p-4; half the card from lg (gap-8). */
+const BANNER_SIZES = gridSizes({ base: 1, lg: 2, gap: 32, gapSm: 32, inset: 36 });
+/** Occasion tiles (gap-4 / sm:gap-6, 1px border + p-2 frame), one entry per grid shape used by `Collections`. */
+function tileSizes(n: number): string {
+  const g = { gap: 16, gapSm: 24, inset: 18 };
+  if (n === 3) return gridSizes({ base: 1, sm: 3, ...g });
+  if (n % 2 === 0) return gridSizes({ base: 2, lg: n >= 4 ? 4 : undefined, ...g });
+  return gridSizes({ base: 1, sm: 2, lg: 3, ...g });
+}
 
 /*
  * The gold accent is too light for small text on the white / mint sections (~2:1), so eyebrows there use a
@@ -43,12 +64,12 @@ const BLOCK_HEAD = cn(
 );
 /*
  * The closing CtaBlock renders its own h2 (no SectionHeading), which was bold and untracked with no ornament: give it
- * the same formal heading and gold ornament as every other section heading.
+ * the same formal heading and gold ornament as every other section heading, through its stable `t-cta-title` hook.
  */
 const CTA_HEAD = cn(
-  "[&_h2]:font-semibold [&_h2]:tracking-wide [&_h2]:text-balance rtl:[&_h2]:tracking-normal",
-  "[&_h2]:after:mx-auto [&_h2]:after:mt-5 [&_h2]:after:block [&_h2]:after:h-3 [&_h2]:after:w-40 [&_h2]:after:bg-t-accent [&_h2]:after:content-['']",
-  "[&_h2]:after:[mask:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%2012%27%3E%3Cpath%20d=%27M0,5.5h64v1H0zM96,5.5h64v1H96zM80,0.5l5.5,5.5-5.5,5.5-5.5-5.5z%27/%3E%3C/svg%3E)_center/contain_no-repeat]",
+  "[&_.t-cta-title]:font-semibold [&_.t-cta-title]:tracking-wide [&_.t-cta-title]:text-balance rtl:[&_.t-cta-title]:tracking-normal",
+  "[&_.t-cta-title]:after:mx-auto [&_.t-cta-title]:after:mt-5 [&_.t-cta-title]:after:block [&_.t-cta-title]:after:h-3 [&_.t-cta-title]:after:w-40 [&_.t-cta-title]:after:bg-t-accent [&_.t-cta-title]:after:content-['']",
+  "[&_.t-cta-title]:after:[mask:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%2012%27%3E%3Cpath%20d=%27M0,5.5h64v1H0zM96,5.5h64v1H96zM80,0.5l5.5,5.5-5.5,5.5-5.5-5.5z%27/%3E%3C/svg%3E)_center/contain_no-repeat]",
 );
 // Template-owned eyebrows: small caps in English, a readable size for Nastaliq in Urdu.
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.3em] rtl:text-sm rtl:tracking-normal";
@@ -88,18 +109,21 @@ function FormalHeading({ eyebrow, title, light, lang }: { eyebrow?: LocalizedStr
 /* ---------- Layout ---------- */
 function Layout({ ctx, children }: TemplateLayoutProps) {
   const lc = { lang: ctx.lang };
-  const bannerHref = section(ctx, bannerSection)?.cta?.href || "/contact";
+  const bannerHref = corporateHref(section(ctx, bannerSection)?.cta?.href || "/contact", ctx.lang);
   return (
     <EcommerceProviders ctx={ctx}>
-      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg">
+      {/* every PriceTag (product page, cards, drawer) in the body face: Cinzel's capitals turned "Rs 7,500" into "RS 7,500" */}
+      <div className="flex min-h-screen flex-col bg-t-bg text-t-fg [&_bdi.font-heading]:font-body">
         <AnnouncementBar ctx={ctx} variant="accent" />
         <SiteHeader
           ctx={ctx}
           variant="dark"
           cta={null}
-          /* gold logotype (smaller and tighter on phones so "NOOR HAMPERS" is not truncated next to the language
-             switch, cart and menu); active desktop nav link in gold on the emerald bar */
-          className="[&>div>a>span]:text-lg [&>div>a>span]:uppercase [&>div>a>span]:tracking-[0.08em] [&>div>a>span]:text-t-accent max-[359px]:[&>div>a>span]:text-[0.9375rem] max-[359px]:[&>div>a>span]:tracking-normal sm:[&>div>a>span]:text-xl sm:[&>div>a>span]:tracking-[0.18em] lg:[&>div>a>span]:text-2xl [&>div>nav_a[aria-current=page]]:text-t-accent"
+          /* Gold logotype. On English phones its size follows the viewport (14px at 360 → 18px from ~410) with light
+             tracking, so "NOOR HAMPERS" fits next to the language switch, account, cart and menu: the fixed 18px /
+             0.08em cut it to "NOOR HAMPE…" at 360–390 once the account icon joined the bar. The wide tracking is
+             Latin-only (`ltr:`): letter-spacing breaks the joins of the Urdu name. Active desktop nav link in gold. */
+          className="[&>div>a>span]:text-lg [&>div>a>span]:uppercase [&>div>a>span]:text-t-accent ltr:max-sm:[&>div>a>span]:text-[length:clamp(14px,calc((100vw_-_236px)/9.4),18px)] ltr:[&>div>a>span]:tracking-[0.04em] sm:[&>div>a>span]:text-xl ltr:sm:[&>div>a>span]:tracking-[0.18em] lg:[&>div>a>span]:text-2xl [&>div>nav_a[aria-current=page]]:text-t-accent"
           rightSlot={
             <>
               {/* the wrapper carries the breakpoint: `.t-btn` sets display outside the utilities layer, so `hidden`
@@ -115,8 +139,8 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
         />
         <div className="h-px w-full bg-gradient-to-r from-transparent via-t-accent to-transparent" aria-hidden="true" />
         <main id="main" className="flex-1">{children}</main>
-        {/* gold logotype in the footer too, matching the header */}
-        <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-accent [&_a>span.font-heading]:uppercase [&_a>span.font-heading]:tracking-[0.12em] [&_a>span.font-heading]:text-t-accent" />
+        {/* gold logotype in the footer too, matching the header (tracked in Latin only) */}
+        <SiteFooter ctx={ctx} variant="dark" className="border-t-2 border-t-accent [&_a>span.font-heading]:uppercase ltr:[&_a>span.font-heading]:tracking-[0.12em] [&_a>span.font-heading]:text-t-accent" />
         <CartDrawer ctx={lc} />
         <WhatsAppFloat ctx={ctx} />
       </div>
@@ -166,7 +190,7 @@ function Hero({ ctx }: TemplatePageProps) {
           {["-start-5 -top-5", "-end-5 -top-5", "-start-5 -bottom-5", "-end-5 -bottom-5"].map((pos) => (
             <span key={pos} className={cn("absolute size-2.5 rotate-45 bg-t-accent", pos)} aria-hidden="true" />
           ))}
-          <Img src={h.image} alt="" priority className="relative aspect-square w-full object-cover" fallback={<Gift className="size-20 text-t-accent/50" />} />
+          <Img src={h.image} alt="" priority sizes={HERO_SIZES} crop={1} className="relative aspect-square w-full object-cover" fallback={<Gift className="size-20 text-t-accent/50" />} />
         </div>
       </Container>
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-t-accent to-transparent" aria-hidden="true" />
@@ -184,6 +208,7 @@ function Collections({ ctx }: TemplatePageProps) {
      landscape tiles on phones), even counts go two-up on phones (four → 2×2, then one row of four on desktop). */
   const three = n === 3;
   const grid = three ? "sm:grid-cols-3" : n % 2 === 0 ? cn("grid-cols-2", n >= 4 && "lg:grid-cols-4") : "sm:grid-cols-2 lg:grid-cols-3";
+  const sizes = tileSizes(n);
   return (
     <section id="collections" className="py-16 sm:py-24">
       <Container>
@@ -199,6 +224,9 @@ function Collections({ ctx }: TemplatePageProps) {
                     <Img
                       src={it.image}
                       alt=""
+                      sizes={sizes}
+                      /* square at every width, except three tiles (4:3 on phones) */
+                      crop={three ? undefined : 1}
                       className={cn("w-full object-cover transition duration-500 group-hover:scale-[1.02]", three ? "aspect-[4/3] sm:aspect-square" : "aspect-square")}
                       fallback={<Package className="size-12 text-t-accent/60" />}
                     />
@@ -226,7 +254,7 @@ async function Products({ ctx }: TemplatePageProps) {
       <Container>
         <FormalHeading eyebrow={d.eyebrow} title={d.title} lang={ctx.lang} />
         {/* rows of 4 on desktop, 2 below lg: the shared 3-up tablet step left 8 products as 3 + 3 + 2 */}
-        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4 [&_article]:border-t-2 [&_article]:[border-top-color:var(--t-accent)]" />
+        <ProductGrid products={products} ctx={ctx} showQuickAdd columns={4} className="sm:grid-cols-2 lg:grid-cols-4" />
         <div className="mt-12 text-center">
           <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
         </div>
@@ -254,11 +282,11 @@ function CorporateBanner({ ctx }: TemplatePageProps) {
               <GoldRule className="mt-5 justify-center lg:justify-start" />
               <p className="mx-auto mt-5 max-w-lg text-t-dark-fg/75 lg:mx-0">{t(d.text, lang)}</p>
               <div className="mt-8">
-                <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
+                <CtaButton value={d.cta && { ...d.cta, href: corporateHref(d.cta.href, lang) }} ctx={ctx} className="t-btn t-btn-accent" icon={<ArrowRight className="size-4 rtl:rotate-180" />} />
               </div>
             </div>
             <div className="p-2 lg:p-4">
-              <Img src={d.image} alt="" className="aspect-[16/9] w-full object-cover lg:aspect-[4/3]" fallback={<Package className="size-16 text-t-accent/50" />} />
+              <Img src={d.image} alt="" sizes={BANNER_SIZES} className="aspect-[16/9] w-full object-cover lg:aspect-[4/3]" fallback={<Package className="size-16 text-t-accent/50" />} />
             </div>
           </div>
         </div>
@@ -303,4 +331,16 @@ function Home({ ctx }: TemplatePageProps) {
   );
 }
 
-export const components: TemplateComponents = { Layout, Home };
+/* ---------- Product card (home grid, /shop, category pages, "You may also like") ---------- */
+/**
+ * The shared boxed card with the template's gold top rule on every grid, not only on the home page. Names and prices
+ * use the body face: Cinzel has capitals only, so two-line names read slowly and "Rs" showed as "RS". The list layout
+ * keeps the shared row card.
+ */
+const CARD_CLS = "border-t-2 [border-top-color:var(--t-accent)] [&_.font-heading]:font-body";
+function ShopCard(props: ProductCardProps) {
+  if (props.layout === "list") return <ProductCard {...props} />;
+  return <ProductCard {...props} className={cn(CARD_CLS, props.className)} />;
+}
+
+export const components: TemplateComponents = { Layout, Home, ProductCard: ShopCard };
