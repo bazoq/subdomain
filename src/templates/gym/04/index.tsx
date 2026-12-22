@@ -32,6 +32,7 @@ import {
 } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import type { HeadingData } from "@/modules/shared/ui/section-types";
+import { teamGridSizes } from "@/modules/shared/ui/team-block";
 import { PlansGrid } from "@/modules/gym/ui/plans-grid";
 import { ClassTimetable } from "@/modules/gym/ui/class-timetable";
 import { BmiCalculator } from "@/modules/gym/ui/islands";
@@ -75,8 +76,9 @@ const MAIN_CLS = cn(
   /* Round 3: the stencil titles were only set on the home blocks, so the page-hero h1 and the section h2 on
    * /plans, /classes, /join, /contact and trainer pages read as cramped Bebas. They are now template-wide. */
   STENCIL,
-  // Stencil tracking on the h1 is LTR-only (globals.css resets RTL h1-h3 letter-spacing to normal).
-  "ltr:[&_h1]:tracking-[0.03em]",
+  // The shared page-hero h1 does not add `uppercase`: inner pages like /contact ("Contact us") and
+  // /join ("Book a free trial") displayed mixed case while /plans and /classes were uppercase from data.
+  "[&_h1]:uppercase ltr:[&_h1]:tracking-[0.03em]",
   // Timetable day tabs: stencil caps on every page (/classes had title case). The 12px Urdu class count and
   // its gap now come from the shared timetable (rtl:text-xs rtl:mt-0.5).
   "[&_[role=tab]]:uppercase ltr:[&_[role=tab]]:tracking-wider",
@@ -200,7 +202,7 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative">
           <div className="absolute inset-0 translate-x-3 translate-y-3 border-4 border-t-primary rtl:-translate-x-3" aria-hidden="true" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="relative aspect-[4/5] w-full border-4 border-t-secondary object-cover" fallback={<Dumbbell className="size-14 text-t-fg/30" aria-hidden="true" />} />
+          <Img src={h.image} loading="eager" fetchPriority="high" alt="" sizes="(min-width: 1024px) 540px, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)" crop={4 / 5} className="relative aspect-[4/5] w-full border-4 border-t-secondary object-cover" fallback={<Dumbbell className="size-14 text-t-fg/30" aria-hidden="true" />} />
         </div>
       </Container>
       <Hazard />
@@ -353,7 +355,7 @@ async function Home({ ctx }: TemplatePageProps) {
             className="bg-t-dark"
           />
         ),
-        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties className={bg("team")} />,
+        team: () => <TeamBlock ctx={ctx} variant="card" columns={teamColumns} showSpecialties cardSizes={teamCount % 2 === 0 ? teamGridSizes({ lg: teamColumns }) : undefined} className={bg("team")} />,
         transformations: () =>
           trans ? (
             <GalleryBlock
@@ -389,7 +391,12 @@ async function Home({ ctx }: TemplatePageProps) {
 
 /* ---------- Inner pages (/plans, /classes, /team …): stencil plan names and the home CTA's primary button ---------- */
 function PlansPage({ ctx }: TemplatePageProps) {
-  return <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10 [&_h3]:uppercase" />;
+  return (
+    <>
+      <h2 className="sr-only">{ctx.lang === "ur" ? "ممبرشپ پلانز" : "Membership plans"}</h2>
+      <PlansGrid ctx={ctx} heading={{ eyebrow: undefined, title: undefined }} className="pt-10 [&_h3]:uppercase" />
+    </>
+  );
 }
 function PageCta({ ctx }: TemplatePageProps) {
   return <CtaBlock ctx={ctx} variant="banner" buttonClassName="t-btn t-btn-primary" />;
