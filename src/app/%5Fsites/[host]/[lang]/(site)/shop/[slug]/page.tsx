@@ -18,6 +18,7 @@ import { fmt, tagLabel } from "@/modules/ecommerce/ui/strings";
 import { specLabel } from "@/modules/ecommerce/ui/spec-labels";
 import { categoryTrail } from "@/modules/ecommerce/ui/category-menu";
 import { previewConfig } from "@/modules/ecommerce/ui/payment-preview";
+import { dosageFormLabel } from "@/modules/ecommerce/ui/medical-ui";
 import { productTrackItem } from "@/modules/marketing/items";
 import { ViewItemTracker } from "@/modules/marketing/ui/trackers";
 import { AddToCart, EcommerceProviders, ProductGallery, ProductGrid, attributeValue, sui, toStoreCtx } from "@/modules/ecommerce/ui";
@@ -88,10 +89,12 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const shareUrl = tenantLangUrl(tc, `/shop/${product.slug}`, lang, host);
   const isMedical = hasModule(ctx, "medical");
   const images = [...product.images, ...product.variants.map((v) => v.imageUrl).filter((x): x is string => !!x)];
+  // the dosage form in Urdu on Urdu pages ("Tablet" → "گولی", known forms only); generic names, brands and strengths
+  // stay as entered
   const medical = [
     [t(sui.genericName, lang), product.genericName],
     [t(sui.manufacturer, lang), product.manufacturer],
-    [t(sui.dosageForm, lang), product.dosageForm],
+    [t(sui.dosageForm, lang), product.dosageForm ? dosageFormLabel(product.dosageForm, lang) : null],
     [t(sui.strength, lang), product.strength],
   ].filter((r): r is [string, string] => !!r[1]);
   const store = toStoreCtx(ctx);
@@ -201,7 +204,10 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
                   {medical.map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4">
                       <dt className="text-t-muted-fg">{k}</dt>
-                      <dd className="text-right font-medium">{v}</dd>
+                      {/* <bdi>: Latin values keep their order on Urdu pages ("200,000 IU" read "IU 200,000") */}
+                      <dd className="text-end font-medium">
+                        <bdi>{v}</bdi>
+                      </dd>
                     </div>
                   ))}
                 </dl>

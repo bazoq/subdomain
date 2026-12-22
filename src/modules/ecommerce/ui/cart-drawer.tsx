@@ -57,7 +57,8 @@ export function CartDrawer({ ctx }: { ctx?: LangCtx }) {
           <h2 id={titleId} className="font-heading text-lg font-semibold">
             {t(sui.cartTitle, lang)} <span className="text-sm font-normal text-t-muted-fg">({formatNumber(cart.count, lang)})</span>
           </h2>
-          <button ref={closeRef} type="button" onClick={closeDrawer} aria-label={t(closeLabel, lang)} className="rounded-full p-1.5 hover:bg-t-muted">
+          {/* hover disc follows the theme corners (a round disc on square themes, clothing-02) */}
+          <button ref={closeRef} type="button" onClick={closeDrawer} aria-label={t(closeLabel, lang)} className="rounded-[calc(var(--t-radius,9999px)*1000)] p-1.5 hover:bg-t-muted">
             <X className="size-5" />
           </button>
         </header>

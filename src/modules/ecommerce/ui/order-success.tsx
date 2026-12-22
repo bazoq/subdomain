@@ -37,7 +37,9 @@ export function OrderSuccess({ order, ctx, payment, methodLabel, className }: { 
         <p className="font-heading whitespace-nowrap text-3xl font-bold tracking-wide rtl:tracking-normal">
           <bdi dir="ltr">{label}</bdi>
         </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {/* gap-y-3: stacked at 390 (Urdu), the taller Nastaliq buttons almost touched with gap-2 (medical-02); side by side
+            they keep the 8px gap */}
+        <div className="mt-5 flex flex-wrap justify-center gap-x-2 gap-y-3">
           {/* add-to-cart's WhatsApp treatment: teal mixed with the theme text, AA on light and dark (white on #25D366 was ~2:1) */}
           {wa ? (
             <a href={whatsappLink(wa, `Assalam o Alaikum, I just placed order ${label} on ${ctx.tenantName}.`)} target="_blank" rel="noreferrer" className="t-btn border border-[#25D366] bg-[#25D366]/10 text-[color-mix(in_srgb,#128C7E_60%,var(--t-fg))] hover:bg-[#25D366]/20">

@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { localizedString } from "@/lib/i18n-schema";
 import { cleanText } from "@/lib/clean-text";
+import { normalizePkPhone } from "@/lib/utils";
 import { ORDER_STATUSES } from "./types";
 import { ADVANCE_TYPES, type AdvanceTypeValue } from "./quote";
 import { MAX_ORDER_LINES, MAX_ORDER_UNITS, MAX_QTY_PER_LINE } from "./pricing";
@@ -175,7 +176,14 @@ export type PaymentReferenceInput = z.input<typeof paymentReferenceSchema>;
 
 export const prescriptionInputSchema = z.object({
   name: visitorLine(2, 80, "Please enter your full name"),
-  phone: z.string().trim().min(7, "Please enter a valid mobile number").max(20),
+  // checked here as well as in submitPrescription, so a bad number ("0300123") is reported together with a missing
+  // file instead of only after it (the file error alone came back first; medical-01)
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Please enter a valid mobile number")
+    .max(20)
+    .refine((v) => normalizePkPhone(v) != null, "Please enter a valid mobile number"),
   notes: visitorText(1000),
   mediaId: z.string().min(1, "Please upload your prescription").max(60),
   website: z.string().max(200).optional(), // honeypot (see checkoutInputSchema)

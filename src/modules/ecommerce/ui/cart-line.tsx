@@ -8,6 +8,7 @@ import { cn, formatPKR } from "@/lib/utils";
 import { cartKey, type CartItem } from "../types";
 import { useCart } from "./cart-provider";
 import { optionLabel, sui } from "./strings";
+import { RX_INK } from "./medical-ui";
 
 /** One cart row with quantity stepper and remove — shared by the cart page and drawer. */
 export function CartLine({ item, lang, compact = false, className }: { item: CartItem; lang: Lang; compact?: boolean; className?: string }) {
@@ -29,12 +30,12 @@ export function CartLine({ item, lang, compact = false, className }: { item: Car
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link href={`/shop/${item.slug}`} className="line-clamp-2 text-sm font-semibold hover:text-t-primary">
+            <Link href={`/shop/${item.slug}`} className="line-clamp-2 text-sm font-semibold hover:text-t-primary-ink">
               {item.name}
             </Link>
             {/* variant names are the option values joined with " / " (seed + admin); show each value in the page language */}
             {item.variantName ? <p className="text-xs text-t-muted-fg">{item.variantName.split(" / ").map((v) => optionLabel(v, lang)).join(" / ")}</p> : null}
-            {item.requiresPrescription ? <p className="text-xs font-medium text-sky-700">{t(ui.prescriptionRequired, lang)}</p> : null}
+            {item.requiresPrescription ? <p className={cn("text-xs font-medium", RX_INK)}>{t(ui.prescriptionRequired, lang)}</p> : null}
           </div>
           <button type="button" onClick={() => cart.remove(key)} aria-label={`${t(ui.remove, lang)} ${item.name}`} className="rounded p-1 text-t-muted-fg hover:bg-t-muted hover:text-red-600">
             <Trash2 className="size-4" />

@@ -14,6 +14,7 @@ import { StockBadge } from "./stock-badge";
 import { PaymentDelivery } from "./payment-delivery";
 import type { PaymentPreviewConfig } from "./payment-preview";
 import { fmt, optionLabel, sui } from "./strings";
+import { RX_NOTE } from "./medical-ui";
 import { trackEvent } from "@/modules/marketing/events";
 import { productTrackItem } from "@/modules/marketing/items";
 
@@ -155,8 +156,9 @@ export function AddToCart({ product, ctx, payment, className }: { product: Produ
       {needsVariant && !variant ? <p className="text-sm text-red-600">{t(sui.unavailableCombo, lang)}</p> : null}
 
       {product.requiresPrescription ? (
-        <div className="flex items-start gap-2 rounded-[var(--t-radius)] border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-          <FileHeart className="mt-0.5 size-4 shrink-0" />
+        // the store's secondary (the Rx badge colour), not a fixed sky box
+        <div className={cn("flex items-start gap-2 rounded-[var(--t-radius)] p-3 text-sm", RX_NOTE)}>
+          <FileHeart className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{t(sui.prescriptionNote, lang)}</span>
         </div>
       ) : null}

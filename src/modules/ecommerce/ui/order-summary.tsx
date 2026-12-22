@@ -12,6 +12,7 @@ import { pui } from "./payment-strings";
 import type { LangCtx, OrderDTO } from "../types";
 import { Money } from "./price-tag";
 import { STATUS_LABEL, cityLabel, sui, variantLabel } from "./strings";
+import { RX_INK } from "./medical-ui";
 
 /** Theme-foreground mixes so the status colours read on light and dark cards alike (red-700 / emerald-700 did not on dark). */
 const ERR_TEXT = "text-[color-mix(in_srgb,#dc2626_65%,var(--t-fg))]";
@@ -20,6 +21,15 @@ const OK_TEXT = "text-[color-mix(in_srgb,#047857_70%,var(--t-fg))]";
 const FLOW = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"] as const;
 /** Step discs and timeline dots follow the theme corners: circles on rounded themes, squares on radius-none ones. */
 const DISC_RADIUS = "rounded-[calc(var(--t-radius,9999px)*1000)]";
+
+/**
+ * Title of /order/[n] (h1, last crumb and `<title>` alike): "Order confirmation" right after checkout (`?new=1`),
+ * "Order status" for any other verified order, else the tracker's "Track your order". The `<title>` used to say
+ * "Track order" on every one of them (clothing-02/03, shoes-04, sports-02).
+ */
+export function orderPageTitle(found: boolean, isNew: boolean, lang: LangCtx["lang"]): string {
+  return t(found ? (isNew ? sui.orderConfirmation : sui.orderStatus) : sui.trackTitle, lang);
+}
 
 export function statusLabel(status: string, lang: LangCtx["lang"]): string {
   const key = STATUS_LABEL[status];
@@ -197,7 +207,7 @@ export function OrderSummary({
                 “{order.giftMessage}”
               </p>
             ) : null}
-            {order.hasPrescription ? <p className="mt-2 text-xs text-sky-700">{t(ui.prescriptionRequired, lang)} ✓</p> : null}
+            {order.hasPrescription ? <p className={cn("mt-2 text-xs", RX_INK)}>{t(ui.prescriptionRequired, lang)} ✓</p> : null}
           </div>
           {order.timeline.length ? (
             <div className="t-card p-5">

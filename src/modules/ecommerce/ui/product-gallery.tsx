@@ -21,6 +21,12 @@ const MAIN_SIZES = "(min-width: 1280px) 584px, (min-width: 1024px) calc(50vw - 5
 /** Thumbnails: `size-16 sm:size-20` square buttons (2px border). */
 const THUMB_SIZES = "(min-width: 640px) 76px, 60px";
 
+/**
+ * Zoom and prev/next buttons on the photo follow the theme corners: discs on rounded themes, squares on radius-none
+ * ones (clothing-02). The lightbox buttons on black stay round.
+ */
+const DISC = "rounded-[calc(var(--t-radius,9999px)*1000)]";
+
 /** A horizontal swipe at least this long (px), and clearly more horizontal than vertical, changes the photo. */
 const SWIPE_MIN = 40;
 /** Magnification of the zoom view when the photo is tapped / clicked. */
@@ -167,7 +173,7 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
             onClick={openZoom}
             aria-label={t(sui.zoomImage, lang)}
             aria-haspopup="dialog"
-            className="absolute end-2 top-2 rounded-full bg-t-card/90 p-2 shadow hover:bg-t-card"
+            className={cn("absolute end-2 top-2 bg-t-card/90 p-2 shadow hover:bg-t-card", DISC)}
           >
             <Maximize2 className="size-5" />
           </button>
@@ -178,7 +184,7 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
               type="button"
               onClick={() => go(-1)}
               aria-label={t(sui.prevImage, lang)}
-              className="absolute start-2 top-1/2 -translate-y-1/2 rounded-full bg-t-card/90 p-2 shadow hover:bg-t-card"
+              className={cn("absolute start-2 top-1/2 -translate-y-1/2 bg-t-card/90 p-2 shadow hover:bg-t-card", DISC)}
             >
               <ChevronLeft className="size-5 rtl:rotate-180" />
             </button>
@@ -186,7 +192,7 @@ export function ProductGallery({ images, alt, lang = "en", className }: { images
               type="button"
               onClick={() => go(1)}
               aria-label={t(sui.nextImage, lang)}
-              className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full bg-t-card/90 p-2 shadow hover:bg-t-card"
+              className={cn("absolute end-2 top-1/2 -translate-y-1/2 bg-t-card/90 p-2 shadow hover:bg-t-card", DISC)}
             >
               <ChevronRight className="size-5 rtl:rotate-180" />
             </button>

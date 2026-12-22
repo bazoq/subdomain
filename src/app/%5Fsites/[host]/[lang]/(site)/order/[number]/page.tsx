@@ -7,6 +7,7 @@ import { getOrderByNumber } from "@/modules/ecommerce/queries";
 import { firstParam, verifyOrderToken } from "@/modules/ecommerce/order-token";
 import { EcommerceProviders, OrderSuccess, OrderSummary, OrderTracker, PageTitle, PaymentPanel, orderLabel, sui, toStoreCtx } from "@/modules/ecommerce/ui";
 import type { OrderDTO } from "@/modules/ecommerce/types";
+import { orderPageTitle } from "@/modules/ecommerce/ui/order-summary";
 import type { TenantSettings } from "@/lib/tenant-settings";
 import { enabledOnlineMethods } from "@/server/payments/registry";
 import { manualInstructions } from "@/server/payments/settings";
@@ -20,11 +21,16 @@ type Search = Record<string, string | string[] | undefined>;
 
 const orderNo = (raw: string) => parseInt(String(raw).replace(/\D/g, ""), 10);
 
-/** Private page (token-gated): never indexed (also listed in TENANT_DISALLOW). The canonical never carries the token. */
-export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
-  const [ctx, tc, { number }] = await Promise.all([getSiteContext(), requireTenant(), params]);
+/**
+ * Private page (token-gated): never indexed (also listed in TENANT_DISALLOW). The canonical never carries the token.
+ * The title follows the h1 (orderPageTitle); the order lookup is the page's own (React cache: one query per request).
+ */
+export async function generateMetadata({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }): Promise<Metadata> {
+  const [ctx, tc, { number }, sp] = await Promise.all([getSiteContext(), requireTenant(), params, searchParams]);
   const n = orderNo(number);
-  return tenantPageMetadata(tc, ctx.lang, { title: t(ui.trackOrder, ctx.lang), path: Number.isFinite(n) && n > 0 ? `/order/${n}` : "/shop", noIndex: true });
+  const order = verifyOrderToken("shop", ctx.tenant.id, n, firstParam(sp.t)) ? await getOrderByNumber(ctx.tenant.id, n, ctx.lang) : null;
+  const title = orderPageTitle(!!order, firstParam(sp.new) === "1", ctx.lang);
+  return tenantPageMetadata(tc, ctx.lang, { title, path: Number.isFinite(n) && n > 0 ? `/order/${n}` : "/shop", noIndex: true });
 }
 
 /**
@@ -55,7 +61,7 @@ export default async function OrderRoute({ params, searchParams }: { params: Pro
   const store = toStoreCtx(ctx);
   const label = Number.isFinite(n) && n > 0 ? orderLabel(ctx.settings.commerce.orderPrefix, n) : "";
   const isNew = firstParam(sp.new) === "1";
-  const title = order ? t(isNew ? sui.orderConfirmation : sui.orderStatus, ctx.lang) : t(sui.trackTitle, ctx.lang);
+  const title = orderPageTitle(!!order, isNew, ctx.lang);
 
   return (
     <EcommerceProviders ctx={ctx}>

@@ -19,6 +19,10 @@ export interface ProductCardProps {
   product: ProductDTO;
   ctx: LangCtx;
   layout?: ProductCardLayout;
+  /**
+   * grid and list layouts: an "Add" button for simple in-stock products ("Choose options" on grid cards with variants,
+   * "View details" on list rows otherwise). The `minimal` layout (photo, name, price) has no button and ignores it.
+   */
   showQuickAdd?: boolean;
   /** hide the "Featured" badge, e.g. inside a "Featured products" section where every card would repeat it */
   hideFeaturedBadge?: boolean;
@@ -38,8 +42,21 @@ export const DEFAULT_CARD_SIZES = "(min-width: 1280px) 400px, (min-width: 1024px
 const LIST_CARD_SIZES = "(min-width: 640px) 144px, 112px";
 
 /**
+ * "From Rs X" on a card: only when the product's active variants do not all sell at the price shown (the lowest).
+ * A base price that is itself the cheapest option counts too (Rubber Hex 5 kg 9,800 / 7.5 kg 13,800 showed a bare
+ * 9,800); variants that all cost the same show a bare price.
+ */
+export function showsFromPrice(product: Pick<ProductDTO, "price" | "variants">): boolean {
+  const lowest = minPrice(product);
+  return product.variants.some((v) => v.isActive && effectivePrice(product, v) !== lowest);
+}
+
+/**
  * Server-safe product card. `showQuickAdd` renders a client button for simple products
- * (products with variants link to the detail page instead).
+ * (products with variants link to the detail page instead; the `minimal` layout has no button).
+ *
+ * The photo link repeats the title link (same URL), so it is out of the tab order and hidden from screen readers:
+ * one named link per product, plus its button (medical-01, sports-05: 16 tab stops for 8 cards).
  */
 export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = false, hideFeaturedBadge = false, imageSizes, showCodChip = false, className }: ProductCardProps) {
   const lang = ctx.lang;
@@ -52,7 +69,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   // the "-12%" badge only show when every variant sells at the base price (or there are no variants).
   const comparePrice = product.variants.every((v) => effectivePrice(product, v) === product.price) ? product.comparePrice : null;
   const pct = salePercent(product.price, comparePrice);
-  const from = hasVariants && lowest < product.price ? t(sui.from, lang) : undefined;
+  const from = showsFromPrice(product) ? t(sui.from, lang) : undefined;
   // opt-in chip: cash on delivery for this product alone (no advance, not made to order)
   const codChip = showCodChip && product.codAllowed && !product.madeToOrder && product.advanceType === "NONE";
 
@@ -94,7 +111,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   if (layout === "list") {
     return (
       <article className={cn("t-card group relative flex gap-4 p-3 transition hover:shadow-md", className)}>
-        <Link href={href} className="relative block w-28 shrink-0 overflow-hidden rounded-[var(--t-radius)] bg-t-muted sm:w-36" aria-label={name}>
+        <Link href={href} className="relative block w-28 shrink-0 overflow-hidden rounded-[var(--t-radius)] bg-t-muted sm:w-36" tabIndex={-1} aria-hidden="true">
           <Img src={product.images[0]} alt={name} sizes={LIST_CARD_SIZES} crop={1} className="aspect-square h-full w-full object-cover transition duration-300 group-hover:scale-105" />
           {badges}
           {soldOut}
@@ -102,7 +119,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
         <div className="flex min-w-0 flex-1 flex-col">
           {product.category ? <span className="text-xs text-t-muted-fg rtl:mb-1 rtl:leading-6">{t(product.category.name, lang)}</span> : null}
           <h3 className="font-heading line-clamp-2 text-base font-semibold leading-snug">
-            <Link href={href} className="hover:text-t-primary">
+            <Link href={href} className="hover:text-t-primary-ink">
               {name}
             </Link>
           </h3>
@@ -126,13 +143,13 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
   if (layout === "minimal") {
     return (
       <article className={cn("group relative", className)}>
-        <Link href={href} className="relative block overflow-hidden rounded-[var(--t-radius)] bg-t-muted" aria-label={name}>
+        <Link href={href} className="relative block overflow-hidden rounded-[var(--t-radius)] bg-t-muted" tabIndex={-1} aria-hidden="true">
           <Img src={product.images[0]} alt={name} sizes={imageSizes ?? DEFAULT_CARD_SIZES} crop={1} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
           {badges}
           {soldOut}
         </Link>
         <h3 className="mt-2 line-clamp-1 text-sm font-medium">
-          <Link href={href} className="hover:text-t-primary">
+          <Link href={href} className="hover:text-t-primary-ink">
             {name}
           </Link>
         </h3>
@@ -143,7 +160,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
 
   return (
     <article className={cn("t-card group relative flex flex-col overflow-hidden transition hover:shadow-md", className)}>
-      <Link href={href} className="relative block overflow-hidden bg-t-muted" aria-label={name}>
+      <Link href={href} className="relative block overflow-hidden bg-t-muted" tabIndex={-1} aria-hidden="true">
         <Img src={product.images[0]} alt={name} sizes={imageSizes ?? DEFAULT_CARD_SIZES} crop={1} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" />
         {product.images[1] ? (
           <Img src={product.images[1]} alt="" sizes={imageSizes ?? DEFAULT_CARD_SIZES} crop={1} className="absolute inset-0 aspect-square w-full object-cover opacity-0 transition duration-300 group-hover:opacity-100" aria-hidden="true" />
@@ -155,7 +172,7 @@ export function ProductCard({ product, ctx, layout = "grid", showQuickAdd = fals
       <div className="@container flex flex-1 flex-col p-3 sm:p-4">
         {product.category ? <span className="text-xs text-t-muted-fg rtl:mb-1 rtl:leading-6">{t(product.category.name, lang)}</span> : null}
         <h3 className="font-heading line-clamp-2 text-sm font-semibold leading-snug sm:text-base">
-          <Link href={href} className="hover:text-t-primary">
+          <Link href={href} className="hover:text-t-primary-ink">
             {name}
           </Link>
         </h3>
