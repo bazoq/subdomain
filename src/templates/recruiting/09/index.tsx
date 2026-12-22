@@ -35,8 +35,8 @@ type JobRow = Awaited<ReturnType<typeof getFeaturedJobs>>[number];
  * - shared blocks: eyebrows become "// label" mono comments and buttons use mono, matching the template's own sections
  * - typed headline insets are negative on the block axis: inset(0) clipped the Nastaliq ascenders (آپ read "اپ",
  *   کی read "لی") and Latin descenders that reach outside the leading-tight line box
- * - status colours: shared forms and the hours badge use red-600 / emerald-600, made for light cards (3.5–3.7:1 on
- *   this dark theme); every surface here is dark, so the -400 shades are used (the light alert boxes use -700)
+ * - status colours: shared forms use red-600 / emerald-600, made for light cards (3.5–3.7:1 on this dark theme);
+ *   every surface here is dark, so the -400 shades are used (the light alert boxes use -700)
  */
 const TT_CSS = `
 .tt-type{padding-inline-end:.08em;border-inline-end:.12em solid var(--t-primary);animation:tt-typing 2.4s steps(36,end) both,tt-blink .8s step-end infinite}
@@ -95,9 +95,7 @@ function Layout({ ctx, children }: TemplateLayoutProps) {
       <style>{TT_CSS}</style>
       <AnnouncementBar ctx={ctx} variant="primary" className="font-mono text-sm" />
       <TerminalHeader ctx={headerCtx(ctx)} cta={{ label: ctx.lang === "ur" ? "سی وی جمع کریں" : "submit_cv()", href: "/jobs" }} />
-      {/* form grid cells may shrink: at 320 the shared apply form's experience <select> kept its long Urdu option's
-          width and pushed every field 11px past the screen edge */}
-      <main id="main" className="flex-1 [&_form_.grid>*]:min-w-0">{children}</main>
+      <main id="main" className="flex-1">{children}</main>
       <SiteFooter ctx={ctx} variant="dark" className="border-t border-t-border" />
       <WhatsAppFloat ctx={ctx} />
     </div>
@@ -163,7 +161,7 @@ function Hero({ ctx }: TemplatePageProps) {
             </div>
           </div>
         </div>
-        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="mx-auto mt-10 aspect-[4/3] w-full max-w-4xl rounded-[var(--t-radius)] border border-t-border object-cover sm:aspect-[21/9]" /> : null}
+        {h.image ? <Img src={h.image} loading="eager" fetchPriority="high" alt="" sizes="(min-width: 1280px) 896px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="mx-auto mt-10 aspect-[4/3] w-full max-w-4xl rounded-[var(--t-radius)] border border-t-border object-cover sm:aspect-[21/9]" /> : null}
       </Container>
     </section>
   );
@@ -333,8 +331,7 @@ function EmployersCta({ ctx }: TemplatePageProps) {
               <CtaButton value={d.cta} ctx={ctx} className="t-btn t-btn-primary font-mono" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             </div>
           </div>
-          {/* lg:h-full: an <img> grid item aligns to start, so a taller text column left an empty strip under it */}
-          {d.image ? <Img src={d.image} alt="" className="min-h-56 w-full object-cover lg:h-full" /> :<div className="hidden border-s border-t-border bg-t-muted lg:block" />}
+          {d.image ? <Img src={d.image} alt="" sizes="(min-width: 1280px) 530px, (min-width: 1024px) calc((100vw - 64px) / 2.2), calc(100vw - 32px)" className="aspect-[4/3] w-full object-cover lg:aspect-auto lg:h-full" /> :<div className="hidden border-s border-t-border bg-t-muted lg:block" />}
         </div>
       </Container>
     </section>

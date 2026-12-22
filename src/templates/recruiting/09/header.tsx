@@ -12,21 +12,32 @@ import { Img } from "@/templates/ui/image";
 
 export function TerminalHeader({ ctx, cta }: { ctx: HeaderCtx; cta: { label: string; href: string } }) {
   const pathname = usePathname() ?? "/";
-  // drawer state is keyed by pathname so navigating closes it without an effect
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const open = openAt === pathname;
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
   const menuBtn = React.useRef<HTMLButtonElement>(null);
-  const closeBtn = React.useRef<HTMLButtonElement>(null);
-  // open drawer: Escape closes, focus moves into the dialog, the page behind does not scroll;
-  // on close focus returns to the menu button
+  const drawerRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
-    document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    closeBtn.current?.focus();
+    const panel = drawerRef.current;
+    if (panel) {
+      const first = panel.querySelector<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+      first?.focus();
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpenAt(null); return; }
+      if (e.key !== "Tab" || !panel) return;
+      const focusable = panel.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])");
+      if (!focusable.length) return;
+      const firstEl = focusable[0];
+      const lastEl = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+      else if (!panel.contains(document.activeElement)) { e.preventDefault(); firstEl.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
     const btn = menuBtn.current;
     return () => {
       document.removeEventListener("keydown", onKey);
@@ -86,12 +97,12 @@ export function TerminalHeader({ ctx, cta }: { ctx: HeaderCtx; cta: { label: str
         </div>
       </div>
 
-      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open}>
+      <div id="mobile-nav" className={cn("fixed inset-0 z-[60] lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open} inert={!open ? true : undefined}>
         <div className={cn("absolute inset-0 bg-black/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <div className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col border-s border-t-border bg-t-dark text-t-dark-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={ur ? "مینو" : "Menu"}>
+        <div ref={drawerRef} className={cn("absolute inset-y-0 end-0 flex w-[85%] max-w-sm flex-col border-s border-t-border bg-t-dark text-t-dark-fg shadow-2xl transition-transform", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")} role="dialog" aria-modal="true" aria-label={ur ? "مینو" : "Menu"}>
           <div className="flex items-center justify-between border-b border-t-border px-4 py-3">
             {brand}
-            <button ref={closeBtn} type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-dark-fg/5" aria-label={ur ? "مینو بند کریں" : "Close menu"}>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-[var(--t-radius)] p-2 hover:bg-t-dark-fg/5" aria-label={ur ? "مینو بند کریں" : "Close menu"}>
               <X className="size-6" aria-hidden="true" />
             </button>
           </div>
