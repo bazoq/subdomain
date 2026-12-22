@@ -15,6 +15,7 @@ import { renderOrdered } from "@/templates/shared/render";
 import { badgeLabel, Container, CtaButton, Icon, Img, SectionHeading, WhatsAppFloat } from "@/templates/ui";
 import { ls, t, ui } from "@/lib/i18n";
 import { cn, formatPKR, whatsappLink } from "@/lib/utils";
+import { gridSizes } from "@/lib/responsive-image";
 import { AboutBlock, AnnouncementBar, CtaBlock, FaqBlock, GalleryBlock, HoursTable, ProcessBlock, SiteFooter, SiteHeader, TestimonialsBlock } from "@/modules/shared/ui";
 import { formatPhone, sitePlace } from "@/modules/shared/ui/contact-info";
 import { OpenBadge } from "@/modules/restaurant/ui";
@@ -28,7 +29,19 @@ const L = {
   spiceLevel: ls("Spice level", "مصالحے کا لیول"),
   desiTaste: ls("Desi taste", "دیسی ذائقہ"),
   spice: [ls("Mild", "ہلکا"), ls("Medium", "درمیانہ"), ls("Full chilli", "پوری مرچ")],
+  // the menu has no spice option: the level goes in the item's special instructions or the checkout notes
+  spiceHint: ls("Tell us your level in the order notes.", "اپنی پسند کا لیول آرڈر نوٹس میں لکھ دیں۔"),
+  // deals are section copy, not menu items: they are ordered over WhatsApp with a prefilled message (as on pizza-01..06)
+  dealOrder: ls("Order on WhatsApp", "واٹس ایپ پر آرڈر کریں"),
+  dealMsg: ls("Hi {shop}! I would like to order the {deal} ({price}).", "السلام علیکم {shop}! مجھے {deal} ({price}) آرڈر کرنی ہے۔"),
+  dealSuffix: ls("deal", "ڈیل"),
+  newTab: ls("(opens in a new tab)", "(نئے ٹیب میں کھلے گا)"),
 };
+
+/* "Family Feast" → "Family Feast deal"; titles that already say deal / ڈیل are kept as they are. */
+function dealPhrase(title: string, lang: TemplatePageProps["ctx"]["lang"]) {
+  return /\bdeal\b|ڈیل/i.test(title) ? title : `${title} ${t(L.dealSuffix, lang)}`;
+}
 
 /* Header fixes:
  * - brief: green order button. The unlayered `.t-btn-primary` background beat the plain utilities, so "Order Now"
@@ -65,6 +78,12 @@ const THIRD = "w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]";
  * so the cards in a row stay equal height. */
 const TESTIMONIAL_ROWS =
   "[&_.grid]:flex [&_.grid]:flex-wrap [&_.grid]:justify-center [&_.grid>*]:w-full sm:[&_.grid>*]:w-[calc((100%-1.25rem)/2)] lg:[&_.grid>*]:w-[calc((100%-2.5rem)/3)]";
+
+/* Rendered photo widths, so phones get a right-sized Unsplash file (the 1600px hero and 800px deal photos were
+ * 5–20x the pixels of their boxes). Hero: full container width below sm, then the `max-w-lg` (512px) frame.
+ * Deals: 1 / 2 / 3 columns, gap-7, inside a border-4 card. */
+const HERO_SIZES = "(min-width: 544px) 512px, calc(100vw - 32px)";
+const DEAL_SIZES = gridSizes({ base: 1, md: 2, lg: 3, gap: 28, gapSm: 28, inset: 8 });
 
 /* ---------- signature: truck-art pattern border ---------- */
 function TruckArt({ className, thick }: { className?: string; thick?: boolean }) {
@@ -162,7 +181,8 @@ function Hero({ ctx }: TemplatePageProps) {
             <Flame className="me-2 inline-block size-9 align-[-0.12em] text-t-accent sm:size-11" aria-hidden="true" />
             {t(h.title, lang)}
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
+          {/* text-pretty: the Urdu subtitle left "کریں۔" alone on its last line at 1440 */}
+          <p className="mt-5 max-w-xl text-pretty text-lg leading-8 text-t-muted-fg">{t(h.subtitle, lang)}</p>
           {/* brief: "Spice level" chips, as a real mild → full-chilli scale (the about copy promises "from mild to full
            * chilli"). Before, the label sat over the delivery/COD trust badges, so "Cash on delivery" read as 2 chillies. */}
           <div className="mt-7">
@@ -181,12 +201,14 @@ function Hero({ ctx }: TemplatePageProps) {
                 </li>
               ))}
             </ul>
+            {/* the chips are a scale, not buttons: say where the choice is made, so nobody taps them and waits */}
+            <p className="mt-2 text-sm text-t-muted-fg">{t(L.spiceHint, lang)}</p>
           </div>
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton value={h.primaryCta} ctx={ctx} className="t-btn bg-t-secondary px-7 text-t-secondary-fg hover:brightness-110" icon={<ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />} />
             <CtaButton value={h.secondaryCta} ctx={ctx} className="t-btn t-btn-primary px-7" />
           </div>
-          {/* hero badges (30-min delivery, cash on delivery) as a quiet trust row under the CTAs */}
+          {/* hero badges (hot & fast delivery, cash on delivery) as a quiet trust row under the CTAs */}
           {badges.length ? (
             <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-t-muted-fg">
               {badges.map((b, i) => (
@@ -203,7 +225,15 @@ function Hero({ ctx }: TemplatePageProps) {
         </div>
         <div className="relative mx-auto w-full max-w-lg">
           <TruckArt thick className="rounded-t-[var(--t-radius)]" />
-          <Img src={h.image} loading="eager" fetchPriority="high" alt="" className="aspect-[4/3] w-full border-x-4 border-t-accent object-cover" fallback={<Pizza className="size-16 opacity-25" />} />
+          <Img
+            src={h.image}
+            priority
+            sizes={HERO_SIZES}
+            crop={4 / 3}
+            alt=""
+            className="aspect-[4/3] w-full border-x-4 border-t-accent object-cover"
+            fallback={<Pizza className="size-16 opacity-25" />}
+          />
           <TruckArt thick className="rounded-b-[var(--t-radius)]" />
           <span className="absolute -bottom-5 start-4 inline-flex items-center gap-2 rounded-full bg-t-primary px-4 py-2 text-sm font-bold text-t-primary-fg shadow-lg">
             <Flame className="size-4 text-t-accent" aria-hidden="true" /> {t(L.desiTaste, lang)}
@@ -219,6 +249,7 @@ function Deals({ ctx }: TemplatePageProps) {
   const d = section(ctx, dealsSection);
   if (!d || !d.items?.length) return null;
   const lang = ctx.lang;
+  const wa = ctx.settings.contact.whatsapp || ctx.settings.contact.phone;
   return (
     <section id="deals" className="scroll-mt-20 py-14 sm:py-20">
       <Container>
@@ -228,7 +259,7 @@ function Deals({ ctx }: TemplatePageProps) {
             <li key={i} className="overflow-hidden rounded-[var(--t-radius)] border-4 border-t-accent bg-t-bg shadow-md transition hover:-translate-y-1">
               <TruckArt />
               <div className="relative">
-                {it.image ? <Img src={it.image} alt={t(it.title, lang)} className="aspect-[16/9] w-full object-cover" /> : null}
+                {it.image ? <Img src={it.image} alt={t(it.title, lang)} sizes={DEAL_SIZES} crop={16 / 9} className="aspect-[16/9] w-full object-cover" /> : null}
                 {badgeLabel(it.badge, lang) ? (
                   <span className={cn("absolute -start-1 top-4 rounded-e-full bg-t-secondary px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-t-secondary-fg shadow", RTL_TRACK)}>
                     <bdi>{badgeLabel(it.badge, lang)}</bdi>
@@ -240,10 +271,24 @@ function Deals({ ctx }: TemplatePageProps) {
                 <p className="mt-2 text-sm text-t-muted-fg rtl:leading-loose">{t(it.description, lang)}</p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
                   <bdi className="font-heading whitespace-nowrap text-3xl">{formatPKR(it.price, { lang })}</bdi>
-                  {/* 3 identical "Order now" links: the accessible name says which deal */}
-                  <Link href="/menu" aria-label={`${t(ui.orderNow, lang)}: ${t(it.title, lang)}`} className="t-btn whitespace-nowrap bg-t-secondary px-5 text-sm text-t-secondary-fg hover:brightness-110">
-                    {t(ui.orderNow, lang)}
-                  </Link>
+                  {/* deals are not menu items, so /menu was a dead end for them (no "Family Feast" to add there): the
+                      deal is ordered over WhatsApp with a prefilled message; no WhatsApp/phone set → the menu. The
+                      accessible name says which deal, since every card has the same button. */}
+                  {wa ? (
+                    <a
+                      href={whatsappLink(wa, t(L.dealMsg, lang).replace("{shop}", ctx.tenant.name).replace("{deal}", dealPhrase(t(it.title, lang), lang)).replace("{price}", formatPKR(it.price, { lang })))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${t(L.dealOrder, lang)}: ${t(it.title, lang)} ${t(L.newTab, lang)}`}
+                      className="t-btn gap-2 whitespace-nowrap bg-t-secondary px-5 text-sm text-t-secondary-fg hover:brightness-110"
+                    >
+                      <MessageCircle className="size-4" aria-hidden="true" /> {t(L.dealOrder, lang)}
+                    </a>
+                  ) : (
+                    <Link href="/menu" aria-label={`${t(ui.orderNow, lang)}: ${t(it.title, lang)}`} className="t-btn whitespace-nowrap bg-t-secondary px-5 text-sm text-t-secondary-fg hover:brightness-110">
+                      {t(ui.orderNow, lang)}
+                    </Link>
+                  )}
                 </div>
               </div>
               <TruckArt />
@@ -294,55 +339,55 @@ async function FeaturedMenu({ ctx }: TemplatePageProps) {
 async function DeliveryAreas({ ctx }: TemplatePageProps) {
   const d = section(ctx, deliveryAreasSection);
   if (!d) return null;
-  const zones = await getDeliveryZones(ctx.tenant.id);
-  const lang = ctx.lang;
   const r = ctx.settings.restaurant;
+  // checkout offers delivery only with delivery switched on and at least one active zone (placeFoodOrder needs one):
+  // without them the old fallback line ("Delivery fee Rs 100 · 30 min") advertised a delivery nobody could order
+  if (!r.delivery) return null;
+  const zones = await getDeliveryZones(ctx.tenant.id);
+  if (!zones.length) return null;
+  const lang = ctx.lang;
+  // a zone without its own minimum uses the shop-wide one (same rule as the checkout and placeFoodOrder)
+  const minFor = (zoneMin: number) => (zoneMin > 0 ? zoneMin : r.minDeliveryOrder);
   return (
     /* Band colours alternate in the default order (gallery bg → delivery muted → hours bg → testimonials muted): before,
      * gallery + delivery and hours + testimonials shared a colour, each pair reading as one band with a ~170px blank gap. */
     <section id="delivery" className="scroll-mt-20 bg-t-muted py-14 sm:py-20">
       <Container>
         <SectionHeading title={d.title} subtitle={d.text} lang={lang} className="[&_h2]:uppercase" />
-        {zones.length ? (
-          <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-4">
-            {zones.map((z) => (
-              // full width on phones: otherwise chips of random widths (a short "DHA", a wrapped "Johar Town") zig-zag down the page
-              // Equal-width cards, 2 per row from sm (a lone last card stays centred), each with a fixed 2-line
-              // structure: name + fee, then min order + ETA. Before, content-sized chips stacked 2/1/1 at 1440 and
-              // wrapped at random points on phones ("Rs 500" alone on a second line under some zones only).
-              <li key={z.id} className="w-full overflow-hidden rounded-[var(--t-radius)] border-2 border-t-secondary bg-t-bg sm:w-[calc((100%-1rem)/2)]">
-                <TruckArt />
-                <div className="px-4 py-3 text-sm">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 font-bold uppercase">{t(z.name, ctx.lang)}</span>
-                    <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-secondary text-t-secondary-fg" : "bg-t-accent text-t-accent-fg")}>
-                      {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee, { lang })}</bdi>}
-                    </span>
-                  </div>
-                  {z.minOrder > 0 || z.etaMins ? (
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 ps-6 text-xs text-t-muted-fg">
-                      {z.minOrder > 0 ? (
-                        <span>
-                          {t(rs.minOrder, lang)} <bdi>{formatPKR(z.minOrder, { lang })}</bdi>
-                        </span>
-                      ) : null}
-                      {z.etaMins ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
+        <ul className="mx-auto flex max-w-4xl flex-wrap justify-center gap-4">
+          {zones.map((z) => (
+            // full width on phones: otherwise chips of random widths (a short "DHA", a wrapped "Johar Town") zig-zag down the page
+            // Equal-width cards, 2 per row from sm (a lone last card stays centred), each with a fixed 2-line
+            // structure: name + fee, then min order + ETA. Before, content-sized chips stacked 2/1/1 at 1440 and
+            // wrapped at random points on phones ("Rs 500" alone on a second line under some zones only).
+            <li key={z.id} className="w-full overflow-hidden rounded-[var(--t-radius)] border-2 border-t-secondary bg-t-bg sm:w-[calc((100%-1rem)/2)]">
+              <TruckArt />
+              <div className="px-4 py-3 text-sm">
+                <div className="flex items-center gap-2">
+                  <MapPin className="size-4 shrink-0 text-t-primary" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 font-bold uppercase">{t(z.name, ctx.lang)}</span>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold", z.fee === 0 ? "bg-t-secondary text-t-secondary-fg" : "bg-t-accent text-t-accent-fg")}>
+                    {z.fee === 0 ? t(L.freeDelivery, lang) : <bdi>{formatPKR(z.fee, { lang })}</bdi>}
+                  </span>
                 </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-center text-sm font-semibold text-t-muted-fg">
-            {t(ui.deliveryFee, lang)} {formatPKR(r.defaultDeliveryFee, { lang })} · {r.prepTimeMins} {t(rs.mins, lang)}
-          </p>
-        )}
+                {minFor(z.minOrder) > 0 || z.etaMins ? (
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 ps-6 text-xs text-t-muted-fg">
+                    {minFor(z.minOrder) > 0 ? (
+                      <span>
+                        {t(rs.minOrder, lang)} <bdi>{formatPKR(minFor(z.minOrder), { lang })}</bdi>
+                      </span>
+                    ) : null}
+                    {z.etaMins ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Timer className="size-3" aria-hidden="true" /> {z.etaMins} {t(rs.mins, lang)}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
       </Container>
     </section>
   );
